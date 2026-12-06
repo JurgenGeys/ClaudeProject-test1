@@ -14,16 +14,62 @@ pnpm dev          # applicatie starten op http://localhost:3000
 
 ## Controles
 
-| Commando         | Wat het doet                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| `pnpm lint`      | ESLint en Prettier (formatting)                                                                   |
-| `pnpm format`    | Formatting automatisch rechtzetten                                                                |
-| `pnpm typecheck` | TypeScript-controle                                                                               |
-| `pnpm test`      | Unit- en componenttests (Vitest)                                                                  |
-| `pnpm test:db`   | Databasetests (Vitest) tegen de lokale Supabase; zie [Database](#database)                        |
-| `pnpm test:e2e`  | End-to-end-tests (Playwright) tegen de lokale Supabase; zie [End-to-end tests](#end-to-end-tests) |
+| Commando             | Wat het doet                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm lint`          | ESLint en Prettier (formatting)                                                                   |
+| `pnpm format`        | Formatting automatisch rechtzetten                                                                |
+| `pnpm typecheck`     | TypeScript-controle                                                                               |
+| `pnpm test`          | Unit- en componenttests (Vitest)                                                                  |
+| `pnpm test:coverage` | Idem, met codedekking en drempels (rapport in `coverage/`)                                        |
+| `pnpm test:db`       | Databasetests (Vitest) tegen de lokale Supabase; zie [Database](#database)                        |
+| `pnpm test:e2e`      | End-to-end-tests (Playwright) tegen de lokale Supabase; zie [End-to-end tests](#end-to-end-tests) |
 
 Dezelfde controles draaien automatisch bij elke pull request (`.github/workflows/`).
+
+## CI en beveiligingscontroles
+
+Elke pull request en elke push naar `main` doorloopt (`.github/workflows/`):
+
+| Controle                  | Workflow           | Wat het bewijst                                                                                                                                          |
+| ------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, typecheck, tests    | `ci.yml`           | De code is netjes, typeert en de unit-tests slagen. Daarbij wordt de **codedekking** gemeten (zie hieronder).                                            |
+| `pnpm audit`              | `ci.yml`           | Geen bekende kwetsbaarheden (high of hoger) in de dependencies.                                                                                          |
+| End-to-end, databasetests | `ci.yml`           | De gebruikersstromen en de database (RLS, triggers) werken tegen een echte lokale Supabase.                                                              |
+| Semgrep                   | `semgrep.yml`      | Statische codescan (OWASP Top 10, TypeScript, React, secrets).                                                                                           |
+| Geheimenscan (gitleaks)   | `secrets-scan.yml` | Geen sleutels, tokens of wachtwoorden in de **volledige git-geschiedenis**.                                                                              |
+| DAST (OWASP ZAP)          | `dast.yml`         | De draaiende applicatie, publiek en achter de login, toont geen bekende kwetsbaarheden of ontbrekende beveiligingsheaders buiten wat bewust aanvaard is. |
+
+**Codedekking.** `pnpm test:coverage` meet de dekking van `src/` en `scripts/` (v8) en faalt onder de drempels in
+`vitest.config.mts`. Meting van 6 december 2026: statements 86,62 %, branches 85,65 %, functions 87,76 %,
+lines 86,43 %; de drempels staan er net onder (85 / 84 / 86 / 85) zodat de dekking niet ongemerkt zakt. Verhoog ze
+als de dekking stijgt; verlaag ze nooit om een build te laten slagen. Het HTML-rapport staat als artifact
+`coverage-report` bij de run (7 dagen).
+
+**Geheimenscan.** Gebruikt de gitleaks-binary (vaste versie, SHA-256 gecontroleerd) in plaats van `gitleaks-action`,
+dat voor repositories van een organisatie een licentiesleutel vraagt. Een vondst blokkeert; de samenvatting van de
+run toont regel, bestand, regelnummer en commit, nooit de waarde. Een gevonden geheim is publiek zodra het gepusht
+is: eerst roteren, dan pas de geschiedenis opruimen. `.gitleaks.toml` bevat enkel bewuste valse positieven, elk met
+motivatie (nu: de verzonnen testwachtwoorden van de e2e-gebruikers in de lokale Supabase). De versie staat in de
+workflow en wordt niet door Dependabot bijgewerkt.
+
+**DAST.** `dast.yml` start dezelfde omgeving als de e2e-job (lokale Supabase, migraties, `pnpm build && pnpm start`) en
+laat de OWASP ZAP baseline-scan (officiële image, vaste versie) drie keer lopen: de publieke pagina's, de pagina's van
+een backoffice-gebruiker en die van een technieker (`zap/sessions.spec.ts` meldt beide aan met Playwright en geeft de
+sessiecookie aan ZAP). De scan is passief: ze bladert door de app en kijkt naar de antwoorden, ze verstuurt geen
+aanvallen en dient geen formulieren in. Het rapport (`html` en `json`, geen traces) staat als artifact `zap-report`
+(14 dagen); de samenvatting van de run toont de meldingen. Een melding die niet in `.zap/rules.tsv` staat, laat de
+job falen. Dat bestand bevat enkel bewust aanvaarde meldingen, elk met motivatie. Nu staan er de ontbrekende
+beveiligingsheaders (CSP, anti-clickjacking, Permissions-Policy, X-Content-Type-Options) en `X-Powered-By` als
+bekende lacune (`INFO`: zichtbaar in elk rapport, maar niet blokkerend) tot de beveiligingsaudit ze oplost.
+Op een pull request draait de job (circa 10 minuten) enkel als `src/`, `next.config.ts` of de dependencies wijzigen;
+altijd op `main`; wekelijks; en handmatig via "Run workflow".
+
+**Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
+draait elke ochtend de geheimenscan, allebei op `main`. Zo duiken nieuwe kwetsbaarheden ook op als er een week niets
+gemerged wordt. Bij een vondst faalt de run en staat er een duidelijke samenvatting in de run (zonder geheimen).
+GitHub stuurt een e-mail naar de persoon die de cron-regel in de workflow het laatst wijzigde als een geplande run
+mislukt; controleer dat e-mailmeldingen voor Actions aan staan (GitHub > Settings > Notifications > Actions). Let op:
+GitHub zet geplande workflows uit na 60 dagen zonder activiteit in de repository.
 
 ## Database
 
