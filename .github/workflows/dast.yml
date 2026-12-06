@@ -129,6 +129,55 @@ jobs:
             echo "_Local http: strict-transport-security cannot be judged here. x-powered-by should be absent._"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Diagnose the cookie header that ZAP sends (temporary)
+        # In the last run curl got HTTP 200 with the session cookie, but ZAP got 400 on every
+        # request, so the signed-in scans saw no pages. This starts a small server that prints
+        # the request headers ZAP sends to it (cookie values are never printed: only name,
+        # length and the characters that are not plain ASCII). Remove it once the scans work.
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          cookie="$(cat "$RUNNER_TEMP/zap-sessions/backoffice.cookie")"
+          echo "::add-mask::$cookie"
+          cat > "$RUNNER_TEMP/header-echo.py" <<'PY'
+          import http.server
+
+          class Handler(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  print("REQUEST", self.command, self.path, flush=True)
+                  for name, value in self.headers.items():
+                      if name.lower() == "cookie":
+                          odd = sorted({c for c in value if not (32 <= ord(c) < 127)})
+                          print("  cookie header:", len(value), "chars; names:",
+                                [p.split("=")[0].strip() for p in value.split(";")],
+                                "; non-ascii:", odd, flush=True)
+                      else:
+                          print("  " + name + ":", value[:80], flush=True)
+                  body = b'<html><body><a href="/next">next</a></body></html>'
+                  self.send_response(200)
+                  self.send_header("Content-Type", "text/html")
+                  self.send_header("Content-Length", str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+
+              def log_message(self, *args):
+                  pass
+
+          http.server.ThreadingHTTPServer(("127.0.0.1", 3999), Handler).serve_forever()
+          PY
+          python3 -I "$RUNNER_TEMP/header-echo.py" > "$RUNNER_TEMP/header-echo.log" 2>&1 &
+          server=$!
+          sleep 2
+          mkdir -p "$RUNNER_TEMP/zap-diag"
+          chmod 777 "$RUNNER_TEMP/zap-diag"
+          docker run --rm --network host --volume "$RUNNER_TEMP/zap-diag:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-baseline.py -t http://localhost:3999/ -m 1 -T 2 -r diag.html \
+            -z "-config spider.postform=false -config spider.processform=false -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$cookie" \
+            > /dev/null 2>&1 || true
+          kill "$server" || true
+          echo "Requests that ZAP sent (cookie values not shown):"
+          head -n 60 "$RUNNER_TEMP/header-echo.log"
+
       - name: ZAP baseline scans (public, backoffice, technician)
         # Three scans: the public pages, and the pages of each role behind the login (the session
         # cookie is added to every request with a ZAP replacer rule). A WARN or FAIL that is not
