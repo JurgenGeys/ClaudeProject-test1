@@ -1,0 +1,17 @@
+# Configuration of the secret scan (.github/workflows/secrets-scan.yml).
+# Every exception needs a motivation; a real secret is never added here (rotate it instead).
+
+[extend]
+# Keep all default rules.
+useDefault = true
+
+[[allowlists]]
+description = "Throwaway passwords of end-to-end test users"
+# The end-to-end tests create their own users in the local Supabase that only exists on the
+# test machine or CI runner and sign in with these made-up passwords. It protects nothing real.
+# All three conditions must match, so a real secret in a test file is still reported:
+# only these spec files, only the generic rule and only these exact values.
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^e2e/[a-z-]+\.spec\.ts$''']
+regexes = ['''^Een-(heel-)?nieuw-wachtwoord-2026$''']
