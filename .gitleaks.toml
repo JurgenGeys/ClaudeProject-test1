@@ -14,4 +14,7 @@ description = "Throwaway passwords of end-to-end test users"
 condition = "AND"
 targetRules = ["generic-api-key"]
 paths = ['''^e2e/[a-z-]+\.spec\.ts$''']
-regexes = ['''^Een-(heel-)?nieuw-wachtwoord-2026$''']
+regexes = ['''^(Een-(heel-)?nieuw-wachtwoord-2026|een-sterk-wachtwoord-1)$''']
+# `een-sterk-wachtwoord-1` is a made-up value in e2e/authorization-matrix.spec.ts (branch
+# claude/e2e-authz-a11y): input of a form-validation test, not a credential of anything.
+# The scan reads all branches, so it is reported before that branch is merged.
