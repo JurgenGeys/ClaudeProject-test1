@@ -3,6 +3,7 @@ import "server-only";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
+import { resolveDatabaseConnection } from "./database-ssl";
 import * as schema from "./schema";
 
 export type Database = PostgresJsDatabase<typeof schema> & {
@@ -32,8 +33,16 @@ export function getDb(): Database {
     );
   }
 
+  // TLS is enforced for every non-local database; throws when the URL disables it.
+  const connection = resolveDatabaseConnection(url);
   // `prepare: false` keeps the client compatible with Supabase's transaction pooler.
-  database = drizzle(postgres(url, { prepare: false }), { schema });
+  database = drizzle(
+    postgres(connection.url, {
+      prepare: false,
+      ...(connection.ssl ? { ssl: connection.ssl } : {}),
+    }),
+    { schema },
+  );
   if (process.env.NODE_ENV !== "production") {
     globalForDb.__database = database;
   }
