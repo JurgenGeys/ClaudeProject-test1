@@ -1,0 +1,192 @@
+name: DAST (OWASP ZAP)
+
+# Dynamic scan of the running application: OWASP ZAP baseline (passive: it browses the app and
+# inspects the responses, it sends no attacks and submits no forms). Same set-up as the end-to-end
+# job: local Supabase, migrations, production build. Needs no secrets.
+#
+# When it runs, and why: about 10 minutes (Supabase, build, three scans). The findings depend on
+# the code of the pages, the configuration (headers) and the dependencies, hardly on the logic
+# behind them. So on a pull request it only runs when one of those files changes (path filter),
+# always on main, and weekly (a new ZAP release brings new rules). Run it by hand on any branch
+# with "Run workflow".
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "next.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".zap/**"
+      - "zap/**"
+      - "playwright.zap.config.ts"
+      - ".github/workflows/dast.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "47 3 * * 1" # weekly, Monday night (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zap:
+    name: OWASP ZAP baseline scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Test credentials of the local Supabase that only exists on this runner (see ci.yml).
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      NEXT_PUBLIC_COMPANY_NAME: FrisAir Koeltechniek
+      SITE_URL: http://localhost:3000
+      # Version tag of the official ZAP image. Dependabot does not update it: when a new ZAP
+      # version is released (https://github.com/zaproxy/zaproxy/releases), change it here.
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - name: Start local Supabase
+        run: supabase start
+      - name: Run Drizzle migrations
+        run: pnpm db:migrate
+      - name: Point the app at the local Supabase
+        # Same as the end-to-end job: throwaway values of the local instance, no real secrets.
+        run: |
+          set -euo pipefail
+          supabase status -o env > "$RUNNER_TEMP/supabase-status.env"
+          set -a
+          source "$RUNNER_TEMP/supabase-status.env"
+          set +a
+          publishable_key="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
+          secret_key="${SECRET_KEY:-${SERVICE_ROLE_KEY:-}}"
+          : "${API_URL:?supabase status did not print API_URL}"
+          : "${publishable_key:?supabase status printed no publishable or anon key}"
+          : "${secret_key:?supabase status printed no secret or service role key}"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$publishable_key"
+            echo "SUPABASE_SECRET_KEY=$secret_key"
+          } >> "$GITHUB_ENV"
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build and start the application
+        run: |
+          set -euo pipefail
+          pnpm build
+          nohup pnpm start --port 3000 > "$RUNNER_TEMP/app.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl --silent --fail --output /dev/null http://localhost:3000/login; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The application did not start. Log:"
+          cat "$RUNNER_TEMP/app.log"
+          exit 1
+
+      - name: Sign in the test users (session cookies for ZAP)
+        # Creates the test users and signs them in with Playwright, the same way as the
+        # end-to-end tests. The cookies only live in a file on this runner.
+        env:
+          ZAP_SESSION_DIR: ${{ runner.temp }}/zap-sessions
+        run: pnpm exec playwright test --config playwright.zap.config.ts
+
+      - name: Security headers
+        # Informational: shows which security headers the application sends. HSTS is only
+        # meaningful over https (the host adds it), so "missing" here is expected on localhost.
+        run: |
+          headers="$(curl --silent --head http://localhost:3000/login)"
+          {
+            echo "## Security headers of /login"
+            echo
+            echo "| Header | Present |"
+            echo "| --- | --- |"
+            for name in content-security-policy strict-transport-security permissions-policy \
+              x-frame-options x-content-type-options referrer-policy x-powered-by; do
+              if printf '%s\n' "$headers" | grep -qi "^$name:"; then present="yes"; else present="no"; fi
+              echo "| $name | $present |"
+            done
+            echo
+            echo "_Local http: strict-transport-security cannot be judged here. x-powered-by should be absent._"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: ZAP baseline scans (public, backoffice, technician)
+        # Three scans: the public pages, and the pages of each role behind the login (the session
+        # cookie is added to every request with a ZAP replacer rule). A WARN or FAIL that is not
+        # listed in .zap/rules.tsv fails the job, after all three scans ran.
+        run: |
+          set -uo pipefail
+          wrk="$RUNNER_TEMP/zap-wrk"
+          mkdir -p "$wrk"
+          cp .zap/rules.tsv "$wrk/rules.tsv"
+          # The ZAP image runs as another user than the runner: it must be able to write the reports.
+          chmod 777 "$wrk"
+
+          overall=0
+          scan() {
+            local name="$1" url="$2" cookie_file="${3:-}" zap_options="" extra=()
+            if [ -n "$cookie_file" ]; then
+              local cookie
+              cookie="$(cat "$cookie_file")"
+              echo "::add-mask::$cookie"
+              zap_options="-config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$cookie"
+              extra=(-z "$zap_options")
+            fi
+            echo "::group::ZAP baseline: $name ($url)"
+            local status=0
+            # --network host: the scan reaches the application on the runner as localhost:3000.
+            # No -I: warnings fail the scan (exit code 2), except what rules.tsv accepts.
+            docker run --rm --network host --volume "$wrk:/zap/wrk:rw" "$ZAP_IMAGE" \
+              zap-baseline.py -t "$url" -c rules.tsv -m 2 -T 10 \
+              -r "$name.html" -J "$name.json" "${extra[@]}" || status=$?
+            echo "::endgroup::"
+            echo "ZAP $name: exit code $status (0 = clean, 1 = FAIL, 2 = WARN, 3 = ZAP error)"
+            if [ "$status" -ne 0 ]; then overall=1; fi
+            {
+              echo "## ZAP baseline: $name"
+              echo
+              if [ -f "$wrk/$name.json" ]; then
+                echo "| Risk | Alert | Instances |"
+                echo "| --- | --- | --- |"
+                jq -r '.site[]?.alerts[]? | "| \(.riskdesc) | \(.name) | \(.count // "") |"' "$wrk/$name.json"
+              else
+                echo "No report was written (exit code $status). See the log."
+              fi
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          scan public "http://localhost:3000/login"
+          scan backoffice "http://localhost:3000/tasks" "$RUNNER_TEMP/zap-sessions/backoffice.cookie"
+          scan technician "http://localhost:3000/my-tasks" "$RUNNER_TEMP/zap-sessions/technician.cookie"
+          exit "$overall"
+
+      - name: Upload ZAP report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          # Only the ZAP reports (html and json). Not the session cookies, not the application log.
+          path: |
+            ${{ runner.temp }}/zap-wrk/*.html
+            ${{ runner.temp }}/zap-wrk/*.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup

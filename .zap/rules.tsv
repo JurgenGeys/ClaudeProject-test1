@@ -1,0 +1,18 @@
+# Rules of the OWASP ZAP baseline scan (.github/workflows/dast.yml). Tab separated:
+#   <rule id>	<IGNORE|INFO|WARN|FAIL>	(<name>)
+# Every rule that is not listed here is WARN, and a WARN fails the job: a new finding blocks the
+# pull request until it is fixed or deliberately listed here, with a motivation.
+# IGNORE: not a problem here. INFO: a known gap, still shown in the output and in the report, but
+# does not fail the job. Rule ids: https://www.zaproxy.org/docs/alerts/
+
+# --- Known gaps: security headers and server banner --------------------------------------------
+# next.config.ts sets none of these yet. Adding them is the outcome of the security audit, not
+# of this pull request. Until then ZAP shows them (INFO) so they stay visible in every report.
+# When a header is added: change its line to FAIL, so it cannot disappear again.
+# HSTS (rule 10035) is not in this list: ZAP only reports it over https, and the scan runs on
+# http://localhost. The "Security headers" step of the workflow prints that header as well.
+10038	INFO	(Content Security Policy (CSP) Header Not Set)
+10020	INFO	(Missing Anti-clickjacking Header: no frame-ancestors or X-Frame-Options)
+10063	INFO	(Permissions Policy Header Not Set)
+10021	INFO	(X-Content-Type-Options Header Missing)
+10037	INFO	(Server Leaks Information via X-Powered-By header: Next.js default, poweredByHeader)
