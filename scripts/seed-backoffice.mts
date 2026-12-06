@@ -16,6 +16,13 @@
  * printed. Run `pnpm db:migrate` first. Running it again is safe: an existing user or profile
  * is left alone, and nothing is overwritten (not even the password).
  *
+ * One exception, only on request: a technician who was invited through the app (or whose creation
+ * stopped halfway) has no password, and without SMTP the invitation mail cannot fix that. Without
+ * `--reset-password` the script refuses and explains; with it (technician only) it sets the
+ * password from SEED_TECHNICIAN_PASSWORD, ends the pending invitation and lifts a ban. The
+ * password of a technician who already chose one is never touched, and a deactivated profile is
+ * never reactivated.
+ *
  * The target is checked: for a hosted Supabase project (`https://<ref>.supabase.co`) the
  * database connection must belong to the same project, so the Auth side and the database side
  * can never point at two different environments. The host that is used is printed.
@@ -48,6 +55,8 @@ const inputSchema = z.object({
   role: z.enum(["backoffice", "technician"]).default("backoffice"),
   fullName: z.string().trim().min(1, { error: "The name must not be empty." }),
   email: z.email({ error: "The e-mail address is not valid." }).transform((v) => v.toLowerCase()),
+  /** Only for a technician who was invited through the app and has no password (see below). */
+  resetPassword: z.boolean().default(false),
 });
 
 /** The environment variable that holds the password of a seeded user of this role. */
@@ -61,19 +70,38 @@ export type SeedInput = z.output<typeof inputSchema>;
 export class ScriptError extends Error {}
 
 const USAGE =
-  'Usage: pnpm seed:backoffice "<full name>" <e-mail>\n       pnpm seed:technician "<full name>" <e-mail>';
+  'Usage: pnpm seed:backoffice "<full name>" <e-mail>\n' +
+  '       pnpm seed:technician "<full name>" <e-mail> [--reset-password]';
 
-/** `--role=technician` (default: backoffice) plus exactly two positional arguments. */
+/**
+ * Exactly two positional arguments plus the options `--role=backoffice|technician` (default
+ * backoffice) and `--reset-password` (technician only).
+ */
 export function parseArgs(args: string[]): SeedInput {
-  const roleArgs = args.filter((arg) => arg.startsWith("--"));
   const positional = args.filter((arg) => !arg.startsWith("--"));
-  const roleMatch = roleArgs.length === 1 ? /^--role=(.*)$/.exec(roleArgs[0]) : null;
+  const options = args.filter((arg) => arg.startsWith("--"));
+  const problems: string[] = [];
+  let role: string | undefined;
+  let resetPassword = false;
+  for (const option of options) {
+    if (option.startsWith("--role=") && role === undefined) {
+      role = option.slice("--role=".length);
+    } else if (option === "--reset-password") {
+      resetPassword = true;
+    } else {
+      problems.push(`Unknown or repeated option: ${option}`);
+    }
+  }
   const parsed = inputSchema.safeParse({
-    role: roleMatch ? roleMatch[1] : roleArgs.length === 0 ? undefined : "invalid",
+    role,
     fullName: positional[0],
     email: positional[1],
+    resetPassword,
   });
-  if (positional.length !== 2 || !parsed.success) {
+  if (parsed.success && parsed.data.resetPassword && parsed.data.role !== "technician") {
+    problems.push("--reset-password only applies to a technician.");
+  }
+  if (positional.length !== 2 || !parsed.success || problems.length > 0) {
     const reasons = parsed.success
       ? []
       : parsed.error.issues.map((issue) =>
@@ -86,6 +114,7 @@ export function parseArgs(args: string[]): SeedInput {
         USAGE,
         ...(positional.length !== 2 ? ["Expected exactly two arguments."] : []),
         ...reasons,
+        ...problems,
       ].join("\n"),
     );
   }
@@ -94,21 +123,28 @@ export function parseArgs(args: string[]): SeedInput {
 
 /**
  * For a hosted Supabase project the database connection must belong to the same project as the
- * URL (the project ref appears in the user name of the pooler or in the host). Local setups and
- * custom domains are not checked.
+ * URL (the user name of the pooler ends in `.<ref>`, or the host is `db.<ref>.supabase.co`).
+ * Local setups and custom domains are only checked for a parsable connection string.
  */
 export function assertSameTarget(supabaseUrl: string, databaseUrl: string): void {
-  const ref = /^([a-z0-9]+)\.supabase\.co$/.exec(new URL(supabaseUrl).hostname)?.[1];
-  if (!ref) {
-    return;
-  }
   let database: URL;
   try {
     database = new URL(databaseUrl);
   } catch {
-    throw new ScriptError("DATABASE_URL is not a valid connection string.");
+    throw new ScriptError(
+      "DATABASE_URL is not a valid connection string. Special characters in the password " +
+        "(@ # / : ? %) must be percent-encoded, or choose a password with only letters and digits.",
+    );
   }
-  if (!database.username.includes(ref) && !database.hostname.includes(ref)) {
+  const ref = /^([a-z0-9]+)\.supabase\.co$/.exec(new URL(supabaseUrl).hostname)?.[1];
+  if (!ref) {
+    return;
+  }
+  // Pooler: user `postgres.<ref>`. Direct connection: host `db.<ref>.supabase.co`.
+  const matches =
+    decodeURIComponent(database.username).endsWith(`.${ref}`) ||
+    database.hostname === `db.${ref}.supabase.co`;
+  if (!matches) {
     throw new ScriptError(
       `NEXT_PUBLIC_SUPABASE_URL points at the project "${ref}" but DATABASE_URL belongs to another ` +
         "project. Nothing was changed.",
@@ -156,13 +192,24 @@ export type SeedDeps = {
   createAuthUser(input: SeedInput & { password: string }): Promise<string>;
   /** Inserts the profile unless one exists; returns the (new or existing) profile's role and state. */
   ensureProfile(
-    input: SeedInput & { id: string },
-  ): Promise<{ created: boolean; role: UserRole; isActive: boolean }>;
+    input: Pick<SeedInput, "fullName" | "email" | "role"> & { id: string; invitePending?: boolean },
+  ): Promise<{
+    created: boolean;
+    role: UserRole;
+    isActive: boolean;
+    invitePending: boolean;
+  }>;
+  /** Sets the password of an existing Auth account, confirms its e-mail and lifts any ban. */
+  setAuthPassword(id: string, password: string): Promise<void>;
+  /** Marks the invitation of a technician as done (`invite_pending = false`). */
+  completeInvite(id: string): Promise<void>;
 };
 
 export type SeedResult = {
   authUser: "created" | "existing";
   profile: "created" | "existing";
+  /** True when the password of an existing invited technician was set (`--reset-password`). */
+  passwordReset: boolean;
   /** Things the person running the script should look at. */
   warnings: string[];
 };
@@ -215,13 +262,17 @@ export async function seedBackoffice(
     }
   }
 
-  const profile = await deps.ensureProfile({ ...input, id });
+  // An existing own Auth account without profile has no usable password (an invitation that the
+  // app never finished, or a run of this script that stopped halfway). Its profile starts as
+  // pending, the same state the app uses, and is completed by `--reset-password` below.
+  const recovered = input.role === "technician" && authUser === "existing";
+  const profile = await deps.ensureProfile({ ...input, id, invitePending: recovered });
   if (profile.role !== input.role) {
     throw new ScriptError(
       `${input.email} already exists with the role "${profile.role}". Nothing was changed.`,
     );
   }
-  if (profile.created && authUser === "existing") {
+  if (profile.created && authUser === "existing" && input.role === "backoffice") {
     warnings.push(
       `${input.email} already had a login in Supabase Auth but no profile. A ${input.role} profile was created: ` +
         `this person can now sign in as ${input.role}. Check that this is the right account.`,
@@ -233,14 +284,47 @@ export async function seedBackoffice(
     );
   }
 
-  return { authUser, profile: profile.created ? "created" : "existing", warnings };
+  let passwordReset = false;
+  if (input.role === "technician" && authUser === "existing") {
+    if (profile.invitePending) {
+      // Invited through the app (or recovered above): no password yet, so the person cannot sign
+      // in, and without SMTP there is no mail to fix that. Setting one is only done on request.
+      if (!input.resetPassword) {
+        throw new ScriptError(
+          `${input.email} was invited (through the app or an earlier run) and has no password yet, so ` +
+            "this person cannot sign in" +
+            (profile.created ? " (a pending profile was created)" : "") +
+            ". Nothing else was changed. Run again with --reset-password (workflow: reset_password) " +
+            `to set the password from ${passwordEnvName("technician")}.`,
+        );
+      }
+      if (!profile.isActive) {
+        throw new ScriptError(
+          `The technician profile of ${input.email} is deactivated. Reactivate it in the app first; ` +
+            "nothing was changed.",
+        );
+      }
+      // Password first: when completing the invitation fails, the profile stays pending and a
+      // new run with --reset-password simply repeats this.
+      await deps.setAuthPassword(id, options.password!);
+      await deps.completeInvite(id);
+      passwordReset = true;
+    } else if (input.resetPassword) {
+      throw new ScriptError(
+        `${input.email} has already chosen a password. It is never overwritten by this script. ` +
+          "Nothing was changed.",
+      );
+    }
+  }
+
+  return { authUser, profile: profile.created ? "created" : "existing", passwordReset, warnings };
 }
 
 // Only what the deps use, so a Drizzle transaction fits as well (database tests).
-type Db = Pick<PostgresJsDatabase<{ profiles: typeof profiles }>, "select" | "insert">;
+type Db = Pick<PostgresJsDatabase<{ profiles: typeof profiles }>, "select" | "insert" | "update">;
 
 /** The database side of the seed script, on Drizzle. Exported so a database test can cover it. */
-export function createDatabaseDeps(db: Db): Omit<SeedDeps, "createAuthUser"> {
+export function createDatabaseDeps(db: Db): Omit<SeedDeps, "createAuthUser" | "setAuthPassword"> {
   return {
     async checkDatabase() {
       try {
@@ -271,18 +355,26 @@ export function createDatabaseDeps(db: Db): Omit<SeedDeps, "createAuthUser"> {
         .limit(1);
       return rows[0] ?? null;
     },
-    async ensureProfile({ id, email, fullName, role }) {
+    async ensureProfile({ id, email, fullName, role, invitePending = false }) {
       const inserted = await db
         .insert(profiles)
-        // An active profile that needs no invitation step (the password is already set).
-        .values({ id, email, fullName, role, isActive: true, invitePending: false })
+        // Active; pending only for a recovered account that has no password yet.
+        .values({ id, email, fullName, role, isActive: true, invitePending })
         .onConflictDoNothing({ target: profiles.id })
-        .returning({ role: profiles.role, isActive: profiles.isActive });
+        .returning({
+          role: profiles.role,
+          isActive: profiles.isActive,
+          invitePending: profiles.invitePending,
+        });
       if (inserted[0]) {
         return { created: true, ...inserted[0] };
       }
       const existing = await db
-        .select({ role: profiles.role, isActive: profiles.isActive })
+        .select({
+          role: profiles.role,
+          isActive: profiles.isActive,
+          invitePending: profiles.invitePending,
+        })
         .from(profiles)
         .where(eq(profiles.id, id))
         .limit(1);
@@ -293,7 +385,35 @@ export function createDatabaseDeps(db: Db): Omit<SeedDeps, "createAuthUser"> {
       }
       return { created: false, ...existing[0] };
     },
+    async completeInvite(id) {
+      await db
+        .update(profiles)
+        .set({ invitePending: false, inviteVerifiedAt: null })
+        .where(eq(profiles.id, id));
+    },
   };
+}
+
+/** The parameters of `auth.admin.createUser`: confirmed e-mail (no mail) and, for a technician, the app's marker. */
+export function buildCreateUserParams({
+  email,
+  fullName,
+  password,
+  role,
+}: Pick<SeedInput, "email" | "fullName" | "role"> & { password: string }) {
+  return {
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+    // Same marker as the app sets on invited technicians.
+    ...(role === "technician" ? { app_metadata: { [INVITED_BY_APP_KEY]: true } } : {}),
+  };
+}
+
+/** The parameters of `auth.admin.updateUserById` that give an invited technician a working login. */
+export function buildResetPasswordParams(password: string) {
+  return { password, email_confirm: true, ban_duration: "none" };
 }
 
 async function main(): Promise<void> {
@@ -315,21 +435,25 @@ async function main(): Promise<void> {
     const result = await seedBackoffice(
       {
         ...createDatabaseDeps(db),
-        async createAuthUser({ email, fullName, password, role }) {
-          const { data, error } = await supabase.auth.admin.createUser({
-            email,
-            password,
-            email_confirm: true,
-            user_metadata: { full_name: fullName },
-            // Same marker as the app sets on invited technicians; no e-mail is sent.
-            ...(role === "technician" ? { app_metadata: { [INVITED_BY_APP_KEY]: true } } : {}),
-          });
+        async createAuthUser(params) {
+          const { data, error } = await supabase.auth.admin.createUser(
+            buildCreateUserParams(params),
+          );
           if (error || !data.user) {
             throw new ScriptError(
               `Creating the Auth user failed: ${error?.message ?? "no user returned"}`,
             );
           }
           return data.user.id;
+        },
+        async setAuthPassword(id, password) {
+          const { error } = await supabase.auth.admin.updateUserById(
+            id,
+            buildResetPasswordParams(password),
+          );
+          if (error) {
+            throw new ScriptError(`Setting the password failed: ${error.message}`);
+          }
         },
       },
       input,
@@ -344,7 +468,11 @@ async function main(): Promise<void> {
     );
 
     console.log(`Auth user: ${result.authUser}. Profile: ${result.profile}.`);
-    if (result.authUser === "existing" && result.profile === "existing") {
+    if (result.passwordReset) {
+      console.log(
+        `The password of ${input.email} was set from the environment; the account is ready.`,
+      );
+    } else if (result.authUser === "existing" && result.profile === "existing") {
       console.log(`${input.email} already exists. Nothing was changed (the password neither).`);
     }
     for (const warning of result.warnings) {
