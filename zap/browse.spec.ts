@@ -12,15 +12,31 @@ import { BACKOFFICE, TECHNICIAN, type TestUser } from "../e2e/support/test-users
  */
 
 /**
- * Opens `path` and checks that it answered with `status` (any status when `null`) and was not
- * redirected elsewhere.
+ * Opens `path` and checks that it answered with `status` and ended on `finalPath` (default: the
+ * same address, so not redirected elsewhere).
  */
-async function visit(page: Page, path: string, status: number | null = 200): Promise<void> {
+async function visit(
+  page: Page,
+  path: string,
+  { status = 200, finalPath = path }: { status?: number; finalPath?: string } = {},
+): Promise<void> {
   const response = await page.goto(path);
-  if (status !== null) {
-    expect(response?.status(), `status of ${path}`).toBe(status);
-  }
-  expect(new URL(page.url()).pathname, `final address of ${path}`).toBe(path);
+  expect(response?.status(), `status of ${path}`).toBe(status);
+  expect(new URL(page.url()).pathname, `final address of ${path}`).toBe(finalPath);
+  await page.waitForLoadState("load");
+}
+
+/**
+ * Opens `path` so that ZAP sees it and reports what the app answered, without judging it: for
+ * addresses whose answer is not known for certain yet. Nothing was run against a local Supabase
+ * to learn it, so the first CI run shows it in the log and in the test annotations.
+ */
+async function probe(page: Page, path: string): Promise<void> {
+  const response = await page.goto(path);
+  const finalPath = new URL(page.url()).pathname;
+  const message = `${path}: status ${response?.status()}, final address ${finalPath}`;
+  console.log(`PROBE ${message}`);
+  test.info().annotations.push({ type: "probe", description: message });
   await page.waitForLoadState("load");
 }
 
@@ -32,10 +48,10 @@ async function signInAs(page: Page, user: TestUser, landing: string): Promise<vo
 test("public pages", async ({ page }) => {
   await visit(page, "/login");
   await visit(page, "/forgot-password");
-  // The not-found page is part of the application as well, so ZAP must see it. Its status is
-  // not checked: the app answers 200 instead of 404 (a "soft 404", issue #114). Make this
-  // strict again (`404`) as soon as #114 is fixed.
-  await visit(page, "/this-page-does-not-exist", null);
+  // A visitor who is not signed in is sent to the login page for every unknown address (the
+  // proxy does that before the router looks for the page). So no 404 here, and that is right:
+  // an anonymous visitor learns nothing about which addresses exist.
+  await visit(page, "/this-page-does-not-exist", { finalPath: "/login" });
 });
 
 test("backoffice pages", async ({ page }) => {
@@ -51,6 +67,12 @@ test("backoffice pages", async ({ page }) => {
     await visit(page, path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
+
+  // Signed in, an unknown address and a task that does not exist reach the router. The app may
+  // answer 200 instead of 404 here (a "soft 404", issue #114). Only reported for now; make
+  // these two strict (`status: 404`) as soon as #114 is fixed.
+  await probe(page, "/this-page-does-not-exist");
+  await probe(page, "/tasks/999999999");
 });
 
 test("technician pages", async ({ page }) => {
