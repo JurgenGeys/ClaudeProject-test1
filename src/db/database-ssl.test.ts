@@ -108,6 +108,109 @@ describe("resolveDatabaseSsl", () => {
       ).toBe("require");
     });
 
+    it("refuses a repeated host parameter (the driver uses the last one)", () => {
+      expect(() =>
+        resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db?host=127.0.0.1&host=db.example.com", {}),
+      ).toThrow(/repeats the query parameter "host"/);
+    });
+
+    it.each(["sslmode", "ssl", "sslrootcert"])("refuses a repeated %s parameter", (key) => {
+      expect(() => resolveDatabaseSsl(`${DIRECT}?${key}=require&${key}=disable`, {})).toThrow(
+        /repeats the query parameter/,
+      );
+    });
+
+    it("refuses a repeated parameter on a local URL too", () => {
+      expect(() =>
+        resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db?sslmode=disable&sslmode=require", {}),
+      ).toThrow(/repeats/);
+    });
+
+    it("treats an empty sslmode as absent, like the driver", () => {
+      expect(() => resolveDatabaseSsl(`${DIRECT}?sslmode=&ssl=disable`, {})).toThrow(/without TLS/);
+      expect(resolveDatabaseSsl(`${DIRECT}?sslmode=`, {})).toBe("require");
+    });
+
+    it("reads a percent-encoded host query parameter like the driver (decoded once)", () => {
+      expect(
+        resolveDatabaseSsl("postgresql://u:p@db.example.com/db?host=%6Cocalhost", {}),
+      ).toBeUndefined();
+      expect(resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db?host=db%2Eexample.com", {})).toBe(
+        "require",
+      );
+    });
+
+    it("refuses a host query parameter without any host", () => {
+      expect(() => resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db?host=,", {})).toThrow(
+        /does not contain a database host/,
+      );
+    });
+
+    it("treats sslrootcert=system as full verification", () => {
+      expect(resolveDatabaseSsl(`${DIRECT}?sslrootcert=system`, {})).toBe("verify-full");
+      expect(resolveDatabaseSsl(`${DIRECT}?sslmode=require&sslrootcert=system`, {})).toBe(
+        "verify-full",
+      );
+    });
+
+    it("lets sslrootcert=system win over sslmode=disable, like the driver", () => {
+      expect(resolveDatabaseSsl(`${DIRECT}?sslmode=disable&sslrootcert=system`, {})).toBe(
+        "verify-full",
+      );
+    });
+
+    it("keeps sslrootcert=system in the URL for drizzle-kit and sets verify-full", () => {
+      const { url, ssl } = resolveDatabaseConnection(`${DIRECT}?sslrootcert=system`, {});
+      expect(ssl).toBe("verify-full");
+      const params = new URL(url).searchParams;
+      expect(params.get("sslmode")).toBe("verify-full");
+      expect(params.get("sslrootcert")).toBe("system");
+    });
+
+    it("refuses a #fragment after the host, so sslmode cannot end up behind it", () => {
+      expect(() => resolveDatabaseSsl(`${DIRECT}#frag`, {})).toThrow(/#fragment/);
+      expect(() => resolveDatabaseSsl(`${DIRECT}?sslmode=disable#x`, {})).toThrow(/#fragment/);
+      expect(() => resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db#sslmode=x", {})).toThrow(
+        /#fragment/,
+      );
+    });
+
+    it("accepts a # inside the password (the driver keeps it there)", () => {
+      expect(resolveDatabaseSsl("postgresql://u:pa#ss@db.example.com:5432/db", {})).toBe("require");
+    });
+
+    it("shows no host when the URL is broken and the host is part of the credentials", () => {
+      let message = "";
+      try {
+        // Unencoded "/" in the password: the driver reads "user:pa" as the host.
+        resolveDatabaseSsl("postgresql://user:pa/ss@db.example.com/db?sslmode=disable", {});
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toMatch(/without TLS/);
+      expect(message).toContain("could not be read");
+      expect(message).not.toContain("user");
+      expect(message).not.toContain("pa/ss");
+      expect(message).not.toContain("db.example.com");
+    });
+
+    it("shows no host when the host contains an @", () => {
+      let message = "";
+      try {
+        resolveDatabaseSsl("postgresql://u:p@x@y%40z:1/db?sslmode=disable", { PGHOST: "" });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toMatch(/without TLS|could not be read/);
+      expect(message).not.toContain("@");
+    });
+
+    it("still shows an IPv6 host normally", () => {
+      expect(() =>
+        resolveDatabaseSsl("postgresql://u:p@[2001:db8::1]:5432/db?sslmode=disable", {}),
+      ).toThrow(/"2001:db8::1"/);
+    });
+
     it("never puts the password or the full URL in the error", () => {
       let message = "";
       try {

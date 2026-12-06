@@ -20,30 +20,51 @@ export type DatabaseSslMode = "require" | "verify-full";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
-/** Splits `host:port` or `[::1]:port` into the host; a unix socket path (starts with `/`) stays as it is. */
-function hostOf(target: string): string {
-  const bracketed = /^\[([^\]]*)\](?::\d*)?$/.exec(target);
-  if (bracketed) {
-    return bracketed[1]!.toLowerCase();
+type Targets = { hosts: string[]; credentialLike: boolean };
+
+/**
+ * Splits a comma separated host list (`host:port`, `[::1]:port`, a unix socket path) into hosts.
+ * `credentialLike` is set when a host still contains `@` or `:` after removing the port: that
+ * happens when the URL is broken (for example a password with an unencoded `/`), and then the
+ * "host" is really a piece of the credentials and must never be shown in a message.
+ */
+function splitHosts(value: string, decode: (x: string) => string): Targets {
+  const hosts: string[] = [];
+  let credentialLike = false;
+  for (const raw of value.split(",").filter(Boolean)) {
+    const target = decode(raw);
+    const bracketed = /^\[([^\]]*)\](?::\d*)?$/.exec(target);
+    if (bracketed) {
+      hosts.push(bracketed[1]!.toLowerCase());
+    } else if (target.startsWith("/")) {
+      hosts.push(target);
+    } else {
+      const host = target.replace(/:\d*$/, "").toLowerCase();
+      credentialLike ||= /[@:]/.test(host);
+      hosts.push(host);
+    }
   }
-  if (target.startsWith("/")) {
-    return target;
-  }
-  return target.replace(/:\d*$/, "").toLowerCase();
+  return { hosts, credentialLike };
 }
 
-function splitHosts(value: string): string[] {
-  return value
-    .split(",")
-    .filter(Boolean)
-    .map((target) => hostOf(decodeURIComponent(target)));
+/** Like the driver: a malformed percent sequence is kept as it is. */
+function safeDecode(x: string): string {
+  try {
+    return decodeURIComponent(x);
+  } catch {
+    return x;
+  }
 }
 
-type Parsed = { hosts: string[]; params: URLSearchParams };
+type Parsed = { hosts: string[]; credentialLike: boolean; params: URLSearchParams };
 
 /**
  * Reads hosts and query parameters the way the `postgres` driver does: a `host` query parameter
  * wins over the host in the URL, and without any host the `PGHOST` variable (or localhost) is used.
+ *
+ * Where the driver and this function could read a URL differently, the URL is refused instead:
+ * a repeated query parameter (the driver keeps the last one, `URLSearchParams.get` the first) and
+ * a `#fragment` after the host (the driver drops it, a naive string search would not).
  */
 function parse(databaseUrl: string, env: Record<string, string | undefined>): Parsed {
   const schemeEnd = databaseUrl.indexOf("://");
@@ -55,17 +76,38 @@ function parse(databaseUrl: string, env: Record<string, string | undefined>): Pa
   const rest = databaseUrl.slice(schemeEnd + 3);
   const authorityEnd = rest.search(/[/?]/);
   const authority = authorityEnd === -1 ? rest : rest.slice(0, authorityEnd);
+  const tail = authorityEnd === -1 ? "" : rest.slice(authorityEnd);
+  if (tail.includes("#")) {
+    throw new Error(
+      "DATABASE_URL contains a #fragment, which is not allowed. Remove everything from the # " +
+        "(a # in the password must be written as %23).",
+    );
+  }
   const hostPart = authority.slice(authority.lastIndexOf("@") + 1);
-  const queryStart = rest.indexOf("?");
-  const params = new URLSearchParams(queryStart === -1 ? "" : rest.slice(queryStart + 1));
+  const queryStart = tail.indexOf("?");
+  const params = new URLSearchParams(queryStart === -1 ? "" : tail.slice(queryStart + 1));
+  const seen = new Set<string>();
+  for (const key of params.keys()) {
+    if (seen.has(key)) {
+      throw new Error(
+        `DATABASE_URL repeats the query parameter "${key}", which is not allowed. Use it once.`,
+      );
+    }
+    seen.add(key);
+  }
 
+  // `URLSearchParams` has already decoded a `host` query parameter (as in the driver); the host in
+  // the URL itself is decoded here, like the driver does.
   const fromQuery = params.get("host");
-  const hosts = fromQuery
-    ? splitHosts(fromQuery)
-    : splitHosts(hostPart).length > 0
-      ? splitHosts(hostPart)
-      : splitHosts(env.PGHOST || "localhost");
-  return { hosts, params };
+  const targets = fromQuery
+    ? splitHosts(fromQuery, (x) => x)
+    : splitHosts(hostPart, safeDecode).hosts.length > 0
+      ? splitHosts(hostPart, safeDecode)
+      : splitHosts(env.PGHOST || "localhost", (x) => x);
+  if (targets.hosts.length === 0) {
+    throw new Error("DATABASE_URL does not contain a database host.");
+  }
+  return { ...targets, params };
 }
 
 function isLocal(host: string): boolean {
@@ -81,19 +123,29 @@ export function resolveDatabaseSsl(
   databaseUrl: string,
   env: Record<string, string | undefined> = process.env,
 ): DatabaseSslMode | undefined {
-  const { hosts, params } = parse(databaseUrl, env);
+  const { hosts, credentialLike, params } = parse(databaseUrl, env);
   if (hosts.every(isLocal)) {
     return undefined;
   }
 
+  // `sslrootcert=system` makes the driver verify the certificate, whatever sslmode says.
+  if (params.get("sslrootcert") === "system") {
+    return "verify-full";
+  }
+
+  // `||`, not `??`: like the driver, an empty `sslmode=` counts as absent.
   const requested = (
-    params.get("sslmode") ??
-    params.get("ssl") ??
-    env.PGSSLMODE ??
-    env.PGSSL ??
+    params.get("sslmode") ||
+    params.get("ssl") ||
+    env.PGSSLMODE ||
+    env.PGSSL ||
     ""
   ).toLowerCase();
-  const target = hosts.filter((host) => !isLocal(host)).join(", ");
+  // A broken URL (for example a password with an unencoded "/") can leave a piece of the
+  // credentials where the host should be: then no host is shown at all.
+  const target = credentialLike
+    ? "(the host in DATABASE_URL could not be read; check that the password is percent-encoded)"
+    : `"${hosts.filter((host) => !isLocal(host)).join(", ")}"`;
 
   switch (requested) {
     case "":
@@ -108,13 +160,13 @@ export function resolveDatabaseSsl(
     case "allow":
     case "prefer":
       throw new Error(
-        `Refusing to connect to the non-local database "${target}" without TLS ` +
+        `Refusing to connect to the non-local database ${target} without TLS ` +
           `(sslmode=${requested}). Remove sslmode from DATABASE_URL (TLS is then enforced) or ` +
           "use sslmode=require or sslmode=verify-full.",
       );
     default:
       throw new Error(
-        `Unknown sslmode "${requested}" in DATABASE_URL for the database "${target}". ` +
+        `Unknown sslmode "${requested}" in DATABASE_URL for the database ${target}. ` +
           "Use require or verify-full.",
       );
   }
