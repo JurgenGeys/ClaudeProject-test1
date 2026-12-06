@@ -67,6 +67,15 @@ type Parsed = { hosts: string[]; credentialLike: boolean; params: URLSearchParam
  * a `#fragment` after the host (the driver drops it, a naive string search would not).
  */
 function parse(databaseUrl: string, env: Record<string, string | undefined>): Parsed {
+  // A tab, line break or other control character is removed by the URL parser of the driver
+  // (`?ho<TAB>st=...` becomes `?host=...`), so the two could read different parameters.
+  // eslint-disable-next-line no-control-regex -- matching control characters is the purpose
+  if (/[\u0000-\u001f\u007f]/.test(databaseUrl)) {
+    throw new Error(
+      "DATABASE_URL contains a control character (tab, line break or similar), which is not " +
+        "allowed. Check that the value was copied without line breaks.",
+    );
+  }
   const schemeEnd = databaseUrl.indexOf("://");
   if (schemeEnd === -1 || !/^postgres(ql)?$/.test(databaseUrl.slice(0, schemeEnd))) {
     throw new Error(
@@ -84,8 +93,14 @@ function parse(databaseUrl: string, env: Record<string, string | undefined>): Pa
     );
   }
   const hostPart = authority.slice(authority.lastIndexOf("@") + 1);
-  const queryStart = tail.indexOf("?");
-  const params = new URLSearchParams(queryStart === -1 ? "" : tail.slice(queryStart + 1));
+  // Exactly the parsing of the driver (`new URL("postgres://x" + tail).searchParams`), so both
+  // read the same parameters. `tail` has no control characters (checked above) and no fragment.
+  let params: URLSearchParams;
+  try {
+    params = new URL(`postgres://x${tail}`).searchParams;
+  } catch {
+    throw new Error("DATABASE_URL is not a valid PostgreSQL connection string.");
+  }
   const seen = new Set<string>();
   for (const key of params.keys()) {
     if (seen.has(key)) {

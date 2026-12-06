@@ -211,6 +211,36 @@ describe("resolveDatabaseSsl", () => {
       ).toThrow(/"2001:db8::1"/);
     });
 
+    it.each([
+      ["a tab in a parameter name", "?ho\tst=db.example.com"],
+      ["a line feed in a parameter name", "?ho\nst=db.example.com"],
+      ["a carriage return in a parameter name", "?ho\rst=db.example.com"],
+      ["a tab in a parameter value", "?host=db.exam\tple.com"],
+      ["a line feed in a parameter value", "?sslmode=dis\nable"],
+      ["a carriage return in a parameter value", "?sslmode=dis\rable"],
+      ["a tab next to a normal host parameter", "?host=127.0.0.1&ho\tst=db.example.com"],
+    ])("refuses %s, also on a local URL", (_name, query) => {
+      expect(() => resolveDatabaseSsl(`postgresql://u:p@127.0.0.1/db${query}`, {})).toThrow(
+        /control character/,
+      );
+    });
+
+    it.each(["\u0000", "\u001f", "\u007f"])("refuses the control character %j anywhere", (c) => {
+      expect(() => resolveDatabaseSsl(`postgresql://u:p@db.exam${c}ple.com/db`, {})).toThrow(
+        /control character/,
+      );
+      expect(() => resolveDatabaseSsl(`postgresql://u:p${c}@db.example.com/db`, {})).toThrow(
+        /control character/,
+      );
+    });
+
+    it("reads parameters through the same URL parser as the driver", () => {
+      // A plus sign and percent escapes are decoded the same way by both.
+      expect(resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db?ho%73t=db.example.com", {})).toBe(
+        "require",
+      );
+    });
+
     it("never puts the password or the full URL in the error", () => {
       let message = "";
       try {
