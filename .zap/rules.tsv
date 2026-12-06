@@ -16,3 +16,23 @@
 10063	INFO	(Permissions Policy Header Not Set)
 10021	INFO	(X-Content-Type-Options Header Missing)
 10037	INFO	(Server Leaks Information via X-Powered-By header: Next.js default, poweredByHeader)
+# Cross-Origin-Embedder-Policy is part of the same header hardening (audit finding M3). It only
+# matters for cross-origin isolation (SharedArrayBuffer, high resolution timers), which the app
+# does not use; M3 decides whether it is set at all. Still shown in every report.
+90004	INFO	(Cross-Origin-Embedder-Policy Header Missing or Invalid)
+
+# --- Accepted, with evidence from the first run (pull request #102, public scan) ----------------
+# 10019: only on `/`, `/robots.txt` and `/sitemap.xml`, all answered with 307 to /login and an
+# empty body. A redirect has no content to sniff; the pages themselves send a Content-Type.
+10019	IGNORE	(Content-Type Header Missing: only on empty 307 redirects)
+# 10049: `/`, `/login` and the redirects are dynamic, per-user pages. Not being storable by a
+# shared cache is what we want for pages behind a login; the alert is informational.
+10049	IGNORE	(Non-Storable Content: dynamic pages should not be cached)
+# 10111: ZAP recognised the login form of /login as an authentication request. Informational.
+10111	IGNORE	(Authentication Request Identified: it is the login form)
+# 10202: the flagged forms (/, /login, /forgot-password) are Server Action forms. Next.js rejects
+# a Server Action POST whose Origin does not match the Host, which is the CSRF protection here
+# (confirmed by the independent audit, docs/quality/security-assessment-2026-12.md). Kept as INFO
+# so it stays visible.
+10202	INFO	(Absence of Anti-CSRF Tokens: Server Actions are protected by the Origin check)
+10031	INFO	(User Controllable HTML Element Attribute: React escapes attribute values, proven by src/lib/security/react-attribute-escaping.test.tsx; no dangerouslySetInnerHTML in the app)

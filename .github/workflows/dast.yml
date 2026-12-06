@@ -43,9 +43,10 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       NEXT_PUBLIC_COMPANY_NAME: FrisAir Koeltechniek
       SITE_URL: http://localhost:3000
-      # Version tag of the official ZAP image. Dependabot does not update it: when a new ZAP
-      # version is released (https://github.com/zaproxy/zaproxy/releases), change it here.
-      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1
+      # Official ZAP image, pinned on version and digest (the digest that the first run pulled for
+      # 2.17.1). Dependabot does not update it: when a new ZAP version is released
+      # (https://github.com/zaproxy/zaproxy/releases), change tag and digest here.
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,6 +77,9 @@ jobs:
           : "${API_URL:?supabase status did not print API_URL}"
           : "${publishable_key:?supabase status printed no publishable or anon key}"
           : "${secret_key:?supabase status printed no secret or service role key}"
+          # Throwaway local keys, but keep them out of the log anyway.
+          echo "::add-mask::$publishable_key"
+          echo "::add-mask::$secret_key"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$publishable_key"
@@ -139,14 +143,24 @@ jobs:
 
           overall=0
           scan() {
-            local name="$1" url="$2" cookie_file="${3:-}" zap_options="" extra=()
+            local name="$1" url="$2" cookie_file="${3:-}"
+            # The spider must not submit forms: with a session it would press the sign-out button
+            # and other Server Action forms, and without one it posts junk to login and
+            # forgot-password (the first run shows such posts as alerts 10031 and 10111).
+            local zap_options="-config spider.postform=false -config spider.processform=false"
             if [ -n "$cookie_file" ]; then
               local cookie
               cookie="$(cat "$cookie_file")"
               echo "::add-mask::$cookie"
-              zap_options="-config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$cookie"
-              extra=(-z "$zap_options")
+              # Preflight: does the app accept this cookie? The first run got 400 on every request
+              # of the signed-in scans, so those scans saw nothing. Prints names, sizes and the
+              # status code, never the values.
+              local code
+              code="$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Cookie: $cookie" "$url" || true)"
+              echo "Preflight $name: GET $url with the cookie gives HTTP $code (cookie header: ${#cookie} bytes; names: $(printf '%s' "$cookie" | tr ';' '\n' | cut -d= -f1 | tr '\n' ' '))"
+              zap_options="$zap_options -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$cookie"
             fi
+            local extra=(-z "$zap_options")
             echo "::group::ZAP baseline: $name ($url)"
             local status=0
             # --network host: the scan reaches the application on the runner as localhost:3000.
