@@ -1,10 +1,16 @@
 name: DAST (OWASP ZAP)
 
-# Dynamic scan of the running application: OWASP ZAP baseline (passive: it browses the app and
-# inspects the responses, it sends no attacks and submits no forms). Same set-up as the end-to-end
-# job: local Supabase, migrations, production build. Needs no secrets.
+# Dynamic scan of the running application with OWASP ZAP as a passive scanner: a real browser
+# (Playwright) signs in the test users, opens the main pages (public, backoffice, technician) and
+# all traffic goes through ZAP, which inspects every response. It sends no attacks and ZAP submits
+# no forms itself. Same set-up as the end-to-end job: local Supabase, migrations, production
+# build. Needs no secrets.
 #
-# When it runs, and why: about 10 minutes (Supabase, build, three scans). The findings depend on
+# Why not the ZAP baseline script: its signed-in scans only received 400 responses (the session
+# cookie of a replacer rule never reached the application), so they scanned nothing. Here the
+# browser test fails when a page does not answer as expected, so that cannot go unnoticed.
+#
+# When it runs, and why: about 10 minutes (Supabase, build, browsing). The findings depend on
 # the code of the pages, the configuration (headers) and the dependencies, hardly on the logic
 # behind them. So on a pull request it only runs when one of those files changes (path filter),
 # always on main, and weekly (a new ZAP release brings new rules). Run it by hand on any branch
@@ -103,13 +109,6 @@ jobs:
           cat "$RUNNER_TEMP/app.log"
           exit 1
 
-      - name: Sign in the test users (session cookies for ZAP)
-        # Creates the test users and signs them in with Playwright, the same way as the
-        # end-to-end tests. The cookies only live in a file on this runner.
-        env:
-          ZAP_SESSION_DIR: ${{ runner.temp }}/zap-sessions
-        run: pnpm exec playwright test --config playwright.zap.config.ts
-
       - name: Security headers
         # Informational: shows which security headers the application sends. HSTS is only
         # meaningful over https (the host adds it), so "missing" here is expected on localhost.
@@ -129,115 +128,110 @@ jobs:
             echo "_Local http: strict-transport-security cannot be judged here. x-powered-by should be absent._"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Diagnose the cookie header that ZAP sends (temporary)
-        # In the last run curl got HTTP 200 with the session cookie, but ZAP got 400 on every
-        # request, so the signed-in scans saw no pages. This starts a small server that prints
-        # the request headers ZAP sends to it (cookie values are never printed: only name,
-        # length and the characters that are not plain ASCII). Remove it once the scans work.
-        continue-on-error: true
+      - name: Start ZAP as a passive scanner
+        # ZAP runs as a proxy; the browser of the next step sends all traffic through it and ZAP
+        # inspects every response (passive scan: no attacks, no forms submitted by ZAP itself).
+        # The API is only reachable from this runner (127.0.0.1).
         run: |
-          set -uo pipefail
-          cookie="$(cat "$RUNNER_TEMP/zap-sessions/backoffice.cookie")"
-          echo "::add-mask::$cookie"
-          cat > "$RUNNER_TEMP/header-echo.py" <<'PY'
-          import http.server
-
-          class Handler(http.server.BaseHTTPRequestHandler):
-              def do_GET(self):
-                  print("REQUEST", self.command, self.path, flush=True)
-                  for name, value in self.headers.items():
-                      if name.lower() == "cookie":
-                          odd = sorted({c for c in value if not (32 <= ord(c) < 127)})
-                          print("  cookie header:", len(value), "chars; names:",
-                                [p.split("=")[0].strip() for p in value.split(";")],
-                                "; non-ascii:", odd, flush=True)
-                      else:
-                          print("  " + name + ":", value[:80], flush=True)
-                  body = b'<html><body><a href="/next">next</a></body></html>'
-                  self.send_response(200)
-                  self.send_header("Content-Type", "text/html")
-                  self.send_header("Content-Length", str(len(body)))
-                  self.end_headers()
-                  self.wfile.write(body)
-
-              def log_message(self, *args):
-                  pass
-
-          http.server.ThreadingHTTPServer(("127.0.0.1", 3999), Handler).serve_forever()
-          PY
-          python3 -I "$RUNNER_TEMP/header-echo.py" > "$RUNNER_TEMP/header-echo.log" 2>&1 &
-          server=$!
-          sleep 2
-          mkdir -p "$RUNNER_TEMP/zap-diag"
-          chmod 777 "$RUNNER_TEMP/zap-diag"
-          docker run --rm --network host --volume "$RUNNER_TEMP/zap-diag:/zap/wrk:rw" "$ZAP_IMAGE" \
-            zap-baseline.py -t http://localhost:3999/ -m 1 -T 2 -r diag.html \
-            -z "-config spider.postform=false -config spider.processform=false -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$cookie" \
-            > /dev/null 2>&1 || true
-          kill "$server" || true
-          echo "Requests that ZAP sent (cookie values not shown):"
-          head -n 60 "$RUNNER_TEMP/header-echo.log"
-
-      - name: ZAP baseline scans (public, backoffice, technician)
-        # Three scans: the public pages, and the pages of each role behind the login (the session
-        # cookie is added to every request with a ZAP replacer rule). A WARN or FAIL that is not
-        # listed in .zap/rules.tsv fails the job, after all three scans ran.
-        run: |
-          set -uo pipefail
+          set -euo pipefail
           wrk="$RUNNER_TEMP/zap-wrk"
           mkdir -p "$wrk"
-          cp .zap/rules.tsv "$wrk/rules.tsv"
           # The ZAP image runs as another user than the runner: it must be able to write the reports.
           chmod 777 "$wrk"
-
-          overall=0
-          scan() {
-            local name="$1" url="$2" cookie_file="${3:-}"
-            # The spider must not submit forms: with a session it would press the sign-out button
-            # and other Server Action forms, and without one it posts junk to login and
-            # forgot-password (the first run shows such posts as alerts 10031 and 10111).
-            local zap_options="-config spider.postform=false -config spider.processform=false"
-            if [ -n "$cookie_file" ]; then
-              local cookie
-              cookie="$(cat "$cookie_file")"
-              echo "::add-mask::$cookie"
-              # Preflight: does the app accept this cookie? The first run got 400 on every request
-              # of the signed-in scans, so those scans saw nothing. Prints names, sizes and the
-              # status code, never the values.
-              local code
-              code="$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Cookie: $cookie" "$url" || true)"
-              echo "Preflight $name: GET $url with the cookie gives HTTP $code (cookie header: ${#cookie} bytes; names: $(printf '%s' "$cookie" | tr ';' '\n' | cut -d= -f1 | tr '\n' ' '))"
-              zap_options="$zap_options -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$cookie"
+          docker run --detach --name zap --network host --volume "$wrk:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap.sh -daemon -host 127.0.0.1 -port 8080 -config api.disablekey=true
+          for _ in $(seq 1 60); do
+            if curl --silent --fail --output /dev/null http://127.0.0.1:8080/JSON/core/view/version/; then
+              exit 0
             fi
-            local extra=(-z "$zap_options")
-            echo "::group::ZAP baseline: $name ($url)"
-            local status=0
-            # --network host: the scan reaches the application on the runner as localhost:3000.
-            # No -I: warnings fail the scan (exit code 2), except what rules.tsv accepts.
-            docker run --rm --network host --volume "$wrk:/zap/wrk:rw" "$ZAP_IMAGE" \
-              zap-baseline.py -t "$url" -c rules.tsv -m 2 -T 10 \
-              -r "$name.html" -J "$name.json" "${extra[@]}" || status=$?
-            echo "::endgroup::"
-            echo "ZAP $name: exit code $status (0 = clean, 1 = FAIL, 2 = WARN, 3 = ZAP error)"
-            if [ "$status" -ne 0 ]; then overall=1; fi
-            {
-              echo "## ZAP baseline: $name"
-              echo
-              if [ -f "$wrk/$name.json" ]; then
-                echo "| Risk | Alert | Instances |"
-                echo "| --- | --- | --- |"
-                jq -r '.site[]?.alerts[]? | "| \(.riskdesc) | \(.name) | \(.count // "") |"' "$wrk/$name.json"
-              else
-                echo "No report was written (exit code $status). See the log."
-              fi
-              echo
-            } >> "$GITHUB_STEP_SUMMARY"
-          }
+            sleep 2
+          done
+          echo "ZAP did not start. Log:"
+          docker logs zap | tail -n 50
+          exit 1
 
-          scan public "http://localhost:3000/login"
-          scan backoffice "http://localhost:3000/tasks" "$RUNNER_TEMP/zap-sessions/backoffice.cookie"
-          scan technician "http://localhost:3000/my-tasks" "$RUNNER_TEMP/zap-sessions/technician.cookie"
-          exit "$overall"
+      - name: Browse the application through ZAP
+        # Signs in the test users and opens the main pages in a real browser (zap/browse.spec.ts).
+        # The test fails when a page does not answer as expected (for instance a redirect to the
+        # login page), so the signed-in pages are provably the ones that ZAP sees.
+        env:
+          ZAP_PROXY: http://127.0.0.1:8080
+        run: pnpm exec playwright test --config playwright.zap.config.ts
+
+      - name: Collect the ZAP findings
+        # A finding that is not accepted in .zap/rules.tsv (IGNORE or INFO) fails the job: the
+        # same rule as the ZAP baseline scan (an unlisted rule is a WARN).
+        run: |
+          set -euo pipefail
+          api=http://127.0.0.1:8080
+          site=http://localhost:3000
+          wrk="$RUNNER_TEMP/zap-wrk"
+
+          # Wait until ZAP has inspected everything it received.
+          left=""
+          for _ in $(seq 1 90); do
+            left="$(curl --silent --fail "$api/JSON/pscan/view/recordsToScan/" | jq -r '.recordsToScan')"
+            if [ "$left" = "0" ]; then break; fi
+            sleep 2
+          done
+          if [ "$left" != "0" ]; then
+            echo "ZAP did not finish the passive scan ($left records left)."
+            exit 1
+          fi
+
+          # The pages must really have gone through ZAP.
+          curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/core/view/urls/" \
+            | jq -r '.urls[]' | sort -u > "$RUNNER_TEMP/zap-urls.txt"
+          echo "ZAP saw $(wc -l < "$RUNNER_TEMP/zap-urls.txt") addresses of the application."
+          for path in /login /forgot-password /tasks /tasks/new /tasks/export /customers /customers/new /technicians /my-tasks; do
+            if ! grep -qx "$site$path" "$RUNNER_TEMP/zap-urls.txt"; then
+              echo "ZAP never saw $path: the browser did not go through ZAP."
+              exit 1
+            fi
+          done
+
+          for template in traditional-json traditional-html; do
+            curl --silent --fail --get "$api/JSON/reports/action/generate/" \
+              --data-urlencode "title=ZAP passive scan" \
+              --data-urlencode "template=$template" \
+              --data-urlencode "sites=$site" \
+              --data-urlencode "reportDir=/zap/wrk" \
+              --data-urlencode "reportFileName=zap-report" > /dev/null
+          done
+          ls -l "$wrk"
+          report="$wrk/zap-report.json"
+          test -f "$report" || { echo "No JSON report was written."; exit 1; }
+
+          declare -A action
+          while IFS=$'\t' read -r id act _; do
+            case "$id" in '' | '#'*) continue ;; esac
+            action[$id]="$act"
+          done < .zap/rules.tsv
+
+          failures=0
+          {
+            echo "## ZAP passive scan"
+            echo
+            echo "| Risk | Alert | Instances | Rule action |"
+            echo "| --- | --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS=$'\t' read -r id risk name count; do
+            act="${action[$id]:-WARN}"
+            echo "| $risk | $name ($id) | $count | $act |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$act $name [$id] x $count"
+            case "$act" in WARN | FAIL) failures=$((failures + 1)) ;; esac
+          done < <(jq -r '.site[]?.alerts[]? | [.pluginid, .riskdesc, .name, (.count // "")] | @tsv' "$report")
+
+          if [ "$failures" -ne 0 ]; then
+            echo "$failures finding(s) are not accepted in .zap/rules.tsv."
+            exit 1
+          fi
+
+      - name: Stop ZAP
+        if: always()
+        run: |
+          docker logs zap 2>&1 | tail -n 20 || true
+          docker rm --force zap || true
 
       - name: Upload ZAP report
         if: ${{ !cancelled() }}

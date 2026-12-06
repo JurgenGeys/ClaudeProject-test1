@@ -1,4 +1,4 @@
-# Rules of the OWASP ZAP baseline scan (.github/workflows/dast.yml). Tab separated:
+# Rules of the OWASP ZAP passive scan (.github/workflows/dast.yml). Tab separated:
 #   <rule id>	<IGNORE|INFO|WARN|FAIL>	(<name>)
 # Every rule that is not listed here is WARN, and a WARN fails the job: a new finding blocks the
 # pull request until it is fixed or deliberately listed here, with a motivation.

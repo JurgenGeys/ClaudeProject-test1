@@ -30,14 +30,14 @@ Dezelfde controles draaien automatisch bij elke pull request (`.github/workflows
 
 Elke pull request en elke push naar `main` doorloopt (`.github/workflows/`):
 
-| Controle                  | Workflow           | Wat het bewijst                                                                                                                                          |
-| ------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint, typecheck, tests    | `ci.yml`           | De code is netjes, typeert en de unit-tests slagen. Daarbij wordt de **codedekking** gemeten (zie hieronder).                                            |
-| `pnpm audit`              | `ci.yml`           | Geen bekende kwetsbaarheden (high of hoger) in de dependencies.                                                                                          |
-| End-to-end, databasetests | `ci.yml`           | De gebruikersstromen en de database (RLS, triggers) werken tegen een echte lokale Supabase.                                                              |
-| Semgrep                   | `semgrep.yml`      | Statische codescan (OWASP Top 10, TypeScript, React, secrets).                                                                                           |
-| Geheimenscan (gitleaks)   | `secrets-scan.yml` | Geen sleutels, tokens of wachtwoorden in de **volledige git-geschiedenis**.                                                                              |
-| DAST (OWASP ZAP)          | `dast.yml`         | De draaiende applicatie, publiek en achter de login, toont geen bekende kwetsbaarheden of ontbrekende beveiligingsheaders buiten wat bewust aanvaard is. |
+| Controle                  | Workflow           | Wat het bewijst                                                                                                                                        |
+| ------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lint, typecheck, tests    | `ci.yml`           | De code is netjes, typeert en de unit-tests slagen. Daarbij wordt de **codedekking** gemeten (zie hieronder).                                          |
+| `pnpm audit`              | `ci.yml`           | Geen bekende kwetsbaarheden (high of hoger) in de dependencies.                                                                                        |
+| End-to-end, databasetests | `ci.yml`           | De gebruikersstromen en de database (RLS, triggers) werken tegen een echte lokale Supabase.                                                            |
+| Semgrep                   | `semgrep.yml`      | Statische codescan (OWASP Top 10, TypeScript, React, secrets).                                                                                         |
+| Geheimenscan (gitleaks)   | `secrets-scan.yml` | Geen sleutels, tokens of wachtwoorden in de **volledige git-geschiedenis**.                                                                            |
+| DAST (OWASP ZAP)          | `dast.yml`         | Passieve scan van de draaiende applicatie, publiek en achter de login (de hoofdpagina's, zie hieronder): geen meldingen buiten wat bewust aanvaard is. |
 
 **Codedekking.** `pnpm test:coverage` meet de dekking van `src/` en `scripts/` (v8) en faalt onder de drempels in
 `vitest.config.mts`. Meting van 6 december 2026: statements 86,62 %, branches 85,65 %, functions 87,76 %,
@@ -53,16 +53,22 @@ motivatie (nu: de verzonnen testwachtwoorden van de e2e-gebruikers in de lokale 
 workflow en wordt niet door Dependabot bijgewerkt.
 
 **DAST.** `dast.yml` start dezelfde omgeving als de e2e-job (lokale Supabase, migraties, `pnpm build && pnpm start`) en
-laat de OWASP ZAP baseline-scan (officiële image, vaste versie) drie keer lopen: de publieke pagina's, de pagina's van
-een backoffice-gebruiker en die van een technieker (`zap/sessions.spec.ts` meldt beide aan met Playwright en geeft de
-sessiecookie aan ZAP). De scan is passief: ze bladert door de app en kijkt naar de antwoorden, ze verstuurt geen
-aanvallen en dient geen formulieren in. Het rapport (`html` en `json`, geen traces) staat als artifact `zap-report`
-(14 dagen); de samenvatting van de run toont de meldingen. Een melding die niet in `.zap/rules.tsv` staat, laat de
-job falen. Dat bestand bevat enkel bewust aanvaarde meldingen, elk met motivatie. Nu staan er de ontbrekende
-beveiligingsheaders (CSP, anti-clickjacking, Permissions-Policy, X-Content-Type-Options) en `X-Powered-By` als
-bekende lacune (`INFO`: zichtbaar in elk rapport, maar niet blokkerend) tot de beveiligingsaudit ze oplost.
-Op een pull request draait de job (circa 10 minuten) enkel als `src/`, `next.config.ts` of de dependencies wijzigen;
-altijd op `main`; wekelijks; en handmatig via "Run workflow".
+draait OWASP ZAP (officiële image, vaste versie en digest) als passieve scanner. Een echte browser (Playwright,
+`zap/browse.spec.ts`) meldt de testgebruikers aan en opent de hoofdpagina's: publiek (`/login`, `/forgot-password`, een
+404), als backoffice-gebruiker (`/tasks`, `/tasks/new`, `/tasks/export`, `/customers`, `/customers/new`, `/technicians`)
+en als technieker (`/my-tasks`). Al dat verkeer loopt via ZAP, dat elk antwoord inspecteert; ZAP zelf verstuurt geen
+aanvallen en dient geen formulieren in. De test faalt als een pagina niet antwoordt zoals verwacht (status, geen
+doorverwijzing naar de login), en een tweede controle faalt als ZAP een van die pagina's nooit zag. Het is dus bewezen dat
+de pagina's achter de login gescand zijn. Pagina's die een bestaande taak, klant of ander record nodig hebben (detail- en
+bewerkscherm), worden niet geopend: de scan draait op een lege database. Dat is een beperking.
+
+Het rapport (`html` en `json`, geen traces) staat als artifact `zap-report` (14 dagen); de samenvatting van de run toont de
+meldingen. Een melding die niet in `.zap/rules.tsv` staat, laat de job falen. Dat bestand bevat enkel bewust aanvaarde
+meldingen (`IGNORE` of `INFO`), elk met motivatie. Nu staan er de ontbrekende beveiligingsheaders en `X-Powered-By` als
+bekende lacune (`INFO`: zichtbaar in elk rapport, maar niet blokkerend) tot de beveiligingsaudit ze oplost. Op een pull
+request draait de job (circa 10 minuten) enkel als `src/`, `next.config.ts` of de dependencies wijzigen; altijd op `main`;
+wekelijks; en handmatig via "Run workflow". De ZAP-versie en digest staan in de workflow en worden niet door Dependabot
+bijgewerkt.
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
 draait elke ochtend de geheimenscan, allebei op `main`. Zo duiken nieuwe kwetsbaarheden ook op als er een week niets

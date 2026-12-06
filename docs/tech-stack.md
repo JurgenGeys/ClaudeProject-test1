@@ -75,8 +75,8 @@ Status per keuze:
 5. Beveiligingsscan van dependencies (`pnpm audit`) en code (Semgrep)
 6. Geheimenscan op de volledige git-geschiedenis (gitleaks, binary met gecontroleerde checksum;
    uitzonderingen enkel in `.gitleaks.toml`, elk met motivatie)
-7. DAST: OWASP ZAP baseline-scan tegen de draaiende applicatie (publiek, als backoffice en als
-   technieker; uitzonderingen enkel in `.zap/rules.tsv`, elk met motivatie). Op een pull request enkel
+7. DAST: passieve OWASP ZAP-scan van de draaiende applicatie, bezocht door een browser (publiek, als
+   backoffice en als technieker; uitzonderingen enkel in `.zap/rules.tsv`, elk met motivatie). Op een pull request enkel
    als code, configuratie of dependencies wijzigen; altijd op `main` en wekelijks.
 
 Daarnaast draait elke ochtend een geplande scan op `main` (`pnpm audit` en de geheimenscan), zodat
