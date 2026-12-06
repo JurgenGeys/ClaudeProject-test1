@@ -15,6 +15,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "seed:backoffice": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-backoffice.mts",
+    "seed:technician": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-backoffice.mts --role=technician",
     "test:e2e": "playwright test"
   },
   "dependencies": {

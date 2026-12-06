@@ -1,14 +1,24 @@
 /**
- * Creates the first backoffice user: a Supabase Auth user plus the matching `profiles` row.
- * There is no screen to add backoffice users (design, P4), so this runs once, locally.
+ * Creates a user without any e-mail: a Supabase Auth user plus the matching `profiles` row.
+ * Two roles:
  *
- *   pnpm seed:backoffice "Sofie Peeters" sofie@example.be
+ *   pnpm seed:backoffice "Sofie Peeters" sofie@example.be   (the first backoffice user; there
+ *                                                            is no screen for it, design P4)
+ *   pnpm seed:technician "Jan Janssens" jan@example.be      (TEST ENVIRONMENTS ONLY, for as long
+ *                                                            as there is no own SMTP, so the
+ *                                                            invitation mail of the app cannot work)
  *
  * Needs NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY and DATABASE_URL (from the environment
- * or `.env.local`). The password comes from SEED_BACKOFFICE_PASSWORD (at least 12 characters)
- * or, when that is not set, is generated and printed the moment the Auth account exists
- * (so it is never lost when a later step fails). Run `pnpm db:migrate` first. Running it
- * again is safe: an existing user or profile is left alone.
+ * or `.env.local`). The password comes from SEED_BACKOFFICE_PASSWORD or SEED_TECHNICIAN_PASSWORD
+ * (at least 12 characters). For a backoffice user, when it is not set, a password is generated
+ * and printed the moment the Auth account exists (so it is never lost when a later step fails).
+ * For a technician the password must be set: nothing is generated and no password is ever
+ * printed. Run `pnpm db:migrate` first. Running it again is safe: an existing user or profile
+ * is left alone, and nothing is overwritten (not even the password).
+ *
+ * The target is checked: for a hosted Supabase project (`https://<ref>.supabase.co`) the
+ * database connection must belong to the same project, so the Auth side and the database side
+ * can never point at two different environments. The host that is used is printed.
  *
  * It runs with plain Node (no Next.js), so it cannot import `server-only` modules such as
  * `src/lib/supabase/admin.ts` or `src/db/client.ts`. Database access still goes through
@@ -27,37 +37,90 @@ import { z } from "zod";
 
 import { profiles, type UserRole } from "../src/db/schema/profiles.ts";
 
+/**
+ * Marker in `app_metadata` of an Auth user that this application created. The app sets the same
+ * one when it invites a technician (`INVITED_BY_APP_KEY` in `src/lib/technicians/auth-users.ts`,
+ * which is `server-only` and so cannot be imported here).
+ */
+const INVITED_BY_APP_KEY = "invited_by_app";
+
 const inputSchema = z.object({
+  role: z.enum(["backoffice", "technician"]).default("backoffice"),
   fullName: z.string().trim().min(1, { error: "The name must not be empty." }),
   email: z.email({ error: "The e-mail address is not valid." }).transform((v) => v.toLowerCase()),
 });
 
-const passwordSchema = z
-  .string()
-  .min(12, { error: "SEED_BACKOFFICE_PASSWORD must be at least 12 characters." });
+/** The environment variable that holds the password of a seeded user of this role. */
+export function passwordEnvName(role: UserRole): string {
+  return role === "technician" ? "SEED_TECHNICIAN_PASSWORD" : "SEED_BACKOFFICE_PASSWORD";
+}
 
-export type SeedInput = z.infer<typeof inputSchema>;
+export type SeedInput = z.output<typeof inputSchema>;
 
 /** An expected problem (bad arguments, missing setup): shown as a short message, no stack trace. */
 export class ScriptError extends Error {}
 
-const USAGE = 'Usage: pnpm seed:backoffice "<full name>" <e-mail>';
+const USAGE =
+  'Usage: pnpm seed:backoffice "<full name>" <e-mail>\n       pnpm seed:technician "<full name>" <e-mail>';
 
+/** `--role=technician` (default: backoffice) plus exactly two positional arguments. */
 export function parseArgs(args: string[]): SeedInput {
-  const parsed = inputSchema.safeParse({ fullName: args[0], email: args[1] });
-  if (args.length !== 2 || !parsed.success) {
-    const reasons = parsed.success ? [] : parsed.error.issues.map((issue) => issue.message);
+  const roleArgs = args.filter((arg) => arg.startsWith("--"));
+  const positional = args.filter((arg) => !arg.startsWith("--"));
+  const roleMatch = roleArgs.length === 1 ? /^--role=(.*)$/.exec(roleArgs[0]) : null;
+  const parsed = inputSchema.safeParse({
+    role: roleMatch ? roleMatch[1] : roleArgs.length === 0 ? undefined : "invalid",
+    fullName: positional[0],
+    email: positional[1],
+  });
+  if (positional.length !== 2 || !parsed.success) {
+    const reasons = parsed.success
+      ? []
+      : parsed.error.issues.map((issue) =>
+          issue.path[0] === "role"
+            ? 'The role must be "backoffice" or "technician".'
+            : issue.message,
+        );
     throw new ScriptError(
-      [USAGE, ...(args.length !== 2 ? ["Expected exactly two arguments."] : []), ...reasons].join(
-        "\n",
-      ),
+      [
+        USAGE,
+        ...(positional.length !== 2 ? ["Expected exactly two arguments."] : []),
+        ...reasons,
+      ].join("\n"),
     );
   }
   return parsed.data;
 }
 
+/**
+ * For a hosted Supabase project the database connection must belong to the same project as the
+ * URL (the project ref appears in the user name of the pooler or in the host). Local setups and
+ * custom domains are not checked.
+ */
+export function assertSameTarget(supabaseUrl: string, databaseUrl: string): void {
+  const ref = /^([a-z0-9]+)\.supabase\.co$/.exec(new URL(supabaseUrl).hostname)?.[1];
+  if (!ref) {
+    return;
+  }
+  let database: URL;
+  try {
+    database = new URL(databaseUrl);
+  } catch {
+    throw new ScriptError("DATABASE_URL is not a valid connection string.");
+  }
+  if (!database.username.includes(ref) && !database.hostname.includes(ref)) {
+    throw new ScriptError(
+      `NEXT_PUBLIC_SUPABASE_URL points at the project "${ref}" but DATABASE_URL belongs to another ` +
+        "project. Nothing was changed.",
+    );
+  }
+}
+
 /** Reads the environment variables the script needs; names every missing one in one message. */
-export function readEnv(env: Record<string, string | undefined>): {
+export function readEnv(
+  env: Record<string, string | undefined>,
+  role: UserRole = "backoffice",
+): {
   supabaseUrl: string;
   secretKey: string;
   databaseUrl: string;
@@ -75,11 +138,12 @@ export function readEnv(env: Record<string, string | undefined>): {
   if (!z.url().safeParse(env.NEXT_PUBLIC_SUPABASE_URL).success) {
     throw new ScriptError("NEXT_PUBLIC_SUPABASE_URL is not a valid URL.");
   }
+  assertSameTarget(env.NEXT_PUBLIC_SUPABASE_URL!, env.DATABASE_URL!);
   return {
     supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL!,
     secretKey: env.SUPABASE_SECRET_KEY!,
     databaseUrl: env.DATABASE_URL!,
-    password: env.SEED_BACKOFFICE_PASSWORD || undefined,
+    password: env[passwordEnvName(role)] || undefined,
   };
 }
 
@@ -87,7 +151,8 @@ export function readEnv(env: Record<string, string | undefined>): {
 export type SeedDeps = {
   /** Throws a `ScriptError` when the database is unreachable or `profiles` does not exist. */
   checkDatabase(): Promise<void>;
-  findAuthUserId(email: string): Promise<string | null>;
+  /** `invitedByApp`: the Auth account carries the app's marker in `app_metadata`. */
+  findAuthUser(email: string): Promise<{ id: string; invitedByApp: boolean } | null>;
   createAuthUser(input: SeedInput & { password: string }): Promise<string>;
   /** Inserts the profile unless one exists; returns the (new or existing) profile's role and state. */
   ensureProfile(
@@ -115,19 +180,34 @@ export async function seedBackoffice(
   } = {},
 ): Promise<SeedResult> {
   // Validate and check everything that can be checked before the Auth account is created.
-  if (options.password !== undefined) {
-    const checked = passwordSchema.safeParse(options.password);
-    if (!checked.success) {
-      throw new ScriptError(checked.error.issues[0].message);
-    }
+  const passwordName = passwordEnvName(input.role);
+  if (options.password === undefined && input.role === "technician") {
+    throw new ScriptError(
+      `${passwordName} must be set: a technician password is never generated or printed.`,
+    );
+  }
+  if (options.password !== undefined && options.password.length < 12) {
+    throw new ScriptError(`${passwordName} must be at least 12 characters.`);
   }
   await deps.checkDatabase();
 
   const warnings: string[] = [];
-  let id = await deps.findAuthUserId(input.email);
+  const found = await deps.findAuthUser(input.email);
+  let id = found?.id ?? null;
   const authUser = id ? "existing" : "created";
 
+  // Like the app, a technician is never created on top of an Auth account that the app did not
+  // create itself (for example one that somebody registered by themselves).
+  if (found && input.role === "technician" && !found.invitedByApp) {
+    throw new ScriptError(
+      `${input.email} already has a login in Supabase Auth that was not created by this application. ` +
+        "Nothing was changed.",
+    );
+  }
+
   if (!id) {
+    // A generated password is only for the first backoffice user; a technician always gets the
+    // password from the environment (checked above), so nothing is generated or printed.
     const generated = options.password === undefined ? randomBytes(18).toString("base64url") : null;
     id = await deps.createAuthUser({ ...input, password: options.password ?? generated! });
     if (generated) {
@@ -136,20 +216,20 @@ export async function seedBackoffice(
   }
 
   const profile = await deps.ensureProfile({ ...input, id });
-  if (profile.role !== "backoffice") {
+  if (profile.role !== input.role) {
     throw new ScriptError(
       `${input.email} already exists with the role "${profile.role}". Nothing was changed.`,
     );
   }
   if (profile.created && authUser === "existing") {
     warnings.push(
-      `${input.email} already had a login in Supabase Auth but no profile. A backoffice profile was created: ` +
-        "this person can now sign in as backoffice. Check that this is the right account.",
+      `${input.email} already had a login in Supabase Auth but no profile. A ${input.role} profile was created: ` +
+        `this person can now sign in as ${input.role}. Check that this is the right account.`,
     );
   }
   if (!profile.created && !profile.isActive) {
     warnings.push(
-      `The backoffice profile of ${input.email} is deactivated, so this person cannot sign in. It was left as it is.`,
+      `The ${input.role} profile of ${input.email} is deactivated, so this person cannot sign in. It was left as it is.`,
     );
   }
 
@@ -180,18 +260,22 @@ export function createDatabaseDeps(db: Db): Omit<SeedDeps, "createAuthUser"> {
         );
       }
     },
-    async findAuthUserId(email) {
+    async findAuthUser(email) {
       const rows = await db
-        .select({ id: authUsers.id })
+        .select({
+          id: authUsers.id,
+          invitedByApp: sql<boolean>`coalesce(raw_app_meta_data ->> 'invited_by_app' = 'true', false)`,
+        })
         .from(authUsers)
         .where(sql`lower(${authUsers.email}) = ${email.toLowerCase()}`)
         .limit(1);
-      return rows[0]?.id ?? null;
+      return rows[0] ?? null;
     },
-    async ensureProfile({ id, email, fullName }) {
+    async ensureProfile({ id, email, fullName, role }) {
       const inserted = await db
         .insert(profiles)
-        .values({ id, email, fullName, role: "backoffice" })
+        // An active profile that needs no invitation step (the password is already set).
+        .values({ id, email, fullName, role, isActive: true, invitePending: false })
         .onConflictDoNothing({ target: profiles.id })
         .returning({ role: profiles.role, isActive: profiles.isActive });
       if (inserted[0]) {
@@ -218,7 +302,8 @@ async function main(): Promise<void> {
   }
 
   const input = parseArgs(process.argv.slice(2));
-  const env = readEnv(process.env);
+  const env = readEnv(process.env, input.role);
+  console.log(`Target: ${new URL(env.supabaseUrl).host}. Role: ${input.role}.`);
 
   const supabase = createClient(env.supabaseUrl, env.secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -230,12 +315,14 @@ async function main(): Promise<void> {
     const result = await seedBackoffice(
       {
         ...createDatabaseDeps(db),
-        async createAuthUser({ email, fullName, password }) {
+        async createAuthUser({ email, fullName, password, role }) {
           const { data, error } = await supabase.auth.admin.createUser({
             email,
             password,
             email_confirm: true,
             user_metadata: { full_name: fullName },
+            // Same marker as the app sets on invited technicians; no e-mail is sent.
+            ...(role === "technician" ? { app_metadata: { [INVITED_BY_APP_KEY]: true } } : {}),
           });
           if (error || !data.user) {
             throw new ScriptError(
@@ -257,6 +344,9 @@ async function main(): Promise<void> {
     );
 
     console.log(`Auth user: ${result.authUser}. Profile: ${result.profile}.`);
+    if (result.authUser === "existing" && result.profile === "existing") {
+      console.log(`${input.email} already exists. Nothing was changed (the password neither).`);
+    }
     for (const warning of result.warnings) {
       console.warn(`WARNING: ${warning}`);
     }

@@ -1,21 +1,29 @@
 name: Deploy database (test environment)
 
 # Manually started. Applies the Drizzle migrations to the real Supabase project of the test
-# environment and, optionally, creates the first backoffice user. Schema changes only ever
+# environment and, optionally, creates a user without e-mail: the first backoffice user or, for
+# as long as there is no own SMTP (decision K6), a technician with a password. Schema changes only ever
 # reach that project through this workflow (ADR-0002), never by hand in the dashboard.
 on:
   workflow_dispatch:
     inputs:
-      seed_backoffice:
-        description: "Also create the first backoffice user (safe to run again)"
+      seed_user:
+        description: "Also create a user (safe to run again)"
         type: boolean
         default: false
+      user_role:
+        description: "Role of the user (only when seeding). Technician is for this test environment only."
+        type: choice
+        options:
+          - backoffice
+          - technician
+        default: backoffice
       seed_name:
-        description: "Full name of the backoffice user (only when seeding)"
+        description: "Full name of the user (only when seeding)"
         type: string
         required: false
       seed_email:
-        description: "E-mail address of the backoffice user (only when seeding)"
+        description: "E-mail address of the user (only when seeding)"
         type: string
         required: false
 
@@ -67,22 +75,38 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: pnpm db:migrate
 
-      - name: Create the first backoffice user
-        if: ${{ inputs.seed_backoffice }}
+      - name: Create a user (backoffice or technician)
+        if: ${{ inputs.seed_user }}
         # The inputs go through the environment and not into the script text (no injection).
-        # The password must be set: without it the script would print a generated one in the log.
+        # The password must be set: without it the backoffice script would print a generated one
+        # in the log. Each role has its own secret, so the passwords can differ and can be
+        # removed separately. No e-mail is sent.
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SEED_BACKOFFICE_PASSWORD: ${{ secrets.SEED_BACKOFFICE_PASSWORD }}
+          SEED_TECHNICIAN_PASSWORD: ${{ secrets.SEED_TECHNICIAN_PASSWORD }}
+          SEED_ROLE: ${{ inputs.user_role }}
           SEED_NAME: ${{ inputs.seed_name }}
           SEED_EMAIL: ${{ inputs.seed_email }}
         run: |
           set -euo pipefail
           : "${NEXT_PUBLIC_SUPABASE_URL:?Secret NEXT_PUBLIC_SUPABASE_URL is not set in the environment 'test'}"
           : "${SUPABASE_SECRET_KEY:?Secret SUPABASE_SECRET_KEY is not set in the environment 'test'}"
-          : "${SEED_BACKOFFICE_PASSWORD:?Secret SEED_BACKOFFICE_PASSWORD is not set in the environment 'test'}"
           : "${SEED_NAME:?Fill in seed_name}"
           : "${SEED_EMAIL:?Fill in seed_email}"
-          pnpm seed:backoffice "$SEED_NAME" "$SEED_EMAIL"
+          case "$SEED_ROLE" in
+            backoffice)
+              : "${SEED_BACKOFFICE_PASSWORD:?Secret SEED_BACKOFFICE_PASSWORD is not set in the environment 'test'}"
+              pnpm seed:backoffice "$SEED_NAME" "$SEED_EMAIL"
+              ;;
+            technician)
+              : "${SEED_TECHNICIAN_PASSWORD:?Secret SEED_TECHNICIAN_PASSWORD is not set in the environment 'test'}"
+              pnpm seed:technician "$SEED_NAME" "$SEED_EMAIL"
+              ;;
+            *)
+              echo "Unknown user_role" >&2
+              exit 1
+              ;;
+          esac
