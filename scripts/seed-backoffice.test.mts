@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  assertSameTarget,
+  buildCreateUserParams,
+  buildResetPasswordParams,
   parseArgs,
   readEnv,
   ScriptError,
@@ -8,9 +11,15 @@ import {
   type SeedDeps,
 } from "./seed-backoffice.mjs";
 
-const input = { role: "backoffice" as const, fullName: "Sofie Peeters", email: "sofie@example.be" };
+const input = {
+  role: "backoffice" as const,
+  resetPassword: false,
+  fullName: "Sofie Peeters",
+  email: "sofie@example.be",
+};
 const technician = {
   role: "technician" as const,
+  resetPassword: false,
   fullName: "Jan Janssens",
   email: "jan@example.be",
 };
@@ -20,7 +29,14 @@ function fakeDeps(overrides: Partial<SeedDeps> = {}): SeedDeps {
     checkDatabase: vi.fn().mockResolvedValue(undefined),
     findAuthUser: vi.fn().mockResolvedValue(null),
     createAuthUser: vi.fn().mockResolvedValue("user-id"),
-    ensureProfile: vi.fn().mockResolvedValue({ created: true, role: "backoffice", isActive: true }),
+    ensureProfile: vi.fn().mockResolvedValue({
+      created: true,
+      role: "backoffice",
+      isActive: true,
+      invitePending: false,
+    }),
+    setAuthPassword: vi.fn().mockResolvedValue(undefined),
+    completeInvite: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -32,6 +48,15 @@ describe("parseArgs", () => {
 
   it("reads the role option for a technician", () => {
     expect(parseArgs(["--role=technician", "Jan Janssens", "Jan@Example.be"])).toEqual(technician);
+  });
+
+  it("reads --reset-password for a technician only", () => {
+    expect(
+      parseArgs(["--role=technician", "Jan Janssens", "jan@example.be", "--reset-password"]),
+    ).toEqual({ ...technician, resetPassword: true });
+    expect(() => parseArgs(["Sofie", "sofie@example.be", "--reset-password"])).toThrow(
+      /only applies to a technician/,
+    );
   });
 
   it("rejects an unknown role", () => {
@@ -113,6 +138,27 @@ describe("readEnv", () => {
     ).toThrow(/another project/);
   });
 
+  it("is strict about the project ref in the database connection", () => {
+    const url = "https://abcdefgh.supabase.co";
+    const pooler = (user: string) => `postgresql://${user}:pw@pooler.supabase.com:5432/postgres`;
+    expect(() => assertSameTarget(url, pooler("postgres.abcdefgh"))).not.toThrow();
+    expect(() =>
+      assertSameTarget(url, "postgresql://postgres:pw@db.abcdefgh.supabase.co:5432/postgres"),
+    ).not.toThrow();
+    // The ref must be the end of the user name, not just somewhere in it or in another host.
+    expect(() => assertSameTarget(url, pooler("postgres.abcdefgh2"))).toThrow(/another project/);
+    expect(() => assertSameTarget(url, pooler("abcdefgh.postgres"))).toThrow(/another project/);
+    expect(() =>
+      assertSameTarget(url, "postgresql://postgres:pw@abcdefgh.evil.example:5432/postgres"),
+    ).toThrow(/another project/);
+  });
+
+  it("explains a DATABASE_URL that does not parse", () => {
+    expect(() =>
+      assertSameTarget("http://127.0.0.1:54321", "postgresql://postgres:p%ss@host:99999/postgres"),
+    ).toThrow(/percent-encoded/);
+  });
+
   it("rejects an invalid URL", () => {
     expect(() => readEnv({ ...complete, NEXT_PUBLIC_SUPABASE_URL: "nope" })).toThrow(
       /not a valid URL/,
@@ -126,12 +172,21 @@ describe("seedBackoffice", () => {
     const onGeneratedPassword = vi.fn();
     const result = await seedBackoffice(deps, input, { onGeneratedPassword });
 
-    expect(result).toEqual({ authUser: "created", profile: "created", warnings: [] });
+    expect(result).toEqual({
+      authUser: "created",
+      profile: "created",
+      passwordReset: false,
+      warnings: [],
+    });
     expect(onGeneratedPassword).toHaveBeenCalledTimes(1);
     const password = onGeneratedPassword.mock.calls[0][0] as string;
     expect(password).toHaveLength(24);
     expect(deps.createAuthUser).toHaveBeenCalledWith({ ...input, password });
-    expect(deps.ensureProfile).toHaveBeenCalledWith({ ...input, id: "user-id" });
+    expect(deps.ensureProfile).toHaveBeenCalledWith({
+      ...input,
+      id: "user-id",
+      invitePending: false,
+    });
   });
 
   it("uses the given password and reports no generated one", async () => {
@@ -186,13 +241,21 @@ describe("seedBackoffice", () => {
   it("is idempotent: an existing user and profile are left alone", async () => {
     const deps = fakeDeps({
       findAuthUser: vi.fn().mockResolvedValue({ id: "existing-id", invitedByApp: false }),
-      ensureProfile: vi
-        .fn()
-        .mockResolvedValue({ created: false, role: "backoffice", isActive: true }),
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: false,
+        role: "backoffice",
+        isActive: true,
+        invitePending: false,
+      }),
     });
     const result = await seedBackoffice(deps, input);
 
-    expect(result).toEqual({ authUser: "existing", profile: "existing", warnings: [] });
+    expect(result).toEqual({
+      authUser: "existing",
+      profile: "existing",
+      passwordReset: false,
+      warnings: [],
+    });
     expect(deps.createAuthUser).not.toHaveBeenCalled();
   });
 
@@ -211,9 +274,12 @@ describe("seedBackoffice", () => {
   it("warns when the existing backoffice profile is deactivated", async () => {
     const deps = fakeDeps({
       findAuthUser: vi.fn().mockResolvedValue({ id: "existing-id", invitedByApp: false }),
-      ensureProfile: vi
-        .fn()
-        .mockResolvedValue({ created: false, role: "backoffice", isActive: false }),
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: false,
+        role: "backoffice",
+        isActive: false,
+        invitePending: false,
+      }),
     });
     const result = await seedBackoffice(deps, input);
 
@@ -224,9 +290,12 @@ describe("seedBackoffice", () => {
   it("refuses to touch an existing user with another role", async () => {
     const deps = fakeDeps({
       findAuthUser: vi.fn().mockResolvedValue({ id: "existing-id", invitedByApp: false }),
-      ensureProfile: vi
-        .fn()
-        .mockResolvedValue({ created: false, role: "technician", isActive: true }),
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: false,
+        role: "technician",
+        isActive: true,
+        invitePending: false,
+      }),
     });
     await expect(seedBackoffice(deps, input)).rejects.toThrow(/role "technician"/);
   });
@@ -237,16 +306,28 @@ describe("seedBackoffice as technician", () => {
 
   it("creates the Auth user with the given password and the profile with role technician", async () => {
     const deps = fakeDeps({
-      ensureProfile: vi
-        .fn()
-        .mockResolvedValue({ created: true, role: "technician", isActive: true }),
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: true,
+        role: "technician",
+        isActive: true,
+        invitePending: false,
+      }),
     });
     const onGeneratedPassword = vi.fn();
     const result = await seedBackoffice(deps, technician, { password, onGeneratedPassword });
 
-    expect(result).toEqual({ authUser: "created", profile: "created", warnings: [] });
+    expect(result).toEqual({
+      authUser: "created",
+      profile: "created",
+      passwordReset: false,
+      warnings: [],
+    });
     expect(deps.createAuthUser).toHaveBeenCalledWith({ ...technician, password });
-    expect(deps.ensureProfile).toHaveBeenCalledWith({ ...technician, id: "user-id" });
+    expect(deps.ensureProfile).toHaveBeenCalledWith({
+      ...technician,
+      id: "user-id",
+      invitePending: false,
+    });
     expect(onGeneratedPassword).not.toHaveBeenCalled();
   });
 
@@ -272,27 +353,44 @@ describe("seedBackoffice as technician", () => {
   it("is idempotent: an existing technician is left alone, password included", async () => {
     const deps = fakeDeps({
       findAuthUser: vi.fn().mockResolvedValue({ id: "existing-id", invitedByApp: true }),
-      ensureProfile: vi
-        .fn()
-        .mockResolvedValue({ created: false, role: "technician", isActive: true }),
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: false,
+        role: "technician",
+        isActive: true,
+        invitePending: false,
+      }),
     });
     const result = await seedBackoffice(deps, technician, { password });
 
-    expect(result).toEqual({ authUser: "existing", profile: "existing", warnings: [] });
+    expect(result).toEqual({
+      authUser: "existing",
+      profile: "existing",
+      passwordReset: false,
+      warnings: [],
+    });
     expect(deps.createAuthUser).not.toHaveBeenCalled();
   });
 
-  it("completes an interrupted run: an own Auth user without profile gets its profile", async () => {
+  it("treats an own Auth user without profile as pending and refuses without --reset-password", async () => {
     const deps = fakeDeps({
       findAuthUser: vi.fn().mockResolvedValue({ id: "existing-id", invitedByApp: true }),
-      ensureProfile: vi
-        .fn()
-        .mockResolvedValue({ created: true, role: "technician", isActive: true }),
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: true,
+        role: "technician",
+        isActive: true,
+        invitePending: true,
+      }),
     });
-    const result = await seedBackoffice(deps, technician, { password });
-
-    expect(result).toMatchObject({ authUser: "existing", profile: "created" });
-    expect(deps.createAuthUser).not.toHaveBeenCalled();
+    await expect(seedBackoffice(deps, technician, { password })).rejects.toThrow(
+      /no password yet[\s\S]*pending profile was created[\s\S]*--reset-password/,
+    );
+    expect(deps.ensureProfile).toHaveBeenCalledWith({
+      ...technician,
+      id: "existing-id",
+      invitePending: true,
+    });
+    expect(deps.setAuthPassword).not.toHaveBeenCalled();
+    expect(deps.completeInvite).not.toHaveBeenCalled();
   });
 
   it("refuses an Auth account that the application did not create, and changes nothing", async () => {
@@ -309,12 +407,135 @@ describe("seedBackoffice as technician", () => {
   it("refuses an existing backoffice user and leaves it alone", async () => {
     const deps = fakeDeps({
       findAuthUser: vi.fn().mockResolvedValue({ id: "existing-id", invitedByApp: true }),
-      ensureProfile: vi
-        .fn()
-        .mockResolvedValue({ created: false, role: "backoffice", isActive: true }),
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: false,
+        role: "backoffice",
+        isActive: true,
+        invitePending: false,
+      }),
     });
     await expect(seedBackoffice(deps, technician, { password })).rejects.toThrow(
       /role "backoffice"/,
     );
+  });
+});
+
+describe("seedBackoffice --reset-password", () => {
+  const password = "a-long-enough-password";
+  const reset = { ...technician, resetPassword: true };
+  const pending = (isActive = true, created = false) =>
+    vi.fn().mockResolvedValue({ created, role: "technician", isActive, invitePending: true });
+  const own = vi.fn().mockResolvedValue({ id: "existing-id", invitedByApp: true });
+
+  it("refuses an invited technician without the flag and changes nothing", async () => {
+    const deps = fakeDeps({ findAuthUser: own, ensureProfile: pending() });
+    await expect(seedBackoffice(deps, technician, { password })).rejects.toThrow(
+      /has no password yet[\s\S]*Run again with --reset-password/,
+    );
+    expect(deps.setAuthPassword).not.toHaveBeenCalled();
+    expect(deps.completeInvite).not.toHaveBeenCalled();
+  });
+
+  it("sets the password, ends the invitation and lifts the ban of an active invited technician", async () => {
+    const deps = fakeDeps({ findAuthUser: own, ensureProfile: pending() });
+    const result = await seedBackoffice(deps, reset, { password });
+
+    expect(result).toMatchObject({
+      authUser: "existing",
+      profile: "existing",
+      passwordReset: true,
+    });
+    expect(deps.setAuthPassword).toHaveBeenCalledWith("existing-id", password);
+    expect(deps.completeInvite).toHaveBeenCalledWith("existing-id");
+    expect(deps.createAuthUser).not.toHaveBeenCalled();
+  });
+
+  it("also completes a recovered account (own Auth user without profile)", async () => {
+    const deps = fakeDeps({ findAuthUser: own, ensureProfile: pending(true, true) });
+    const result = await seedBackoffice(deps, reset, { password });
+
+    expect(result).toMatchObject({ profile: "created", passwordReset: true });
+    expect(deps.setAuthPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not complete the invitation when setting the password fails", async () => {
+    const deps = fakeDeps({
+      findAuthUser: own,
+      ensureProfile: pending(),
+      setAuthPassword: vi.fn().mockRejectedValue(new ScriptError("Setting the password failed")),
+    });
+    await expect(seedBackoffice(deps, reset, { password })).rejects.toThrow(/Setting the password/);
+    expect(deps.completeInvite).not.toHaveBeenCalled();
+  });
+
+  it("never reactivates: a deactivated invited technician is refused", async () => {
+    const deps = fakeDeps({ findAuthUser: own, ensureProfile: pending(false) });
+    await expect(seedBackoffice(deps, reset, { password })).rejects.toThrow(/deactivated/);
+    expect(deps.setAuthPassword).not.toHaveBeenCalled();
+    expect(deps.completeInvite).not.toHaveBeenCalled();
+  });
+
+  it("never overwrites the password of a technician who already chose one", async () => {
+    const deps = fakeDeps({
+      findAuthUser: own,
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: false,
+        role: "technician",
+        isActive: true,
+        invitePending: false,
+      }),
+    });
+    await expect(seedBackoffice(deps, reset, { password })).rejects.toThrow(
+      /already chosen a password/,
+    );
+    expect(deps.setAuthPassword).not.toHaveBeenCalled();
+  });
+
+  it("needs the password from the environment", async () => {
+    const deps = fakeDeps({ findAuthUser: own, ensureProfile: pending() });
+    await expect(seedBackoffice(deps, reset)).rejects.toThrow(
+      /SEED_TECHNICIAN_PASSWORD must be set/,
+    );
+    expect(deps.checkDatabase).not.toHaveBeenCalled();
+  });
+
+  it("is ignored for a brand-new technician", async () => {
+    const deps = fakeDeps({
+      ensureProfile: vi.fn().mockResolvedValue({
+        created: true,
+        role: "technician",
+        isActive: true,
+        invitePending: false,
+      }),
+    });
+    const result = await seedBackoffice(deps, reset, { password });
+    expect(result).toMatchObject({ authUser: "created", passwordReset: false });
+    expect(deps.setAuthPassword).not.toHaveBeenCalled();
+  });
+});
+
+describe("Auth parameters", () => {
+  it("creates a technician with a confirmed e-mail, the password and the app marker", () => {
+    expect(buildCreateUserParams({ ...technician, password: "a-long-enough-password" })).toEqual({
+      email: "jan@example.be",
+      password: "a-long-enough-password",
+      email_confirm: true,
+      user_metadata: { full_name: "Jan Janssens" },
+      app_metadata: { invited_by_app: true },
+    });
+  });
+
+  it("creates a backoffice user without the marker", () => {
+    const params = buildCreateUserParams({ ...input, password: "a-long-enough-password" });
+    expect(params).not.toHaveProperty("app_metadata");
+    expect(params).toMatchObject({ email_confirm: true });
+  });
+
+  it("sets password, confirms the e-mail and lifts the ban", () => {
+    expect(buildResetPasswordParams("a-long-enough-password")).toEqual({
+      password: "a-long-enough-password",
+      email_confirm: true,
+      ban_duration: "none",
+    });
   });
 });

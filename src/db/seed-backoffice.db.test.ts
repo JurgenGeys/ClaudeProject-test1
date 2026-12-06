@@ -90,11 +90,13 @@ describe("seed script, database side", () => {
         created: true,
         role: "backoffice",
         isActive: true,
+        invitePending: false,
       });
       expect(await deps.ensureProfile(input)).toEqual({
         created: false,
         role: "backoffice",
         isActive: true,
+        invitePending: false,
       });
     });
   });
@@ -112,8 +114,39 @@ describe("seed script, database side", () => {
         created: true,
         role: "technician",
         isActive: true,
+        invitePending: false,
       });
       expect(await deps.ensureProfile(input)).toMatchObject({ created: false, role: "technician" });
+      const rows = await tx
+        .select({ invitePending: profiles.invitePending, isActive: profiles.isActive })
+        .from(profiles)
+        .where(eq(profiles.id, authUserId));
+      expect(rows).toEqual([{ invitePending: false, isActive: true }]);
+    });
+  });
+
+  it("creates a pending profile for a recovered account and completes the invitation on request", async () => {
+    await withSeedDeps(async (deps, authUserId, tx) => {
+      const input = {
+        id: authUserId,
+        email: "seed.check@example.be",
+        fullName: "Seed Check",
+        role: "technician" as const,
+        resetPassword: false,
+      };
+      expect(await deps.ensureProfile({ ...input, invitePending: true })).toEqual({
+        created: true,
+        role: "technician",
+        isActive: true,
+        invitePending: true,
+      });
+      // An existing profile is reported as it is, whatever the input says.
+      expect(await deps.ensureProfile({ ...input, invitePending: false })).toMatchObject({
+        created: false,
+        invitePending: true,
+      });
+
+      await deps.completeInvite(authUserId);
       const rows = await tx
         .select({ invitePending: profiles.invitePending, isActive: profiles.isActive })
         .from(profiles)

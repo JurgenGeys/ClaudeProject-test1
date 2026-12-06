@@ -18,6 +18,10 @@ on:
           - backoffice
           - technician
         default: backoffice
+      reset_password:
+        description: "Technician only: set the password of a technician who was invited through the app and cannot sign in. Never changes a password that was chosen."
+        type: boolean
+        default: false
       seed_name:
         description: "Full name of the user (only when seeding)"
         type: string
@@ -75,38 +79,47 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: pnpm db:migrate
 
-      - name: Create a user (backoffice or technician)
-        if: ${{ inputs.seed_user }}
-        # The inputs go through the environment and not into the script text (no injection).
-        # The password must be set: without it the backoffice script would print a generated one
-        # in the log. Each role has its own secret, so the passwords can differ and can be
-        # removed separately. No e-mail is sent.
+      # One step per role, so each step only gets the password secret of its own role (a secret
+      # that is not needed never reaches the process). The inputs go through the environment and
+      # not into the script text (no injection). The password must be set: without it the
+      # backoffice script would print a generated one in the log. No e-mail is sent.
+      - name: Create a backoffice user
+        if: ${{ inputs.seed_user && inputs.user_role == 'backoffice' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SEED_BACKOFFICE_PASSWORD: ${{ secrets.SEED_BACKOFFICE_PASSWORD }}
-          SEED_TECHNICIAN_PASSWORD: ${{ secrets.SEED_TECHNICIAN_PASSWORD }}
-          SEED_ROLE: ${{ inputs.user_role }}
           SEED_NAME: ${{ inputs.seed_name }}
           SEED_EMAIL: ${{ inputs.seed_email }}
         run: |
           set -euo pipefail
           : "${NEXT_PUBLIC_SUPABASE_URL:?Secret NEXT_PUBLIC_SUPABASE_URL is not set in the environment 'test'}"
           : "${SUPABASE_SECRET_KEY:?Secret SUPABASE_SECRET_KEY is not set in the environment 'test'}"
+          : "${SEED_BACKOFFICE_PASSWORD:?Secret SEED_BACKOFFICE_PASSWORD is not set in the environment 'test'}"
           : "${SEED_NAME:?Fill in seed_name}"
           : "${SEED_EMAIL:?Fill in seed_email}"
-          case "$SEED_ROLE" in
-            backoffice)
-              : "${SEED_BACKOFFICE_PASSWORD:?Secret SEED_BACKOFFICE_PASSWORD is not set in the environment 'test'}"
-              pnpm seed:backoffice "$SEED_NAME" "$SEED_EMAIL"
-              ;;
-            technician)
-              : "${SEED_TECHNICIAN_PASSWORD:?Secret SEED_TECHNICIAN_PASSWORD is not set in the environment 'test'}"
-              pnpm seed:technician "$SEED_NAME" "$SEED_EMAIL"
-              ;;
-            *)
-              echo "Unknown user_role" >&2
-              exit 1
-              ;;
-          esac
+          pnpm seed:backoffice "$SEED_NAME" "$SEED_EMAIL"
+
+      - name: Create a technician (test environment, no e-mail)
+        if: ${{ inputs.seed_user && inputs.user_role == 'technician' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SEED_TECHNICIAN_PASSWORD: ${{ secrets.SEED_TECHNICIAN_PASSWORD }}
+          SEED_NAME: ${{ inputs.seed_name }}
+          SEED_EMAIL: ${{ inputs.seed_email }}
+          SEED_RESET_PASSWORD: ${{ inputs.reset_password }}
+        run: |
+          set -euo pipefail
+          : "${NEXT_PUBLIC_SUPABASE_URL:?Secret NEXT_PUBLIC_SUPABASE_URL is not set in the environment 'test'}"
+          : "${SUPABASE_SECRET_KEY:?Secret SUPABASE_SECRET_KEY is not set in the environment 'test'}"
+          : "${SEED_TECHNICIAN_PASSWORD:?Secret SEED_TECHNICIAN_PASSWORD is not set in the environment 'test'}"
+          : "${SEED_NAME:?Fill in seed_name}"
+          : "${SEED_EMAIL:?Fill in seed_email}"
+          if [ "$SEED_RESET_PASSWORD" = "true" ]; then
+            pnpm seed:technician "$SEED_NAME" "$SEED_EMAIL" --reset-password
+          else
+            pnpm seed:technician "$SEED_NAME" "$SEED_EMAIL"
+          fi
