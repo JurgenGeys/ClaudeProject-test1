@@ -348,8 +348,8 @@ De tabellen worden nooit met de hand in Supabase aangemaakt, maar met de migrati
    Migreren alleen (zonder de eerste gebruiker) heeft enkel `DATABASE_URL` nodig.
 
 3. Ga naar _Actions_, kies links **Deploy database (test environment)** en klik **Run workflow** (branch `main`).
-   Vink **Also create the first backoffice user** aan en vul je naam en e-mailadres in. De workflow past de migraties
-   toe en maakt de eerste backoffice-gebruiker met het wachtwoord uit `SEED_BACKOFFICE_PASSWORD`. De logs tonen nooit
+   Vink **Also create a user** aan, laat **user_role** op `backoffice` staan en vul je naam en e-mailadres in. De
+   workflow past de migraties toe en maakt de eerste backoffice-gebruiker met het wachtwoord uit `SEED_BACKOFFICE_PASSWORD`. De logs tonen nooit
    een geheime waarde, maar het e-mailadres en de naam die je invult staan wel in de Actions-log. Opnieuw starten is veilig.
 4. Na de eerste aanmelding: wijzig het wachtwoord van de backoffice-gebruiker, en verwijder daarna de secret
    `SEED_BACKOFFICE_PASSWORD` uit de environment `test`.
@@ -361,6 +361,28 @@ of zet in Vercel (_Deployments_) de vorige deployment terug met **Instant Rollba
 
 Gaat er iets mis ("permission denied for table users")? Zie punt 7 van de checklist in
 [Een echt Supabase-project](#techniekers-uitnodigen), hierboven.
+
+### Een technieker aanmaken zonder mail (zolang er geen eigen SMTP is)
+
+Zonder eigen SMTP-server kan Supabase de mailsjablonen niet aanpassen (beslissing K6, issue #49, nog open). De
+uitnodiging en "wachtwoord vergeten" werken in de testomgeving dus nog niet. **De knop "Technieker toevoegen" in de
+app verstuurt zonder SMTP geen werkende uitnodiging**: gebruik die dus nog niet om te testen. Maak een technieker
+voorlopig rechtstreeks met een wachtwoord aan. Dit is **enkel voor de testomgeving**; in productie nodig je
+techniekers uit via de app.
+
+1. Voeg in de GitHub-environment `test` (zie stap 3) de secret `SEED_TECHNICIAN_PASSWORD` toe: een wachtwoord naar
+   keuze, minstens 12 tekens. Het verschilt bewust van het backoffice-wachtwoord.
+2. _Actions_, **Deploy database (test environment)**, **Run workflow** (branch `main`). Vink **Also create a user** aan,
+   kies bij **user_role** `technician` en vul naam en e-mailadres van de technieker in. Het e-mailadres en de naam
+   staan wel in de Actions-log; het wachtwoord nooit.
+3. De technieker kan meteen inloggen met dat e-mailadres en wachtwoord. Er wordt geen mail verstuurd. Het account heeft
+   dezelfde markering (`invited_by_app`) en dezelfde profielvelden als een uitgenodigde technieker, maar het
+   wachtwoord is meteen ingesteld.
+4. Opnieuw starten is veilig: bestaat de technieker al, dan meldt het script dat en wijzigt het niets (ook het
+   wachtwoord niet). Een bestaand account dat niet door de applicatie is aangemaakt, wordt geweigerd.
+5. Verwijder de secret `SEED_TECHNICIAN_PASSWORD` als je klaar bent en laat de technieker het wachtwoord liefst wijzigen.
+
+Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan Janssens" jan@example.be`.
 
 ### Stap 4. De applicatie op Vercel zetten
 
