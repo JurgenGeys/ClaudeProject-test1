@@ -2,10 +2,12 @@ import { sql } from "drizzle-orm";
 import { boolean, check, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 
-import { userRoles } from "../../lib/auth/roles";
+// The `.ts` extension is required: scripts/seed-backoffice.mts runs with plain Node, which does not
+// resolve extensionless imports. scripts/seed-backoffice.load.test.mts guards this.
+import { userRoles } from "../../lib/auth/roles.ts";
 
 // Re-exported so existing imports from the schema keep working; the list lives in `roles.ts`.
-export { userRoles, type UserRole } from "../../lib/auth/roles";
+export { userRoles, type UserRole } from "../../lib/auth/roles.ts";
 
 export const userRoleEnum = pgEnum("user_role", userRoles);
 
