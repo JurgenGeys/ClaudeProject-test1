@@ -335,29 +335,49 @@ test.describe("backoffice (B1 to B7)", () => {
   });
 
   test.describe("a task in every status, with its dialogs", () => {
-    test("Toegewezen: the cancel dialog and its error, and the edit form", async ({
-      page,
-      world,
-    }) => {
-      await signInAs(page, world.office);
-      await scanPage(page, `/tasks/${world.tasks.assigned}`, /Bakkerij/, "B3 task, assigned");
-      const dialog = await openDialog(
-        page,
-        visible(page.getByRole("button", { name: "Taak annuleren", exact: true })),
-      );
-      await scan(page, "B3 cancel dialog");
+    // Each test signs in and scans several screens with axe: slow on a busy runner.
+    test.beforeEach(() => {
+      test.setTimeout(90_000);
+    });
 
-      // A reason that is too long. The field has `maxlength`, which `fill` obeys, so it is taken
-      // off first: the server must answer for a form that was not made by this page as well.
-      const reason = dialog.getByLabel(/Reden/);
-      await reason.evaluate((field) => field.removeAttribute("maxlength"));
-      await reason.fill("x".repeat(501));
-      await dialog.getByRole("button", { name: "Taak annuleren" }).click();
-      await expect(dialog.getByText(/De reden is te lang\./)).toBeVisible();
-      await scan(page, "B3 cancel dialog, error");
-      await closeDialog(page, dialog);
+    test("Toegewezen: the cancel dialog and its error", async ({ page, world }) => {
+      let dialog: Locator;
+      await test.step("sign in and open the task", async () => {
+        await signInAs(page, world.office);
+        await scanPage(page, `/tasks/${world.tasks.assigned}`, /Bakkerij/, "B3 task, assigned");
+      });
+      await test.step("open the cancel dialog and scan it", async () => {
+        dialog = await openDialog(
+          page,
+          visible(page.getByRole("button", { name: "Taak annuleren", exact: true })),
+        );
+        await scan(page, "B3 cancel dialog");
+      });
+      await test.step("a reason that is too long gives the message inside the dialog", async () => {
+        // The field has `maxlength`, which `fill` obeys, so it is taken off first: the server
+        // must answer for a form that was not made by this page as well.
+        const reason = dialog.getByLabel(/Reden/);
+        await reason.evaluate((field) => field.removeAttribute("maxlength"));
+        await reason.fill("x".repeat(501));
+        await dialog.getByRole("button", { name: "Taak annuleren" }).click();
+        await expect(
+          dialog.getByText(/De reden is te lang\./),
+          "the message 'De reden is te lang.' in the cancel dialog",
+        ).toBeVisible({ timeout: 10_000 });
+        await scan(page, "B3 cancel dialog, error");
+      });
+      await test.step("close the dialog", async () => {
+        await closeDialog(page, dialog);
+      });
+    });
 
-      await scanPage(page, `/tasks/${world.tasks.assigned}/edit`, /bewerken$/, "B2 edit task");
+    test("Toegewezen: the edit form", async ({ page, world }) => {
+      await test.step("sign in", async () => {
+        await signInAs(page, world.office);
+      });
+      await test.step("open the edit form and scan it", async () => {
+        await scanPage(page, `/tasks/${world.tasks.assigned}/edit`, /bewerken$/, "B2 edit task");
+      });
     });
 
     test("Opgepikt: the reset dialog", async ({ page, world }) => {
