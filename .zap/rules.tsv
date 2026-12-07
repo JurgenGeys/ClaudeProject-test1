@@ -36,3 +36,13 @@
 # so it stays visible.
 10202	INFO	(Absence of Anti-CSRF Tokens: Server Actions are protected by the Origin check)
 10031	INFO	(User Controllable HTML Element Attribute: React escapes attribute values, proven by src/lib/security/react-attribute-escaping.test.tsx; no dangerouslySetInnerHTML in the app)
+
+# --- Accepted, with evidence from the signed-in run (pull request #102) ------------------------
+# 10010: the Supabase session cookie (`sb-127-auth-token` on the local Supabase; `sb-<project>-auth-token`
+# elsewhere; the only cookie the browser held in that run) is not HttpOnly, because the browser
+# client of @supabase/ssr reads it. Known: audit finding M1, issue #107. Set this rule to FAIL as
+# soon as #107 is fixed, so the flag cannot disappear again.
+10010	INFO	(Cookie No HttpOnly Flag: Supabase session cookie, audit M1, issue #107)
+# 10112: informational. ZAP only says that it recognised a session token in a response (the
+# Supabase session cookie). It is not a vulnerability.
+10112	IGNORE	(Session Management Response Identified: ZAP recognises the session cookie)

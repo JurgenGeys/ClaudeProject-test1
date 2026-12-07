@@ -68,7 +68,8 @@ meldingen (`IGNORE` of `INFO`), elk met motivatie. Nu staan er de ontbrekende be
 bekende lacune (`INFO`: zichtbaar in elk rapport, maar niet blokkerend) tot de beveiligingsaudit ze oplost. Op een pull
 request draait de job (circa 10 minuten) enkel als `src/`, `next.config.ts` of de dependencies wijzigen; altijd op `main`;
 wekelijks; en handmatig via "Run workflow". De ZAP-versie en digest staan in de workflow en worden niet door Dependabot
-bijgewerkt.
+bijgewerkt. ZAP downloadt bij elke start de nieuwste scanregels: dezelfde code kan op een andere dag een nieuwe melding geven.
+Trieer zo'n melding in `.zap/rules.tsv` (aanvaarden met motivatie) of los ze op.
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
 draait elke ochtend de geheimenscan, allebei op `main`. Zo duiken nieuwe kwetsbaarheden ook op als er een week niets

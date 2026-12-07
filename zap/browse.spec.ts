@@ -68,10 +68,10 @@ test("backoffice pages", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
 
-  // Signed in, an unknown address and a task that does not exist reach the router. The app may
-  // answer 200 instead of 404 here (a "soft 404", issue #114). Only reported for now; make
-  // these two strict (`status: 404`) as soon as #114 is fixed.
-  await probe(page, "/this-page-does-not-exist");
+  // Signed in, an unknown address reaches the router and is a real 404 (seen in CI).
+  await visit(page, "/this-page-does-not-exist", { status: 404 });
+  // A task number that does not exist answers 200 on the same address instead of 404 (a "soft
+  // 404", issue #114). Only reported for now; make it strict (`status: 404`) as soon as #114 is fixed.
   await probe(page, "/tasks/999999999");
 });
 
