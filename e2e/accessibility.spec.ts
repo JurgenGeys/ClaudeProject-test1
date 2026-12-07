@@ -349,50 +349,36 @@ test.describe("backoffice (B1 to B7)", () => {
     });
 
     test("Toegewezen: the cancel dialog and its error", async ({ page, world }) => {
-      // TEMPORARY diagnosis: stdout of the tests reaches the CI log, the step names do not. The
-      // test hung on desktop for the whole timeout; these lines show the step it hangs in.
-      const log = (message: string) => console.log(`[a11y-cancel] ${message}`);
       let dialog: Locator;
-      log("start: sign in and open the task");
       await test.step("sign in and open the task", async () => {
         await signInAs(page, world.office);
-        log("signed in");
         await scanPage(page, `/tasks/${world.tasks.assigned}`, /Bakkerij/, "B3 task, assigned");
       });
-      log("task page scanned: open the cancel dialog");
       await test.step("open the cancel dialog and scan it", async () => {
         dialog = await openDialog(
           page,
           visible(page.getByRole("button", { name: "Taak annuleren", exact: true })),
           15_000,
         );
-        log("dialog open: scan");
         await scan(page, "B3 cancel dialog");
       });
-      log("dialog scanned: fill a reason of 501 characters");
       await test.step("a reason that is too long gives the message inside the dialog", async () => {
         // The field has `maxlength`, which `fill` obeys, so it is taken off first: the server
         // must answer for a form that was not made by this page as well.
         const reason = dialog.getByLabel(/Reden/);
         await reason.evaluate((field) => field.removeAttribute("maxlength"));
-        log("maxlength removed");
         await reason.fill("x".repeat(501), { timeout: 10_000 });
-        log("filled: press 'Taak annuleren'");
         await dialog.getByRole("button", { name: "Taak annuleren" }).click({ timeout: 10_000 });
-        log("pressed: wait for the message");
         await expect(
           dialog.getByText(/De reden is te lang\./),
           "the message 'De reden is te lang.' in the cancel dialog",
         ).toBeVisible({ timeout: 10_000 });
-        log("message visible: scan");
         await scan(page, "B3 cancel dialog, error");
       });
-      log("error state scanned: close the dialog");
       await test.step("close the dialog", async () => {
         await page.keyboard.press("Escape");
         await expect(dialog, "the cancel dialog closes on Escape").toBeHidden({ timeout: 10_000 });
       });
-      log("done");
     });
 
     test("Toegewezen: the edit form", async ({ page, world }) => {
