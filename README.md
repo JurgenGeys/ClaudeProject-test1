@@ -68,15 +68,15 @@ De image ligt vast (versie en digest), maar ZAP werkt zijn scanregels (add-ons) 
 een andere dag een nieuwe melding geven. Triëer zo'n melding in `.zap/rules.tsv` (aanvaarden met motivatie) of los ze op.
 Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN`/`FAIL`, een optionele regex op de
 parameter of het adres, beschrijving); wat niet bij de regex past, faalt alsnog. Het bestand wordt bij elke run
-gevalideerd. Het script `.zap/check-findings.sh` doet de controle en faalt ook als het rapport de site niet bevat. Een
+gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is. Een controle bewijst dat de lijst volledig is: de melding "CSP ontbreekt" (10038) moet op alle geopende HTML-pagina's staan of op geen enkele. Een
 melding die niet aanvaard is, laat de job falen. Nu aanvaard (`INFO`, zichtbaar maar niet blokkerend): de ontbrekende
 beveiligingsheaders en `X-Powered-By` (auditbevinding M3, issue #109), de Supabase-sessiecookie zonder `HttpOnly` (M1,
 issue #107, enkel die cookienaam) en de ontbrekende anti-CSRF-tokens bij Server Actions en GET-formulieren. Zet de regels
 van #109 en #107 op `FAIL` zodra die issues opgelost zijn. Een onbestaande taak geeft nog 200 in plaats van 404 (issue
 #114); de browsertest legt dat huidige gedrag vast en faalt zodra het verbetert.
 
-Het rapport staat als artifact `zap-report` (14 dagen), en bevat enkel een opgeschoonde json: zonder `evidence`,
-`otherinfo`, `attack` en request- of responsegegevens, omdat die een sessietoken kunnen bevatten. De samenvatting van de run
+De meldingen staan als artifact `zap-report` (14 dagen), enkel met een vaste lijst velden (adres, parameter, regel, risico):
+zonder `evidence`, `other`, `attack` en request- of responsegegevens, omdat die een sessietoken kunnen bevatten. De samenvatting van de run
 toont per melding de parameter (bv. de cookienaam) en de adressen. Op een pull request draait de job (circa 10 minuten)
 enkel als `src/`, `next.config.ts`, de dependencies, de database of de ZAP-bestanden wijzigen; altijd op `main`; wekelijks; en
 handmatig via "Run workflow".

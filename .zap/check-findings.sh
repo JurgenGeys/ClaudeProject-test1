@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Checks the findings of an OWASP ZAP JSON report against the accepted ones in .zap/rules.tsv.
-# Used by .github/workflows/dast.yml; the format of the rules file is explained at its top.
+# Checks the alerts of OWASP ZAP against the accepted ones in .zap/rules.tsv. Used by
+# .github/workflows/dast.yml; the format of the rules file is explained at its top.
 #
-#   check-findings.sh <report.json> <rules.tsv> <site, e.g. http://localhost:3000>
+#   check-findings.sh <alerts.json> <rules.tsv> <site, e.g. http://localhost:3000>
 #
-# Fails (exit 1) when the rules file is invalid, when the report does not hold the site (for
-# instance a broken report would otherwise look like "no findings"), or when a finding is not
-# accepted. Prints and (when GITHUB_STEP_SUMMARY is set) summarises per finding the rule action,
+# <alerts.json> is the answer of the ZAP API `alert/view/alerts` for the site: one alert per
+# address. (The generated ZAP reports are not used: they hold at most a few instances per rule, so
+# a check on them would miss the rest.)
+#
+# Fails (exit 1) when the rules file is invalid, when the input is not a list of alerts (a broken
+# answer would otherwise look like "no findings"), or when a finding is not accepted. Prints and (when GITHUB_STEP_SUMMARY is set) summarises per finding the rule action,
 # the unique `param` values and the addresses. Never prints `evidence`: it can hold a token.
 set -euo pipefail
 
@@ -15,8 +18,8 @@ fail() {
   exit 1
 }
 
-[ "$#" -eq 3 ] || fail "usage: check-findings.sh <report.json> <rules.tsv> <site>"
-report="$1"
+[ "$#" -eq 3 ] || fail "usage: check-findings.sh <alerts.json> <rules.tsv> <site>"
+alerts_file="$1"
 rules="$2"
 site="$3"
 
@@ -46,18 +49,19 @@ while IFS= read -r line || [ -n "$line" ]; do
   regex[$id]="$rx"
 done < "$rules"
 
-# --- Report: it must hold the site, and jq must succeed ------------------------------------------
-jq -e --arg site "$site" '.site[]? | select(."@name" == $site)' "$report" > /dev/null \
-  || fail "the report does not contain the site $site"
+# --- Alerts: the answer must be a list of alerts, and jq must succeed -----------------------------
+jq -e '.alerts | type == "array" and all(.[]; has("pluginId"))' "$alerts_file" > /dev/null \
+  || fail "$alerts_file is not a ZAP list of alerts (no \"alerts\" array with a pluginId per alert)"
 
 instances="$(mktemp)"
 trap 'rm -f "$instances"' EXIT
-# One line per finding instance. Empty values become "-": `read` would merge empty fields.
+# One line per alert (ZAP raises one alert per address). Empty or missing values become "-": `read`
+# would merge empty fields, and an alert without param or address must still be checked.
 jq -r --arg site "$site" '
-  def clean: if . == null or . == "" then "-" else gsub("[\t\n\r|]"; " ") end;
-  .site[] | select(."@name" == $site) | .alerts[]? | . as $alert | $alert.instances[]?
-  | [$alert.pluginid, $alert.riskdesc, $alert.name, (.param | clean), (.uri | clean)] | @tsv
-' "$report" > "$instances"
+  def clean: if . == null or . == "" then "-" else (tostring | gsub("[\t\n\r|]"; " ")) end;
+  .alerts[] | select(.url == null or .url == "" or (.url | startswith($site)))
+  | [.pluginId, (.risk | clean), (.name | clean), (.param | clean), (.url | clean)] | @tsv
+' "$alerts_file" > "$instances"
 
 # --- Per instance: the action of the rule, but only when the instance matches its regex -----------
 declare -A count names risks params uris seen

@@ -15,20 +15,24 @@ import { BACKOFFICE, TECHNICIAN, type TestUser } from "../e2e/support/test-users
 
 /**
  * Opens `path` and checks that it answered with `status` and ended on `finalPath` (default: the
- * same address, so not redirected elsewhere). The path is also appended to the file in
- * ZAP_VISITED_FILE (when set); the workflow checks that ZAP saw every one of them.
+ * same address, so not redirected elsewhere). The path, status and final address are appended to
+ * the file in ZAP_VISITED_FILE (when set); the workflow checks that ZAP saw every path.
  */
 async function visit(
   page: Page,
   path: string,
   { status = 200, finalPath = path }: { status?: number; finalPath?: string } = {},
 ): Promise<void> {
-  if (process.env.ZAP_VISITED_FILE) {
-    appendFileSync(process.env.ZAP_VISITED_FILE, `${path}\n`);
-  }
   const response = await page.goto(path);
+  const actualFinalPath = new URL(page.url()).pathname;
+  if (process.env.ZAP_VISITED_FILE) {
+    appendFileSync(
+      process.env.ZAP_VISITED_FILE,
+      `${path}\t${response?.status() ?? 0}\t${actualFinalPath}\n`,
+    );
+  }
   expect(response?.status(), `status of ${path}`).toBe(status);
-  expect(new URL(page.url()).pathname, `final address of ${path}`).toBe(finalPath);
+  expect(actualFinalPath, `final address of ${path}`).toBe(finalPath);
 }
 
 async function signInAs(page: Page, user: TestUser, landing: string): Promise<void> {

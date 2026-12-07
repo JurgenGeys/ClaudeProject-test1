@@ -72,8 +72,13 @@ jobs:
         with:
           version: 3.4.0
       - name: Start local Supabase
-        # Its output (the local keys) is not needed; errors still show on stderr.
-        run: supabase start > /dev/null
+        # The output (it prints the local keys) goes to a file on the runner, that is not uploaded.
+        # When the start fails, the last lines are shown.
+        run: |
+          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            tail -n 40 "$RUNNER_TEMP/supabase-start.log"
+            exit 1
+          fi
       - name: Run Drizzle migrations
         run: pnpm db:migrate
       - name: Point the app at the local Supabase
@@ -140,11 +145,7 @@ jobs:
         # The API is only reachable from this runner (127.0.0.1).
         run: |
           set -euo pipefail
-          wrk="$RUNNER_TEMP/zap-wrk"
-          mkdir -p "$wrk"
-          # The ZAP image runs as another user than the runner: it must be able to write the reports.
-          chmod 777 "$wrk"
-          docker run --detach --name zap --network host --volume "$wrk:/zap/wrk:rw" "$ZAP_IMAGE" \
+          docker run --detach --name zap --network host "$ZAP_IMAGE" \
             zap.sh -daemon -host 127.0.0.1 -port 8080 -config api.disablekey=true
           for _ in $(seq 1 60); do
             if curl --silent --fail --output /dev/null http://127.0.0.1:8080/JSON/core/view/version/; then
@@ -176,7 +177,6 @@ jobs:
           set -euo pipefail
           api=http://127.0.0.1:8080
           site=http://localhost:3000
-          wrk="$RUNNER_TEMP/zap-wrk"
 
           # Wait until ZAP has inspected everything it received.
           left=""
@@ -194,31 +194,59 @@ jobs:
           curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/core/view/urls/" \
             | jq -r '.urls[]' | sort -u > "$RUNNER_TEMP/zap-urls.txt"
           echo "ZAP saw $(wc -l < "$RUNNER_TEMP/zap-urls.txt") addresses of the application."
+          messages="$(curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/core/view/numberOfMessages/" | jq -r '.numberOfMessages')"
+          if [ "$messages" -le 0 ]; then
+            echo "ZAP received no messages for $site: the browser did not go through ZAP."
+            exit 1
+          fi
           visited="$RUNNER_TEMP/zap-visited-paths.txt"
           test -s "$visited" || { echo "The browser test wrote no visited addresses."; exit 1; }
-          while IFS= read -r path; do
+          while IFS=$'\t' read -r path _; do
             if ! grep -qxF "$site$path" "$RUNNER_TEMP/zap-urls.txt"; then
               echo "ZAP never saw $path: the browser did not go through ZAP."
               exit 1
             fi
           done < "$visited"
 
-          curl --silent --fail --get "$api/JSON/reports/action/generate/" \
-            --data-urlencode "title=ZAP passive scan" \
-            --data-urlencode "template=traditional-json" \
-            --data-urlencode "sites=$site" \
-            --data-urlencode "reportDir=/zap/wrk" \
-            --data-urlencode "reportFileName=zap-report" > /dev/null
-          report="$wrk/zap-report.json"
-          test -f "$report" || { echo "No JSON report was written."; ls -l "$wrk"; exit 1; }
+          # All alerts of the site straight from the ZAP API (one per address). The generated ZAP
+          # reports hold only a few instances per rule, so a check on them would miss the rest.
+          alerts="$RUNNER_TEMP/zap-alerts.json"
+          curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/alert/view/alerts/" > "$alerts"
 
-          # The report to upload: without evidence, otherinfo, attack and request/response data,
-          # which can hold a session token. The raw report stays on the runner.
+          # The file to upload: only these fields, so no evidence, other info, attack or request
+          # and response data, which can hold a session token.
           mkdir -p "$RUNNER_TEMP/zap-artifact"
-          jq 'walk(if type == "object" then del(.evidence, .otherinfo, .attack, .requestheader, .requestbody, .responseheader, .responsebody, .request, .response) else . end)' \
-            "$report" > "$RUNNER_TEMP/zap-artifact/zap-report.json"
+          jq '{alerts: [.alerts[]? | {pluginId, alertRef, name, risk, confidence, method, url, param, cweid, wascid, description, solution, reference}]}' \
+            "$alerts" > "$RUNNER_TEMP/zap-artifact/zap-alerts.json"
 
-          .zap/check-findings.sh "$report" .zap/rules.tsv "$site"
+          # Proof that the list is complete: the alert of a header that no page sends must be there
+          # for every HTML page that the test opened (answered 200 on its own address). When it is
+          # on some pages and not on others, ZAP or the list lost alerts. (When the header gets
+          # added, the alert is on none of them, and this passes.)
+          jq -r '.alerts[] | select(.pluginId == "10038") | .url' "$alerts" | sort -u > "$RUNNER_TEMP/zap-csp-urls.txt"
+          echo "Missing CSP header (10038): alert on $(wc -l < "$RUNNER_TEMP/zap-csp-urls.txt") addresses."
+          pages=0
+          with_csp=0
+          without_csp=()
+          while IFS=$'\t' read -r path status final; do
+            if [ "$status" = "200" ] && [ "$path" = "$final" ]; then
+              pages=$((pages + 1))
+              if grep -qxF "$site$path" "$RUNNER_TEMP/zap-csp-urls.txt"; then
+                with_csp=$((with_csp + 1))
+                echo "10038 present: $path"
+              else
+                without_csp+=("$path")
+                echo "10038 absent:  $path"
+              fi
+            fi
+          done < "$visited"
+          echo "10038 on $with_csp of $pages HTML pages that the test opened."
+          if [ "$with_csp" -gt 0 ] && [ "${#without_csp[@]}" -gt 0 ]; then
+            echo "The 10038 alert is missing on: ${without_csp[*]}. The alert list is incomplete."
+            exit 1
+          fi
+
+          .zap/check-findings.sh "$alerts" .zap/rules.tsv "$site"
 
       - name: Stop ZAP
         if: always()
@@ -231,9 +259,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zap-report
-          # Only the cleaned JSON report (no evidence, otherinfo, attack or request/response
-          # fields). Not the raw report, no HTML, no cookies, not the application log.
-          path: ${{ runner.temp }}/zap-artifact/zap-report.json
+          # Only the cleaned list of alerts (no evidence, other info, attack or request/response
+          # fields). Not the raw answer, no HTML, no cookies, not the application log.
+          path: ${{ runner.temp }}/zap-artifact/zap-alerts.json
           if-no-files-found: warn
           retention-days: 14
       - name: Stop local Supabase
