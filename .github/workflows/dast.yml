@@ -212,15 +212,22 @@ jobs:
           {
             echo "## ZAP passive scan"
             echo
-            echo "| Risk | Alert | Instances | Rule action |"
-            echo "| --- | --- | --- | --- |"
+            echo "| Risk | Alert | Instances | Rule action | Parameter or cookie | Addresses |"
+            echo "| --- | --- | --- | --- | --- | --- |"
           } >> "$GITHUB_STEP_SUMMARY"
-          while IFS=$'\t' read -r id risk name count; do
+          # Per finding also the unique `param` (for instance a cookie or header name) and the
+          # addresses. Never `evidence` or other values: they can hold a token. Empty values
+          # become "-", because `read` would merge empty tab separated fields.
+          while IFS=$'\t' read -r id risk name count params uris; do
             act="${action[$id]:-WARN}"
-            echo "| $risk | $name ($id) | $count | $act |" >> "$GITHUB_STEP_SUMMARY"
-            echo "$act $name [$id] x $count"
+            echo "| $risk | $name ($id) | $count | $act | $params | $uris |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$act $name [$id] x $count; param: $params; addresses: $uris"
             case "$act" in WARN | FAIL) failures=$((failures + 1)) ;; esac
-          done < <(jq -r '.site[]?.alerts[]? | [.pluginid, .riskdesc, .name, (.count // "")] | @tsv' "$report")
+          done < <(jq -r '
+            def uniq(f): [.instances[]? | f | select(. != null and . != "")] | unique | join(", ")
+              | gsub("[|\t\n]"; " ") | if . == "" then "-" else .[0:300] end;
+            .site[]?.alerts[]?
+            | [.pluginid, .riskdesc, .name, (.count // "-"), uniq(.param), uniq(.uri)] | @tsv' "$report")
 
           if [ "$failures" -ne 0 ]; then
             echo "$failures finding(s) are not accepted in .zap/rules.tsv."
