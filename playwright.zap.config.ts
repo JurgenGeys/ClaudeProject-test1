@@ -17,10 +17,16 @@ process.env.SITE_URL ||= "http://localhost:3000";
 
 const proxyServer = process.env.ZAP_PROXY;
 
+// In CI this must go through ZAP: without the proxy the run would pass without scanning anything.
+if (process.env.CI && !proxyServer) {
+  throw new Error("ZAP_PROXY is not set: the browser must send its traffic through ZAP in CI.");
+}
+
 export default defineConfig({
   testDir: "./zap",
   // Creates the test users in the local Supabase (and refuses to run against a real project).
   globalSetup: "./e2e/global-setup.ts",
+  forbidOnly: !!process.env.CI,
   workers: 1,
   retries: 0,
   reporter: "list",

@@ -1,3 +1,5 @@
+import { appendFileSync } from "node:fs";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { signIn } from "../e2e/support/sign-in";
@@ -13,31 +15,20 @@ import { BACKOFFICE, TECHNICIAN, type TestUser } from "../e2e/support/test-users
 
 /**
  * Opens `path` and checks that it answered with `status` and ended on `finalPath` (default: the
- * same address, so not redirected elsewhere).
+ * same address, so not redirected elsewhere). The path is also appended to the file in
+ * ZAP_VISITED_FILE (when set); the workflow checks that ZAP saw every one of them.
  */
 async function visit(
   page: Page,
   path: string,
   { status = 200, finalPath = path }: { status?: number; finalPath?: string } = {},
 ): Promise<void> {
+  if (process.env.ZAP_VISITED_FILE) {
+    appendFileSync(process.env.ZAP_VISITED_FILE, `${path}\n`);
+  }
   const response = await page.goto(path);
   expect(response?.status(), `status of ${path}`).toBe(status);
   expect(new URL(page.url()).pathname, `final address of ${path}`).toBe(finalPath);
-  await page.waitForLoadState("load");
-}
-
-/**
- * Opens `path` so that ZAP sees it and reports what the app answered, without judging it: for
- * addresses whose answer is not known for certain yet. Nothing was run against a local Supabase
- * to learn it, so the first CI run shows it in the log and in the test annotations.
- */
-async function probe(page: Page, path: string): Promise<void> {
-  const response = await page.goto(path);
-  const finalPath = new URL(page.url()).pathname;
-  const message = `${path}: status ${response?.status()}, final address ${finalPath}`;
-  console.log(`PROBE ${message}`);
-  test.info().annotations.push({ type: "probe", description: message });
-  await page.waitForLoadState("load");
 }
 
 async function signInAs(page: Page, user: TestUser, landing: string): Promise<void> {
@@ -68,11 +59,11 @@ test("backoffice pages", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
 
-  // Signed in, an unknown address reaches the router and is a real 404 (seen in CI).
+  // Signed in, an unknown address reaches the router and is a real 404.
   await visit(page, "/this-page-does-not-exist", { status: 404 });
-  // A task number that does not exist answers 200 on the same address instead of 404 (a "soft
-  // 404", issue #114). Only reported for now; make it strict (`status: 404`) as soon as #114 is fixed.
-  await probe(page, "/tasks/999999999");
+  // A task number that does not exist answers 200 on the same address: a "soft 404" (issue #114).
+  // This states the current behaviour. When #114 is fixed this fails: change it to `status: 404`.
+  await visit(page, "/tasks/999999999", { status: 200 });
 });
 
 test("technician pages", async ({ page }) => {

@@ -13,8 +13,9 @@ name: DAST (OWASP ZAP)
 # When it runs, and why: about 10 minutes (Supabase, build, browsing). The findings depend on
 # the code of the pages, the configuration (headers) and the dependencies, hardly on the logic
 # behind them. So on a pull request it only runs when one of those files changes (path filter),
-# always on main, and weekly (a new ZAP release brings new rules). Run it by hand on any branch
-# with "Run workflow".
+# always on main, and weekly. Run it by hand on any branch with "Run workflow". The ZAP image is
+# pinned, but ZAP updates its scan rules (add-ons) at every start, so the same code can show a new
+# finding on another day: triage it in .zap/rules.tsv.
 on:
   pull_request:
     paths:
@@ -25,6 +26,10 @@ on:
       - ".zap/**"
       - "zap/**"
       - "playwright.zap.config.ts"
+      - "e2e/support/**"
+      - "e2e/global-setup.ts"
+      - "supabase/**"
+      - "drizzle/**"
       - ".github/workflows/dast.yml"
   push:
     branches: [main]
@@ -41,7 +46,7 @@ concurrency:
 
 jobs:
   zap:
-    name: OWASP ZAP baseline scan
+    name: OWASP ZAP passive scan
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -67,7 +72,8 @@ jobs:
         with:
           version: 3.4.0
       - name: Start local Supabase
-        run: supabase start
+        # Its output (the local keys) is not needed; errors still show on stderr.
+        run: supabase start > /dev/null
       - name: Run Drizzle migrations
         run: pnpm db:migrate
       - name: Point the app at the local Supabase
@@ -154,13 +160,18 @@ jobs:
         # Signs in the test users and opens the main pages in a real browser (zap/browse.spec.ts).
         # The test fails when a page does not answer as expected (for instance a redirect to the
         # login page), so the signed-in pages are provably the ones that ZAP sees.
+        # Every address that the test opens is written to a file; the next step checks that ZAP
+        # saw each of them.
         env:
           ZAP_PROXY: http://127.0.0.1:8080
-        run: pnpm exec playwright test --config playwright.zap.config.ts
+          ZAP_VISITED_FILE: ${{ runner.temp }}/zap-visited-paths.txt
+        run: |
+          : > "$ZAP_VISITED_FILE"
+          pnpm exec playwright test --config playwright.zap.config.ts
 
       - name: Collect the ZAP findings
-        # A finding that is not accepted in .zap/rules.tsv (IGNORE or INFO) fails the job: the
-        # same rule as the ZAP baseline scan (an unlisted rule is a WARN).
+        # A finding that is not accepted in .zap/rules.tsv (IGNORE or INFO, within its regex) fails
+        # the job. An unlisted rule counts as WARN. The checks are in .zap/check-findings.sh.
         run: |
           set -euo pipefail
           api=http://127.0.0.1:8080
@@ -179,60 +190,35 @@ jobs:
             exit 1
           fi
 
-          # The pages must really have gone through ZAP.
+          # Every page that the browser test opened must really have gone through ZAP.
           curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/core/view/urls/" \
             | jq -r '.urls[]' | sort -u > "$RUNNER_TEMP/zap-urls.txt"
           echo "ZAP saw $(wc -l < "$RUNNER_TEMP/zap-urls.txt") addresses of the application."
-          for path in /login /forgot-password /tasks /tasks/new /tasks/export /customers /customers/new /technicians /my-tasks; do
-            if ! grep -qx "$site$path" "$RUNNER_TEMP/zap-urls.txt"; then
+          visited="$RUNNER_TEMP/zap-visited-paths.txt"
+          test -s "$visited" || { echo "The browser test wrote no visited addresses."; exit 1; }
+          while IFS= read -r path; do
+            if ! grep -qxF "$site$path" "$RUNNER_TEMP/zap-urls.txt"; then
               echo "ZAP never saw $path: the browser did not go through ZAP."
               exit 1
             fi
-          done
+          done < "$visited"
 
-          for template in traditional-json traditional-html; do
-            curl --silent --fail --get "$api/JSON/reports/action/generate/" \
-              --data-urlencode "title=ZAP passive scan" \
-              --data-urlencode "template=$template" \
-              --data-urlencode "sites=$site" \
-              --data-urlencode "reportDir=/zap/wrk" \
-              --data-urlencode "reportFileName=zap-report" > /dev/null
-          done
-          ls -l "$wrk"
+          curl --silent --fail --get "$api/JSON/reports/action/generate/" \
+            --data-urlencode "title=ZAP passive scan" \
+            --data-urlencode "template=traditional-json" \
+            --data-urlencode "sites=$site" \
+            --data-urlencode "reportDir=/zap/wrk" \
+            --data-urlencode "reportFileName=zap-report" > /dev/null
           report="$wrk/zap-report.json"
-          test -f "$report" || { echo "No JSON report was written."; exit 1; }
+          test -f "$report" || { echo "No JSON report was written."; ls -l "$wrk"; exit 1; }
 
-          declare -A action
-          while IFS=$'\t' read -r id act _; do
-            case "$id" in '' | '#'*) continue ;; esac
-            action[$id]="$act"
-          done < .zap/rules.tsv
+          # The report to upload: without evidence, otherinfo, attack and request/response data,
+          # which can hold a session token. The raw report stays on the runner.
+          mkdir -p "$RUNNER_TEMP/zap-artifact"
+          jq 'walk(if type == "object" then del(.evidence, .otherinfo, .attack, .requestheader, .requestbody, .responseheader, .responsebody, .request, .response) else . end)' \
+            "$report" > "$RUNNER_TEMP/zap-artifact/zap-report.json"
 
-          failures=0
-          {
-            echo "## ZAP passive scan"
-            echo
-            echo "| Risk | Alert | Instances | Rule action | Parameter or cookie | Addresses |"
-            echo "| --- | --- | --- | --- | --- | --- |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          # Per finding also the unique `param` (for instance a cookie or header name) and the
-          # addresses. Never `evidence` or other values: they can hold a token. Empty values
-          # become "-", because `read` would merge empty tab separated fields.
-          while IFS=$'\t' read -r id risk name count params uris; do
-            act="${action[$id]:-WARN}"
-            echo "| $risk | $name ($id) | $count | $act | $params | $uris |" >> "$GITHUB_STEP_SUMMARY"
-            echo "$act $name [$id] x $count; param: $params; addresses: $uris"
-            case "$act" in WARN | FAIL) failures=$((failures + 1)) ;; esac
-          done < <(jq -r '
-            def uniq(f): [.instances[]? | f | select(. != null and . != "")] | unique | join(", ")
-              | gsub("[|\t\n]"; " ") | if . == "" then "-" else .[0:300] end;
-            .site[]?.alerts[]?
-            | [.pluginid, .riskdesc, .name, (.count // "-"), uniq(.param), uniq(.uri)] | @tsv' "$report")
-
-          if [ "$failures" -ne 0 ]; then
-            echo "$failures finding(s) are not accepted in .zap/rules.tsv."
-            exit 1
-          fi
+          .zap/check-findings.sh "$report" .zap/rules.tsv "$site"
 
       - name: Stop ZAP
         if: always()
@@ -245,10 +231,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zap-report
-          # Only the ZAP reports (html and json). Not the session cookies, not the application log.
-          path: |
-            ${{ runner.temp }}/zap-wrk/*.html
-            ${{ runner.temp }}/zap-wrk/*.json
+          # Only the cleaned JSON report (no evidence, otherinfo, attack or request/response
+          # fields). Not the raw report, no HTML, no cookies, not the application log.
+          path: ${{ runner.temp }}/zap-artifact/zap-report.json
           if-no-files-found: warn
           retention-days: 14
       - name: Stop local Supabase

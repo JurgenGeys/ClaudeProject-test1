@@ -24,7 +24,7 @@ pnpm dev          # applicatie starten op http://localhost:3000
 | `pnpm test:db`       | Databasetests (Vitest) tegen de lokale Supabase; zie [Database](#database)                        |
 | `pnpm test:e2e`      | End-to-end-tests (Playwright) tegen de lokale Supabase; zie [End-to-end tests](#end-to-end-tests) |
 
-Dezelfde controles draaien automatisch bij elke pull request (`.github/workflows/`).
+Dezelfde controles draaien automatisch bij elke pull request (`.github/workflows/`; DAST: zie hieronder).
 
 ## CI en beveiligingscontroles
 
@@ -53,23 +53,33 @@ motivatie (nu: de verzonnen testwachtwoorden van de e2e-gebruikers in de lokale 
 workflow en wordt niet door Dependabot bijgewerkt.
 
 **DAST.** `dast.yml` start dezelfde omgeving als de e2e-job (lokale Supabase, migraties, `pnpm build && pnpm start`) en
-draait OWASP ZAP (officiële image, vaste versie en digest) als passieve scanner. Een echte browser (Playwright,
-`zap/browse.spec.ts`) meldt de testgebruikers aan en opent de hoofdpagina's: publiek (`/login`, `/forgot-password`, een
-404), als backoffice-gebruiker (`/tasks`, `/tasks/new`, `/tasks/export`, `/customers`, `/customers/new`, `/technicians`)
-en als technieker (`/my-tasks`). Al dat verkeer loopt via ZAP, dat elk antwoord inspecteert; ZAP zelf verstuurt geen
-aanvallen en dient geen formulieren in. De test faalt als een pagina niet antwoordt zoals verwacht (status, geen
-doorverwijzing naar de login), en een tweede controle faalt als ZAP een van die pagina's nooit zag. Het is dus bewezen dat
-de pagina's achter de login gescand zijn. Pagina's die een bestaande taak, klant of ander record nodig hebben (detail- en
-bewerkscherm), worden niet geopend: de scan draait op een lege database. Dat is een beperking.
+draait OWASP ZAP als passieve scanner. Dat betekent dat ZAP alle antwoorden inspecteert en geen aanvallen verstuurt: de
+scan vindt dus geen SQL-injectie of XSS, enkel zichtbare problemen zoals ontbrekende headers, cookievlaggen en
+informatielekken. Een echte browser (Playwright, `zap/browse.spec.ts`) meldt de testgebruikers aan en opent de
+hoofdpagina's: publiek (`/login`, `/forgot-password`, een onbekend adres met doorverwijzing naar de login), als
+backoffice-gebruiker (`/tasks`, `/tasks/new`, `/tasks/export`, `/customers`, `/customers/new`, `/technicians`, een onbekend
+adres en een onbestaande taak) en als technieker (`/my-tasks`). Al dat verkeer loopt via ZAP. De test faalt als een
+pagina niet antwoordt zoals verwacht (status, geen doorverwijzing naar de login), en een tweede controle faalt als ZAP een
+adres dat de browser opende nooit zag. Het is dus bewezen dat de pagina's achter de login gescand zijn. Pagina's die een
+bestaande taak, klant of ander record nodig hebben (detail- en bewerkschermen) worden niet geopend: de scan draait op een
+lege database. Dat is een beperking.
 
-Het rapport (`html` en `json`, geen traces) staat als artifact `zap-report` (14 dagen); de samenvatting van de run toont de
-meldingen. Een melding die niet in `.zap/rules.tsv` staat, laat de job falen. Dat bestand bevat enkel bewust aanvaarde
-meldingen (`IGNORE` of `INFO`), elk met motivatie. Nu staan er de ontbrekende beveiligingsheaders en `X-Powered-By` als
-bekende lacune (`INFO`: zichtbaar in elk rapport, maar niet blokkerend) tot de beveiligingsaudit ze oplost. Op een pull
-request draait de job (circa 10 minuten) enkel als `src/`, `next.config.ts` of de dependencies wijzigen; altijd op `main`;
-wekelijks; en handmatig via "Run workflow". De ZAP-versie en digest staan in de workflow en worden niet door Dependabot
-bijgewerkt. ZAP downloadt bij elke start de nieuwste scanregels: dezelfde code kan op een andere dag een nieuwe melding geven.
-Trieer zo'n melding in `.zap/rules.tsv` (aanvaarden met motivatie) of los ze op.
+De image ligt vast (versie en digest), maar ZAP werkt zijn scanregels (add-ons) bij elke start bij: dezelfde code kan op
+een andere dag een nieuwe melding geven. Triëer zo'n melding in `.zap/rules.tsv` (aanvaarden met motivatie) of los ze op.
+Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN`/`FAIL`, een optionele regex op de
+parameter of het adres, beschrijving); wat niet bij de regex past, faalt alsnog. Het bestand wordt bij elke run
+gevalideerd. Het script `.zap/check-findings.sh` doet de controle en faalt ook als het rapport de site niet bevat. Een
+melding die niet aanvaard is, laat de job falen. Nu aanvaard (`INFO`, zichtbaar maar niet blokkerend): de ontbrekende
+beveiligingsheaders en `X-Powered-By` (auditbevinding M3, issue #109), de Supabase-sessiecookie zonder `HttpOnly` (M1,
+issue #107, enkel die cookienaam) en de ontbrekende anti-CSRF-tokens bij Server Actions en GET-formulieren. Zet de regels
+van #109 en #107 op `FAIL` zodra die issues opgelost zijn. Een onbestaande taak geeft nog 200 in plaats van 404 (issue
+#114); de browsertest legt dat huidige gedrag vast en faalt zodra het verbetert.
+
+Het rapport staat als artifact `zap-report` (14 dagen), en bevat enkel een opgeschoonde json: zonder `evidence`,
+`otherinfo`, `attack` en request- of responsegegevens, omdat die een sessietoken kunnen bevatten. De samenvatting van de run
+toont per melding de parameter (bv. de cookienaam) en de adressen. Op een pull request draait de job (circa 10 minuten)
+enkel als `src/`, `next.config.ts`, de dependencies, de database of de ZAP-bestanden wijzigen; altijd op `main`; wekelijks; en
+handmatig via "Run workflow".
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
 draait elke ochtend de geheimenscan, allebei op `main`. Zo duiken nieuwe kwetsbaarheden ook op als er een week niets
