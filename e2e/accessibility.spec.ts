@@ -334,62 +334,104 @@ test.describe("backoffice (B1 to B7)", () => {
     await expect(visible(page.getByText("Geen taken gevonden voor deze filter."))).toBeVisible();
   });
 
-  test("a task in every status, with its dialogs", async ({ page, world }) => {
-    await signInAs(page, world.office);
-    const { tasks } = world;
-
-    await scanPage(page, `/tasks/${tasks.assigned}`, /Bakkerij/, "B3 task, assigned");
-    let dialog = await openDialog(
+  test.describe("a task in every status, with its dialogs", () => {
+    test("Toegewezen: the cancel dialog and its error, and the edit form", async ({
       page,
-      visible(page.getByRole("button", { name: "Taak annuleren", exact: true })),
-    );
-    await scan(page, "B3 cancel dialog");
-    // A reason that is too long: the message sits inside the dialog.
-    await dialog.getByLabel(/Reden/).fill("x".repeat(501));
-    await dialog.getByRole("button", { name: "Taak annuleren" }).click();
-    await expect(dialog.getByText(/De reden is te lang\./)).toBeVisible();
-    await scan(page, "B3 cancel dialog, error");
-    await closeDialog(page, dialog);
+      world,
+    }) => {
+      await signInAs(page, world.office);
+      await scanPage(page, `/tasks/${world.tasks.assigned}`, /Bakkerij/, "B3 task, assigned");
+      const dialog = await openDialog(
+        page,
+        visible(page.getByRole("button", { name: "Taak annuleren", exact: true })),
+      );
+      await scan(page, "B3 cancel dialog");
 
-    await scanPage(page, `/tasks/${tasks.pickedUp}`, /Bakkerij/, "B3 task, picked up");
-    dialog = await openDialog(page, visible(page.getByRole("button", { name: "Terugzetten" })));
-    await scan(page, "B3 reset dialog");
-    await closeDialog(page, dialog);
+      // A reason that is too long. The field has `maxlength`, which `fill` obeys, so it is taken
+      // off first: the server must answer for a form that was not made by this page as well.
+      const reason = dialog.getByLabel(/Reden/);
+      await reason.evaluate((field) => field.removeAttribute("maxlength"));
+      await reason.fill("x".repeat(501));
+      await dialog.getByRole("button", { name: "Taak annuleren" }).click();
+      await expect(dialog.getByText(/De reden is te lang\./)).toBeVisible();
+      await scan(page, "B3 cancel dialog, error");
+      await closeDialog(page, dialog);
 
-    await scanPage(page, `/tasks/${tasks.completed}`, /Bakkerij/, "B3 task, completed");
-    dialog = await openDialog(page, visible(page.getByRole("button", { name: "Uren corrigeren" })));
-    await scan(page, "B3 correct hours dialog");
-    // New hours without a reason: the message sits inside the dialog.
-    await dialog.getByLabel(/Nieuwe uren/).selectOption("60");
-    await dialog.getByRole("button", { name: "Correctie bewaren" }).click();
-    await expect(
-      dialog.getByText("Geef een reden voor de correctie", { exact: false }),
-    ).toBeVisible();
-    await scan(page, "B3 correct hours dialog, error");
-    await closeDialog(page, dialog);
-    dialog = await openDialog(
+      await scanPage(page, `/tasks/${world.tasks.assigned}/edit`, /bewerken$/, "B2 edit task");
+    });
+
+    test("Opgepikt: the reset dialog", async ({ page, world }) => {
+      await signInAs(page, world.office);
+      await scanPage(page, `/tasks/${world.tasks.pickedUp}`, /Bakkerij/, "B3 task, picked up");
+      const dialog = await openDialog(
+        page,
+        visible(page.getByRole("button", { name: "Terugzetten" })),
+      );
+      await scan(page, "B3 reset dialog");
+      await closeDialog(page, dialog);
+    });
+
+    test("Afgewerkt: the correct-hours dialog and its error, and the invoicing dialog", async ({
       page,
-      visible(page.getByRole("button", { name: "Markeer als gefactureerd" })),
-    );
-    await scan(page, "B3 invoicing dialog");
-    await closeDialog(page, dialog);
+      world,
+    }) => {
+      await signInAs(page, world.office);
+      await scanPage(page, `/tasks/${world.tasks.completed}`, /Bakkerij/, "B3 task, completed");
+      let dialog = await openDialog(
+        page,
+        visible(page.getByRole("button", { name: "Uren corrigeren" })),
+      );
+      await scan(page, "B3 correct hours dialog");
+      // New hours without a reason: the message sits inside the dialog.
+      await dialog.getByLabel(/Nieuwe uren/).selectOption("60");
+      await dialog.getByRole("button", { name: "Correctie bewaren" }).click();
+      await expect(
+        dialog.getByText("Geef een reden voor de correctie", { exact: false }),
+      ).toBeVisible();
+      await scan(page, "B3 correct hours dialog, error");
+      await closeDialog(page, dialog);
 
-    await scanPage(page, `/tasks/${tasks.invoiced}`, /Bakkerij/, "B3 task, invoiced");
-    dialog = await openDialog(
-      page,
-      visible(page.getByRole("button", { name: "Markering ongedaan maken" })),
-    );
-    await scan(page, "B3 unmark invoicing dialog");
-    await closeDialog(page, dialog);
-    const [cancelled] = await createTasksWithStatus(
-      world.technician.email,
-      world.office.email,
-      world.customerId,
-      [{ status: "cancelled", scheduledDate: "2031-03-20", cancellationReason: "Klant zegde af" }],
-    );
-    await scanPage(page, `/tasks/${cancelled}`, /Bakkerij/, "B3 task, cancelled");
-    await scanPage(page, `/tasks/${tasks.assigned}/edit`, /bewerken$/, "B2 edit task");
-    await scanPage(page, "/tasks/99999999", "Deze taak bestaat niet (meer).", "B3 task not found");
+      dialog = await openDialog(
+        page,
+        visible(page.getByRole("button", { name: "Markeer als gefactureerd" })),
+      );
+      await scan(page, "B3 invoicing dialog");
+      await closeDialog(page, dialog);
+    });
+
+    test("Gefactureerd: the dialog that takes the mark off", async ({ page, world }) => {
+      await signInAs(page, world.office);
+      await scanPage(page, `/tasks/${world.tasks.invoiced}`, /Bakkerij/, "B3 task, invoiced");
+      const dialog = await openDialog(
+        page,
+        visible(page.getByRole("button", { name: "Markering ongedaan maken" })),
+      );
+      await scan(page, "B3 unmark invoicing dialog");
+      await closeDialog(page, dialog);
+    });
+
+    test("Geannuleerd and a task that does not exist", async ({ page, world }) => {
+      await signInAs(page, world.office);
+      const [cancelled] = await createTasksWithStatus(
+        world.technician.email,
+        world.office.email,
+        world.customerId,
+        [
+          {
+            status: "cancelled",
+            scheduledDate: "2031-03-20",
+            cancellationReason: "Klant zegde af",
+          },
+        ],
+      );
+      await scanPage(page, `/tasks/${cancelled}`, /Bakkerij/, "B3 task, cancelled");
+      await scanPage(
+        page,
+        "/tasks/99999999",
+        "Deze taak bestaat niet (meer).",
+        "B3 task not found",
+      );
+    });
   });
 
   test("new task, export and their error states", async ({ page, world }) => {

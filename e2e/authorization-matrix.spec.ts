@@ -993,34 +993,53 @@ test.describe("Server Actions, called directly with forged forms", () => {
     expect(answers.size, "one and the same answer for every address").toBe(1);
   });
 
-  test("a backoffice action posted to a public page does nothing", async ({
-    page,
-    world,
-    baseURL,
-  }) => {
-    const ids = actionIds();
-    const before = await snapshot(world);
-    const createCustomer = ids.get("app/(backoffice)/customers/actions.ts#createCustomer")!;
-    const response = await postAction(
-      page.request,
-      baseURL!,
-      createCustomer,
-      "/login",
-      "state-form",
-      {
-        name: `${world.token} Vervalst`,
-        street: "Gasthuisstraat 23",
-        postalCode: "2300",
-        city: "Turnhout",
-      },
-      "",
-    );
-    // Nobody is signed in on the login page: the action answers (200) that the caller is not signed in.
-    expect(response.status()).toBe(200);
-    const text = await response.text();
-    expect(text).toContain(MESSAGES.signedOut);
-    expect(text).not.toContain(world.token);
-    expect(await readCustomersNamed(`${world.token} Vervalst`)).toEqual([]);
-    expect(await snapshot(world)).toEqual(before);
-  });
+  /**
+   * What Next.js does with an action id that is posted to a page that does not have the action
+   * (here `/login`): it does not run it there. It forwards the request to the page that owns the
+   * action (`createForwardedActionResponse`, with the cookies of the caller) and answers `{}`
+   * itself, whatever the owner said. So the caller gets an empty answer, not the message of the
+   * action, and the action only does what it does for this caller on its own page, where it
+   * checks the role first (a caller without a session meets the login redirect of the proxy
+   * on the way, a technician gets the refusal of the action). The proof is the database: nothing was created, nothing changed.
+   */
+  for (const caller of ["anonymous", "technician"] as const) {
+    test(`a backoffice action posted to a public page does nothing (${caller})`, async ({
+      page,
+      world,
+      baseURL,
+    }) => {
+      if (caller === "technician") {
+        await signInAs(page, world.technician);
+      }
+      const ids = actionIds();
+      const before = await snapshot(world);
+      const createCustomer = ids.get("app/(backoffice)/customers/actions.ts#createCustomer")!;
+      const response = await postAction(
+        page.request,
+        baseURL!,
+        createCustomer,
+        "/login",
+        "state-form",
+        {
+          name: `${world.token} Vervalst`,
+          street: "Gasthuisstraat 23",
+          postalCode: "2300",
+          city: "Turnhout",
+        },
+        "",
+      );
+      expect(response.status()).toBe(200);
+      const text = await response.text();
+      if (caller === "anonymous") {
+        // The forwarded request meets the login redirect of the proxy: not an answer of the action.
+        expect(text).toBe("{}");
+      } else {
+        // The action ran on its own page, for a technician, and refused.
+        expect(text).toContain(MESSAGES.forbidden);
+      }
+      expect(text).not.toContain(world.token);
+      expect(await readCustomersNamed(`${world.token} Vervalst`)).toEqual([]);
+      expect(await snapshot(world)).toEqual(before);
+    });
+  }
 });
