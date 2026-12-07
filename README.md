@@ -48,7 +48,7 @@ Zie `.env.example`; de waarden komen in `.env.local` (nooit committen). Lokaal t
 
 | Variabele                              | Waarvoor                                                                                                                                | Waar zichtbaar |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `DATABASE_URL`                         | Verbinding voor Drizzle en `pnpm db:migrate`                                                                                            | Enkel server   |
+| `DATABASE_URL`                         | Verbinding voor Drizzle en `pnpm db:migrate` (zie hieronder)                                                                            | Enkel server   |
 | `NEXT_PUBLIC_SUPABASE_URL`             | URL van het Supabase-project                                                                                                            | Ook browser    |
 | `SITE_URL`                             | Publiek adres van de toepassing; de link in de uitnodigingsmail wordt hieruit gebouwd                                                   | Enkel server   |
 | `NEXT_PUBLIC_COMPANY_NAME`             | Naam van het bedrijf van de klant, boven de titel op het aanmeldscherm (leeg = geen naam)                                               | Ook browser    |
@@ -56,6 +56,21 @@ Zie `.env.example`; de waarden komen in `.env.local` (nooit committen). Lokaal t
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publieke sleutel, enkel voor aanmelden en sessies                                                                                       | Ook browser    |
 | `SUPABASE_SECRET_KEY`                  | Geheime sleutel (omzeilt alle beveiliging per rij): enkel server en scripts                                                             | Enkel server   |
 | `SEED_BACKOFFICE_PASSWORD`             | Optioneel: wachtwoord voor de eerste backoffice-gebruiker (min. 12 tekens)                                                              | Enkel script   |
+
+### Versleutelde databaseverbinding
+
+Elke verbinding met een database die niet lokaal is (alles behalve `localhost`, `127.0.0.1` en `::1`) wordt altijd
+versleuteld met TLS: in de applicatie, in `pnpm db:migrate` (drizzle-kit) en in het seed-script. Ontbreekt `sslmode`
+in `DATABASE_URL`, dan wordt `require` gebruikt, zodat **de connection strings uit Supabase ongewijzigd blijven**. De
+lokale Supabase en de CI-runner (`127.0.0.1`) werken zonder TLS, zoals eerder.
+
+- Een URL die TLS uitzet voor een niet-lokale database (`sslmode=disable`, `allow`, `prefer` of `ssl=false`) wordt
+  geweigerd met een duidelijke fout; er is bewust geen schakelaar om dat toch toe te laten.
+- `require` versleutelt maar controleert het certificaat van de server niet (dat is hoe de `postgres`-driver het
+  doet). Wie ook de identiteit van de server wil controleren, kan `sslmode=verify-full` gebruiken, op voorwaarde dat
+  het certificaat van Supabase door Node wordt vertrouwd; dat is nog niet uitgezocht (zie het opvolgpunt bij de
+  beveiligingsbevinding H1). Test dat eerst lokaal voor je het in Vercel of GitHub instelt.
+- De logica staat in `src/db/database-ssl.ts` (met unit tests in `src/db/database-ssl.test.ts`).
 
 ### Gebruikers en rollen
 
@@ -190,6 +205,10 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    `grant usage on schema auth to <rol>; grant select on auth.users to <rol>;` (eenmalig, in de SQL-editor van het
    project; geen schemawijziging van de applicatie). Zonder leesrecht mislukt het opzoeken en geeft uitnodigen de
    technische foutmelding.
+8. _Database, Settings, SSL Configuration_: zet **Enforce SSL on incoming connections** aan. De applicatie versleutelt
+   de verbinding al zelf (zie [Versleutelde databaseverbinding](#versleutelde-databaseverbinding)); deze instelling zorgt
+   dat Supabase onversleutelde verbindingen ook aan de serverkant weigert. De connection strings hoeven daarvoor niet te
+   wijzigen. Controleer na het aanzetten dat de app nog werkt en dat de workflow **Deploy database** nog slaagt.
 
 **Opnieuw versturen na openen.** Supabase stuurt geen uitnodiging meer naar een adres dat het al bevestigd heeft (na de
 klik op de knop). Heeft de technieker toen geen wachtwoord gekozen, dan stuurt **Uitnodiging opnieuw versturen** de mail
@@ -426,7 +445,7 @@ Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan
 2. Stel in het Supabase-dashboard de punten uit de checklist hierboven in ([Een echt Supabase-project](#techniekers-uitnodigen),
    punten 1 tot 4): **Site URL** = hetzelfde adres; bij **Redirect URLs** komt `<adres>/auth/confirm`; controleer dat **Allow new
    users to sign up** uit staat (stap 1); plak de mailsjablonen uit `supabase/templates/invite.html` en `recovery.html` (de uitleg staat bij de
-   punten).
+   punten). Zet ook **Enforce SSL on incoming connections** aan (punt 8 van die checklist).
 3. Open het adres in je browser en meld je aan met het e-mailadres en het wachtwoord van de backoffice-gebruiker
    uit stap 3. Voeg daarna een technieker toe om de uitnodigingsmail te testen.
 

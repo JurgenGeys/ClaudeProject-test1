@@ -38,6 +38,25 @@ describe("getDb", () => {
     expect(getDb()).toBe(first);
   });
 
+  it("enforces TLS for a non-local database", async () => {
+    process.env.DATABASE_URL = "postgresql://u:pw@aws-0-eu-central-1.pooler.supabase.com:6543/db";
+    const { getDb } = await import("./client");
+    // The connection is lazy: nothing is opened, but the options are already fixed.
+    expect(getDb().$client.options.ssl).toBe("require");
+  });
+
+  it("does not use TLS for a local database", async () => {
+    process.env.DATABASE_URL = "postgresql://user:pw@127.0.0.1:54322/db";
+    const { getDb } = await import("./client");
+    expect(getDb().$client.options.ssl).toBe(false);
+  });
+
+  it("refuses a non-local database with TLS switched off", async () => {
+    process.env.DATABASE_URL = "postgresql://u:pw@db.abcdefgh.supabase.co:5432/db?sslmode=disable";
+    const { getDb } = await import("./client");
+    expect(() => getDb()).toThrow(/without TLS/);
+  });
+
   it("reuses the client across module reloads outside production", async () => {
     process.env.DATABASE_URL = "postgresql://user:pw@127.0.0.1:5432/db";
     const first = (await import("./client")).getDb();

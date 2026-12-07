@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { defineConfig } from "drizzle-kit";
 
+import { resolveDatabaseConnection } from "./src/db/database-ssl.ts";
+
 // drizzle-kit does not read .env.local itself. Existing environment variables win.
 if (existsSync(".env.local")) {
   process.loadEnvFile(".env.local");
@@ -23,5 +25,7 @@ export default defineConfig({
   // Only manage `public`. The `auth` schema belongs to Supabase Auth (profiles only
   // references `auth.users`), so drizzle-kit must never create or change it.
   schemaFilter: ["public"],
-  ...(url ? { dbCredentials: { url } } : {}),
+  // drizzle-kit only takes a URL, so the enforced TLS mode is carried in it (`sslmode=...`).
+  // Throws for a non-local database whose URL disables TLS.
+  ...(url ? { dbCredentials: { url: resolveDatabaseConnection(url).url } } : {}),
 });

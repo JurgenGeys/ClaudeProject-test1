@@ -42,6 +42,7 @@ import { authUsers } from "drizzle-orm/supabase";
 import postgres from "postgres";
 import { z } from "zod";
 
+import { resolveDatabaseConnection } from "../src/db/database-ssl.ts";
 import { profiles, type UserRole } from "../src/db/schema/profiles.ts";
 
 /**
@@ -428,7 +429,13 @@ async function main(): Promise<void> {
   const supabase = createClient(env.supabaseUrl, env.secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const client = postgres(env.databaseUrl, { max: 1, prepare: false });
+  // TLS is enforced for every non-local database; throws when the URL disables it.
+  const connection = resolveDatabaseConnection(env.databaseUrl);
+  const client = postgres(connection.url, {
+    max: 1,
+    prepare: false,
+    ...(connection.ssl ? { ssl: connection.ssl } : {}),
+  });
   const db = drizzle(client, { schema: { profiles } });
 
   try {
