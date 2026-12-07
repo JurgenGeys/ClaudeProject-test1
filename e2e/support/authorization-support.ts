@@ -198,7 +198,8 @@ export async function createWorld(project: string, prefix: string): Promise<Worl
     role: TestUser["role"],
     extra: Partial<TestUser> = {},
   ): TestUser => ({
-    email: `e2e-${prefix}-${label}-${stamp}@example.com`,
+    // Lower case: the helpers look profiles up by the lower-cased address.
+    email: `e2e-${prefix}-${label}-${stamp}@example.com`.toLowerCase(),
     fullName: `${label} ${random}`,
     role,
     ...extra,
@@ -288,7 +289,7 @@ export async function removeWorld(world: World): Promise<void> {
 export function loneUser(project: string, label: string, fullName: string): TestUser {
   const random = Math.random().toString(36).slice(2, 8);
   return {
-    email: `e2e-${label}-${project}-${Date.now()}-${random}@example.com`,
+    email: `e2e-${label}-${project}-${Date.now()}-${random}@example.com`.toLowerCase(),
     fullName: `${fullName} ${random}`,
     role: "technician",
   };
