@@ -414,7 +414,10 @@ test.describe("backoffice (B1 to B7)", () => {
     await scanPage(page, "/customers/new", "Nieuwe klant", "B6 new customer");
     await expect(async () => {
       await page.getByRole("button", { name: "Klant bewaren" }).click();
-      await expect(visible(page.getByText(/gemarkeerde velde?n? in\./)).first()).toBeVisible({
+      // The customer form says "Verbeter de 3 gemarkeerde velden." (no "in.").
+      await expect(
+        visible(page.getByText(/De klant is niet bewaard\. Verbeter .*gemarkeerde velde/)).first(),
+      ).toBeVisible({
         timeout: 2_000,
       });
     }).toPass();

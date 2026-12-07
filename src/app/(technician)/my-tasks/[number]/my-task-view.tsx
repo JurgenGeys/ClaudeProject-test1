@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { formatAddressLine, mapsHref } from "@/lib/maps";
+import { mapsHref } from "@/lib/maps";
 import { telHref } from "@/lib/phone";
 import type { TaskDetail } from "@/lib/tasks/detail";
 import { formatTaskNumber, workTypeLabel } from "@/lib/tasks/labels";
@@ -215,12 +215,7 @@ export function MyTaskView({
       ) : null}
 
       <Block id="heading-location" title="Locatie">
-        <a
-          href={mapsHref(address)}
-          rel="noopener noreferrer"
-          aria-label={`Open in kaarten: ${formatAddressLine(address)}`}
-          className={cn(ROW_LINK, "mt-1")}
-        >
+        <a href={mapsHref(address)} rel="noopener noreferrer" className={cn(ROW_LINK, "mt-1")}>
           <span className="text-base">
             {task.locationStreet}
             <br />
@@ -234,11 +229,7 @@ export function MyTaskView({
         <Block id="heading-customer" title="Klant">
           <p className="mt-1 font-medium">{task.customer.name}</p>
           {task.customer.phone ? (
-            <a
-              href={telHref(task.customer.phone)}
-              aria-label={`Bellen: ${task.customer.phone}`}
-              className={cn(ROW_LINK, "mt-1")}
-            >
+            <a href={telHref(task.customer.phone)} className={cn(ROW_LINK, "mt-1")}>
               <span>{task.customer.phone}</span>
               <span className={ROW_BUTTON}>Bellen</span>
             </a>

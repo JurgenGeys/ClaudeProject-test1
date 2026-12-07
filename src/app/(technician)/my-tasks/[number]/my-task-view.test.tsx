@@ -64,7 +64,7 @@ describe("T2 links to the maps app and the phone (BT-19)", () => {
   it("opens the address in the maps app, with only the address in the URL", () => {
     view();
     const link = within(screen.getByRole("region", { name: "Locatie" })).getByRole("link", {
-      name: "Open in kaarten: Gasthuisstraat 23, 2300 Turnhout",
+      name: /Gasthuisstraat 23.*2300 Turnhout.*Open in kaarten/,
     });
     expect(link).toHaveAttribute(
       "href",
@@ -72,6 +72,8 @@ describe("T2 links to the maps app and the phone (BT-19)", () => {
     );
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link).toHaveTextContent("Open in kaarten");
+    // WCAG 2.5.3: no aria-label that hides the visible text; the name comes from the content.
+    expect(link).not.toHaveAttribute("aria-label");
     expect(link.getAttribute("href")).not.toContain("Bakkerij");
     expect(link.getAttribute("href")).not.toContain("1042");
   });
@@ -79,10 +81,12 @@ describe("T2 links to the maps app and the phone (BT-19)", () => {
   it("has a button Bellen next to the phone number, as a tel: link", () => {
     view();
     const link = within(screen.getByRole("region", { name: "Klant" })).getByRole("link", {
-      name: "Bellen: 014 41 22 87",
+      name: /^014 41 22 87\s*Bellen$/,
     });
     expect(link).toHaveAttribute("href", "tel:014412287");
     expect(link).toHaveTextContent("Bellen");
+    // WCAG 2.5.3: the accessible name starts with the visible text (the number), not a label.
+    expect(link).not.toHaveAttribute("aria-label");
   });
 
   it("has no Bellen link when the customer has no phone number", () => {
@@ -114,7 +118,7 @@ describe("T2 for a task that is Toegewezen", () => {
     expect(location).toHaveTextContent("Gasthuisstraat 23");
     expect(location).toHaveTextContent("2300 Turnhout");
     const customer = screen.getByRole("region", { name: "Klant" });
-    expect(within(customer).getByRole("link", { name: "Bellen: 014 41 22 87" })).toHaveAttribute(
+    expect(within(customer).getByRole("link", { name: /^014 41 22 87\s*Bellen$/ })).toHaveAttribute(
       "href",
       "tel:014412287",
     );
