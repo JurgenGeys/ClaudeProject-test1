@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -6,6 +7,7 @@ import postgres from "postgres";
 import { assertLocalSupabase } from "../../src/lib/supabase/local-only";
 import { customers } from "../../src/db/schema/customers";
 import { profiles } from "../../src/db/schema/profiles";
+import { recoverySessions } from "../../src/db/schema/recovery-sessions";
 import { tasks } from "../../src/db/schema/tasks";
 
 import type { TestUser } from "./test-users";
@@ -86,6 +88,57 @@ export async function createInvitedTechnician(email: string, fullName: string): 
   });
 }
 
+/**
+ * The id of the Auth session that this browser is signed in with: the `session_id` claim of the
+ * access token in the session cookie (the cookie holds the session as JSON, in base64url after the
+ * prefix `base64-`, and is split in numbered chunks when it is long).
+ */
+export async function sessionIdOf(page: Page): Promise<string> {
+  const cookies = (await page.context().cookies())
+    .filter((cookie) => /^sb-.+-auth-token(\.\d+)?$/.test(cookie.name))
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  if (cookies.length === 0) {
+    throw new Error("sessionIdOf: the browser has no session cookie");
+  }
+  let raw = decodeURIComponent(cookies.map((cookie) => cookie.value).join(""));
+  if (raw.startsWith("base64-")) {
+    raw = Buffer.from(raw.slice("base64-".length), "base64url").toString("utf8");
+  }
+  const { access_token: accessToken } = JSON.parse(raw) as { access_token: string };
+  const claims = JSON.parse(
+    Buffer.from(accessToken.split(".")[1], "base64url").toString("utf8"),
+  ) as {
+    session_id?: string;
+  };
+  if (!claims.session_id) {
+    throw new Error("sessionIdOf: the access token has no session_id");
+  }
+  return claims.session_id;
+}
+
+/**
+ * Turns the session of a signed-in user into a recovery session, as `confirmLink` does for a
+ * "wachtwoord vergeten" link, with the moment it was confirmed. Only for the expired state: a
+ * mail and a click for every address that the matrix opens would be too many mails for the local
+ * Auth server. The row goes away with `removeUser`.
+ */
+export async function makeRecoverySession(
+  email: string,
+  sessionId: string,
+  verifiedAt: Date,
+): Promise<void> {
+  await withDb(async (db) => {
+    const [profile] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.email, email.toLowerCase()));
+    if (!profile) {
+      throw new Error("makeRecoverySession: no profile for this e-mail address");
+    }
+    await db.insert(recoverySessions).values({ sessionId, userId: profile.id, verifiedAt });
+  });
+}
+
 /** The tasks of one customer set, and the people, as they are in the database right now. */
 export async function snapshotWorld(token: string, emails: string[]): Promise<unknown> {
   return withDb(async (db) => {
@@ -102,25 +155,33 @@ export async function snapshotWorld(token: string, emails: string[]): Promise<un
       from tasks t join customers k on k.id = t.customer_id
       where k.name like ${token + "%"} order by t.number
     `);
+    // Every column of the profiles (a forged request that changes any of them must be noticed).
     const people = await db
-      .select({
-        email: profiles.email,
-        fullName: profiles.fullName,
-        role: profiles.role,
-        isActive: profiles.isActive,
-        invitePending: profiles.invitePending,
-      })
+      .select()
       .from(profiles)
       .where(inArray(profiles.email, emails))
       .orderBy(profiles.email);
+    const lowerEmails = sql.join(
+      emails.map((e) => sql`${e.toLowerCase()}`),
+      sql`, `,
+    );
     const accounts = await db.execute(sql`
-      select lower(email) as email, (banned_until is not null and banned_until > now()) as banned
-      from auth.users where lower(email) in (${sql.join(
-        emails.map((e) => sql`${e.toLowerCase()}`),
-        sql`, `,
-      )}) order by 1
+      select lower(email) as email, (banned_until is not null and banned_until > now()) as banned,
+             invited_at, updated_at
+      from auth.users where lower(email) in (${lowerEmails}) order by 1
     `);
-    return { customers: customerRows, tasks: [...taskRows], people, accounts: [...accounts] };
+    const recovery = await db.execute(sql`
+      select r.session_id, r.user_id, r.verified_at
+      from recovery_sessions r join profiles p on p.id = r.user_id
+      where lower(p.email) in (${lowerEmails}) order by r.session_id
+    `);
+    return {
+      customers: customerRows,
+      tasks: [...taskRows],
+      people,
+      accounts: [...accounts],
+      recovery: [...recovery],
+    };
   });
 }
 

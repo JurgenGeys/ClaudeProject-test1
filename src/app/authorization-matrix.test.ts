@@ -1,8 +1,14 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { deriveRoutes, deriveServerActions } from "../../e2e/support/app-structure";
+import {
+  deriveRoutes,
+  deriveServerActions,
+  findInlineServerActions,
+} from "../../e2e/support/app-structure";
 import { ACTIONS, ROUTES, STATES } from "../../e2e/support/authorization-matrix";
 
 /**
@@ -71,7 +77,13 @@ describe("the matrix lists every page and route handler", () => {
       const other = entry.access === "backoffice" ? "technician" : "backoffice";
       expect(entry.outcomes[other].type, `${entry.pattern} for ${other}`).toBe("not-for-you");
       expect(entry.outcomes[entry.access as "backoffice" | "technician"].type).toBe("page");
-      for (const state of ["anonymous", "disabled", "invited"] as const) {
+      for (const state of [
+        "anonymous",
+        "disabled",
+        "invited",
+        "reset-pending",
+        "reset-expired",
+      ] as const) {
         expect(entry.outcomes[state].type, `${entry.pattern} for ${state}`).toBe("redirect");
       }
     }
@@ -97,6 +109,32 @@ describe("the matrix lists every Server Action", () => {
       missing.map((action) => action.key),
       "add these actions to ACTIONS in e2e/support/authorization-matrix.ts",
     ).toEqual([]);
+  });
+
+  it("has no Server Action written inside a component or function (the matrix could not list it)", () => {
+    expect(findInlineServerActions(SRC_DIR)).toEqual([]);
+  });
+
+  it("notices an indented 'use server' in a file that is not a test", () => {
+    const dir = mkdtempSync(join(tmpdir(), "inline-action-"));
+    try {
+      mkdirSync(join(dir, "app"));
+      writeFileSync(
+        join(dir, "app", "form.tsx"),
+        'export function Form() {\n  async function save() {\n    "use server";\n  }\n}\n',
+      );
+      writeFileSync(
+        join(dir, "app", "form.test.tsx"),
+        'async function save() {\n  "use server";\n}\n',
+      );
+      writeFileSync(
+        join(dir, "app", "actions.ts"),
+        '"use server";\n\nexport async function a() {}\n',
+      );
+      expect(findInlineServerActions(dir)).toEqual(["app/form.tsx"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("has no entry for an action that does not exist", () => {
@@ -126,6 +164,10 @@ describe("the matrix lists every Server Action", () => {
       });
       expect(entry.outcomes[own].type, entry.key).toBe("gate-passed");
       expect(entry.outcomes.anonymous.type, entry.key).toBe("proxy-login");
+      // A recovery session may only be used to choose a password, not for any other action.
+      for (const state of ["invited", "reset-pending", "reset-expired", "disabled"] as const) {
+        expect(entry.outcomes[state].type, `${entry.key} for ${state}`).toBe("refused");
+      }
     }
   });
 });

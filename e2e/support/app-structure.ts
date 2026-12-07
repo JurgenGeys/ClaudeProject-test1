@@ -97,3 +97,22 @@ export function deriveServerActions(srcDir: string): FoundAction[] {
   }
   return found.sort((a, b) => a.key.localeCompare(b.key));
 }
+
+/**
+ * The files (outside the test files) with a `"use server"` that is indented: a Server Action
+ * written inside a component or another function. `deriveServerActions` only recognises a
+ * directive at the start of a file, so such an action would be a public endpoint that the
+ * matrix does not list; the unit test fails on any file in this list.
+ */
+export function findInlineServerActions(srcDir: string): string[] {
+  const files: string[] = [];
+  for (const path of filesIn(srcDir)) {
+    if (!/\.(ts|tsx|js|jsx)$/.test(path) || /\.test\.(ts|tsx)$/.test(path)) {
+      continue;
+    }
+    if (/^[ \t]+["']use server["']/m.test(readFileSync(path, "utf8"))) {
+      files.push(relative(srcDir, path).replaceAll("\\", "/"));
+    }
+  }
+  return files.sort();
+}

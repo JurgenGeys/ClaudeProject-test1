@@ -14,8 +14,10 @@ import {
   createInvitedTechnician,
   createWorld,
   loneUser,
+  makeRecoverySession,
   readTaskVersion,
   removeWorld,
+  sessionIdOf,
   snapshotWorld,
   type World,
 } from "./support/authorization-support";
@@ -31,11 +33,12 @@ import {
   type RouteEntry,
   type State,
 } from "./support/authorization-matrix";
-import { waitForConfirmLinks } from "./support/mailbox";
+import { countMails, waitForConfirmLinks } from "./support/mailbox";
 import { signIn } from "./support/sign-in";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
 import {
   authAccountExists,
+  createOpenTask,
   ensureUser,
   readCustomersNamed,
   readProfileId,
@@ -152,6 +155,37 @@ async function startInviteSession(page: Page, user: TestUser): Promise<void> {
   await expect(page).toHaveURL(/\/set-password\?mode=invite$/);
 }
 
+/**
+ * Asks for a "wachtwoord vergeten" link, opens it and presses the button, like a user who forgot
+ * the password: the session that this leaves is a recovery session (`reset-pending`). The mail
+ * limit of the local Auth server asks for a short interval between two mails to one address, so
+ * a request that was swallowed is repeated.
+ */
+async function startResetSession(page: Page, user: TestUser): Promise<void> {
+  await ensureUser(user);
+  const before = await countMails(user.email);
+  await expect(async () => {
+    await page.goto("/forgot-password");
+    await page.locator('form[data-hydrated="true"]:visible').waitFor();
+    const main = page.locator("main:visible");
+    await main.getByLabel("E-mailadres").fill(user.email);
+    await main.getByRole("button", { name: "Stuur mij een link" }).click();
+    await expect(page.getByRole("status")).toBeVisible();
+    expect(await countMails(user.email)).toBeGreaterThan(before);
+  }).toPass({ timeout: 30_000 });
+  const [link] = await waitForConfirmLinks(user.email, before + 1);
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/auth\/confirm\?/);
+  await page.getByRole("button", { name: "Wachtwoord instellen" }).click();
+  await expect(page).toHaveURL(/\/set-password\?mode=reset$/);
+}
+
+/** The session of a signed-in user, turned into a recovery session that was confirmed 25 hours ago. */
+async function expireSession(page: Page, user: TestUser): Promise<void> {
+  const confirmed = new Date(Date.now() - 25 * 3_600_000);
+  await makeRecoverySession(user.email, await sessionIdOf(page), confirmed);
+}
+
 async function signInAs(page: Page, user: TestUser): Promise<void> {
   await signIn(page, user);
   await expect(page).toHaveURL(user.role === "backoffice" ? "/tasks" : "/my-tasks");
@@ -246,10 +280,26 @@ test.describe("pages and route handlers", () => {
     expect(actionKeys).toEqual(ACTIONS.map((action) => action.key).sort());
   });
 
-  for (const state of ["anonymous", "technician", "backoffice", "invited"] as const) {
+  for (const state of [
+    "anonymous",
+    "technician",
+    "backoffice",
+    "invited",
+    "reset-pending",
+  ] as const) {
     test(`${state}: every page and route handler`, async ({ page, world }, testInfo) => {
       test.setTimeout(180_000);
       let user: TestUser | null = null;
+      if (state === "reset-pending") {
+        user = loneUser(testInfo.project.name, "authz-reset", "Rik Herstel");
+        try {
+          await startResetSession(page, user);
+          await runAllRoutes({ page, user }, state, world);
+        } finally {
+          await removeUser(user.email);
+        }
+        return;
+      }
       if (state === "technician") {
         user = world.technician;
         await signInAs(page, user);
@@ -289,6 +339,34 @@ test.describe("pages and route handlers", () => {
           await setProfileActive(user.email, false);
           await test.step(route.pattern, () =>
             checkRoute({ page, user }, route, "disabled", world),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      await removeUser(user.email);
+    }
+  });
+
+  test("reset-expired: every page and route handler (a fresh session for each, because the first request ends it)", async ({
+    browser,
+    baseURL,
+    world,
+  }, testInfo) => {
+    test.setTimeout(300_000);
+    const user = loneUser(testInfo.project.name, "authz-expired", "Rik Verlopen");
+    await ensureUser(user);
+    try {
+      for (const route of ROUTES) {
+        const context = await browser.newContext({ baseURL });
+        try {
+          const page = await context.newPage();
+          await signInAs(page, user);
+          // The recovery session was confirmed more than 24 hours ago.
+          await expireSession(page, user);
+          await test.step(route.pattern, () =>
+            checkRoute({ page, user }, route, "reset-expired", world),
           );
         } finally {
           await context.close();
@@ -550,6 +628,7 @@ async function expectActionOutcome(
   outcome: ActionOutcome,
   secrets: string[],
   where: string,
+  token: string,
 ): Promise<void> {
   const text = await response.text();
   const redirect = response.headers()["x-action-redirect"];
@@ -570,9 +649,8 @@ async function expectActionOutcome(
       for (const message of AUTH_REFUSALS) {
         expect(text, where).not.toContain(message);
       }
-      if (outcome.contains) {
-        expect(text, where).toContain(outcome.contains);
-      }
+      // The action got past the check and stopped at its own validation: that answer.
+      expect(text, where).toContain(outcome.contains.replace("{token}", token));
       break;
     case "redirect":
       expect(redirect, where).toBeDefined();
@@ -633,7 +711,7 @@ async function runAllActions(
         fields,
         world.token,
       );
-      await expectActionOutcome(response, outcome, secrets, where);
+      await expectActionOutcome(response, outcome, secrets, where, world.token);
     });
   }
 
@@ -654,10 +732,26 @@ async function readIds(world: World) {
 }
 
 test.describe("Server Actions, called directly with forged forms", () => {
-  for (const state of ["anonymous", "technician", "backoffice", "invited"] as const) {
+  for (const state of [
+    "anonymous",
+    "technician",
+    "backoffice",
+    "invited",
+    "reset-pending",
+  ] as const) {
     test(`${state}: every action`, async ({ page, world, baseURL }, testInfo) => {
       test.setTimeout(180_000);
       let user: TestUser | null = null;
+      if (state === "reset-pending") {
+        user = loneUser(testInfo.project.name, "authz-act-reset", "Rik Herstel");
+        try {
+          await startResetSession(page, user);
+          await runAllActions({ page, user }, state, world, baseURL!);
+        } finally {
+          await removeUser(user.email);
+        }
+        return;
+      }
       if (state === "technician") {
         user = world.technician;
         await signInAs(page, user);
@@ -690,6 +784,23 @@ test.describe("Server Actions, called directly with forged forms", () => {
       await signInAs(page, user);
       await setProfileActive(user.email, false);
       await runAllActions({ page, user }, "disabled", world, baseURL!);
+    } finally {
+      await removeUser(user.email);
+    }
+  });
+
+  test("reset-expired: every action (the session was confirmed more than 24 hours ago)", async ({
+    page,
+    world,
+    baseURL,
+  }, testInfo) => {
+    test.setTimeout(180_000);
+    const user = loneUser(testInfo.project.name, "authz-act-expired", "Rik Verlopen");
+    await ensureUser(user);
+    try {
+      await signInAs(page, user);
+      await expireSession(page, user);
+      await runAllActions({ page, user }, "reset-expired", world, baseURL!);
     } finally {
       await removeUser(user.email);
     }
@@ -759,6 +870,8 @@ test.describe("Server Actions, called directly with forged forms", () => {
         "",
       );
       expect(await response.text()).toContain(MESSAGES.inviteLinkInvalid);
+      // Before the sign-ins below: signing in is a change of its own (last sign-in).
+      expect(await snapshot(world)).toEqual(before);
 
       const fresh = await browser.newContext({ baseURL });
       try {
@@ -771,8 +884,63 @@ test.describe("Server Actions, called directly with forged forms", () => {
         await fresh.close();
       }
     });
+  });
 
-    expect(await snapshot(world)).toEqual(before);
+  test("a technician cannot pick up a task that is not assigned, nor complete one that is finished", async ({
+    page,
+    world,
+    baseURL,
+  }) => {
+    const ids = actionIds();
+    const openTask = await createOpenTask(world.office.email, world.customerId, "2031-03-20");
+    await signInAs(page, world.technician);
+    const secrets = secretsFor(world, world.technician);
+    const pickUp = ids.get("app/(technician)/my-tasks/actions.ts#pickUpTask")!;
+    const complete = ids.get("app/(technician)/my-tasks/actions.ts#completeTask")!;
+
+    await test.step("pick up an Open task that is assigned to nobody", async () => {
+      const before = await snapshot(world);
+      const response = await postAction(
+        page.request,
+        baseURL!,
+        pickUp,
+        `/my-tasks/${world.tasks.pickedUp}`,
+        "state-form",
+        { taskNumber: String(openTask), version: await readTaskVersion(openTask) },
+        "",
+      );
+      const text = await response.text();
+      expect(text).toContain("Deze taak is niet meer aan jou toegewezen.");
+      expectNoLeak(text, secrets, "pickUpTask of an Open task");
+      expect(await snapshot(world)).toEqual(before);
+    });
+
+    for (const finished of ["completed", "invoiced"] as const) {
+      await test.step(`complete an own task that is ${finished} already, with other hours`, async () => {
+        const before = await snapshot(world);
+        const number = world.tasks[finished];
+        const response = await postAction(
+          page.request,
+          baseURL!,
+          complete,
+          `/my-tasks/${world.tasks.pickedUp}/complete`,
+          "state-form",
+          {
+            taskNumber: String(number),
+            version: await readTaskVersion(number),
+            workedMinutes: "300",
+            notes: "Vervalst",
+          },
+          "",
+        );
+        const text = await response.text();
+        expect(text).toContain(MESSAGES.taskChanged);
+        expect(response.headers()["x-action-redirect"]).toBeUndefined();
+        expectNoLeak(text, secrets, `completeTask of a ${finished} task`);
+        // No second completion, no changed hours, no changed status.
+        expect(await snapshot(world)).toEqual(before);
+      });
+    }
   });
 
   test("the login and the password reset give nothing away about who has an account", async ({
@@ -847,7 +1015,11 @@ test.describe("Server Actions, called directly with forged forms", () => {
       },
       "",
     );
-    expect(await response.text()).not.toContain(world.token);
+    // Nobody is signed in on the login page: the action answers (200) that the caller is not signed in.
+    expect(response.status()).toBe(200);
+    const text = await response.text();
+    expect(text).toContain(MESSAGES.signedOut);
+    expect(text).not.toContain(world.token);
     expect(await readCustomersNamed(`${world.token} Vervalst`)).toEqual([]);
     expect(await snapshot(world)).toEqual(before);
   });

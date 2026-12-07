@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
+import { CUSTOMER_ACTION_MESSAGES } from "../src/lib/customers/messages";
 import {
   createInvitedTechnician,
   createWorld,
@@ -343,6 +344,11 @@ test.describe("backoffice (B1 to B7)", () => {
       visible(page.getByRole("button", { name: "Taak annuleren", exact: true })),
     );
     await scan(page, "B3 cancel dialog");
+    // A reason that is too long: the message sits inside the dialog.
+    await dialog.getByLabel(/Reden/).fill("x".repeat(501));
+    await dialog.getByRole("button", { name: "Taak annuleren" }).click();
+    await expect(dialog.getByText(/De reden is te lang\./)).toBeVisible();
+    await scan(page, "B3 cancel dialog, error");
     await closeDialog(page, dialog);
 
     await scanPage(page, `/tasks/${tasks.pickedUp}`, /Bakkerij/, "B3 task, picked up");
@@ -353,6 +359,13 @@ test.describe("backoffice (B1 to B7)", () => {
     await scanPage(page, `/tasks/${tasks.completed}`, /Bakkerij/, "B3 task, completed");
     dialog = await openDialog(page, visible(page.getByRole("button", { name: "Uren corrigeren" })));
     await scan(page, "B3 correct hours dialog");
+    // New hours without a reason: the message sits inside the dialog.
+    await dialog.getByLabel(/Nieuwe uren/).selectOption("60");
+    await dialog.getByRole("button", { name: "Correctie bewaren" }).click();
+    await expect(
+      dialog.getByText("Geef een reden voor de correctie", { exact: false }),
+    ).toBeVisible();
+    await scan(page, "B3 correct hours dialog, error");
     await closeDialog(page, dialog);
     dialog = await openDialog(
       page,
@@ -362,6 +375,12 @@ test.describe("backoffice (B1 to B7)", () => {
     await closeDialog(page, dialog);
 
     await scanPage(page, `/tasks/${tasks.invoiced}`, /Bakkerij/, "B3 task, invoiced");
+    dialog = await openDialog(
+      page,
+      visible(page.getByRole("button", { name: "Markering ongedaan maken" })),
+    );
+    await scan(page, "B3 unmark invoicing dialog");
+    await closeDialog(page, dialog);
     const [cancelled] = await createTasksWithStatus(
       world.technician.email,
       world.office.email,
@@ -412,14 +431,11 @@ test.describe("backoffice (B1 to B7)", () => {
       "B6 customer not found",
     );
     await scanPage(page, "/customers/new", "Nieuwe klant", "B6 new customer");
+    // A customer has one required field (the name): the summary of the application, for one field.
+    const summary = CUSTOMER_ACTION_MESSAGES.notSaved(1);
     await expect(async () => {
       await page.getByRole("button", { name: "Klant bewaren" }).click();
-      // The customer form says "Verbeter de 3 gemarkeerde velden." (no "in.").
-      await expect(
-        visible(page.getByText(/De klant is niet bewaard\. Verbeter .*gemarkeerde velde/)).first(),
-      ).toBeVisible({
-        timeout: 2_000,
-      });
+      await expect(visible(page.getByText(summary)).first()).toBeVisible({ timeout: 2_000 });
     }).toPass();
     await scan(page, "B6 new customer, errors");
 
