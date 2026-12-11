@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { accessRedirect } from "@/lib/auth/routes";
 
+import { isSecureRequest, sessionCookieOptions } from "./cookie-options";
 import { getSupabasePublicEnv } from "./env";
 
 /**
@@ -22,7 +23,12 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   let cacheHeaders: Record<string, string> = {};
 
   const { url, publishableKey } = getSupabasePublicEnv();
+  const secure = isSecureRequest(
+    request.headers.get("x-forwarded-proto"),
+    request.nextUrl.protocol,
+  );
   const supabase = createServerClient(url, publishableKey, {
+    cookieOptions: sessionCookieOptions(secure),
     cookies: {
       getAll() {
         return request.cookies.getAll();

@@ -8,10 +8,16 @@ type SetAll = (
 
 const getClaims = vi.fn();
 let setAll: SetAll | undefined;
+let cookieOptions: Record<string, unknown> | undefined;
 
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: (_url: string, _key: string, options: { cookies: { setAll: SetAll } }) => {
+  createServerClient: (
+    _url: string,
+    _key: string,
+    options: { cookies: { setAll: SetAll }; cookieOptions: Record<string, unknown> },
+  ) => {
     setAll = options.cookies.setAll;
+    cookieOptions = options.cookieOptions;
     return { auth: { getClaims } };
   },
 }));
@@ -26,6 +32,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   getClaims.mockReset();
   setAll = undefined;
+  cookieOptions = undefined;
 });
 
 afterEach(() => {
@@ -82,5 +89,19 @@ describe("updateSession", () => {
     expect(redirected.headers.get("location")).toBe("http://localhost:3000/login");
     expect(redirected.cookies.get("sb-session")?.value).toBe("new-token");
     expect(redirected.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
+  it("gives the session cookies the shared attributes, Secure only behind https", async () => {
+    getClaims.mockResolvedValue({ data: null, error: null });
+    await updateSession(request("/login"));
+    expect(cookieOptions).toMatchObject({ httpOnly: true, secure: false, sameSite: "lax" });
+    expect(cookieOptions).toMatchObject({ path: "/", maxAge: 604_800 });
+
+    await updateSession(
+      new NextRequest("http://localhost:3000/login", {
+        headers: { "x-forwarded-proto": "https" },
+      }),
+    );
+    expect(cookieOptions).toMatchObject({ httpOnly: true, secure: true });
   });
 });

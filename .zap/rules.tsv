@@ -30,13 +30,15 @@
 # #109 decides whether it is set at all.
 90004	INFO	-	Cross-Origin-Embedder-Policy Header Missing or Invalid (M3, #109)
 
-# --- Session cookie: audit finding M1, issue #107 --------------------------------------------------
+# --- Session cookie: audit finding M1, issue #107 (fixed) ----------------------------------------
 # The Supabase session cookie (`sb-127-auth-token` on the local Supabase, `sb-<project>-auth-token`
-# elsewhere, possibly split in `.0`, `.1` chunks) is not HttpOnly, because the browser client of
-# @supabase/ssr reads it. In the run it was the only cookie, set by /login. Known: M1, #107. Set
-# 10010 to FAIL as soon as #107 is fixed, so the flag cannot disappear again. Only this cookie
-# name is accepted: any other cookie without HttpOnly fails the job.
-10010	INFO	^sb-[a-z0-9-]+-auth-token(\.[0-9]+)?$	Cookie No HttpOnly Flag: Supabase session cookie (M1, #107)
+# elsewhere, possibly split in `.0`, `.1` chunks) is HttpOnly since #107 (`src/lib/supabase/cookie-options.ts`),
+# so 10010 is FAIL: the flag can not disappear again unnoticed. No cookie may lack HttpOnly.
+# Not listed, and so WARN (the job fails) if ZAP ever reports them: 10054 (SameSite is Lax; the cookie
+# is set, ZAP only reports a missing or "None" value) and 10011 (Secure). 10011 is Secure-off on
+# purpose on plain http (localhost, CI) and ZAP only raises it for https responses, which the scan
+# does not see; production sets Secure behind https (checked by the unit tests and the e2e test).
+10010	FAIL	-	Cookie No HttpOnly Flag: the Supabase session cookie must be HttpOnly (M1, #107)
 # 10112 only says that ZAP recognised a session token in a response (the same Supabase session
 # cookie, on /login). It is informational, not a vulnerability; limited to that cookie.
 10112	IGNORE	^sb-[a-z0-9-]+-auth-token(\.[0-9]+)?$	Session Management Response Identified: ZAP recognises the session cookie

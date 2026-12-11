@@ -7,6 +7,7 @@ import {
 } from "@playwright/test";
 
 import { countMails, waitForConfirmLinks } from "./support/mailbox";
+import { expectSecureSessionCookies } from "./support/session-cookies";
 import { signIn } from "./support/sign-in";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
 import { ensureUser, removeUser, setProfileActive, setRecoveryVerifiedAt } from "./support/users";
@@ -118,6 +119,7 @@ for (const role of ["backoffice", "technician"] as const) {
   test.describe(`forgot password as ${role}`, () => {
     test(`a ${role} asks for a link, sets a new password through the mail and can only use the new one`, async ({
       page,
+      baseURL,
       makeUser,
     }) => {
       const user = await makeUser(role);
@@ -147,6 +149,8 @@ for (const role of ["backoffice", "technician"] as const) {
         await expect(page).toHaveURL(SET_PASSWORD_RESET);
         await expect(page.getByText(`Kies een nieuw wachtwoord voor ${user.email}.`)).toBeVisible();
         await page.locator('form[data-hydrated="true"]:visible').waitFor();
+        // The temporary recovery session gets the same safe cookie attributes.
+        await expectSecureSessionCookies(page.context(), page, baseURL!);
       });
 
       await test.step("the recovery session cannot open any other page", async () => {
