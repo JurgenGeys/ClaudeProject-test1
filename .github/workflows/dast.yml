@@ -1,0 +1,269 @@
+name: DAST (OWASP ZAP)
+
+# Dynamic scan of the running application with OWASP ZAP as a passive scanner: a real browser
+# (Playwright) signs in the test users, opens the main pages (public, backoffice, technician) and
+# all traffic goes through ZAP, which inspects every response. It sends no attacks and ZAP submits
+# no forms itself. Same set-up as the end-to-end job: local Supabase, migrations, production
+# build. Needs no secrets.
+#
+# Why not the ZAP baseline script: its signed-in scans only received 400 responses (the session
+# cookie of a replacer rule never reached the application), so they scanned nothing. Here the
+# browser test fails when a page does not answer as expected, so that cannot go unnoticed.
+#
+# When it runs, and why: about 10 minutes (Supabase, build, browsing). The findings depend on
+# the code of the pages, the configuration (headers) and the dependencies, hardly on the logic
+# behind them. So on a pull request it only runs when one of those files changes (path filter),
+# always on main, and weekly. Run it by hand on any branch with "Run workflow". The ZAP image is
+# pinned, but ZAP updates its scan rules (add-ons) at every start, so the same code can show a new
+# finding on another day: triage it in .zap/rules.tsv.
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "next.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".zap/**"
+      - "zap/**"
+      - "playwright.zap.config.ts"
+      - "e2e/support/**"
+      - "e2e/global-setup.ts"
+      - "supabase/**"
+      - "drizzle/**"
+      - ".github/workflows/dast.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "47 3 * * 1" # weekly, Monday night (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zap:
+    name: OWASP ZAP passive scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Test credentials of the local Supabase that only exists on this runner (see ci.yml).
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      NEXT_PUBLIC_COMPANY_NAME: FrisAir Koeltechniek
+      SITE_URL: http://localhost:3000
+      # Official ZAP image, pinned on version and digest (the digest that the first run pulled for
+      # 2.17.1). Dependabot does not update it: when a new ZAP version is released
+      # (https://github.com/zaproxy/zaproxy/releases), change tag and digest here.
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - name: Start local Supabase
+        # The output (it prints the local keys) goes to a file on the runner, that is not uploaded.
+        # When the start fails, the last lines are shown.
+        run: |
+          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            tail -n 40 "$RUNNER_TEMP/supabase-start.log"
+            exit 1
+          fi
+      - name: Run Drizzle migrations
+        run: pnpm db:migrate
+      - name: Point the app at the local Supabase
+        # Same as the end-to-end job: throwaway values of the local instance, no real secrets.
+        run: |
+          set -euo pipefail
+          supabase status -o env > "$RUNNER_TEMP/supabase-status.env"
+          set -a
+          source "$RUNNER_TEMP/supabase-status.env"
+          set +a
+          publishable_key="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
+          secret_key="${SECRET_KEY:-${SERVICE_ROLE_KEY:-}}"
+          : "${API_URL:?supabase status did not print API_URL}"
+          : "${publishable_key:?supabase status printed no publishable or anon key}"
+          : "${secret_key:?supabase status printed no secret or service role key}"
+          # Throwaway local keys, but keep them out of the log anyway.
+          echo "::add-mask::$publishable_key"
+          echo "::add-mask::$secret_key"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$publishable_key"
+            echo "SUPABASE_SECRET_KEY=$secret_key"
+          } >> "$GITHUB_ENV"
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build and start the application
+        run: |
+          set -euo pipefail
+          pnpm build
+          nohup pnpm start --port 3000 > "$RUNNER_TEMP/app.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl --silent --fail --output /dev/null http://localhost:3000/login; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The application did not start. Log:"
+          cat "$RUNNER_TEMP/app.log"
+          exit 1
+
+      - name: Security headers
+        # Informational: shows which security headers the application sends. HSTS is only
+        # meaningful over https (the host adds it), so "missing" here is expected on localhost.
+        run: |
+          headers="$(curl --silent --head http://localhost:3000/login)"
+          {
+            echo "## Security headers of /login"
+            echo
+            echo "| Header | Present |"
+            echo "| --- | --- |"
+            for name in content-security-policy strict-transport-security permissions-policy \
+              x-frame-options x-content-type-options referrer-policy x-powered-by; do
+              if printf '%s\n' "$headers" | grep -qi "^$name:"; then present="yes"; else present="no"; fi
+              echo "| $name | $present |"
+            done
+            echo
+            echo "_Local http: strict-transport-security cannot be judged here. x-powered-by should be absent._"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start ZAP as a passive scanner
+        # ZAP runs as a proxy; the browser of the next step sends all traffic through it and ZAP
+        # inspects every response (passive scan: no attacks, no forms submitted by ZAP itself).
+        # The API is only reachable from this runner (127.0.0.1).
+        run: |
+          set -euo pipefail
+          docker run --detach --name zap --network host "$ZAP_IMAGE" \
+            zap.sh -daemon -host 127.0.0.1 -port 8080 -config api.disablekey=true
+          for _ in $(seq 1 60); do
+            if curl --silent --fail --output /dev/null http://127.0.0.1:8080/JSON/core/view/version/; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "ZAP did not start. Log:"
+          docker logs zap | tail -n 50
+          exit 1
+
+      - name: Browse the application through ZAP
+        # Signs in the test users and opens the main pages in a real browser (zap/browse.spec.ts).
+        # The test fails when a page does not answer as expected (for instance a redirect to the
+        # login page), so the signed-in pages are provably the ones that ZAP sees.
+        # Every address that the test opens is written to a file; the next step checks that ZAP
+        # saw each of them.
+        env:
+          ZAP_PROXY: http://127.0.0.1:8080
+          ZAP_VISITED_FILE: ${{ runner.temp }}/zap-visited-paths.txt
+        run: |
+          : > "$ZAP_VISITED_FILE"
+          pnpm exec playwright test --config playwright.zap.config.ts
+
+      - name: Collect the ZAP findings
+        # A finding that is not accepted in .zap/rules.tsv (IGNORE or INFO, within its regex) fails
+        # the job. An unlisted rule counts as WARN. The checks are in .zap/check-findings.sh.
+        run: |
+          set -euo pipefail
+          api=http://127.0.0.1:8080
+          site=http://localhost:3000
+
+          # Wait until ZAP has inspected everything it received.
+          left=""
+          for _ in $(seq 1 90); do
+            left="$(curl --silent --fail "$api/JSON/pscan/view/recordsToScan/" | jq -r '.recordsToScan')"
+            if [ "$left" = "0" ]; then break; fi
+            sleep 2
+          done
+          if [ "$left" != "0" ]; then
+            echo "ZAP did not finish the passive scan ($left records left)."
+            exit 1
+          fi
+
+          # Every page that the browser test opened must really have gone through ZAP.
+          curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/core/view/urls/" \
+            | jq -r '.urls[]' | sort -u > "$RUNNER_TEMP/zap-urls.txt"
+          echo "ZAP saw $(wc -l < "$RUNNER_TEMP/zap-urls.txt") addresses of the application."
+          messages="$(curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/core/view/numberOfMessages/" | jq -r '.numberOfMessages')"
+          if [ "$messages" -le 0 ]; then
+            echo "ZAP received no messages for $site: the browser did not go through ZAP."
+            exit 1
+          fi
+          visited="$RUNNER_TEMP/zap-visited-paths.txt"
+          test -s "$visited" || { echo "The browser test wrote no visited addresses."; exit 1; }
+          while IFS=$'\t' read -r path _; do
+            if ! grep -qxF "$site$path" "$RUNNER_TEMP/zap-urls.txt"; then
+              echo "ZAP never saw $path: the browser did not go through ZAP."
+              exit 1
+            fi
+          done < "$visited"
+
+          # All alerts of the site straight from the ZAP API (one per address). The generated ZAP
+          # reports hold only a few instances per rule, so a check on them would miss the rest.
+          alerts="$RUNNER_TEMP/zap-alerts.json"
+          curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/alert/view/alerts/" > "$alerts"
+
+          # The file to upload: only these fields, so no evidence, other info, attack or request
+          # and response data, which can hold a session token.
+          mkdir -p "$RUNNER_TEMP/zap-artifact"
+          jq '{alerts: [.alerts[]? | {pluginId, alertRef, name, risk, confidence, method, url, param, cweid, wascid, description, solution, reference}]}' \
+            "$alerts" > "$RUNNER_TEMP/zap-artifact/zap-alerts.json"
+
+          # Proof that the list is complete: the alert of a header that no page sends must be there
+          # for every HTML page that the test opened (answered 200 on its own address). When it is
+          # on some pages and not on others, ZAP or the list lost alerts. (When the header gets
+          # added, the alert is on none of them, and this passes.)
+          jq -r '.alerts[] | select(.pluginId == "10038") | .url' "$alerts" | sort -u > "$RUNNER_TEMP/zap-csp-urls.txt"
+          echo "Missing CSP header (10038): alert on $(wc -l < "$RUNNER_TEMP/zap-csp-urls.txt") addresses."
+          pages=0
+          with_csp=0
+          without_csp=()
+          while IFS=$'\t' read -r path status final; do
+            if [ "$status" = "200" ] && [ "$path" = "$final" ]; then
+              pages=$((pages + 1))
+              if grep -qxF "$site$path" "$RUNNER_TEMP/zap-csp-urls.txt"; then
+                with_csp=$((with_csp + 1))
+                echo "10038 present: $path"
+              else
+                without_csp+=("$path")
+                echo "10038 absent:  $path"
+              fi
+            fi
+          done < "$visited"
+          echo "10038 on $with_csp of $pages HTML pages that the test opened."
+          if [ "$with_csp" -gt 0 ] && [ "${#without_csp[@]}" -gt 0 ]; then
+            echo "The 10038 alert is missing on: ${without_csp[*]}. The alert list is incomplete."
+            exit 1
+          fi
+
+          .zap/check-findings.sh "$alerts" .zap/rules.tsv "$site"
+
+      - name: Stop ZAP
+        if: always()
+        run: |
+          docker logs zap 2>&1 | tail -n 20 || true
+          docker rm --force zap || true
+
+      - name: Upload ZAP report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          # Only the cleaned list of alerts (no evidence, other info, attack or request/response
+          # fields). Not the raw answer, no HTML, no cookies, not the application log.
+          path: ${{ runner.temp }}/zap-artifact/zap-alerts.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup

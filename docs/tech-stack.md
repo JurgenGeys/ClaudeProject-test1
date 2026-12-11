@@ -8,24 +8,24 @@ Status per keuze:
 
 ## Overzicht
 
-| Laag                      | Keuze                                               | Status  |
-| ------------------------- | --------------------------------------------------- | ------- |
-| Taal                      | TypeScript, `strict` mode                           | Beslist |
-| Framework                 | Next.js met App Router                              | Beslist |
-| Runtime                   | Node.js, huidige LTS-versie                         | Beslist |
-| Package manager           | pnpm                                                | Beslist |
-| Styling & UI-componenten  | Tailwind CSS + shadcn/ui                            | Beslist |
-| Validatie van input       | Zod                                                 | Beslist |
-| Database                  | PostgreSQL via Supabase, EU-regio (Frankfurt)       | Beslist |
-| Database-toegang          | Drizzle ORM (schema en migraties in de repository)  | Beslist |
-| Authenticatie             | Supabase Auth                                       | Beslist |
-| Bestandsopslag            | Supabase Storage                                    | Beslist |
-| Hosting van de applicatie | Vercel, regio Frankfurt (`fra1`), zie ADR-0004      | Beslist |
-| Unit- en componenttests   | Vitest + Testing Library                            | Beslist |
-| End-to-end tests          | Playwright                                          | Beslist |
-| Linting & formatting      | ESLint + Prettier                                   | Beslist |
-| CI/CD                     | GitHub Actions                                      | Beslist |
-| Beveiligingsscans         | Dependabot, Semgrep Community Edition, `pnpm audit` | Beslist |
+| Laag                      | Keuze                                                                    | Status  |
+| ------------------------- | ------------------------------------------------------------------------ | ------- |
+| Taal                      | TypeScript, `strict` mode                                                | Beslist |
+| Framework                 | Next.js met App Router                                                   | Beslist |
+| Runtime                   | Node.js, huidige LTS-versie                                              | Beslist |
+| Package manager           | pnpm                                                                     | Beslist |
+| Styling & UI-componenten  | Tailwind CSS + shadcn/ui                                                 | Beslist |
+| Validatie van input       | Zod                                                                      | Beslist |
+| Database                  | PostgreSQL via Supabase, EU-regio (Frankfurt)                            | Beslist |
+| Database-toegang          | Drizzle ORM (schema en migraties in de repository)                       | Beslist |
+| Authenticatie             | Supabase Auth                                                            | Beslist |
+| Bestandsopslag            | Supabase Storage                                                         | Beslist |
+| Hosting van de applicatie | Vercel, regio Frankfurt (`fra1`), zie ADR-0004                           | Beslist |
+| Unit- en componenttests   | Vitest + Testing Library                                                 | Beslist |
+| End-to-end tests          | Playwright                                                               | Beslist |
+| Linting & formatting      | ESLint + Prettier                                                        | Beslist |
+| CI/CD                     | GitHub Actions                                                           | Beslist |
+| Beveiligingsscans         | Dependabot, Semgrep Community Edition, `pnpm audit`, gitleaks, OWASP ZAP | Beslist |
 
 ## Richtlijnen per laag
 
@@ -70,9 +70,17 @@ Status per keuze:
 
 1. Lint en formatting
 2. Typecheck
-3. Unit tests
+3. Unit tests, met codedekking (drempel in `vitest.config.mts`; rapport als artifact)
 4. End-to-end tests
 5. Beveiligingsscan van dependencies (`pnpm audit`) en code (Semgrep)
+6. Geheimenscan op de volledige git-geschiedenis (gitleaks, binary met gecontroleerde checksum;
+   uitzonderingen enkel in `.gitleaks.toml`, elk met motivatie)
+7. DAST: passieve OWASP ZAP-scan van de draaiende applicatie, bezocht door een browser (publiek, als
+   backoffice en als technieker; uitzonderingen enkel in `.zap/rules.tsv`, elk met motivatie). Op een pull request enkel
+   als code, configuratie of dependencies wijzigen; altijd op `main` en wekelijks.
+
+Daarnaast draait elke ochtend een geplande scan op `main` (`pnpm audit` en de geheimenscan), zodat
+nieuwe kwetsbaarheden ook opduiken als er niets gemerged wordt.
 
 Semgrep Community Edition wordt gebruikt in plaats van CodeQL: GitHub code scanning
 is op private repositories enkel beschikbaar met het betalende GitHub Code Security.
