@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { accessRedirect } from "@/lib/auth/routes";
 
-import { isSecureRequest, sessionCookieOptions } from "./cookie-options";
+import { isSecureRequest, sessionCookieOptions, withSessionLifetime } from "./cookie-options";
 import { getSupabasePublicEnv } from "./env";
 
 /**
@@ -39,7 +39,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
         }
         response = NextResponse.next({ request });
         for (const { name, value, options } of cookiesToSet) {
-          response.cookies.set(name, value, options);
+          response.cookies.set(name, value, withSessionLifetime(options));
         }
         cacheHeaders = { ...cacheHeaders, ...headers };
         for (const [key, value] of Object.entries(cacheHeaders)) {

@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Options = { cookieOptions: Record<string, unknown> };
+type Options = {
+  cookieOptions: Record<string, unknown>;
+  cookies: {
+    setAll: (c: { name: string; value: string; options: Record<string, unknown> }[]) => void;
+  };
+};
 
 const createServerClient = vi.fn<(url: string, key: string, options: Options) => object>(
   () => ({}),
 );
+const cookieSet = vi.hoisted(() => vi.fn());
 let forwardedProto: string | null = null;
 
 vi.mock("server-only", () => ({}));
@@ -13,7 +19,7 @@ vi.mock("@supabase/ssr", () => ({
     createServerClient(url, key, options),
 }));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ getAll: () => [], set: vi.fn() }),
+  cookies: async () => ({ getAll: () => [], set: cookieSet }),
   headers: async () => ({ get: () => forwardedProto }),
 }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
@@ -46,5 +52,15 @@ describe("createSupabaseServerClient", () => {
       httpOnly: true,
       secure: false,
     });
+  });
+
+  it("limits the lifetime of the cookies it writes, but not the removal of one", async () => {
+    await createSupabaseServerClient();
+    createServerClient.mock.calls[0]?.[2].cookies.setAll([
+      { name: "sb-a-auth-token", value: "x", options: { maxAge: 34_560_000 } },
+      { name: "sb-b-auth-token", value: "", options: { maxAge: 0 } },
+    ]);
+    expect(cookieSet).toHaveBeenCalledWith("sb-a-auth-token", "x", { maxAge: 604_800 });
+    expect(cookieSet).toHaveBeenCalledWith("sb-b-auth-token", "", { maxAge: 0 });
   });
 });

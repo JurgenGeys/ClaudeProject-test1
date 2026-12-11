@@ -23,6 +23,7 @@ export const SESSION_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
  *   that must read the session; all session handling happens on the server.
  * - `secure`: only sent over https. Off on plain http, so that `localhost`, local development
  *   and CI keep working; see `isSecureRequest`.
+ * - `maxAge` here is only what we intend; the library overrides it, see `withSessionLifetime`.
  * - `sameSite: "lax"` and `path: "/"`: the cookie goes along with normal navigation to the
  *   app, not with cross-site requests that change something.
  */
@@ -47,4 +48,17 @@ export function isSecureRequest(forwardedProto: string | null, urlProtocol?: str
     return proto === "https";
   }
   return urlProtocol === "https:";
+}
+
+/**
+ * `@supabase/ssr` 0.12.7 ignores `maxAge` from `cookieOptions` when it writes a session: it
+ * always uses its own 400 days (and 0 to remove a cookie). So the lifetime is applied here, on
+ * the options that the library hands to `setAll`. A removal (`maxAge: 0`) is left alone.
+ * `server.ts` and `proxy.ts` both call this for every cookie they write.
+ */
+export function withSessionLifetime<T extends { maxAge?: number }>(options: T): T {
+  if (options.maxAge === 0) {
+    return options;
+  }
+  return { ...options, maxAge: SESSION_COOKIE_MAX_AGE_SECONDS };
 }

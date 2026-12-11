@@ -4,7 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 
-import { isSecureRequest, sessionCookieOptions } from "./cookie-options";
+import { isSecureRequest, sessionCookieOptions, withSessionLifetime } from "./cookie-options";
 import { getSupabasePublicEnv } from "./env";
 
 /**
@@ -35,7 +35,7 @@ export async function createSupabaseServerClient() {
       setAll(cookiesToSet) {
         try {
           for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, withSessionLifetime(options));
           }
         } catch {
           // Server Components cannot set cookies. That is fine: the proxy (BT-03)

@@ -4,6 +4,7 @@ import {
   isSecureRequest,
   SESSION_COOKIE_MAX_AGE_SECONDS,
   sessionCookieOptions,
+  withSessionLifetime,
 } from "./cookie-options";
 
 describe("sessionCookieOptions", () => {
@@ -45,5 +46,19 @@ describe("isSecureRequest", () => {
 
   it("is not secure when nothing is known", () => {
     expect(isSecureRequest(null)).toBe(false);
+  });
+});
+
+describe("withSessionLifetime", () => {
+  it("replaces the 400 days of the library by the session lifetime and keeps the rest", () => {
+    expect(withSessionLifetime({ httpOnly: true, path: "/", maxAge: 400 * 24 * 60 * 60 })).toEqual({
+      httpOnly: true,
+      path: "/",
+      maxAge: 604_800,
+    });
+  });
+
+  it("leaves the removal of a cookie (maxAge 0) alone", () => {
+    expect(withSessionLifetime({ path: "/", maxAge: 0 })).toEqual({ path: "/", maxAge: 0 });
   });
 });

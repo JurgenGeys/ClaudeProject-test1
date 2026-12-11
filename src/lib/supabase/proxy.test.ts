@@ -104,4 +104,20 @@ describe("updateSession", () => {
     );
     expect(cookieOptions).toMatchObject({ httpOnly: true, secure: true });
   });
+
+  it("limits the lifetime of a written session cookie, whatever the library asks for", async () => {
+    getClaims.mockImplementation(async () => {
+      setAll?.(
+        [
+          { name: "sb-session", value: "new", options: { path: "/", maxAge: 34_560_000 } },
+          { name: "sb-old", value: "", options: { path: "/", maxAge: 0 } },
+        ],
+        {},
+      );
+      return { data: { claims: { sub: "u1" } }, error: null };
+    });
+    const response = await updateSession(request("/tasks"));
+    expect(response.cookies.get("sb-session")?.maxAge).toBe(604_800);
+    expect(response.cookies.get("sb-old")?.maxAge).toBe(0);
+  });
 });
