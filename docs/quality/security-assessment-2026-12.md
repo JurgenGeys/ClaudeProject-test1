@@ -324,6 +324,12 @@ Geen.
 
 #### M3. Beveiligingsheaders ontbreken
 
+> **Opvolging (11 december 2026): opgelost in issue #109.** Alle voorgestelde headers staan er nu (vast in
+> `next.config.ts`, CSP en HSTS in `src/proxy.ts`), met aanvullend de `Cross-Origin-*`-headers, en `X-Powered-By` is weg.
+> Afwijking van het voorstel: de CSP gebruikt geen nonces maar `script-src 'self' 'unsafe-inline'`, omdat nonces niet
+> werken met `cacheComponents` (zie README, "Beveiligingsheaders"). De ZAP-regels van M3 staan op `FAIL`. De tekst
+> hieronder is de oorspronkelijke bevinding.
+
 - **Beschrijving.** `next.config.ts:7-18` zet enkel `Cache-Control` en `Referrer-Policy` voor `/auth/confirm`.
   Proef op de productiebuild (`/login`): geen `Content-Security-Policy`, `X-Frame-Options`/`frame-ancestors`,
   `X-Content-Type-Options`, `Permissions-Policy`, `Strict-Transport-Security`, wel `X-Powered-By: Next.js`.

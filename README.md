@@ -68,11 +68,12 @@ De image ligt vast (versie en digest), maar ZAP werkt zijn scanregels (add-ons) 
 een andere dag een nieuwe melding geven. Triëer zo'n melding in `.zap/rules.tsv` (aanvaarden met motivatie) of los ze op.
 Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN`/`FAIL`, een optionele regex op de
 parameter of het adres, beschrijving); wat niet bij de regex past, faalt alsnog. Het bestand wordt bij elke run
-gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is. Een controle bewijst dat de lijst volledig is: de melding "CSP ontbreekt" (10038) moet op alle geopende HTML-pagina's staan of op geen enkele. Een
-melding die niet aanvaard is, laat de job falen. Nu aanvaard (`INFO`, zichtbaar maar niet blokkerend): de ontbrekende
-beveiligingsheaders en `X-Powered-By` (auditbevinding M3, issue #109), de Supabase-sessiecookie zonder `HttpOnly` (M1,
-issue #107, enkel die cookienaam) en de ontbrekende anti-CSRF-tokens bij Server Actions en GET-formulieren. Zet de regels
-van #109 en #107 op `FAIL` zodra die issues opgelost zijn. Een onbestaande taak geeft nog 200 in plaats van 404 (issue
+gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is. Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
+controleert rechtstreeks met `curl` dat de headers op een pagina, een statisch bestand en een onbekend adres staan. Een
+melding die niet aanvaard is, laat de job falen. Nu aanvaard (`INFO`, zichtbaar maar niet blokkerend): de
+Supabase-sessiecookie zonder `HttpOnly` (M1, issue #107, enkel die cookienaam) en de ontbrekende anti-CSRF-tokens bij
+Server Actions en GET-formulieren. Zet de regel van #107 op `FAIL` zodra dat issue opgelost is. De regels voor de
+beveiligingsheaders en `X-Powered-By` (M3, #109) staan op `FAIL`: komt een header weg, dan faalt de scan. Een onbestaande taak geeft nog 200 in plaats van 404 (issue
 #114); de browsertest legt dat huidige gedrag vast en faalt zodra het verbetert.
 
 De meldingen staan als artifact `zap-report` (14 dagen), enkel met een vaste lijst velden (adres, parameter, regel, risico):
@@ -80,6 +81,23 @@ zonder `evidence`, `other`, `attack` en request- of responsegegevens, omdat die 
 toont per melding de parameter (bv. de cookienaam) en de adressen. Op een pull request draait de job (circa 10 minuten)
 enkel als `src/`, `next.config.ts`, de dependencies, de database of de ZAP-bestanden wijzigen; altijd op `main`; wekelijks; en
 handmatig via "Run workflow".
+
+**Beveiligingsheaders.** Elk antwoord van de toepassing krijgt (audit M3, issue #109): `Content-Security-Policy`,
+`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
+`Permissions-Policy` (camera, microfoon, locatie, betalen, usb enz. uit; de app gebruikt ze niet), `Cross-Origin-Opener-Policy`,
+`Cross-Origin-Resource-Policy` en `Cross-Origin-Embedder-Policy` (de site is afgeschermd van andere sites), en geen
+`X-Powered-By`. `Strict-Transport-Security` (twee jaar, ook subdomeinen) komt er enkel bij in een productiebuild over
+https; lokaal over http niet. De vaste headers staan in `next.config.ts` (zo ook op `/_next/static`), de CSP en HSTS in
+`src/proxy.ts`; de waarden staan in `src/lib/security-headers.ts`. De CSP laat enkel de app zelf toe plus de Supabase-URL
+(`NEXT_PUBLIC_SUPABASE_URL`) voor `connect-src`, en verbiedt inbedden (`frame-ancestors 'none'`), plugins, een vreemde
+`<base>` en formulieren die naar een andere site posten. **Bekende uitzondering:** `script-src` bevat `'unsafe-inline'`.
+Next.js start React met inline scripts, en de nonce-aanpak uit de Next.js-documentatie werkt niet samen met
+`cacheComponents` (de statische schil wordt gebouwd zonder verzoek, dus zonder nonce; geprobeerd: geen enkele pagina
+werd interactief). Hashes kunnen niet, want de inhoud van die scripts verschilt per verzoek. Gevolg: de CSP is geen
+tweede verdedigingslinie tegen ingespoten inline scripts, maar blokkeert wel scripts van andere sites, verkeer naar
+andere sites, plugins en inbedden. ZAP kan dit als "CSP: script-src unsafe-inline" (10055) melden; die melding staat dan
+gemotiveerd in `.zap/rules.tsv`. Wie later `cacheComponents` laat vallen, kan naar nonces overstappen. Een e2e-test
+(`e2e/security-headers.spec.ts`) controleert de headers per soort adres en faalt bij elke CSP-schending in de console.
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
 draait elke ochtend de geheimenscan, allebei op `main`. Zo duiken nieuwe kwetsbaarheden ook op als er een week niets
