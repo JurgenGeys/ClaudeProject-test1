@@ -28,6 +28,16 @@
 # sites, so all three are set strict (#109).
 90004	FAIL	-	Insufficient Site Isolation Against Spectre Vulnerability (M3, #109)
 
+# CSP: script-src unsafe-inline (rule 10055). Accepted, because it cannot be avoided with this setup:
+# Next.js starts React with inline scripts, the nonce approach of the Next.js documentation does
+# not work with `cacheComponents` (the prerendered shell has no nonce, so the browser blocks every
+# script; tried in #109), and the inline scripts differ per request, so hashes are impossible. The
+# rest of the policy is strict (see src/lib/security-headers.ts). Only the finding about the
+# Content-Security-Policy header is accepted (the regex), and only this one: other CSP weaknesses
+# (a wildcard, unsafe-eval, a missing directive) are other rules and still fail the job.
+# Revisit when cacheComponents is dropped: then nonces can replace 'unsafe-inline'.
+10055	INFO	^content-security-policy$	CSP: script-src unsafe-inline, no nonce possible with cacheComponents (#109)
+
 # --- Session cookie: audit finding M1, issue #107 --------------------------------------------------
 # The Supabase session cookie (`sb-127-auth-token` on the local Supabase, `sb-<project>-auth-token`
 # elsewhere, possibly split in `.0`, `.1` chunks) is not HttpOnly, because the browser client of
