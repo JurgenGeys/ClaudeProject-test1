@@ -358,4 +358,61 @@ test.describe("Taak annuleren (B3)", () => {
     await openTask(page, number);
     await expect(page.getByRole("button", { name: "Taak annuleren" })).toHaveCount(0);
   });
+
+  // A long reason makes the text field grow (`field-sizing: content`). The dialog must stay
+  // inside the screen then and keep its buttons within reach, on the laptop and on the phone.
+  for (const [label, reason] of [
+    ["500 words and spaces", `${"Klant is niet thuis. ".repeat(24)}Bel eerst.`.slice(0, 500)],
+    ["500 characters without a space", "x".repeat(500)],
+  ] as const) {
+    test(`a reason of 500 characters (${label}) keeps the button within reach and cancels the task`, async ({
+      page,
+      token,
+      kevin,
+    }) => {
+      expect(reason).toHaveLength(500);
+      const number = await assignedTask(token, kevin);
+      await openTask(page, number);
+      const dialog = await openDialog(page, number);
+
+      await dialog.getByLabel(/Reden/).fill(reason);
+      const confirm = dialog.getByRole("button", { name: "Taak annuleren" });
+      await expect(confirm, "the confirm button is on screen with a long reason").toBeInViewport();
+      await expect(dialog.getByRole("button", { name: "Taak behouden" })).toBeInViewport();
+      // The dialog itself stays inside the window, also sideways.
+      const box = await dialog.boundingBox();
+      const viewport = page.viewportSize()!;
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+
+      await confirm.click({ timeout: 10_000 });
+      await expect(page.getByRole("status")).toContainText(`Taak #${number} is geannuleerd.`);
+      expect(await readTaskCancellation(number)).toMatchObject({
+        status: "cancelled",
+        cancellationReason: reason,
+      });
+    });
+  }
+
+  test("a reason of 501 characters (a form that was not made by this page) shows the message and cancels nothing", async ({
+    page,
+    token,
+    kevin,
+  }) => {
+    const number = await assignedTask(token, kevin);
+    await openTask(page, number);
+    const dialog = await openDialog(page, number);
+
+    // The field has `maxlength`, which `fill` obeys: take it off to send what the page never would.
+    const reason = dialog.getByLabel(/Reden/);
+    await reason.evaluate((field) => field.removeAttribute("maxlength"));
+    await reason.fill("x".repeat(501));
+    await dialog.getByRole("button", { name: "Taak annuleren" }).click({ timeout: 10_000 });
+
+    await expect(
+      dialog.getByText("De reden is te lang. Houd ze korter dan 500 tekens."),
+    ).toBeVisible();
+    await expect(reason).toHaveAttribute("aria-invalid", "true");
+    expect(await readTaskCancellation(number)).toMatchObject({ status: "assigned" });
+  });
 });

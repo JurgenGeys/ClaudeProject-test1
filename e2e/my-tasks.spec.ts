@@ -406,7 +406,7 @@ test.describe("Taak (T2)", () => {
 
     await test.step("the address is a link to the maps app with only the address", async () => {
       const maps = page
-        .getByRole("link", { name: "Open in kaarten: Teststraat 1, 9000 Sint-Niklaas" })
+        .getByRole("link", { name: /Teststraat 1.*9000 Sint-Niklaas.*Open in kaarten/ })
         .filter({ visible: true });
       await expect(maps).toBeVisible();
       await expect(maps).toContainText("Open in kaarten");
@@ -421,7 +421,7 @@ test.describe("Taak (T2)", () => {
     await test.step("the phone number has a Bellen button as a tel: link", async () => {
       const call = page
         .getByRole("region", { name: "Klant" })
-        .getByRole("link", { name: "Bellen: 014 41 22 87" })
+        .getByRole("link", { name: /^014 41 22 87\s*Bellen$/ })
         .filter({ visible: true });
       await expect(call).toBeVisible();
       await expect(call).toHaveAttribute("href", "tel:014412287");
