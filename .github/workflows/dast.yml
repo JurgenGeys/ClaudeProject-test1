@@ -121,23 +121,39 @@ jobs:
           exit 1
 
       - name: Security headers
-        # Informational: shows which security headers the application sends. HSTS is only
-        # meaningful over https (the host adds it), so "missing" here is expected on localhost.
+        # Checks that the application sends its security headers (issue #109) on /login, on a
+        # static file and on an unknown address, and no X-Powered-By. HSTS is only sent over
+        # https (the host's address), so it is not judged on http://localhost.
         run: |
-          headers="$(curl --silent --head http://localhost:3000/login)"
+          set -uo pipefail
+          css="$(curl --silent http://localhost:3000/login | grep -o '/_next/static/[^"]*\.css' | head -n 1)"
+          failed=0
           {
-            echo "## Security headers of /login"
+            echo "## Security headers"
             echo
-            echo "| Header | Present |"
-            echo "| --- | --- |"
-            for name in content-security-policy strict-transport-security permissions-policy \
-              x-frame-options x-content-type-options referrer-policy x-powered-by; do
-              if printf '%s\n' "$headers" | grep -qi "^$name:"; then present="yes"; else present="no"; fi
-              echo "| $name | $present |"
-            done
-            echo
-            echo "_Local http: strict-transport-security cannot be judged here. x-powered-by should be absent._"
+            echo "| Address | Header | Expected | Present |"
+            echo "| --- | --- | --- | --- |"
           } >> "$GITHUB_STEP_SUMMARY"
+          for path in /login "$css" /this-page-does-not-exist; do
+            headers="$(curl --silent --head "http://localhost:3000$path")"
+            if [ "$path" = "$css" ]; then
+              expected="x-content-type-options"
+            else
+              expected="content-security-policy x-frame-options x-content-type-options referrer-policy permissions-policy cross-origin-opener-policy cross-origin-embedder-policy cross-origin-resource-policy"
+            fi
+            for name in $expected; do
+              if printf '%s\n' "$headers" | grep -qi "^$name:"; then present="yes"; else present="NO"; failed=1; fi
+              echo "| $path | $name | yes | $present |" >> "$GITHUB_STEP_SUMMARY"
+            done
+            if printf '%s\n' "$headers" | grep -qi "^x-powered-by:"; then
+              echo "| $path | x-powered-by | no | YES |" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "A security header is missing, or X-Powered-By is present. See the summary."
+            exit 1
+          fi
 
       - name: Start ZAP as a passive scanner
         # ZAP runs as a proxy; the browser of the next step sends all traffic through it and ZAP
@@ -219,30 +235,31 @@ jobs:
           jq '{alerts: [.alerts[]? | {pluginId, alertRef, name, risk, confidence, method, url, param, cweid, wascid, description, solution, reference}]}' \
             "$alerts" > "$RUNNER_TEMP/zap-artifact/zap-alerts.json"
 
-          # Proof that the list is complete: the alert of a header that no page sends must be there
-          # for every HTML page that the test opened (answered 200 on its own address). When it is
-          # on some pages and not on others, ZAP or the list lost alerts. (When the header gets
-          # added, the alert is on none of them, and this passes.)
+          # No page may lack the Content-Security-Policy (rule 10038). The rule is FAIL in
+          # .zap/rules.tsv as well; this check also covers an incomplete alert list: every
+          # page that the test opened (answered 200 on its own address) must have gone through
+          # ZAP and must have no 10038 alert. (Before #109 this check demanded the alert on all
+          # pages or none, to prove that the alert list was complete.)
           jq -r '.alerts[] | select(.pluginId == "10038") | .url' "$alerts" | sort -u > "$RUNNER_TEMP/zap-csp-urls.txt"
           echo "Missing CSP header (10038): alert on $(wc -l < "$RUNNER_TEMP/zap-csp-urls.txt") addresses."
           pages=0
-          with_csp=0
           without_csp=()
           while IFS=$'\t' read -r path status final; do
             if [ "$status" = "200" ] && [ "$path" = "$final" ]; then
               pages=$((pages + 1))
               if grep -qxF "$site$path" "$RUNNER_TEMP/zap-csp-urls.txt"; then
-                with_csp=$((with_csp + 1))
-                echo "10038 present: $path"
-              else
                 without_csp+=("$path")
-                echo "10038 absent:  $path"
+                echo "10038 present (no CSP): $path"
               fi
             fi
           done < "$visited"
-          echo "10038 on $with_csp of $pages HTML pages that the test opened."
-          if [ "$with_csp" -gt 0 ] && [ "${#without_csp[@]}" -gt 0 ]; then
-            echo "The 10038 alert is missing on: ${without_csp[*]}. The alert list is incomplete."
+          if [ "$pages" -eq 0 ]; then
+            echo "The browser test opened no HTML pages; nothing was checked."
+            exit 1
+          fi
+          echo "10038 on ${#without_csp[@]} of $pages HTML pages that the test opened."
+          if [ "${#without_csp[@]}" -gt 0 ]; then
+            echo "These pages have no Content-Security-Policy: ${without_csp[*]}"
             exit 1
           fi
 

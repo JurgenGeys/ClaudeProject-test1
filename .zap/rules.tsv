@@ -15,20 +15,18 @@
 # - The file is validated on every run; an invalid line fails the job.
 
 # --- Security headers and server banner: audit finding M3, issue #109 ----------------------------
-# next.config.ts sets none of these yet. Adding them is the outcome of the security audit (M3), and
-# issue #109 tracks it. Until then ZAP shows them (INFO) so they stay visible in every run.
-# Set a rule to FAIL as soon as #109 is fixed, so the header cannot disappear again.
+# Fixed in #109: next.config.ts (static headers, `poweredByHeader: false`) and src/proxy.ts (CSP)
+# send them on every page. These rules are FAIL so that none of them can disappear unnoticed.
 # HSTS (rule 10035) is not listed: ZAP only reports it over https, and the scan runs on http://localhost.
-# The "Security headers" step of the workflow prints that header as well.
-10038	INFO	-	Content Security Policy (CSP) Header Not Set (M3, #109)
-10020	INFO	-	Missing Anti-clickjacking Header: no frame-ancestors or X-Frame-Options (M3, #109)
-10063	INFO	-	Permissions Policy Header Not Set (M3, #109)
-10021	INFO	-	X-Content-Type-Options Header Missing (M3, #109)
-10037	INFO	-	Server Leaks Information via X-Powered-By header: Next.js default (M3, #109)
-# Cross-Origin-Embedder-Policy belongs to the same hardening (M3, #109). It only matters for
-# cross-origin isolation (SharedArrayBuffer, high resolution timers), which the app does not use;
-# #109 decides whether it is set at all.
-90004	INFO	-	Cross-Origin-Embedder-Policy Header Missing or Invalid (M3, #109)
+# The "Security headers" step of the workflow checks the other headers directly.
+10038	FAIL	-	Content Security Policy (CSP) Header Not Set (M3, #109)
+10020	FAIL	-	Missing Anti-clickjacking Header: no frame-ancestors or X-Frame-Options (M3, #109)
+10063	FAIL	-	Permissions Policy Header Not Set (M3, #109)
+10021	FAIL	-	X-Content-Type-Options Header Missing (M3, #109)
+10037	FAIL	-	Server Leaks Information via X-Powered-By header: Next.js default (M3, #109)
+# Site isolation (Cross-Origin-Opener/Embedder/Resource-Policy). The app embeds nothing from other
+# sites, so all three are set strict (#109).
+90004	FAIL	-	Insufficient Site Isolation Against Spectre Vulnerability (M3, #109)
 
 # --- Session cookie: audit finding M1, issue #107 --------------------------------------------------
 # The Supabase session cookie (`sb-127-auth-token` on the local Supabase, `sb-<project>-auth-token`
