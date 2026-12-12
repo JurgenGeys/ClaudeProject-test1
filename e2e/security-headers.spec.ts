@@ -164,7 +164,7 @@ test.describe("security headers", () => {
       "/tasks/export/download?from=2001-01-01&to=2001-01-02&scope=all",
       { maxRedirects: 0 },
     );
-    expect(response.status()).toBe(307);
+    expect(response.status()).toBe(303);
     expectSecurityHeaders(headersOf(response), { csp: true });
   });
 
