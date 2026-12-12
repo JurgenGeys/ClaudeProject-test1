@@ -24,7 +24,10 @@ rules="$2"
 site="$3"
 
 # --- Rules file, validated while reading ---------------------------------------------------------
-declare -A action regex
+# A rule id may be listed more than once, each time with its own selector (third column). Per
+# finding instance the first line of its rule id whose selector matches decides; when none
+# matches, the instance is a WARN and fails the job.
+rule_ids=() rule_acts=() rule_kinds=() rule_regexes=()
 line_no=0
 while IFS= read -r line || [ -n "$line" ]; do
   line_no=$((line_no + 1))
@@ -39,14 +42,31 @@ while IFS= read -r line || [ -n "$line" ]; do
   esac
   [ -n "$rx" ] || fail "$where: the third column is a regex, or - for none"
   [ -n "$desc" ] || fail "$where: the fourth column is the description (four tab separated columns)"
-  [ -z "${action[$id]+set}" ] || fail "$where: rule $id is listed twice"
+  # The selector: "-" (any instance), "<regex>" (matches the param or the address, the original
+  # format), "name=<regex>" (matches the alert name) or "alertRef=<regex>" (matches the alert
+  # reference, for example 10055-4).
+  kind="url"
+  case "$rx" in
+    name=*) kind="name" rx="${rx#name=}" ;;
+    alertRef=*) kind="alertRef" rx="${rx#alertRef=}" ;;
+  esac
+  [ -n "$rx" ] || fail "$where: the regex after name= or alertRef= is empty"
   if [ "$rx" != "-" ]; then
     status=0
     [[ "" =~ $rx ]] || status=$?
     [ "$status" -ne 2 ] || fail "$where: '$rx' is not a valid regular expression"
+  elif [ "$kind" != "url" ]; then
+    fail "$where: name= and alertRef= need a regex, not -"
   fi
-  action[$id]="$act"
-  regex[$id]="$rx"
+  for i in "${!rule_ids[@]}"; do
+    if [ "${rule_ids[$i]}" = "$id" ] && [ "${rule_kinds[$i]}" = "$kind" ] && [ "${rule_regexes[$i]}" = "$rx" ]; then
+      fail "$where: rule $id is listed twice with the same selector"
+    fi
+  done
+  rule_ids+=("$id")
+  rule_acts+=("$act")
+  rule_kinds+=("$kind")
+  rule_regexes+=("$rx")
 done < "$rules"
 
 # --- Alerts: the answer must be a list of alerts, and jq must succeed -----------------------------
@@ -60,29 +80,40 @@ trap 'rm -f "$instances"' EXIT
 jq -r --arg site "$site" '
   def clean: if . == null or . == "" then "-" else (tostring | gsub("[\t\n\r|]"; " ")) end;
   .alerts[] | select(.url == null or .url == "" or (.url | startswith($site)))
-  | [.pluginId, (.risk | clean), (.name | clean), (.param | clean), (.url | clean)] | @tsv
+  | [.pluginId, (.alertRef | clean), (.risk | clean), (.name | clean), (.param | clean), (.url | clean)] | @tsv
 ' "$alerts_file" > "$instances"
 
-# --- Per instance: the action of the rule, but only when the instance matches its regex -----------
-declare -A count names risks params uris seen
+# --- Per instance: the action of the first rule line whose selector matches ----------------------
+# Group key: rule id, alert reference (a rule such as 10055 has variants) and the resulting action.
+declare -A count names risks params uris seen key_id key_act
 keys=()
 failures=0
-while IFS=$'\t' read -r id risk name param uri; do
-  act="${action[$id]:-WARN}"
-  if [ "$act" = "IGNORE" ] || [ "$act" = "INFO" ]; then
-    rx="${regex[$id]}"
-    if [ "$rx" != "-" ]; then
-      value="$param"
-      [ "$value" != "-" ] || value=""
-      if ! [[ "$value" =~ $rx ]] && ! [[ "$uri" =~ $rx ]]; then
-        act="WARN" # accepted only for the cases that the regex describes
-      fi
+while IFS=$'\t' read -r id ref risk name param uri; do
+  act="WARN" # no line matches: not accepted
+  value="$param"
+  [ "$value" != "-" ] || value=""
+  for i in "${!rule_ids[@]}"; do
+    [ "${rule_ids[$i]}" = "$id" ] || continue
+    rx="${rule_regexes[$i]}"
+    matched=0
+    case "${rule_kinds[$i]}" in
+      url)
+        if [ "$rx" = "-" ] || [[ "$value" =~ $rx ]] || [[ "$uri" =~ $rx ]]; then matched=1; fi
+        ;;
+      name) if [[ "$name" =~ $rx ]]; then matched=1; fi ;;
+      alertRef) if [[ "$ref" =~ $rx ]]; then matched=1; fi ;;
+    esac
+    if [ "$matched" -eq 1 ]; then
+      act="${rule_acts[$i]}"
+      break
     fi
-  fi
-  key="$id $act"
+  done
+  key="$id $ref $act"
   if [ -z "${count[$key]+set}" ]; then
     count[$key]=0
     keys+=("$key")
+    key_id[$key]="$id"
+    key_act[$key]="$act"
     names[$key]="$name"
     risks[$key]="$risk"
     params[$key]=""
@@ -109,12 +140,19 @@ summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
   echo "| --- | --- | --- | --- | --- | --- |"
 } >> "$summary"
 for key in "${keys[@]}"; do
-  id="${key%% *}"
-  act="${key#* }"
+  id="${key_id[$key]}"
+  act="${key_act[$key]}"
   note=""
-  if [ "$act" = "WARN" ] && [ "${action[$id]:-WARN}" != "WARN" ]; then
-    note=" (outside the accepted cases of rule $id)"
+  if [ "$act" = "WARN" ]; then
+    for i in "${!rule_ids[@]}"; do
+      if [ "${rule_ids[$i]}" = "$id" ] && [ "${rule_acts[$i]}" != "WARN" ] && [ "${rule_acts[$i]}" != "FAIL" ]; then
+        note=" (outside the accepted cases of rule $id)"
+      fi
+    done
   fi
+  ref="${key#* }"
+  ref="${ref% *}"
+  [ "$ref" = "-" ] || id="$id/$ref"
   echo "| ${risks[$key]} | ${names[$key]} ($id) | ${count[$key]} | $act$note | ${params[$key]} | ${uris[$key]} |" >> "$summary"
   echo "$act$note: ${names[$key]} [$id] x ${count[$key]}; param: ${params[$key]}; addresses: ${uris[$key]}"
 done

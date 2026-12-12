@@ -127,6 +127,10 @@ jobs:
         run: |
           set -uo pipefail
           css="$(curl --silent http://localhost:3000/login | grep -o '/_next/static/[^"]*\.css' | head -n 1)"
+          if [ -z "$css" ]; then
+            echo "No stylesheet link found on /login: the static file cannot be checked."
+            exit 1
+          fi
           failed=0
           {
             echo "## Security headers"
