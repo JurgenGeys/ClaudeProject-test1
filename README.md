@@ -70,7 +70,7 @@ Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN
 parameter of het adres, beschrijving); wat niet bij de regex past, faalt alsnog. Het bestand wordt bij elke run
 gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is. Een controle bewijst dat de lijst volledig is: de melding "CSP ontbreekt" (10038) moet op alle geopende HTML-pagina's staan of op geen enkele. Een
 melding die niet aanvaard is, laat de job falen. Nu aanvaard (`INFO`, zichtbaar maar niet blokkerend): de ontbrekende
-beveiligingsheaders en `X-Powered-By` (auditbevinding M3, issue #109), de ontbrekende anti-CSRF-tokens bij Server Actions en GET-formulieren. Regel 10010 (cookie zonder `HttpOnly`) staat op `FAIL` sinds #107 is opgelost. Zet de regels
+beveiligingsheaders en `X-Powered-By` (auditbevinding M3, issue #109) en de ontbrekende anti-CSRF-tokens bij Server Actions en GET-formulieren. Regel 10010 (cookie zonder `HttpOnly`) staat op `FAIL` sinds #107 is opgelost. Zet de regels
 van #109 op `FAIL` zodra dat issue opgelost is. Een onbestaande taak geeft nog 200 in plaats van 404 (issue
 #114); de browsertest legt dat huidige gedrag vast en faalt zodra het verbetert.
 

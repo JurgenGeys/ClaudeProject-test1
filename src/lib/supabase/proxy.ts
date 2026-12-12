@@ -3,7 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { accessRedirect } from "@/lib/auth/routes";
 
-import { isSecureRequest, sessionCookieOptions, withSessionLifetime } from "./cookie-options";
+import {
+  sessionCookieOptions,
+  sessionCookiesToWrite,
+  shouldUseSecureCookies,
+} from "./cookie-options";
 import { getSupabasePublicEnv } from "./env";
 
 /**
@@ -23,7 +27,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   let cacheHeaders: Record<string, string> = {};
 
   const { url, publishableKey } = getSupabasePublicEnv();
-  const secure = isSecureRequest(
+  const secure = shouldUseSecureCookies(
     request.headers.get("x-forwarded-proto"),
     request.nextUrl.protocol,
   );
@@ -34,12 +38,14 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
         return request.cookies.getAll();
       },
       setAll(cookiesToSet, headers) {
-        for (const { name, value } of cookiesToSet) {
+        // Also the unchanged pieces of a split session, see `sessionCookiesToWrite`.
+        const toWrite = sessionCookiesToWrite(cookiesToSet, request.cookies.getAll());
+        for (const { name, value } of toWrite) {
           request.cookies.set(name, value);
         }
         response = NextResponse.next({ request });
-        for (const { name, value, options } of cookiesToSet) {
-          response.cookies.set(name, value, withSessionLifetime(options));
+        for (const { name, value, options } of toWrite) {
+          response.cookies.set(name, value, options);
         }
         cacheHeaders = { ...cacheHeaders, ...headers };
         for (const [key, value] of Object.entries(cacheHeaders)) {

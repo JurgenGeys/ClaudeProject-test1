@@ -62,3 +62,65 @@ export function withSessionLifetime<T extends { maxAge?: number }>(options: T): 
   }
   return { ...options, maxAge: SESSION_COOKIE_MAX_AGE_SECONDS };
 }
+
+/**
+ * `secure` for the session cookies: true when the visitor came over https (see
+ * `isSecureRequest`), or when `SITE_URL` (the public address of the application) starts with
+ * `https://`. The second rule is the safety net for a deployment where no `x-forwarded-proto`
+ * arrives and the code has no request address (`server.ts`). `getSiteUrl` only accepts plain
+ * http for a local address, so a production `SITE_URL` is always https, while `localhost` (local
+ * development, CI, the ZAP scan) stays http and keeps working without Secure. Not `getSiteUrl`
+ * itself: that one throws when `SITE_URL` is missing, which must not break signing in.
+ */
+export function shouldUseSecureCookies(
+  forwardedProto: string | null,
+  urlProtocol?: string,
+  siteUrl: string | undefined = process.env.SITE_URL,
+): boolean {
+  return (
+    isSecureRequest(forwardedProto, urlProtocol) ||
+    (siteUrl?.trim().toLowerCase().startsWith("https://") ?? false)
+  );
+}
+
+const CHUNK_SUFFIX = /\.(0|[1-9][0-9]*)$/;
+
+/** `sb-x-auth-token.1` and `sb-x-auth-token` both belong to the item `sb-x-auth-token`. */
+function baseName(cookieName: string): string {
+  return cookieName.replace(CHUNK_SUFFIX, "");
+}
+
+/**
+ * The cookies to write for one `setAll` call of `@supabase/ssr`: the lifetime applied
+ * (`withSessionLifetime`) plus the siblings of every session that is written.
+ *
+ * A long session is split over `sb-x-auth-token.0`, `.1`, ... The library only hands over the
+ * pieces whose value changed. A piece that did not change would keep its old expiry date (and,
+ * for people who were already signed in, its old attributes) while `.0` gets the new ones, so
+ * `.1` could expire first and break the session. So every existing piece of the same item that
+ * is not part of this call is written again, with its own value and the options of the piece
+ * that is written. A piece that is part of the call (also one that is removed, `maxAge: 0`) is
+ * left alone: removing stays removing.
+ */
+export function sessionCookiesToWrite<T extends { maxAge?: number }>(
+  cookiesToSet: { name: string; value: string; options: T }[],
+  existing: { name: string; value: string }[],
+): { name: string; value: string; options: T }[] {
+  const written = cookiesToSet.map(({ name, value, options }) => ({
+    name,
+    value,
+    options: withSessionLifetime(options),
+  }));
+  const inBatch = new Set(cookiesToSet.map(({ name }) => name));
+  const optionsPerItem = new Map<string, T>();
+  for (const { name, options } of written) {
+    if (options.maxAge !== 0 && !optionsPerItem.has(baseName(name))) {
+      optionsPerItem.set(baseName(name), options);
+    }
+  }
+  const siblings = existing.flatMap(({ name, value }) => {
+    const options = optionsPerItem.get(baseName(name));
+    return options && !inBatch.has(name) ? [{ name, value, options }] : [];
+  });
+  return [...written, ...siblings];
+}

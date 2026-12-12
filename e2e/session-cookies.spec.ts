@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { expectSecureSessionCookies, sessionCookies } from "./support/session-cookies";
+import {
+  expectSecureSessionCookies,
+  expireSessionLikeBefore,
+  readSession,
+  sessionCookies,
+} from "./support/session-cookies";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE } from "./support/test-users";
 
@@ -25,6 +30,18 @@ test("the session cookies are HttpOnly, SameSite=Lax and short-lived, and sign-o
     await expect(page).toHaveURL("/customers");
     await page.goto("/tasks");
     await expect(page.getByRole("heading", { level: 1, name: "Taken" })).toBeVisible();
+    await expectSecureSessionCookies(context, page, baseURL!);
+  });
+
+  await test.step("a refresh of an expired session writes the cookies again with the safe attributes", async () => {
+    // Someone who signed in before this change, with an expired access token.
+    await expireSessionLikeBefore(context, baseURL!);
+    expect((await readSession(context)).expires_at).toBe(1);
+    expect((await sessionCookies(context)).every(({ httpOnly }) => !httpOnly)).toBe(true);
+
+    await page.goto("/tasks");
+    await expect(page.getByRole("heading", { level: 1, name: "Taken" })).toBeVisible();
+    expect((await readSession(context)).expires_at).toBeGreaterThan(Date.now() / 1000);
     await expectSecureSessionCookies(context, page, baseURL!);
   });
 

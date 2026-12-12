@@ -37,7 +37,7 @@
 # Not listed, and so WARN (the job fails) if ZAP ever reports them: 10054 (SameSite is Lax; the cookie
 # is set, ZAP only reports a missing or "None" value) and 10011 (Secure). 10011 is Secure-off on
 # purpose on plain http (localhost, CI) and ZAP only raises it for https responses, which the scan
-# does not see; production sets Secure behind https (checked by the unit tests and the e2e test).
+# does not see; production sets Secure behind https (checked by the unit tests; the e2e test runs on http and only checks that Secure is off there).
 10010	FAIL	-	Cookie No HttpOnly Flag: the Supabase session cookie must be HttpOnly (M1, #107)
 # 10112 only says that ZAP recognised a session token in a response (the same Supabase session
 # cookie, on /login). It is informational, not a vulnerability; limited to that cookie.
