@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /**
  * The task number in an address (`/tasks/1043`) or a form (design chapter 6). Strict: plain

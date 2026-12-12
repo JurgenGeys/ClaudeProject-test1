@@ -2,7 +2,7 @@
 
 import { eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { getDb } from "@/db/client";
 import { profiles, recoverySessions } from "@/db/schema";

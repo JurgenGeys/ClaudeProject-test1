@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { BELGIAN_POSTAL_CODE, optionalText, requiredText } from "./fields";
 import { TEXT_LIMITS } from "@/lib/tasks/limits";
