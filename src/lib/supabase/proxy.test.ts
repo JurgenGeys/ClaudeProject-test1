@@ -8,10 +8,16 @@ type SetAll = (
 
 const getClaims = vi.fn();
 let setAll: SetAll | undefined;
+let cookieOptions: Record<string, unknown> | undefined;
 
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: (_url: string, _key: string, options: { cookies: { setAll: SetAll } }) => {
+  createServerClient: (
+    _url: string,
+    _key: string,
+    options: { cookies: { setAll: SetAll }; cookieOptions: Record<string, unknown> },
+  ) => {
     setAll = options.cookies.setAll;
+    cookieOptions = options.cookieOptions;
     return { auth: { getClaims } };
   },
 }));
@@ -24,8 +30,10 @@ const request = (path: string, method = "GET") =>
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+  vi.stubEnv("SITE_URL", "");
   getClaims.mockReset();
   setAll = undefined;
+  cookieOptions = undefined;
 });
 
 afterEach(() => {
@@ -82,5 +90,71 @@ describe("updateSession", () => {
     expect(redirected.headers.get("location")).toBe("http://localhost:3000/login");
     expect(redirected.cookies.get("sb-session")?.value).toBe("new-token");
     expect(redirected.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
+  it("gives the session cookies the shared attributes, Secure only behind https", async () => {
+    getClaims.mockResolvedValue({ data: null, error: null });
+    await updateSession(request("/login"));
+    expect(cookieOptions).toMatchObject({ httpOnly: true, secure: false, sameSite: "lax" });
+    expect(cookieOptions).toMatchObject({ path: "/", maxAge: 604_800 });
+
+    await updateSession(
+      new NextRequest("http://localhost:3000/login", {
+        headers: { "x-forwarded-proto": "https" },
+      }),
+    );
+    expect(cookieOptions).toMatchObject({ httpOnly: true, secure: true });
+  });
+
+  it("limits the lifetime of a written session cookie, whatever the library asks for", async () => {
+    getClaims.mockImplementation(async () => {
+      setAll?.(
+        [
+          { name: "sb-session", value: "new", options: { path: "/", maxAge: 34_560_000 } },
+          { name: "sb-old", value: "", options: { path: "/", maxAge: 0 } },
+        ],
+        {},
+      );
+      return { data: { claims: { sub: "u1" } }, error: null };
+    });
+    const response = await updateSession(request("/tasks"));
+    expect(response.cookies.get("sb-session")?.maxAge).toBe(604_800);
+    expect(response.cookies.get("sb-old")?.maxAge).toBe(0);
+  });
+
+  it("is also Secure when SITE_URL is https, and not for a local http SITE_URL", async () => {
+    getClaims.mockResolvedValue({ data: null, error: null });
+    vi.stubEnv("SITE_URL", "https://planning.frisair.be");
+    await updateSession(request("/login"));
+    expect(cookieOptions).toMatchObject({ secure: true });
+
+    vi.stubEnv("SITE_URL", "http://localhost:3000");
+    await updateSession(request("/login"));
+    expect(cookieOptions).toMatchObject({ secure: false });
+  });
+
+  it("writes the unchanged piece of a split session again, but not a removed one", async () => {
+    getClaims.mockImplementation(async () => {
+      setAll?.(
+        [
+          { name: "sb-a-auth-token.0", value: "new0", options: { path: "/", maxAge: 34_560_000 } },
+          { name: "sb-a-auth-token.3", value: "", options: { path: "/", maxAge: 0 } },
+        ],
+        {},
+      );
+      return { data: { claims: { sub: "u1" } }, error: null };
+    });
+    const req = request("/tasks");
+    req.cookies.set("sb-a-auth-token.0", "old0");
+    req.cookies.set("sb-a-auth-token.1", "old1");
+    req.cookies.set("sb-a-auth-token.3", "old3");
+    const response = await updateSession(req);
+    expect(response.cookies.get("sb-a-auth-token.0")?.maxAge).toBe(604_800);
+    expect(response.cookies.get("sb-a-auth-token.1")).toMatchObject({
+      value: "old1",
+      maxAge: 604_800,
+      path: "/",
+    });
+    expect(response.cookies.get("sb-a-auth-token.3")?.maxAge).toBe(0);
   });
 });

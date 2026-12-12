@@ -70,9 +70,8 @@ Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN
 parameter of het adres, beschrijving); wat niet bij de regex past, faalt alsnog. Het bestand wordt bij elke run
 gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is. Een controle bewijst dat de lijst volledig is: de melding "CSP ontbreekt" (10038) moet op alle geopende HTML-pagina's staan of op geen enkele. Een
 melding die niet aanvaard is, laat de job falen. Nu aanvaard (`INFO`, zichtbaar maar niet blokkerend): de ontbrekende
-beveiligingsheaders en `X-Powered-By` (auditbevinding M3, issue #109), de Supabase-sessiecookie zonder `HttpOnly` (M1,
-issue #107, enkel die cookienaam) en de ontbrekende anti-CSRF-tokens bij Server Actions en GET-formulieren. Zet de regels
-van #109 en #107 op `FAIL` zodra die issues opgelost zijn. Een onbestaande taak geeft nog 200 in plaats van 404 (issue
+beveiligingsheaders en `X-Powered-By` (auditbevinding M3, issue #109) en de ontbrekende anti-CSRF-tokens bij Server Actions en GET-formulieren. Regel 10010 (cookie zonder `HttpOnly`) staat op `FAIL` sinds #107 is opgelost. Zet de regels
+van #109 op `FAIL` zodra dat issue opgelost is. Een onbestaande taak geeft nog 200 in plaats van 404 (issue
 #114); de browsertest legt dat huidige gedrag vast en faalt zodra het verbetert.
 
 De meldingen staan als artifact `zap-report` (14 dagen), enkel met een vaste lijst velden (adres, parameter, regel, risico):
@@ -162,6 +161,14 @@ uitgeschakeld, nooit verwijderd.
 Aanmelden (`/login`) gaat met e-mail en wachtwoord via Supabase Auth. Na het aanmelden gaat een technieker
 naar `/my-tasks` en een backoffice-gebruiker naar `/tasks`; `/` stuurt iedereen naar de juiste startpagina
 (of naar `/login` zonder sessie). Lokaal aanmelden, met de lokale Supabase of met een eigen Supabase-project:
+
+**Sessiekoekjes.** De sessie staat in de koekjes `sb-<project>-auth-token` (eventueel in stukken `.0`, `.1`). Ze zijn
+`HttpOnly` (JavaScript kan ze niet lezen; de browserclient `src/lib/supabase/browser.ts` wordt nergens gebruikt),
+`SameSite=Lax`, `Path=/`, `Secure` zodra de bezoeker via https komt (op http, lokaal en in CI, staat `Secure` uit) en
+7 dagen geldig (`SESSION_COOKIE_MAX_AGE_SECONDS`). Die 7 dagen lopen opnieuw af telkens de sessie ververst wordt (circa
+elk uur dat de app gebruikt wordt): het is dus een inactiviteitsgrens, geen absolute maximumduur. Alle plekken die
+koekjes zetten (`server.ts`, `proxy.ts`) gebruiken dezelfde opties uit `src/lib/supabase/cookie-options.ts`; pas een
+waarde enkel daar aan.
 
 ```bash
 supabase start                                   # enkel voor de lokale Supabase; zie `.env.example` voor de waarden
