@@ -119,6 +119,11 @@ beslissing van Jurgen: zo gemerged, en een strengere CSP wordt apart uitgezocht 
 [issue #127](https://github.com/JurgenGeys/ClaudeProject-test1/issues/127). ZAP meldt dit als "CSP: script-src
 unsafe-inline" en "CSP: style-src unsafe-inline" (regel 10055); precies die twee staan gemotiveerd in `.zap/rules.tsv`.
 
+_Zod zonder JIT._ Zod test bij het maken van een schema of `eval` mag (`new Function("")`); onder deze CSP meldt de
+browser daar een schending van, ook al wordt de fout opgevangen. Daarom importeert alle productiecode `z` uit
+`src/lib/zod.ts`, dat Zod met `jitless` instelt (alleen een snelheidsoptimalisatie valt weg; een test bewaakt dat niemand
+rechtstreeks uit `zod` importeert). De gedeelde e2e-testfunctie vond dit.
+
 _Tests._ Een gedeelde testfunctie (`e2e/support/test.ts`, door elke e2e-spec gebruikt) laat een test falen als de browser
 een CSP-schending meldt (`securitypolicyviolation`) of een verzoek weigert door een antwoordheader
 (`ERR_BLOCKED_BY_RESPONSE`). `e2e/security-headers.spec.ts` controleert de headers per soort adres (pagina, ingelogde
