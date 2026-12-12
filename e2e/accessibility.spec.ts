@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { CUSTOMER_ACTION_MESSAGES } from "../src/lib/customers/messages";
+import { test as base } from "./support/test";
 import {
   createInvitedTechnician,
   createWorld,

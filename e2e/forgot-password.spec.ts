@@ -1,11 +1,6 @@
-import {
-  test as base,
-  expect,
-  type Browser,
-  type BrowserContext,
-  type Page,
-} from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
+import { test as base } from "./support/test";
 import { countMails, waitForConfirmLinks } from "./support/mailbox";
 import { signIn } from "./support/sign-in";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";

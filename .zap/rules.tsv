@@ -7,28 +7,51 @@
 # - The action must be exactly IGNORE, INFO, WARN or FAIL. IGNORE: not a problem here. INFO: a
 #   known gap, still shown in the log and the summary, but it does not fail the job. WARN and
 #   FAIL fail the job.
-# - The regex (extended regular expression, `-` for none) limits what is accepted: a finding
-#   instance is only accepted when the regex matches its `param` (for example a cookie or header
-#   name) or its address (URI). A finding that does not match fails the job, so a rule never
-#   accepts more than what is motivated here.
+# - The third column, the selector, limits what is accepted. A finding instance is only accepted
+#   when the selector matches it; one that does not match fails the job, so a rule never accepts
+#   more than what is motivated here. The selector is one of:
+#     -                      every instance of the rule;
+#     <regex>                the `param` of the instance (for example a cookie or header name) or
+#                            its address (URI) matches;
+#     name=<regex>           the alert name matches (ZAP reports all variants of one rule under one
+#                            id, with the same param, so the name tells them apart);
+#     alertRef=<regex>       the alert reference matches (for example ^10055-4$).
+#   Regexes are extended regular expressions; write them with ^ and $ for an exact match. A rule id
+#   can be listed on more than one line, each with its own selector: per instance the first line
+#   whose selector matches decides, and an instance that no line matches fails the job.
 # - Every accepted rule has a motivation in the comment above it.
 # - The file is validated on every run; an invalid line fails the job.
 
 # --- Security headers and server banner: audit finding M3, issue #109 ----------------------------
-# next.config.ts sets none of these yet. Adding them is the outcome of the security audit (M3), and
-# issue #109 tracks it. Until then ZAP shows them (INFO) so they stay visible in every run.
-# Set a rule to FAIL as soon as #109 is fixed, so the header cannot disappear again.
+# Fixed in #109: next.config.ts (static headers, `poweredByHeader: false`) and src/proxy.ts (CSP)
+# send them on every page. These rules are FAIL so that none of them can disappear unnoticed.
 # HSTS (rule 10035) is not listed: ZAP only reports it over https, and the scan runs on http://localhost.
-# The "Security headers" step of the workflow prints that header as well.
-10038	INFO	-	Content Security Policy (CSP) Header Not Set (M3, #109)
-10020	INFO	-	Missing Anti-clickjacking Header: no frame-ancestors or X-Frame-Options (M3, #109)
-10063	INFO	-	Permissions Policy Header Not Set (M3, #109)
-10021	INFO	-	X-Content-Type-Options Header Missing (M3, #109)
-10037	INFO	-	Server Leaks Information via X-Powered-By header: Next.js default (M3, #109)
-# Cross-Origin-Embedder-Policy belongs to the same hardening (M3, #109). It only matters for
-# cross-origin isolation (SharedArrayBuffer, high resolution timers), which the app does not use;
-# #109 decides whether it is set at all.
-90004	INFO	-	Cross-Origin-Embedder-Policy Header Missing or Invalid (M3, #109)
+# The "Security headers" step of the workflow checks the other headers directly.
+10038	FAIL	-	Content Security Policy (CSP) Header Not Set (M3, #109)
+10020	FAIL	-	Missing Anti-clickjacking Header: no frame-ancestors or X-Frame-Options (M3, #109)
+10063	FAIL	-	Permissions Policy Header Not Set (M3, #109)
+10021	FAIL	-	X-Content-Type-Options Header Missing (M3, #109)
+10037	FAIL	-	Server Leaks Information via X-Powered-By header: Next.js default (M3, #109)
+# Site isolation (Cross-Origin-Opener/Embedder/Resource-Policy). COOP and CORP are `same-origin`;
+# COEP is `credentialless` (the app does not use cross-origin isolation, see
+# src/lib/security-headers.ts). If this rule comes back after that change, ZAP does not accept
+# `credentialless`: then go back to `require-corp` or triage here.
+90004	FAIL	-	Insufficient Site Isolation Against Spectre Vulnerability (M3, #109)
+
+# CSP: unsafe-inline in script-src and style-src (rule 10055). Decision of Jurgen: accepted for now;
+# a stricter policy is investigated in issue #127.
+# - script-src: Next.js starts React with inline scripts, the nonce approach of the Next.js
+#   documentation does not work with `cacheComponents` (the prerendered shell has no nonce, so the
+#   browser blocks every script; tried in #109), and the inline scripts differ per request, so
+#   hashes are impossible.
+# - style-src: react-remove-scroll (under every Radix dialog) injects a <style> element at runtime
+#   that has no fixed content, so a hash is impossible; next to the accepted script-src
+#   'unsafe-inline' the extra risk is negligible.
+# ZAP reports every variant of rule 10055 with param content-security-policy, so the exceptions
+# select on the alert name, exactly these two. Any other 10055 variant (wildcard, unsafe-eval, a
+# missing directive, malformed settings, ...) matches no line and fails the job.
+10055	INFO	name=^CSP: script-src unsafe-inline$	CSP: script-src unsafe-inline, no nonce possible with cacheComponents (#109, #127)
+10055	INFO	name=^CSP: style-src unsafe-inline$	CSP: style-src unsafe-inline, needed by the injected <style> of react-remove-scroll (#109, #127)
 
 # --- Session cookie: audit finding M1, issue #107 --------------------------------------------------
 # The Supabase session cookie (`sb-127-auth-token` on the local Supabase, `sb-<project>-auth-token`

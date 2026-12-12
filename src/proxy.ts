@@ -1,10 +1,28 @@
 import type { NextRequest } from "next/server";
 
+import { contentSecurityPolicy, STRICT_TRANSPORT_SECURITY } from "@/lib/security-headers";
 import { updateSession } from "@/lib/supabase/proxy";
 
-/** Next.js 16 name for what used to be `middleware.ts`. See `src/lib/supabase/proxy.ts`. */
+/**
+ * Next.js 16 name for what used to be `middleware.ts`. See `src/lib/supabase/proxy.ts` for the
+ * session work; this adds the request-dependent security headers (see `src/lib/security-headers.ts`).
+ */
 export async function proxy(request: NextRequest) {
-  return updateSession(request);
+  const response = await updateSession(request);
+  response.headers.set(
+    "Content-Security-Policy",
+    contentSecurityPolicy({ isDevelopment: process.env.NODE_ENV === "development" }),
+  );
+  if (process.env.NODE_ENV === "production" && isHttps(request)) {
+    response.headers.set("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY);
+  }
+  return response;
+}
+
+/** Behind the host's load balancer the request itself is plain http; it says so in a header. */
+function isHttps(request: NextRequest): boolean {
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  return (forwarded ?? request.nextUrl.protocol.replace(":", "")) === "https";
 }
 
 export const config = {

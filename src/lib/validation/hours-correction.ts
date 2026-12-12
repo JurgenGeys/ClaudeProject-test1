@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { CORRECTION_REASON_MAX_LENGTH, MAX_CORRECTED_MINUTES } from "@/lib/tasks/limits";
 

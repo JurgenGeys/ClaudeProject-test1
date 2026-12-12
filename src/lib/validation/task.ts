@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { MAX_ESTIMATED_MINUTES, TEXT_LIMITS } from "@/lib/tasks/limits";
 import { workTypes } from "@/lib/tasks/types";

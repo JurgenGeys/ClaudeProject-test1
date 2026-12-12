@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+import { test } from "./support/test";
 
 test.describe("without a session", () => {
   test("the start page sends a visitor to the login page", async ({ page }) => {

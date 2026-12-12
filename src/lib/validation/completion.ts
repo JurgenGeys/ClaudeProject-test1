@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { MAX_WORKED_MINUTES, NOTES_MAX_LENGTH } from "@/lib/tasks/limits";
 
