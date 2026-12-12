@@ -15,7 +15,7 @@ function directives(policy: string): Map<string, string[]> {
   );
 }
 
-const production = { supabaseUrl: "https://abcdefgh.supabase.co", isDevelopment: false };
+const production = { isDevelopment: false };
 
 describe("contentSecurityPolicy", () => {
   const policy = directives(contentSecurityPolicy(production));
@@ -27,15 +27,8 @@ describe("contentSecurityPolicy", () => {
     expect(policy.get("form-action")).toEqual(["'self'"]);
   });
 
-  it("only lets the app itself and the Supabase project be connected to", () => {
-    expect(policy.get("connect-src")).toEqual(["'self'", "https://abcdefgh.supabase.co"]);
-  });
-
-  it("uses only the origin of the Supabase URL, not a path", () => {
-    const withPath = directives(
-      contentSecurityPolicy({ ...production, supabaseUrl: "http://127.0.0.1:54321/auth/v1" }),
-    );
-    expect(withPath.get("connect-src")).toEqual(["'self'", "http://127.0.0.1:54321"]);
+  it("only lets the browser connect to the app itself (it never talks to Supabase)", () => {
+    expect(policy.get("connect-src")).toEqual(["'self'"]);
   });
 
   it("falls back to the app itself for everything that is not listed", () => {
@@ -51,19 +44,20 @@ describe("contentSecurityPolicy", () => {
     expect(scripts.some((value) => value.startsWith("http") || value === "*")).toBe(false);
   });
 
-  it("allows no inline <style> element in production, only style attributes", () => {
-    expect(policy.get("style-src")).toEqual(["'self'"]);
-    expect(policy.get("style-src-attr")).toEqual(["'unsafe-inline'"]);
+  it("allows inline styles, which the dialogs need (react-remove-scroll injects a <style>)", () => {
+    expect(policy.get("style-src")).toEqual(["'self'", "'unsafe-inline'"]);
+    expect(policy.has("style-src-attr")).toBe(false);
   });
 
-  it("allows eval and inline styles in development only (React error stacks, hot reload)", () => {
+  it("allows eval in development only (React error stacks)", () => {
     const development = directives(contentSecurityPolicy({ ...production, isDevelopment: true }));
     expect(development.get("script-src")).toContain("'unsafe-eval'");
-    expect(development.get("style-src")).toContain("'unsafe-inline'");
+    expect(policy.get("script-src")).not.toContain("'unsafe-eval'");
   });
 
-  it("rejects a Supabase URL that is not a URL", () => {
-    expect(() => contentSecurityPolicy({ ...production, supabaseUrl: "nope" })).toThrow();
+  it("names no other site anywhere", () => {
+    const values = [...policy.values()].flat();
+    expect(values.some((value) => /^(https?:|wss?:|\*)/.test(value))).toBe(false);
   });
 });
 
@@ -79,7 +73,7 @@ describe("staticSecurityHeaders", () => {
   it("isolates the site from other sites", () => {
     expect(byKey.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
     expect(byKey.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
-    expect(byKey.get("Cross-Origin-Embedder-Policy")).toBe("require-corp");
+    expect(byKey.get("Cross-Origin-Embedder-Policy")).toBe("credentialless");
   });
 
   it("switches off the browser features the app does not use", () => {
@@ -95,7 +89,8 @@ describe("staticSecurityHeaders", () => {
 });
 
 describe("STRICT_TRANSPORT_SECURITY", () => {
-  it("is valid for two years", () => {
-    expect(STRICT_TRANSPORT_SECURITY).toBe("max-age=63072000; includeSubDomains");
+  it("is valid for two years and does not cover subdomains", () => {
+    expect(STRICT_TRANSPORT_SECURITY).toBe("max-age=63072000");
+    expect(STRICT_TRANSPORT_SECURITY).not.toContain("includeSubDomains");
   });
 });

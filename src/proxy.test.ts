@@ -12,7 +12,6 @@ const request = (url: string, headers: Record<string, string> = {}) =>
   new NextRequest(url, { headers });
 
 beforeEach(() => {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abcdefgh.supabase.co");
   updateSession.mockReset();
   updateSession.mockImplementation(() => NextResponse.next());
 });
@@ -22,10 +21,10 @@ afterEach(() => {
 });
 
 describe("proxy security headers", () => {
-  it("sets the Content-Security-Policy with the Supabase origin on a page", async () => {
+  it("sets the Content-Security-Policy on a page, without needing any environment", async () => {
     const response = await proxy(request("http://localhost:3000/login"));
     const csp = response.headers.get("Content-Security-Policy");
-    expect(csp).toContain("connect-src 'self' https://abcdefgh.supabase.co");
+    expect(csp).toContain("connect-src 'self';");
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
@@ -48,9 +47,7 @@ describe("proxy security headers", () => {
   it("sets HSTS in production over https, also behind a load balancer", async () => {
     vi.stubEnv("NODE_ENV", "production");
     const direct = await proxy(request("https://planning.example.be/login"));
-    expect(direct.headers.get("Strict-Transport-Security")).toBe(
-      "max-age=63072000; includeSubDomains",
-    );
+    expect(direct.headers.get("Strict-Transport-Security")).toBe("max-age=63072000");
     const behindBalancer = await proxy(
       request("http://planning.example.be/login", { "x-forwarded-proto": "https" }),
     );

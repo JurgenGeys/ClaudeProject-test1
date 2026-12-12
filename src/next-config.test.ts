@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import nextConfig from "../next.config";
+import { staticSecurityHeaders } from "./lib/security-headers";
 
 describe("next.config security settings", () => {
   it("does not announce the framework in an X-Powered-By header", () => {
@@ -11,15 +12,7 @@ describe("next.config security settings", () => {
     const rules = (await nextConfig.headers?.()) ?? [];
     const everywhere = rules.find((rule) => rule.source === "/:path*");
     expect(everywhere).toBeDefined();
-    const keys = everywhere?.headers.map((header) => header.key);
-    expect(keys).toEqual(
-      expect.arrayContaining([
-        "X-Content-Type-Options",
-        "X-Frame-Options",
-        "Referrer-Policy",
-        "Permissions-Policy",
-      ]),
-    );
+    expect(everywhere?.headers).toEqual(staticSecurityHeaders);
   });
 
   it("lets the stricter rule of the invitation link come after the general one", async () => {

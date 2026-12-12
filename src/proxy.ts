@@ -1,7 +1,6 @@
 import type { NextRequest } from "next/server";
 
 import { contentSecurityPolicy, STRICT_TRANSPORT_SECURITY } from "@/lib/security-headers";
-import { getSupabaseUrl } from "@/lib/supabase/env";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /**
@@ -12,10 +11,7 @@ export async function proxy(request: NextRequest) {
   const response = await updateSession(request);
   response.headers.set(
     "Content-Security-Policy",
-    contentSecurityPolicy({
-      supabaseUrl: getSupabaseUrl(),
-      isDevelopment: process.env.NODE_ENV === "development",
-    }),
+    contentSecurityPolicy({ isDevelopment: process.env.NODE_ENV === "development" }),
   );
   if (process.env.NODE_ENV === "production" && isHttps(request)) {
     response.headers.set("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY);

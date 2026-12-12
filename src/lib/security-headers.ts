@@ -5,8 +5,8 @@
  * - `next.config.ts` (`staticSecurityHeaders`): headers that never change, for every address
  *   including `/_next/static/*` files (the proxy does not run for those).
  * - `src/proxy.ts` (`contentSecurityPolicy`, `STRICT_TRANSPORT_SECURITY`): headers that depend on
- *   the environment or the request: the CSP holds the Supabase URL (read at runtime, so this file
- *   needs no environment when `next.config.ts` loads it), and HSTS only makes sense over https.
+ *   the environment or the request: the CSP differs between development and production, and HSTS
+ *   only makes sense over https.
  *
  * No `server-only` import: `next.config.ts` loads this file.
  */
@@ -46,12 +46,15 @@ export const staticSecurityHeaders: Header[] = [
   // Other sites only see the origin of the app, not the path. The invitation link has its own,
   // stricter rule in `next.config.ts` (`no-referrer`).
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // Site isolation: no other site may open this one in a window, or embed its files. The app
-  // embeds nothing from other sites (the Supabase calls are CORS requests, which these
-  // headers do not block), so nothing is lost. Answers ZAP rule 90004.
+  // Site isolation: no other site may open this one in a window, or embed its files. Answers ZAP
+  // rule 90004, which wants all three. The app embeds nothing from other sites. COEP is
+  // `credentialless` (not `require-corp`): the app does not need cross-origin isolation, so it
+  // should not break when a later page loads a cross-origin resource. Such a resource is then
+  // fetched without cookies instead of being blocked for lack of a CORP header. Example: images
+  // from Supabase Storage; they would also need that origin in `img-src` of the CSP below.
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-  { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+  { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
   {
     key: "Permissions-Policy",
     value: DISABLED_FEATURES.map((feature) => `${feature}=()`).join(", "),
@@ -59,8 +62,6 @@ export const staticSecurityHeaders: Header[] = [
 ];
 
 export type ContentSecurityPolicyOptions = {
-  /** The Supabase project URL: the browser talks to it for signing in (`NEXT_PUBLIC_SUPABASE_URL`). */
-  supabaseUrl: string;
   /** `next dev` needs `'unsafe-eval'` for React's error stacks; a production build does not. */
   isDevelopment: boolean;
 };
@@ -72,27 +73,30 @@ export type ContentSecurityPolicyOptions = {
  *   with `cacheComponents` (Partial Prerendering) the static shell is built before any request
  *   exists, so its scripts cannot carry a nonce and the browser blocks them (tried: no page
  *   hydrates). The data in those inline scripts is different on every request, so hashes are not
- *   possible either. The remaining directives still stop the attacks that matter most when XSS
- *   happens: no script from another site, no data sent to another site, no plugins, no framing.
- *   No `'unsafe-eval'` in production.
- * - Styles: own files only (Tailwind compiles to a CSS file). Inline `style` attributes (radix-ui
- *   positions popups that way) are allowed by `style-src-attr`, which only covers attributes.
+ *   possible either. Decision of Jurgen: merged like this; a stricter policy is investigated in
+ *   issue #127. The remaining directives still stop scripts and plugins from other sites, requests
+ *   to other sites, framing, a foreign `<base>` and forms that post elsewhere. They do not stop an
+ *   injected inline script from navigating the page. No `'unsafe-eval'` in production.
+ * - Styles: own files plus inline styles (`'unsafe-inline'`). A hash is not possible: the
+ *   `<style>` that `react-remove-scroll` (under every Radix dialog, via `react-style-singleton`)
+ *   injects into the page at runtime has no fixed content. With `script-src 'unsafe-inline'` already
+ *   allowed, an inline style adds a negligible extra risk. Without it, every modal dialog (9 in the
+ *   app) would break in production.
  * - Images, fonts, everything else: the app itself (`data:` for small inline images).
- * - `connect-src`: the app and the Supabase project.
+ * - `connect-src 'self'`: the browser only talks to the app itself. It never talks to Supabase:
+ *   all data and sign-in go through Server Actions (`src/lib/supabase/browser.ts` is not imported
+ *   anywhere). When a Client Component starts to call Supabase, add its origin here.
  * - No plugins, no frames of others, no `<base>`, forms only to the app itself.
  */
 export function contentSecurityPolicy(options: ContentSecurityPolicyOptions): string {
-  const { supabaseUrl, isDevelopment } = options;
-  const supabaseOrigin = new URL(supabaseUrl).origin;
+  const { isDevelopment } = options;
   return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
-    // Development injects styles in the page (hot reload); a production build uses CSS files.
-    `style-src 'self'${isDevelopment ? " 'unsafe-inline'" : ""}`,
-    "style-src-attr 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    `connect-src 'self' ${supabaseOrigin}`,
+    "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -100,5 +104,8 @@ export function contentSecurityPolicy(options: ContentSecurityPolicyOptions): st
   ].join("; ");
 }
 
-/** HSTS: for two years the browser only uses https for this host and its subdomains. */
-export const STRICT_TRANSPORT_SECURITY = "max-age=63072000; includeSubDomains";
+/**
+ * HSTS: for two years the browser only uses https for this host. Without `includeSubDomains`: the
+ * application does not control the other subdomains of the customer's domain.
+ */
+export const STRICT_TRANSPORT_SECURITY = "max-age=63072000";
