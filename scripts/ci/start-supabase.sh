@@ -40,9 +40,9 @@ diagnose() {
 }
 
 # The start output prints the local keys. It is only shown through this filter (no lines with
-# key, secret, jwt, password or token, nor connection strings with credentials).
+# key, secret, jwt, password, token, publishable or anon, no key-shaped values, nor connection strings with credentials).
 show_log() {
-  grep -vEi 'key|secret|jwt|password|token|://[^ ]*:[^ ]*@' "$log" | tail -n "$1" || true
+  grep -vEi 'key|secret|jwt|password|token|publishable|anon|sb_[a-z]+_|eyJ|://[^ ]*:[^ ]*@' "$log" | tail -n "$1" || true
 }
 
 # One start attempt with a time limit (a hung start counts as a failed attempt).

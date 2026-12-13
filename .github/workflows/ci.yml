@@ -94,6 +94,9 @@ jobs:
           : "${API_URL:?supabase status did not print API_URL}"
           : "${publishable_key:?supabase status printed no publishable or anon key}"
           : "${secret_key:?supabase status printed no secret or service role key}"
+          # Throwaway local keys, but keep them out of the log anyway.
+          echo "::add-mask::$publishable_key"
+          echo "::add-mask::$secret_key"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$publishable_key"

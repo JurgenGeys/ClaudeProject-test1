@@ -51,7 +51,7 @@ describe("start-supabase.sh", () => {
       `n=$(cat "$DIR/count" 2>/dev/null || echo 0)
 case "$1" in
   start) n=$((n+1)); echo $n > "$DIR/count"; echo "start attempt $n"
-    echo "Publishable key: sb_publishable_SECRETVALUE"; echo "DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+    echo "Publishable key: sb_publishable_SECRETVALUE"; echo "| Publishable | sb_publishable_ROWVALUE |"; echo "| Legacy | eyJROWJWT |"; echo "DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres"
     [ -n "$HANG_FIRST" ] && [ "$n" -eq 1 ] && exec sleep 30
     [ "$n" -ge "$OK_FROM" ] ;;
   stop) echo "supabase $*" >> "$DIR/calls" ;;
@@ -98,7 +98,9 @@ echo "sysctl $*" >> "$DIR/calls"; echo "net.ipv4.ip_local_port_range = 1 2"`,
   it("never prints keys or credentials from the start output", () => {
     for (const okFrom of [1, 2, 99]) {
       const result = setup({ okFrom, sudo: true });
-      expect(result.stdout + result.stderr).not.toMatch(/SECRETVALUE|postgres:postgres/);
+      expect(result.stdout + result.stderr).not.toMatch(
+        /SECRETVALUE|ROWVALUE|ROWJWT|postgres:postgres/,
+      );
       expect(result.stdout).toContain("start attempt");
       rmSync(dir, { recursive: true, force: true });
       dir = mkdtempSync(path.join(tmpdir(), "ci-scripts-"));
