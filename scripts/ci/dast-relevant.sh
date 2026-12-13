@@ -21,6 +21,7 @@ emit() {
 # new kind of file (tsconfig.json, public/, .npmrc, drizzle.config.ts, ...) scans by default.
 is_irrelevant() {
   case "$1" in
+    public/*) return 1 ;; # served as is: always relevant, also public/notes.md
     src/* | e2e/*) return 1 ;; # also for *.md in these folders: could be imported as text
     docs/* | .claude/* | .github/ISSUE_TEMPLATE/*) return 0 ;;
     LICENSE | AGENTS.md | CLAUDE.md) return 0 ;;

@@ -37,19 +37,23 @@ function cleanEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
 describe("start-supabase.sh", () => {
   // PATH holds only fake commands and the few real tools the script needs, so the real docker,
   // sudo and sysctl can never be reached.
-  function setup(opts: { okFrom: number; sudo: boolean }) {
+  function setup(opts: { okFrom: number; sudo: boolean; hangFirst?: boolean }) {
     const bin = path.join(dir, "bin");
     mkdirSync(bin);
     const fake = (name: string, body: string) => {
       writeFileSync(path.join(bin, name), `#!${bashPath}\n${body}\n`);
       chmodSync(path.join(bin, name), 0o755);
     };
-    for (const tool of ["tail", "sleep", "cat"]) symlinkSync(which(tool), path.join(bin, tool));
+    for (const tool of ["tail", "sleep", "cat", "timeout", "grep"])
+      symlinkSync(which(tool), path.join(bin, tool));
     fake(
       "supabase",
       `n=$(cat "$DIR/count" 2>/dev/null || echo 0)
 case "$1" in
-  start) n=$((n+1)); echo $n > "$DIR/count"; echo "start attempt $n"; [ "$n" -ge "$OK_FROM" ] ;;
+  start) n=$((n+1)); echo $n > "$DIR/count"; echo "start attempt $n"
+    echo "Publishable key: sb_publishable_SECRETVALUE"; echo "DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+    [ -n "$HANG_FIRST" ] && [ "$n" -eq 1 ] && exec sleep 30
+    [ "$n" -ge "$OK_FROM" ] ;;
   stop) echo "supabase $*" >> "$DIR/calls" ;;
 esac`,
     );
@@ -58,7 +62,8 @@ esac`,
     fake("sudo", opts.sudo ? `[ "$1" = "-n" ] && shift; exec "$@"` : "exit 1");
     fake(
       "sysctl",
-      `[ "$1" = "-n" ] && exit 0
+      `if [ "$1" = "-n" ]; then cat "$DIR/reserved" 2>/dev/null; exit 0; fi
+if [ "$1" = "-w" ]; then echo "\${2#*=}" > "$DIR/reserved"; fi
 echo "sysctl $*" >> "$DIR/calls"; echo "net.ipv4.ip_local_port_range = 1 2"`,
     );
     fake("ss", `echo "ss $*" >> "$DIR/calls"; echo "LISTEN fake-socket"`);
@@ -71,6 +76,8 @@ echo "sysctl $*" >> "$DIR/calls"; echo "net.ipv4.ip_local_port_range = 1 2"`,
         OK_FROM: String(opts.okFrom),
         RUNNER_TEMP: dir,
         SUPABASE_RETRY_DELAY: "0",
+        SUPABASE_START_TIMEOUT: opts.hangFirst ? "1" : "20",
+        HANG_FIRST: opts.hangFirst ? "1" : "",
       },
     });
   }
@@ -84,6 +91,27 @@ echo "sysctl $*" >> "$DIR/calls"; echo "net.ipv4.ip_local_port_range = 1 2"`,
     expect(attempts()).toBe(1);
     expect(calls()).toContain("ip_local_reserved_ports=54320-54329");
     expect(calls()).not.toContain("network prune");
+    expect(result.stdout).toContain("Reserved ports: 54320-54329");
+    expect(result.stdout).toMatch(/attempt 1 took \d+ s/);
+  });
+
+  it("never prints keys or credentials from the start output", () => {
+    for (const okFrom of [1, 2, 99]) {
+      const result = setup({ okFrom, sudo: true });
+      expect(result.stdout + result.stderr).not.toMatch(/SECRETVALUE|postgres:postgres/);
+      expect(result.stdout).toContain("start attempt");
+      rmSync(dir, { recursive: true, force: true });
+      dir = mkdtempSync(path.join(tmpdir(), "ci-scripts-"));
+    }
+  });
+
+  it("treats a hanging start as a failed attempt and retries", () => {
+    const result = setup({ okFrom: 2, sudo: true, hangFirst: true });
+    expect(result.status).toBe(0);
+    expect(attempts()).toBe(2);
+    expect(result.stdout).toContain("timed out");
+    expect(result.stdout).toContain("exit code 124");
+    expect(calls()).toContain("network prune");
   });
 
   it("cleans up, logs a diagnosis and retries exactly once", () => {
@@ -164,6 +192,7 @@ describe("dast-relevant.sh", () => {
     "tsconfig.json",
     "pnpm-workspace.yaml",
     "public/x",
+    "public/notes.md",
     ".npmrc",
     "drizzle.config.ts",
     ".github/workflows/dast.yml",

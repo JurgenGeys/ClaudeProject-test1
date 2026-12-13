@@ -21,7 +21,9 @@ reserve_ports() {
   fi
   current="$(sysctl -n net.ipv4.ip_local_reserved_ports 2> /dev/null || true)"
   if [ -n "$current" ]; then ports_value="$current,$ports"; else ports_value="$ports"; fi
-  if ! sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=$ports_value" > /dev/null 2>&1; then
+  if sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=$ports_value" > /dev/null 2>&1; then
+    echo "Reserved ports: $(sysctl -n net.ipv4.ip_local_reserved_ports)"
+  else
     echo "::notice::Could not reserve the Supabase ports; carrying on."
   fi
 }
@@ -37,14 +39,30 @@ diagnose() {
   sysctl net.ipv4.ip_local_port_range 2>&1 || true
 }
 
+# The start output prints the local keys. It is only shown through this filter (no lines with
+# key, secret, jwt, password or token, nor connection strings with credentials).
+show_log() {
+  grep -vEi 'key|secret|jwt|password|token|://[^ ]*:[^ ]*@' "$log" | tail -n "$1" || true
+}
+
+# One start attempt with a time limit (a hung start counts as a failed attempt).
+attempt() {
+  local started=$SECONDS status=0
+  timeout "${SUPABASE_START_TIMEOUT:-300}" supabase start > "$log" 2>&1 || status=$?
+  echo "supabase start attempt $1 took $((SECONDS - started)) s (exit code $status)."
+  if [ "$status" -eq 124 ]; then echo "::warning::supabase start timed out."; fi
+  return "$status"
+}
+
 reserve_ports
 
-if supabase start > "$log" 2>&1; then
+if attempt 1; then
+  show_log 40
   exit 0
 fi
 
 echo "::warning::supabase start failed; cleaning up and retrying once."
-tail -n 40 "$log"
+show_log 40
 diagnose
 
 supabase stop --no-backup > /dev/null 2>&1 || true
@@ -53,11 +71,12 @@ if command -v docker > /dev/null 2>&1; then
 fi
 sleep "${SUPABASE_RETRY_DELAY:-5}"
 
-if supabase start > "$log" 2>&1; then
+if attempt 2; then
   echo "supabase start succeeded on the second attempt."
+  show_log 40
   exit 0
 fi
 
 echo "::error::supabase start failed twice. Last lines of the log:"
-tail -n 40 "$log"
+show_log 40
 exit 1
