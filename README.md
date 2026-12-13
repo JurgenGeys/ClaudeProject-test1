@@ -77,24 +77,37 @@ van #109 op `FAIL` zodra dat issue opgelost is. Een onbestaande taak geeft nog 2
 De meldingen staan als artifact `zap-report` (14 dagen), enkel met een vaste lijst velden (adres, parameter, regel, risico):
 zonder `evidence`, `other`, `attack` en request- of responsegegevens, omdat die een sessietoken kunnen bevatten. De samenvatting van de run
 toont per melding de parameter (bv. de cookienaam) en de adressen. Op een pull request draait de job (circa 10 minuten)
-enkel als `src/`, `next.config.ts`, de dependencies, de database, de ZAP-bestanden of `scripts/ci/` wijzigen; altijd op `main`;
-wekelijks; en handmatig via "Run workflow".
+enkel als er iets anders dan documentatie wijzigt (zie hieronder); altijd op `main`; wekelijks; en handmatig via "Run workflow".
 
-**De ZAP-scan start altijd, en slaat zichzelf over.** `dast.yml` start op elke pull request en elke push naar `main`
+**De ZAP-scan start altijd, en slaat zichzelf soms over.** `dast.yml` start op elke pull request en elke push naar `main`
 (geen padfilter op de trigger). De job "OWASP ZAP passive scan" bepaalt in zijn eerste stap
-(`scripts/ci/dast-relevant.sh`, met `git diff --name-only`) of er relevante bestanden wijzigden. Zo niet, dan worden de
-volgende stappen overgeslagen en meldt de job in een paar seconden "geen relevante
-wijzigingen, scan overgeslagen" en slaagt hij. De job zelf wordt nooit overgeslagen, zodat hij altijd een resultaat
-rapporteert. Dat is nodig om hem als **verplichte controle** te kunnen instellen: een controle die op een pull request
-nooit gemeld wordt (padfilter) of "skipped" is, kan de merge blokkeren of niet als geslaagd tellen.
+(`scripts/ci/dast-relevant.sh`, met `git diff --name-only`) of de scan nodig is. Enkel op een pull request en enkel als
+**alle** gewijzigde bestanden op een korte lijst staan die de scan zeker niet raakt (`docs/`, markdown buiten `src/` en `e2e/`,
+`.claude/`, `LICENSE`, issue-templates, andere workflows dan `dast.yml` en `ci.yml`), worden de volgende stappen
+overgeslagen: de job meldt dan "scan overgeslagen: geen relevante wijzigingen" (met de bestandslijst in de samenvatting) en slaagt.
+Elk ander bestand, een onbekende basiscommit, een push naar `main`, de wekelijkse run en "Run workflow" betekenen: scannen.
+De job zelf wordt nooit overgeslagen en rapporteert dus altijd een resultaat. Een padfilter op de trigger zou een verplichte
+controle op "Expected - waiting for status" laten staan, omdat de workflow dan niet start en er nooit een resultaat komt.
 
 **Opstart van de testdatabase.** `supabase start` (e2e, databasetests en DAST) gebeurt via `scripts/ci/start-supabase.sh`.
 Faalt het opstarten (bv. een image die niet binnenkomt), dan ruimt het script op (`supabase stop --no-backup`,
 `docker network prune`) en probeert het **één keer** opnieuw. Enkel het opstarten wordt herhaald, nooit tests. Faalt het
-een tweede keer, dan faalt de job met de laatste 40 regels van het log.
+een tweede keer, dan faalt de job met de laatste 40 regels van het log. Vóór de start reserveert het script de poorten
+54320-54329 in de kernel (`ip_local_reserved_ports`, enkel met sudo zonder wachtwoord) zodat het systeem ze niet aan een
+uitgaande verbinding geeft, en vóór de herpoging logt het wie de poorten vasthoudt.
 
-**Verplichte controles op `main`** (Settings, Rules, "main beschermen", Require status checks): Lint, typecheck, unit tests,
-audit; End-to-end tests; Semgrep; Secret scan (gitleaks); Database tests; en OWASP ZAP passive scan.
+**Controles en verplichte controles.** De namen hieronder zijn de exacte namen van de jobs in GitHub:
+"Lint, typecheck, unit tests, audit", "End-to-end tests", "Security scan (Semgrep)", "Secret scan (gitleaks)",
+"Database tests" en "OWASP ZAP passive scan". Deze zes horen de verplichte controles op `main` te zijn; "OWASP ZAP passive scan" **is pas verplicht** nadat
+Jurgen hem toevoegt aan de regel (stappen hieronder). Controleer in de regel "main beschermen" of de andere vijf er staan.
+
+Na het mergen van de pull request die dit invoert:
+
+1. Laat `dast.yml` minstens één keer draaien (de merge zelf start een run op `main`); GitHub toont een controle pas in de
+   keuzelijst nadat hij bestaat.
+2. GitHub, **Settings**, **Rules**, **Rulesets**, **main beschermen**, **Edit**.
+3. **Require status checks to pass**, **Add checks**, kies "OWASP ZAP passive scan" (bron: GitHub Actions), **Save**.
+4. Open pull requests hebben een nieuwe run nodig (push of "Re-run") voordat de controle voor hen bestaat.
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
 draait elke ochtend de geheimenscan, allebei op `main`. Zo duiken nieuwe kwetsbaarheden ook op als er een week niets

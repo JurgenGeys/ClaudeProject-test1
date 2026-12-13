@@ -83,8 +83,8 @@ Status per keuze:
    uitzonderingen enkel in `.gitleaks.toml`, elk met motivatie)
 7. DAST: passieve OWASP ZAP-scan van de draaiende applicatie, bezocht door een browser (publiek, als
    backoffice en als technieker; uitzonderingen enkel in `.zap/rules.tsv`, elk met motivatie). De workflow start op elke
-   pull request, maar de job slaat de scan zelf over (en slaagt) als er geen code, configuratie of dependencies
-   wijzigen; altijd een scan op `main` en wekelijks. De job is een verplichte controle op `main`.
+   pull request, maar de job slaat de scan zelf over (en slaagt) als alle gewijzigde bestanden zeker irrelevant zijn
+   (docs, markdown, andere workflows; elk ander bestand scant); altijd een scan op `main` en wekelijks. De job is bedoeld als verplichte controle op `main` (in te stellen door Jurgen).
 8. Het opstarten van de lokale Supabase in CI (`scripts/ci/start-supabase.sh`) wordt bij een fout één keer herhaald;
    tests worden nooit herhaald.
 
