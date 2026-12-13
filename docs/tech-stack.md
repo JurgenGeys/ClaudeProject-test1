@@ -12,7 +12,7 @@ Status per keuze:
 | ------------------------- | ------------------------------------------------------------------------ | ------- |
 | Taal                      | TypeScript, `strict` mode                                                | Beslist |
 | Framework                 | Next.js met App Router                                                   | Beslist |
-| Runtime                   | Node.js, huidige LTS-versie                                              | Beslist |
+| Runtime                   | Node.js 26 LTS (zie richtlijn Runtime)                                   | Beslist |
 | Package manager           | pnpm                                                                     | Beslist |
 | Styling & UI-componenten  | Tailwind CSS + shadcn/ui                                                 | Beslist |
 | Validatie van input       | Zod                                                                      | Beslist |
@@ -28,6 +28,12 @@ Status per keuze:
 | Beveiligingsscans         | Dependabot, Semgrep Community Edition, `pnpm audit`, gitleaks, OWASP ZAP | Beslist |
 
 ## Richtlijnen per laag
+
+### Runtime
+
+- Node.js 26 LTS, vastgelegd op één plaats per soort: `engines.node` (`26.x`) in `package.json`, `.nvmrc` en `node-version` in alle workflows onder `.github/workflows`. Deze moeten altijd gelijk blijven.
+- `@types/node` volgt de runtime-major (`^26`). Dependabot stelt daarom geen major-update van `@types/node` voor; een major-sprong gebeurt samen met de runtime, in dezelfde pull request.
+- Vercel volgt `engines.node` bij het bouwen en uitvoeren; er is geen aparte instelling in het Vercel-project nodig.
 
 ### TypeScript
 
