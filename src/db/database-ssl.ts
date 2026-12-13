@@ -69,7 +69,6 @@ type Parsed = { hosts: string[]; credentialLike: boolean; params: URLSearchParam
 function parse(databaseUrl: string, env: Record<string, string | undefined>): Parsed {
   // A tab, line break or other control character is removed by the URL parser of the driver
   // (`?ho<TAB>st=...` becomes `?host=...`), so the two could read different parameters.
-  // eslint-disable-next-line no-control-regex -- matching control characters is the purpose
   if (/[\u0000-\u001f\u007f]/.test(databaseUrl)) {
     throw new Error(
       "DATABASE_URL contains a control character (tab, line break or similar), which is not " +

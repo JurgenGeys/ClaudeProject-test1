@@ -10,6 +10,12 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:
+      # @types/node must follow the runtime major (engines.node, .nvmrc and the workflows).
+      # Only minor and patch updates are proposed; a major bump is made together with the
+      # runtime and has to change in the same pull request. Update this rule then as well.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       # Bundle minor and patch updates into one pull request to keep the noise down.
       minor-and-patch:

@@ -5,7 +5,7 @@ Projectregels voor de agents: [`CLAUDE.md`](CLAUDE.md). Technologiekeuzes: [`doc
 
 ## Lokaal opstarten
 
-Eenmalig nodig: [Node.js](https://nodejs.org) (LTS, versie 22 of hoger) en pnpm (`corepack enable`).
+Eenmalig nodig: [Node.js](https://nodejs.org) 26 (LTS; vastgelegd in `.nvmrc` en `engines` in `package.json`, bv. `nvm use`) en pnpm (`corepack enable`).
 
 ```bash
 pnpm install      # dependencies installeren
