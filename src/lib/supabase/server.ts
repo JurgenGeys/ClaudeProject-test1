@@ -1,9 +1,14 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 
+import {
+  sessionCookieOptions,
+  sessionCookiesToWrite,
+  shouldUseSecureCookies,
+} from "./cookie-options";
 import { getSupabasePublicEnv } from "./env";
 
 /**
@@ -13,6 +18,9 @@ import { getSupabasePublicEnv } from "./env";
  */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
+  // A Server Component has no request address, so unlike the proxy there is no protocol of the
+  // URL to fall back on; `shouldUseSecureCookies` falls back on `SITE_URL` instead.
+  const secure = shouldUseSecureCookies((await headers()).get("x-forwarded-proto"));
   // The Auth client reads the clock (`Date.now()`) as soon as it is created, to check whether
   // the session has expired. Next.js also renders pages ahead of the request (runtime
   // prerender for prefetching), where cookies are known but the clock is not allowed.
@@ -21,6 +29,7 @@ export async function createSupabaseServerClient() {
   const { url, publishableKey } = getSupabasePublicEnv();
 
   return createServerClient(url, publishableKey, {
+    cookieOptions: sessionCookieOptions(secure),
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -31,7 +40,11 @@ export async function createSupabaseServerClient() {
       // control its response, does set those headers (`src/lib/supabase/proxy.ts`).
       setAll(cookiesToSet) {
         try {
-          for (const { name, value, options } of cookiesToSet) {
+          // Also the unchanged pieces of a split session, see `sessionCookiesToWrite`.
+          for (const { name, value, options } of sessionCookiesToWrite(
+            cookiesToSet,
+            cookieStore.getAll(),
+          )) {
             cookieStore.set(name, value, options);
           }
         } catch {
