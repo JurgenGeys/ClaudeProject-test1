@@ -82,8 +82,11 @@ Status per keuze:
 6. Geheimenscan op de volledige git-geschiedenis (gitleaks, binary met gecontroleerde checksum;
    uitzonderingen enkel in `.gitleaks.toml`, elk met motivatie)
 7. DAST: passieve OWASP ZAP-scan van de draaiende applicatie, bezocht door een browser (publiek, als
-   backoffice en als technieker; uitzonderingen enkel in `.zap/rules.tsv`, elk met motivatie). Op een pull request enkel
-   als code, configuratie of dependencies wijzigen; altijd op `main` en wekelijks.
+   backoffice en als technieker; uitzonderingen enkel in `.zap/rules.tsv`, elk met motivatie). De workflow start op elke
+   pull request, maar de job slaat de scan zelf over (en slaagt) als er geen code, configuratie of dependencies
+   wijzigen; altijd een scan op `main` en wekelijks. De job is een verplichte controle op `main`.
+8. Het opstarten van de lokale Supabase in CI (`scripts/ci/start-supabase.sh`) wordt bij een fout één keer herhaald;
+   tests worden nooit herhaald.
 
 Daarnaast draait elke ochtend een geplande scan op `main` (`pnpm audit` en de geheimenscan), zodat
 nieuwe kwetsbaarheden ook opduiken als er niets gemerged wordt.

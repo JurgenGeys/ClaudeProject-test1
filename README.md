@@ -77,8 +77,24 @@ van #109 op `FAIL` zodra dat issue opgelost is. Een onbestaande taak geeft nog 2
 De meldingen staan als artifact `zap-report` (14 dagen), enkel met een vaste lijst velden (adres, parameter, regel, risico):
 zonder `evidence`, `other`, `attack` en request- of responsegegevens, omdat die een sessietoken kunnen bevatten. De samenvatting van de run
 toont per melding de parameter (bv. de cookienaam) en de adressen. Op een pull request draait de job (circa 10 minuten)
-enkel als `src/`, `next.config.ts`, de dependencies, de database of de ZAP-bestanden wijzigen; altijd op `main`; wekelijks; en
-handmatig via "Run workflow".
+enkel als `src/`, `next.config.ts`, de dependencies, de database, de ZAP-bestanden of `scripts/ci/` wijzigen; altijd op `main`;
+wekelijks; en handmatig via "Run workflow".
+
+**De ZAP-scan start altijd, en slaat zichzelf over.** `dast.yml` start op elke pull request en elke push naar `main`
+(geen padfilter op de trigger). De job "OWASP ZAP passive scan" bepaalt in zijn eerste stap
+(`scripts/ci/dast-relevant.sh`, met `git diff --name-only`) of er relevante bestanden wijzigden. Zo niet, dan worden de
+volgende stappen overgeslagen en meldt de job in een paar seconden "geen relevante
+wijzigingen, scan overgeslagen" en slaagt hij. De job zelf wordt nooit overgeslagen, zodat hij altijd een resultaat
+rapporteert. Dat is nodig om hem als **verplichte controle** te kunnen instellen: een controle die op een pull request
+nooit gemeld wordt (padfilter) of "skipped" is, kan de merge blokkeren of niet als geslaagd tellen.
+
+**Opstart van de testdatabase.** `supabase start` (e2e, databasetests en DAST) gebeurt via `scripts/ci/start-supabase.sh`.
+Faalt het opstarten (bv. een image die niet binnenkomt), dan ruimt het script op (`supabase stop --no-backup`,
+`docker network prune`) en probeert het **één keer** opnieuw. Enkel het opstarten wordt herhaald, nooit tests. Faalt het
+een tweede keer, dan faalt de job met de laatste 40 regels van het log.
+
+**Verplichte controles op `main`** (Settings, Rules, "main beschermen", Require status checks): Lint, typecheck, unit tests,
+audit; End-to-end tests; Semgrep; Secret scan (gitleaks); Database tests; en OWASP ZAP passive scan.
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
 draait elke ochtend de geheimenscan, allebei op `main`. Zo duiken nieuwe kwetsbaarheden ook op als er een week niets

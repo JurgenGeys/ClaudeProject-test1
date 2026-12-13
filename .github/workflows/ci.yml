@@ -70,7 +70,8 @@ jobs:
         with:
           version: 3.4.0
       - name: Start local Supabase
-        run: supabase start
+        # Retries the start once; see scripts/ci/start-supabase.sh.
+        run: scripts/ci/start-supabase.sh
       - name: Run Drizzle migrations
         run: pnpm db:migrate
       - name: Point the app and the tests at the local Supabase
@@ -131,7 +132,8 @@ jobs:
         with:
           version: 3.4.0
       - name: Start local Supabase
-        run: supabase start
+        # Retries the start once; see scripts/ci/start-supabase.sh.
+        run: scripts/ci/start-supabase.sh
       - name: Run Drizzle migrations
         run: pnpm db:migrate
       - name: Database tests
