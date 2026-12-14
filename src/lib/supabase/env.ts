@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 const urlSchema = z.url({ error: "NEXT_PUBLIC_SUPABASE_URL is not set or not a valid URL." });
 const publishableKeySchema = z

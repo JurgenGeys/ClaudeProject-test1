@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /**
  * Name of the client's company, shown above the title of the login screen. Set per client in

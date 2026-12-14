@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { FORGOT_PASSWORD_MESSAGES } from "@/lib/auth/messages";
 import { TEXT_LIMITS } from "@/lib/tasks/limits";

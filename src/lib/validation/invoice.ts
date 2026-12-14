@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { PAGE_SIZE } from "./task-overview";
 import { parseTaskNumber } from "./task-number";

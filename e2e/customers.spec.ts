@@ -1,5 +1,6 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
+import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, TECHNICIAN, type TestUser } from "./support/test-users";
 import {

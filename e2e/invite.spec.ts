@@ -1,7 +1,8 @@
-import { test as base, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import { assertLocalSupabase } from "../src/lib/supabase/local-only";
 
+import { test as base } from "./support/test";
 import { waitForConfirmLinks } from "./support/mailbox";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, TECHNICIAN } from "./support/test-users";
