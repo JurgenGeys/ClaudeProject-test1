@@ -10,6 +10,7 @@
         display: none;
       }
       body[data-state~="fout"] .when-fout,
+      body[data-state~="geblokkeerd"] .when-geblokkeerd,
       body[data-state~="uit"] .when-uit {
         display: revert;
       }
@@ -24,7 +25,12 @@
       <span class="flex flex-wrap gap-x-3"
         >Variant: <a href="?" class="underline">normaal</a>
         <a href="?state=fout" class="underline">verkeerd wachtwoord</a>
-        <a href="?state=uit" class="underline">account uitgeschakeld</a></span
+        <a href="?state=uit" class="underline">account uitgeschakeld</a>
+        <a href="?state=geblokkeerd" class="underline">te veel pogingen</a></span
+      >
+      <span class="text-amber-800"
+        >"Te veel pogingen" ziet er voor elk e-mailadres exact hetzelfde uit, ook voor een adres dat
+        niet bestaat.</span
       >
     </div>
 
@@ -45,6 +51,17 @@
               class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"
             >
               Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw.
+            </div>
+          </div>
+          <div class="when-geblokkeerd">
+            <!-- Same component, colour and place as "verkeerd wachtwoord". Gets the focus after
+                 submitting (tabindex=-1); no extra aria-live, so it is read out once. -->
+            <div
+              id="melding-geblokkeerd"
+              tabindex="-1"
+              class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-300"
+            >
+              Te veel pogingen. Probeer het over enkele minuten opnieuw.
             </div>
           </div>
           <div class="when-uit">
@@ -109,6 +126,10 @@
     </main>
     <script>
       document.body.dataset.state = new URLSearchParams(location.search).get("state") || "";
+      // Mockup: after a blocked attempt the focus goes to the message, as in the real form.
+      if (document.body.dataset.state === "geblokkeerd") {
+        document.getElementById("melding-geblokkeerd").focus();
+      }
     </script>
   </body>
 </html>
