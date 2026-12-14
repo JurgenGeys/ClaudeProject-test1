@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 
-import { test as base, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
+import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {

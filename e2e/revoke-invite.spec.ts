@@ -1,5 +1,6 @@
-import { test as base, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 
+import { test as base } from "./support/test";
 import { waitForConfirmLinks } from "./support/mailbox";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE } from "./support/test-users";

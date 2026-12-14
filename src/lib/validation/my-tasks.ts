@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /** The tabs of "Mijn taken" (design T1): the open work, and what was finished. */
 const myTasksTabSchema = z.enum(["todo", "done"]).catch("todo");

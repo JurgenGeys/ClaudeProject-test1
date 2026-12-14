@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { isoDate, quarterTime } from "./fields";
 import { TASK_MESSAGES } from "./messages";

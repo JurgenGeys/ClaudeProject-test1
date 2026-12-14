@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { CUSTOMER_SEARCH_MAX_LENGTH } from "@/lib/customers/limits";
 
