@@ -1,9 +1,9 @@
 # ADR-0005: Aanmeldpogingen beperken (brute force en credential stuffing)
 
-- **Status**: Voorgesteld
-- **Datum**: 2026-12-14
-- **Beslist door**: Jurgen
-- **Beslissing**: open (zie "Beslissing" onderaan; Jurgen kiest, de aanbeveling is enkel een voorstel)
+- **Status**: Aanvaard
+- **Datum**: 2026-12-14 (voorgesteld en beslist op dezelfde dag)
+- **Beslist door**: Jurgen (commentaar op PR #137, 14/12/2026)
+- **Beslissing**: optie B (eigen teller in Postgres) plus de Supabase-Auth-limieten per klantproject nakijken en strak zetten; geen CAPTCHA (zie "Beslissing")
 - **Issue**: #106 (bevinding H2 uit `docs/quality/security-assessment-2026-12.md`); hangt samen met #43
   (wachtwoord vergeten: limiet per IP) en #110 (auditlogboek)
 
@@ -21,8 +21,13 @@ twee mogelijke gevolgen, en we weten niet welke van de twee in werkelijkheid spe
 
 Daarnaast is er geen enkele blokkering per account (niet bij Supabase, niet bij ons).
 
-**Wat dit voorstel doet.** Het legt vier manieren naast elkaar om dit op te lossen, met voor- en nadelen, kost en
-risico's. Daarna volgt een aanbeveling. De keuze is aan Jurgen.
+**Besluit (Jurgen, 14/12/2026).** Optie **B** (eigen teller in Postgres via Drizzle), aangevuld met het nakijken en
+strak zetten van de Supabase-Auth-limieten per klantproject (voor de rechtstreekse weg naar de Auth-API). Geen
+CAPTCHA, dat kan later nog. Geen extra geheime sleutel of omgevingsvariabele. Alle details staan onder
+"Beslissing" en "Implementatie".
+
+**Wat dit document doet.** Het legt vier manieren naast elkaar om dit op te lossen, met voor- en nadelen, kost en
+risico's, en legt vast welke gekozen is. De vergelijking hieronder is het onderbouwde voorstel waarop Jurgen besliste.
 
 **Korte vergelijking.**
 
@@ -33,10 +38,9 @@ risico's. Daarna volgt een aanbeveling. De keuze is aan Jurgen.
 | C. Vercel Firewall                    | Limietregels in het Vercel-dashboard                                          | Te controleren per Vercel-plan | Nee (Vercel gebruiken we al)         | Nee                            | Enkel per IP                             | Middel (gedeelde IP's)                            |
 | D. Externe dienst (bv. Upstash Redis) | Aparte snelle teller buiten onze database                                     | Gratis laag, daarna betalend   | Ja                                   | Ja                             | Ja                                       | Zoals B                                           |
 
-**Aanbeveling in één zin.** Optie **B** (eigen teller in Postgres, per account én per IP, met gematigde
+**Aanbeveling (gevolgd).** Optie **B** (eigen teller in Postgres, per account én per IP, met gematigde
 blokkering), omdat ze het probleem aan de wortel oplost, niets nieuws vraagt en per klant niets kost. Optie A
-(captcha) kan er later bovenop als blijkt dat dat nodig is. Zie "Aanbeveling" voor de motivering en de punten
-die eerst gecontroleerd moeten worden.
+(captcha) kan er later bovenop als blijkt dat dat nodig is.
 
 ## Context
 
@@ -165,24 +169,33 @@ Twee varianten:
 
 **Wat.** Een kleine tabel (voorlopige naam `auth_attempts`) in onze eigen Supabase-database. De Server Actions
 `login` en `requestPasswordReset` raadplegen die tabel vóór ze Supabase aanroepen en noteren de mislukte pogingen. Er
-komt geen nieuwe infrastructuur en geen nieuwe dependency bij: Drizzle, Postgres en `node:crypto` zijn er al.
+komt geen nieuwe infrastructuur, geen nieuwe dependency en geen nieuwe omgevingsvariabele bij: Drizzle en Postgres zijn er al.
 
-**Voorstel voor het ontwerp** (cijfers zijn een startpunt, te bevestigen):
+**Ontwerp** (drempels en gegevens zoals beslist, zie "Beslissing"):
 
-- _Tabel_: `kind` (`login` of `password_reset`), `account_key`, `ip_key`, `attempted_at`. Alleen **mislukte** pogingen
+- _Tabel_: `kind` (`login` of `password_reset`), `email`, `ip`, `attempted_at`. Alleen **mislukte** pogingen
   worden bewaard (bij `login`), of alle aanvragen (bij `password_reset`). RLS staat aan in dezelfde migratie
   (ADR-0002 regel 2), zonder policies; enkel server-code via Drizzle gebruikt de tabel. Geen verwijderende of
   hernoemende migratie: nieuwe tabel.
-- _Sleutels_: `account_key` is een **HMAC-SHA256** van het genormaliseerde e-mailadres (kleine letters, zonder
-  spaties), `ip_key` een HMAC van het IP-adres, beide met een geheime sleutel uit een omgevingsvariabele (nieuw per
-  klant, zie "Open vragen"). Er staan dus geen leesbare e-mailadressen of IP-adressen in de tabel. Ook onbestaande
-  adressen krijgen een sleutel: er is geen verschil tussen bestaande en onbestaande accounts.
-- _Regels voor `login`_ (venster van 15 minuten, glijdend):
-  1. per combinatie account + IP: na **5** mislukte pogingen geen nieuwe poging meer tot de oudste uit het venster valt;
+- _Gegevens_: het e-mailadres staat **genormaliseerd** in de tabel (zonder spaties, kleine letters) en het IP-adres in
+  **klare tekst** (IPv6 herleid tot het `/64`-prefix). Een HMAC met geheime sleutel is niet gekozen (geen extra
+  omgevingsvariabele per klant). Een gewone hash zonder geheim is ook niet gekozen: voor IPv4-adressen (maar 2^32
+  mogelijkheden) is die in seconden om te keren, en voor e-mailadressen met een woordenlijst; ze zou dus schijnveiligheid
+  geven terwijl ze het deblokkeren (zoeken op e-mail) en het nalezen bij een incident bemoeilijkt. De bescherming zit in
+  het kleinhouden van de gegevens: alleen die twee velden plus tijdstip en soort, enkel gevalideerde adressen
+  (Zod, met lengtegrens), geen wachtwoorden, geen andere headers, RLS aan, enkel server-side, en automatische
+  verwijdering na 24 uur (zie "GDPR"). Ook onbestaande adressen worden bewaard: er is geen verschil tussen bestaande en
+  onbestaande accounts.
+- _Regels voor `login`_ (venster van 15 minuten, daarna 15 minuten blokkering):
+  1. per combinatie account + IP: na **5** mislukte pogingen geblokkeerd;
   2. per account over alle IP's samen: na **20** mislukte pogingen geblokkeerd. Zo blijft gericht raden vanaf veel adressen
      beperkt tot ongeveer 1900 pogingen per dag per account;
   3. per IP over alle accounts: na **30** mislukte pogingen geblokkeerd. Dit remt credential stuffing vanaf één adres
      en is ruim genoeg voor een kantoor met één IP.
+
+  De blokkering duurt **15 minuten**, gerekend vanaf de mislukte poging die de drempel bereikte. Pogingen tijdens de
+  blokkering worden niet bijgeschreven (anders houdt een aanvaller de blokkering eindeloos in stand en groeit de tabel).
+
 - _Volgorde_: eerst de poging noteren, dan tellen (zo voorkomen gelijktijdige verzoeken dat de limiet wordt
   overschreden), en pas daarna Supabase aanroepen. Is de limiet bereikt, dan wordt Supabase **niet** aangeroepen
   (ook niet met het juiste wachtwoord: anders kan een aanvaller de blokkering omzeilen door door te blijven raden). Lukt
@@ -193,15 +206,18 @@ komt geen nieuwe infrastructuur en geen nieuwe dependency bij: Drizzle, Postgres
   de limiet overschreden, dan wordt **stil** geen mail gevraagd en blijft het antwoord `{ sent: true }`. Zo loopt het
   mailquota van het Supabase-project niet leeg door misbruik (probleem uit #43) en lekt er niets.
 - _Opschoning_: bij elke poging worden rijen ouder dan 24 uur verwijderd (een goedkope `DELETE` op een index op
-  `attempted_at`). Geen cron-job of externe taak nodig; de tabel blijft klein.
+  `attempted_at`). Geen cron-job of externe taak nodig; de tabel blijft klein. Zo blijft de tabel ook zonder
+  opschoningstaak begrensd: per IP komen na de blokkering geen nieuwe rijen meer bij.
 - _IP bepalen op Vercel_: uit de header `x-forwarded-for`, enkel het eerste (meest linkse) adres, en enkel als de
-  applicatie echt op Vercel draait (omgevingsvariabele `VERCEL` is gezet). Vercel schrijft volgens zijn
-  documentatie die header zelf (overschrijft ze, voegt niet toe aan wat de client stuurde); dat is de reden dat
-  deze header te vertrouwen is op Vercel en **niet** daarbuiten. Buiten Vercel (lokaal, CI) kan een client de header
-  vervalsen en wordt hij daarom genegeerd (één gedeelde bucket). IPv6-adressen worden herleid tot hun `/64`-prefix, anders
-  heeft een aanvaller met een heel `/64` eindeloos veel adressen. Ontbreekt het adres, dan geldt een gedeelde bucket.
-  **Niet geverifieerd**: dat Vercel `x-forwarded-for` overschrijft en dat het eerste adres dat van de bezoeker is. Dat
-  moet op de testomgeving getest worden (zie onderaan) en een unit test legt het vertrouwde gedrag vast.
+  applicatie echt op Vercel draait (omgevingsvariabele `VERCEL` is gezet). Volgens de Vercel-documentatie
+  overschrijft Vercel die header zelf en stuurt het geen externe IP's door, juist om IP-spoofing te voorkomen
+  (bronnen: https://vercel.com/guides/geo-ip-headers-geolocation-vercel-functions en
+  https://vercel.com/docs/headers/request-headers; aangehaald door Jurgen in een commentaar op PR #137, door mij niet
+  zelf geraadpleegd). Daardoor is de header op Vercel betrouwbaar, zolang er geen eigen proxy vóór Vercel staat; een
+  "trusted proxy" bestaat enkel op Enterprise. Buiten Vercel (lokaal, CI) kan een client de header vervalsen en wordt hij
+  daarom genegeerd (één gedeelde bucket). IPv6-adressen worden herleid tot hun `/64`-prefix, anders heeft een aanvaller
+  met een heel `/64` eindeloos veel adressen. Ontbreekt het adres, dan geldt een gedeelde bucket. Nog te bevestigen in de
+  testomgeving met een vervalste header (zie "Te verifiëren"); een unit test legt het vertrouwde gedrag vast.
 - _Voor Supabase zelf_ verandert er niets: het IP van de bezoeker wordt niet doorgegeven (dus ook geen risico op
   een vertrouwde, vervalsbare header bij Supabase). De Supabase-limiet blijft een grof tweede vangnet.
 
@@ -209,7 +225,7 @@ komt geen nieuwe infrastructuur en geen nieuwe dependency bij: Drizzle, Postgres
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Voordelen            | Lost de IP-kwestie op (we kennen het echte IP zelf). Blokkering per account, per IP en gecombineerd. Alles in de repository, reviewbaar en testbaar. Geen nieuwe dependency of leverancier. Geen extra kost. Dezelfde teller beschermt ook "wachtwoord vergeten" en het mailquota.                                                                                                                                                                                  |
 | Nadelen              | Extra code en een extra databasevraag per poging (enkele milliseconden; app en database zitten allebei in Frankfurt). Eigen beveiligingscode om te onderhouden en te testen (ADR-0002 raadt eigen beveiligingscode aan te beperken; hier gaat het om een teller, niet om wachtwoorden). Beschermt enkel de weg via onze app, niet de rechtstreekse weg naar Supabase.                                                                                               |
-| Kost                 | Geen extra kost; een tabel met enkele honderden rijen. Per klant: één extra omgevingsvariabele (geheime sleutel) instellen.                                                                                                                                                                                                                                                                                                                                         |
+| Kost                 | Geen extra kost; een tabel met enkele honderden rijen. Per klant niets extra in te stellen in de app (wel de Supabase-limieten nakijken, zie Beslissing).                                                                                                                                                                                                                                                                                                           |
 | Onderhoud            | Beperkt: drempels aanpassen in code, opschoning zit in de aanroep. Moet mee bijgehouden worden als er een nieuwe aanmeldweg bijkomt (daarvoor komt een guard-test, zie "Testen").                                                                                                                                                                                                                                                                                   |
 | Effect op gebruikers | Een technicus die 5 keer fout typt, wacht tot de oudste poging uit het venster valt (maximaal 15 minuten) en kan intussen "wachtwoord vergeten" gebruiken. Mobiele netwerken die een IP delen: de limiet per IP telt enkel mislukte pogingen en staat ruim (30 per 15 minuten).                                                                                                                                                                                     |
 | Lockout-DoS          | **Middel, maar te beperken.** Een aanvaller die een e-mailadres kent kan proberen dat account vast te zetten. Beperkingen: de strikte limiet (5) geldt per account + IP, dus de echte gebruiker op een ander IP wordt niet geraakt door één aanvaller; de globale limiet per account (20) vergt een aanvaller met veel adressen en blokkeert maximaal 15 minuten per keer; "wachtwoord vergeten" heeft een eigen teller; een beheerder kan deblokkeren (zie onder). |
@@ -280,15 +296,16 @@ voordeel (snelheid, verval) speelt pas bij veel verkeer.
    door de andere punten van #106: een minimumlengte van 12 tekens, controle op gelekte wachtwoorden en een tweede factor
    voor backoffice. Die horen niet in deze ADR.
 
-Eerst na te gaan op de testomgeving (zie onderaan) voor de uitvoering begint. Daarna wordt dit een apart bouwwerk
-met eigen issue en pull request.
+Jurgen volgde deze aanbeveling. De uitvoering is een apart bouwwerk met eigen issue en pull request (zie "Implementatie").
 
 ## Wat de gebruiker te zien krijgt
 
-- Bij blokkering (limiet bereikt, ongeacht of het adres bestaat): de bestaande melding
-  `LOGIN_MESSAGES.tooManyAttempts`, "Te veel pogingen, probeer het over enkele minuten opnieuw." Ze is identiek voor
-  bestaande en onbestaande accounts, en ook identiek aan de melding bij een Supabase-limiet. Geen
-  resterende tijd of aantal pogingen tonen: dat helpt een aanvaller en lekt niets nuttigs voor de gebruiker.
+- Bij blokkering (limiet bereikt, ongeacht of het adres bestaat): de melding **"Te veel pogingen. Probeer het over
+  enkele minuten opnieuw."** Dat is een kleine tekstwijziging in `LOGIN_MESSAGES.tooManyAttempts`
+  (`src/lib/auth/messages.ts`; nu staat er een komma in plaats van een punt) en de bestaande tests die die tekst
+  controleren gaan mee. De melding is identiek voor bestaande en onbestaande accounts, en ook identiek aan de melding
+  bij een Supabase-limiet. Geen resterende tijd of aantal pogingen tonen: dat helpt een aanvaller en lekt niets nuttigs
+  voor de gebruiker.
 - Bij een gewone mislukking blijft `invalidCredentials` ("Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer
   opnieuw.") zoals nu, zonder te zeggen hoeveel pogingen er nog zijn.
 - "Wachtwoord vergeten": altijd het bestaande antwoord, ook bij stille weigering.
@@ -296,20 +313,21 @@ met eigen issue en pull request.
 
 ## Deblokkeren door een beheerder
 
-- Een blokkering vervalt vanzelf binnen 15 minuten (glijdend venster); er is geen blijvende blokkering. Dat is een
-  bewuste keuze: geen blijvende lockout die enkel een beheerder kan opheffen.
-- Voor wie niet wil wachten: een actie "Aanmelden deblokkeren" voor een backoffice-gebruiker bij de gebruikers- of
-  technicusbeheerpagina. Ze is een Server Action met `requireRole` (backoffice), valideert de input met Zod, wist de rijen
-  van dat account in `auth_attempts` en schrijft een logregel (wie, welk account, wanneer). Dat is een kleine
-  UI-wijziging en wordt een apart bouwwerk (met ontwerpgoedkeuring).
+- Een blokkering vervalt vanzelf na 15 minuten; er is geen blijvende blokkering. Dat is een bewuste keuze: geen
+  lockout die enkel een beheerder kan opheffen.
+- **In de eerste versie komt een deblokkeerknop voor backoffice** (beslist door Jurgen): een Server Action met
+  `requireRole` (backoffice), input gevalideerd met Zod (e-mailadres), die alle rijen van dat account (alle soorten
+  en alle IP's) uit `auth_attempts` wist en een logregel schrijft (wie, welk account, wanneer). Dit is een scherm en dus
+  eerst een korte ontwerpstap (designer, goedkeuring Jurgen) vóór de developer het bouwt, zoals in CLAUDE.md. Waar
+  de knop komt (bij het beheer van gebruikers of techniekers, of een zoekveld op e-mail) is een ontwerpkeuze.
 - Is de enige backoffice-gebruiker zelf geblokkeerd, dan wacht die maximaal 15 minuten; een tweede
-  backoffice-account is aan te raden. Handmatig rijen verwijderen in het Supabase-dashboard is niet de bedoeling
-  (ADR-0002 regel 4 gaat over schemawijzigingen, maar ongereviewde ingrepen horen we te vermijden).
+  backoffice-account is aan te raden. Handmatig rijen verwijderen in het Supabase-dashboard is niet de bedoeling:
+  ongereviewde ingrepen horen we te vermijden.
 
 ## Wat er gelogd wordt (en #110)
 
-- Per mislukte of geblokkeerde poging: een gestructureerde logregel zonder wachtwoord, zonder leesbaar e-mailadres en
-  zonder volledig IP-adres (alleen soort gebeurtenis, de eerste tekens van de sleutel, tijdstip). Dezelfde
+- Per mislukte of geblokkeerde poging: een gestructureerde logregel zonder wachtwoord, zonder e-mailadres en
+  zonder IP-adres (alleen soort gebeurtenis, welke regel de blokkering veroorzaakte, tijdstip). Dezelfde
   voorzichtigheid als de bestaande `console.error` in `login/actions.ts`, die enkel de soort fout logt.
 - De tabel `auth_attempts` zelf is een tijdelijke teller (24 uur), **geen** auditlogboek.
 - Zodra #110 (tabel `audit_events`) bestaat, schrijft de limiter daar de gebeurtenissen naartoe die achteraf
@@ -322,7 +340,7 @@ met eigen issue en pull request.
 - **Unit tests (Vitest)**: de beslislogica (`mag deze poging?`) als zuivere functie met een meegegeven klok: drempels per
   account + IP, per account en per IP; het glijdende venster; normalisatie van e-mailadressen (hoofdletters, spaties);
   het bepalen van het IP (enkel eerste `x-forwarded-for`-adres, alleen op Vercel; IPv6 naar `/64`; ontbrekende header);
-  de HMAC-sleutels (zelfde invoer = zelfde sleutel; geen leesbaar adres).
+  de normalisatie die de tellersleutel bepaalt (`Jan@Voorbeeld.be ` en `jan@voorbeeld.be` tellen samen).
 - **Action-tests**: `login` roept Supabase **niet** aan als de limiet bereikt is en geeft `tooManyAttempts` (ook
   voor een onbestaand adres, met identiek resultaat); een geslaagde aanmelding wist de rijen van account + IP;
   `requestPasswordReset` geeft bij overschrijding nog altijd `{ sent: true }` en vraagt geen mail.
@@ -338,25 +356,105 @@ met eigen issue en pull request.
   toekomstige nieuwe aanmeldweg de limiet niet kan vergeten. De bestaande CI-stappen (lint, typecheck, unit, e2e,
   databasetests) draaien deze tests; er is geen CI-wijziging nodig.
 
-## Wat nog gecontroleerd moet worden (voor de uitvoering)
+## Te verifiëren
 
-Deze punten kon ik niet verifiëren; ze vragen toegang tot de testomgeving of tot documentatie:
+**Bevestigd door documentatie** (door Jurgen aangehaald; ik heb de pagina's zelf niet kunnen openen):
 
-1. **Vercel en `x-forwarded-for`**: op de testomgeving een verzoek sturen met een vervalste `X-Forwarded-For` en nagaan
-   dat de app het echte IP van de afzender ziet (header overschreven, niet aangevuld). Welk adres staat vooraan?
+- Vercel overschrijft `X-Forwarded-For` en stuurt geen externe IP's door om spoofing te voorkomen; een "trusted proxy"
+  is enkel op Enterprise (bronnen: https://vercel.com/guides/geo-ip-headers-geolocation-vercel-functions en
+  https://vercel.com/docs/headers/request-headers). Het IP uit `x-forwarded-for` is dus betrouwbaar op Vercel, zolang er
+  geen eigen proxy of CDN vóór Vercel staat.
+
+**Nog te bevestigen in de testomgeving** (toegang tot de online omgeving nodig; niet voor het bouwen, wel voor de
+oplevering):
+
+1. **Vercel en `x-forwarded-for`**: een verzoek sturen met een vervalste `X-Forwarded-For` en nagaan dat de app het
+   echte IP van de afzender ziet (niet het vervalste, niet een lijst) en of het eerste adres dat van de bezoeker is. Ook
+   het formaat van IPv6-adressen nakijken.
 2. **Supabase en de IP-limiet** (reproductie uit het auditrapport): vanaf één machine 31 keer foutief aanmelden binnen 5
-   minuten, daarna vanaf een ander toestel aanmelden. Bepaalt of "iedereen geblokkeerd" of "geen rem" geldt, en of de
-   huidige melding `tooManyAttempts` al voorkomt.
-3. **Supabase en een meegegeven `X-Forwarded-For`** (enkel informatief, voor optie A2).
-4. **Welke limieten in het dashboard** van een gehoste Supabase-instantie instelbaar zijn op het gebruikte plan, en of
-   Supabase Auth Hooks (wachtwoordpoging) beschikbaar en geschikt zijn.
-5. **Vercel Firewall**: beschikbaarheid, aantal regels en kost per plan (voor optie C of als gordel).
-6. **Captcha** (enkel voor A3): geschikte provider, privacy en CSP-gevolgen.
+   minuten, daarna vanaf een ander toestel aanmelden. Bepaalt of de Supabase-limiet nu per server of per aanvaller telt.
+3. **Welke limieten in het dashboard** van een gehoste Supabase-instantie instelbaar zijn op het gebruikte plan (bepaalt
+   de waarden in de checklist), en of Supabase Auth Hooks (wachtwoordpoging) beschikbaar zijn.
+4. **Timing van aanmelden** voor een onbestaand adres tegenover een fout wachtwoord (meten, niet gokken).
+5. Niet meer nodig door de keuze: Vercel Firewall (C), Upstash (D), captcha (A3).
 
 ## Beslissing
 
-**Open.** Jurgen kiest tussen A, B, C, D of een combinatie. Aanbeveling: **B**, eventueel later aangevuld met captcha (A3).
-Na de keuze wordt deze ADR aangepast: status "Aanvaard", datum, de gekozen optie en de definitieve drempels.
+**Beslist door Jurgen op 14/12/2026 (commentaar op PR #137):**
+
+1. **Optie B**: eigen teller in Postgres via Drizzle (per account + IP, per account, per IP), in de Server Actions
+   `login` en `requestPasswordReset`.
+2. **Supabase-Auth-limieten per klantproject nakijken en strak zetten**, voor de rechtstreekse weg naar de Auth-API
+   (die B niet afdekt). Dit wordt een punt op de nieuwe-klant-checklist, bij "Een echt Supabase-project" in de README
+   (bestaand): aanmeldlimiet, tokencontroles en mails per uur niet hoger dan de standaard, en nakijken welke
+   instellingen het plan toelaat. De precieze waarden volgen uit wat het dashboard toelaat (zie "Te verifiëren", punt 3).
+3. **Geen CAPTCHA** (kan later alsnog).
+4. **Drempels** (binnen 15 minuten): **5** mislukte pogingen per account + IP, **20** per account, **30** per IP. Daarna
+   **15 minuten** blokkering.
+5. **Melding** bij blokkering: "Te veel pogingen. Probeer het over enkele minuten opnieuw." (zelfde voor elk adres).
+6. **Deblokkeerknop voor backoffice** in de eerste versie.
+7. **Geen HMAC-sleutel en geen nieuwe omgevingsvariabele.** Gegevens in de tellertabel minimaal houden en na 24 uur
+   verwijderen (zie "GDPR").
+8. "Wachtwoord vergeten": per account maximaal 3 aanvragen per uur en per IP maximaal 10 per uur; daarboven stil geen
+   mail, antwoord blijft `{ sent: true }` (voorstel uit de ADR, door Jurgen niet gewijzigd).
+
+## GDPR-overweging
+
+- **Wat wordt bewaard**: e-mailadres (genormaliseerd) en IP-adres in klare tekst, tijdstip en soort poging. Het IP-adres
+  en het e-mailadres zijn persoonsgegevens, ook als het adres onbestaand is of een tikfout bevat (het adres van iemand
+  anders kan zo terechtkomen).
+- **Waarom**: beveiliging van de dienst (brute force tegengaan). Gerechtvaardigd belang van de klant als
+  verwerkingsverantwoordelijke; Elmija is verwerker.
+- **Minimaal houden**: enkel die velden; geen wachtwoorden, geen user agent, geen volledige headers; enkel adressen die de
+  Zod-validatie doorstaan; geen koppeling met een gebruikersprofiel. Mislukte pogingen worden bewaard, geblokkeerde niet.
+  Een gelukte aanmelding wist de rijen van account + IP.
+- **Bewaartermijn**: maximaal 24 uur, automatisch verwijderd bij elke poging. De blokkering zelf is 15 minuten, de rest is
+  speling voor het venster.
+- **Toegang**: RLS staat aan op de tabel zonder policies; lezen en schrijven enkel server-side via Drizzle. Niet
+  zichtbaar voor technici of de publieke API. Backoffice ziet de rijen niet; enkel de deblokkeeractie wist ze.
+- **Locatie**: in de eigen Supabase-database van de klant, EU-regio Frankfurt (ADR-0002).
+- **Pseudonimisering**: bewust niet toegepast. Een hash zonder geheim voor IP's voegt weinig toe (zie het ontwerp bij optie B),
+  en een geheim vraagt een extra omgevingsvariabele per klant, wat Jurgen niet wil. De korte bewaartermijn en de
+  toegangsbeperking zijn de bescherming.
+- Op te nemen in de privacy-documentatie van elke klant (#88): doel, gegevens, bewaartermijn van 24 uur.
+
+## Implementatie
+
+Eén of meer aparte pull requests, in deze volgorde (elk met eigen issue, zie CLAUDE.md):
+
+1. **Migratie en schema** (Drizzle): tabel `auth_attempts` (`id`, `kind`, `email`, `ip`, `attempted_at`) met indexen op
+   (`email`, `attempted_at`), (`ip`, `attempted_at`) en `attempted_at`. **`ENABLE ROW LEVEL SECURITY` in dezelfde migratie**,
+   geen policies (ADR-0002). Enkel een nieuwe tabel, geen verwijderende of hernoemende wijziging. Een databasetest in de
+   lijn van `rls.db.test.ts`.
+2. **Teller-module** (bv. `src/lib/auth/attempt-limiter.ts`, `server-only`): een zuivere beslisfunctie met meegegeven klok
+   en drempels als constanten; IP bepalen uit `x-forwarded-for` (eerste adres, enkel als `VERCEL` gezet, IPv6 naar `/64`,
+   gedeelde bucket als het ontbreekt); e-mail normaliseren; functies `checkLoginAllowed`, `recordFailedLogin`,
+   `clearLoginAttempts`, `checkPasswordResetAllowed` en de opschoning (`DELETE` van rijen ouder dan 24 uur).
+3. **`login` aanpassen**: na de Zod-validatie eerst de limiet controleren (bij blokkering Supabase niet aanroepen en
+   `tooManyAttempts` teruggeven), dan aanmelden; bij een mislukking de poging noteren (ook voor onbestaande adressen en voor
+   uitgeschakelde accounts), bij succes de rijen van account + IP wissen. De tekst van `tooManyAttempts` aanpassen naar
+   "Te veel pogingen. Probeer het over enkele minuten opnieuw." en de bestaande tests meenemen.
+4. **`requestPasswordReset` aanpassen**: de limiet in de `after()`-taak toepassen (dus zonder tijdsverschil in het antwoord);
+   bij overschrijding stil geen mail vragen. Antwoord blijft `{ sent: true }`.
+5. **Deblokkeeractie en scherm**: eerst een ontwerp (designer, goedkeuring Jurgen); dan een Server Action met `requireRole`
+   backoffice, Zod, wissen van de rijen van dat account en een logregel; een knop in het backoffice-scherm. Opnemen in
+   de autorisatietests (`server-actions-matrix.test.ts`, `route-authorization.test.ts`).
+6. **Logging**: gestructureerde logregels zonder e-mail en IP; later de koppeling met `audit_events` (#110).
+7. **Checklist nieuw klantproject** in de README: de Supabase-Auth-limieten nakijken en strak zetten (waarden na "Te
+   verifiëren", punt 3).
+8. **Tests**:
+   - _unit_ (Vitest): beslisfunctie (drempels, venster, 15 minuten blokkering, geen bijschrijven tijdens blokkering), IP-bepaling,
+     e-mailnormalisatie;
+   - _action_: `login` roept Supabase niet aan bij blokkering, identiek resultaat voor bestaand en onbestaand adres,
+     wissen bij succes; `requestPasswordReset` antwoordt altijd `{ sent: true }`;
+   - _database_ (`pnpm test:db`): tellerqueries, opschoning, RLS aan, deblokkeren;
+   - _end-to-end_ (Playwright): zes keer fout aanmelden wordt geblokkeerd, ook het juiste wachtwoord wordt dan geweigerd,
+     een ander account blijft werken, deblokkeren door backoffice; testen met opzettelijk foute pogingen gebruiken eigen
+     e-mailadressen (de runner meldt vaak aan vanaf één IP, zie `supabase/config.toml`);
+   - _CI_: een guard-test die faalt als een Server Action `signInWithPassword` of `resetPasswordForEmail` aanroept zonder
+     via de limiter te lopen. Er is geen CI-wijziging nodig; de bestaande stappen (lint, typecheck, unit, databasetests, e2e)
+     draaien de tests. Daarna `pnpm lint`, `pnpm typecheck` en `pnpm test`.
+9. **Niet nu**: captcha, MFA, minimumlengte en controle op gelekte wachtwoorden (andere punten van #106).
 
 ## Overwogen alternatieven
 
@@ -369,10 +467,13 @@ Na de keuze wordt deze ADR aangepast: status "Aanvaard", datum, de gekozen optie
 - **Progressieve wachttijd in de functie** (`sleep` tussen pogingen): kost uitvoeringstijd in een serverless functie en lost
   niets beter op dan een korte blokkering.
 - **Blijvende blokkering door een beheerder**: maakt van elke aanval een lockout die handwerk vraagt.
+- **Sleutels als HMAC met geheim, of als gewone hash**: HMAC vraagt een extra omgevingsvariabele per klant (door Jurgen
+  geweigerd); een hash zonder geheim is voor IP's en e-mailadressen makkelijk om te keren en geeft schijnveiligheid.
+- **CAPTCHA (A3)**: voorlopig niet; kan later bij een echte aanval op de rechtstreekse weg.
 
 ## Gevolgen
 
-- Positief (bij de aanbevolen optie B): één aanvaller kan niet meer iedereen blokkeren; gericht raden per account
+- Positief: één aanvaller kan niet meer iedereen blokkeren; gericht raden per account
   wordt begrensd; "wachtwoord vergeten" kan het mailquota niet meer leegmaken; alles reviewbaar en getest; geen kost
   per klant.
 - Negatief / risico's:
@@ -382,23 +483,19 @@ Na de keuze wordt deze ADR aangepast: status "Aanvaard", datum, de gekozen optie
     niet;
   - de juistheid van het IP hangt af van het gedrag van Vercel (niet geverifieerd); een fout hierin maakt de limiet per IP
     nutteloos of treft meerdere gebruikers samen;
-  - er komt een nieuwe omgevingsvariabele (geheime sleutel voor de HMAC) per klant bij;
-  - de teller bevat gepseudonimiseerde persoonsgegevens (IP en e-mail als HMAC) en wordt na 24 uur gewist; dit hoort in de
-    privacy-documentatie (#88);
+  - de teller bevat persoonsgegevens in klare tekst (IP en e-mail), beperkt tot 24 uur; dit hoort in de privacy-documentatie
+    (#88), zie "GDPR-overweging";
+  - een database met veel mislukte pogingen in korte tijd kost extra queries per aanmelding (enkele milliseconden);
   - drempels zijn een inschatting; ze kunnen te streng blijken voor een kantoor of mobiel netwerk en moeten na ingebruikname
     bekeken worden.
-- Wat agents hierdoor wel en niet mogen doen: zolang de status "Voorgesteld" is, wordt er **niets** van deze ADR gebouwd en
-  worden de limieten in het dashboard niet gewijzigd. Na aanvaarding: de gekozen optie bouwen in een eigen pull request per
-  onderwerp (migratie met RLS in dezelfde migratie, limiter, aanpassing van `login` en `requestPasswordReset`, aparte pull request
-  voor de deblokkeeractie), met tests. Geen nieuwe dependency zonder goedkeuring (optie D, captcha-widget). Een wijziging van
-  de CSP voor captcha is een beveiligingsinstelling en vraagt goedkeuring.
+- Wat agents hierdoor wel en niet mogen doen: de implementatie bouwen volgens "Implementatie", in aparte pull
+  requests per onderwerp (migratie met RLS in dezelfde migratie, limiter, `login` en `requestPasswordReset`, deblokkeeractie
+  na ontwerpgoedkeuring), met tests. Geen nieuwe dependency en geen nieuwe omgevingsvariabele zonder goedkeuring. De
+  Supabase-limieten in het dashboard van een klant worden niet door agents gewijzigd: dat gebeurt met Jurgen, via de
+  checklist.
 
-## Open vragen voor Jurgen
+## Open punten
 
-1. Welke optie (of combinatie)? Aanbeveling: B.
-2. Akkoord met de startdrempels (5 per account + IP, 20 per account, 30 per IP, venster 15 minuten; "wachtwoord vergeten": 3 per
-   account en 10 per IP per uur)?
-3. Akkoord met een nieuwe omgevingsvariabele per klant voor de HMAC-sleutel (of liever het IP en e-mailadres 24 uur leesbaar
-   bewaren, wat eenvoudiger is maar minder privacyvriendelijk)?
-4. Mag er toegang komen tot de testomgeving (Vercel en Supabase) om de controlepunten hierboven na te gaan?
-5. Moet de deblokkeeractie voor beheerders in dezelfde stap meekomen of later?
+1. Toegang tot de testomgeving (Vercel en Supabase) om de punten onder "Te verifiëren" na te gaan.
+2. Ontwerp van het deblokkeerscherm (designer, goedkeuring Jurgen).
+3. De precieze Supabase-limietwaarden per klantproject, zodra duidelijk is wat het plan toelaat.
