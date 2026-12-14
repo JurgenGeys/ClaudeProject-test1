@@ -10,27 +10,20 @@ name: DAST (OWASP ZAP)
 # cookie of a replacer rule never reached the application), so they scanned nothing. Here the
 # browser test fails when a page does not answer as expected, so that cannot go unnoticed.
 #
-# When it runs, and why: about 10 minutes (Supabase, build, browsing). The findings depend on
-# the code of the pages, the configuration (headers) and the dependencies, hardly on the logic
-# behind them. So on a pull request it only runs when one of those files changes (path filter),
-# always on main, and weekly. Run it by hand on any branch with "Run workflow". The ZAP image is
-# pinned, but ZAP updates its scan rules (add-ons) at every start, so the same code can show a new
-# finding on another day: triage it in .zap/rules.tsv.
+# When it scans, and why: a scan takes about 10 minutes (Supabase, build, browsing). The findings
+# depend on the code of the pages, the configuration (headers) and the dependencies, hardly on the
+# logic behind them. The workflow itself starts on EVERY pull request and push to main (no path
+# filter on the trigger), because the job "OWASP ZAP passive scan" is meant to be a required
+# check: with a path filter the workflow does not start on other pull requests, the check is never
+# reported and stays on "Expected - waiting for status", so they could not merge. So the job always
+# runs and always reports success or failure. Its first step (scripts/ci/dast-relevant.sh) looks
+# at the changed files of a pull request: only when ALL of them are on a short list of paths that
+# cannot influence the scan (docs, markdown, other workflows, ...) the later steps are skipped; any
+# other file scans. Push to main, the schedule and "Run workflow" always scan. Run it by hand on any branch with "Run workflow".
+# The ZAP image is pinned, but ZAP updates its scan rules (add-ons) at every start, so the same
+# code can show a new finding on another day: triage it in .zap/rules.tsv.
 on:
   pull_request:
-    paths:
-      - "src/**"
-      - "next.config.ts"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - ".zap/**"
-      - "zap/**"
-      - "playwright.zap.config.ts"
-      - "e2e/support/**"
-      - "e2e/global-setup.ts"
-      - "supabase/**"
-      - "drizzle/**"
-      - ".github/workflows/dast.yml"
   push:
     branches: [main]
   schedule:
@@ -62,26 +55,42 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Decide whether to scan
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        # Only a pull request can skip; every other event scans. Every condition below tests
+        # "!= 'false'", so a missing or odd output means: scan.
+        run: scripts/ci/dast-relevant.sh "$EVENT_NAME" "$PR_BASE_SHA"
+      - name: Scan skipped
+        if: steps.decide.outputs.scan == 'false'
+        run: echo "Geen relevante wijzigingen, scan overgeslagen."
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.decide.outputs.scan != 'false'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.decide.outputs.scan != 'false'
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        if: steps.decide.outputs.scan != 'false'
+        run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        if: steps.decide.outputs.scan != 'false'
         with:
           version: 3.4.0
       - name: Start local Supabase
+        if: steps.decide.outputs.scan != 'false'
         # The output (it prints the local keys) goes to a file on the runner, that is not uploaded.
-        # When the start fails, the last lines are shown.
-        run: |
-          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
-            tail -n 40 "$RUNNER_TEMP/supabase-start.log"
-            exit 1
-          fi
+        # A failed start is retried once; after a second failure the last lines are shown.
+        run: scripts/ci/start-supabase.sh
       - name: Run Drizzle migrations
+        if: steps.decide.outputs.scan != 'false'
         run: pnpm db:migrate
       - name: Point the app at the local Supabase
+        if: steps.decide.outputs.scan != 'false'
         # Same as the end-to-end job: throwaway values of the local instance, no real secrets.
         run: |
           set -euo pipefail
@@ -103,9 +112,11 @@ jobs:
             echo "SUPABASE_SECRET_KEY=$secret_key"
           } >> "$GITHUB_ENV"
       - name: Install Playwright browser
+        if: steps.decide.outputs.scan != 'false'
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Build and start the application
+        if: steps.decide.outputs.scan != 'false'
         run: |
           set -euo pipefail
           pnpm build
@@ -121,6 +132,7 @@ jobs:
           exit 1
 
       - name: Security headers
+        if: steps.decide.outputs.scan != 'false'
         # Checks that the application sends its security headers (issue #109) on /login, on a
         # static file and on an unknown address, and no X-Powered-By. HSTS is only sent over
         # https (the host's address), so it is not judged on http://localhost.
@@ -160,6 +172,7 @@ jobs:
           fi
 
       - name: Start ZAP as a passive scanner
+        if: steps.decide.outputs.scan != 'false'
         # ZAP runs as a proxy; the browser of the next step sends all traffic through it and ZAP
         # inspects every response (passive scan: no attacks, no forms submitted by ZAP itself).
         # The API is only reachable from this runner (127.0.0.1).
@@ -178,6 +191,7 @@ jobs:
           exit 1
 
       - name: Browse the application through ZAP
+        if: steps.decide.outputs.scan != 'false'
         # Signs in the test users and opens the main pages in a real browser (zap/browse.spec.ts).
         # The test fails when a page does not answer as expected (for instance a redirect to the
         # login page), so the signed-in pages are provably the ones that ZAP sees.
@@ -191,6 +205,7 @@ jobs:
           pnpm exec playwright test --config playwright.zap.config.ts
 
       - name: Collect the ZAP findings
+        if: steps.decide.outputs.scan != 'false'
         # A finding that is not accepted in .zap/rules.tsv (IGNORE or INFO, within its regex) fails
         # the job. An unlisted rule counts as WARN. The checks are in .zap/check-findings.sh.
         run: |
@@ -270,13 +285,13 @@ jobs:
           .zap/check-findings.sh "$alerts" .zap/rules.tsv "$site"
 
       - name: Stop ZAP
-        if: always()
+        if: always() && steps.decide.outputs.scan != 'false'
         run: |
           docker logs zap 2>&1 | tail -n 20 || true
           docker rm --force zap || true
 
       - name: Upload ZAP report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.decide.outputs.scan != 'false' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zap-report
@@ -286,5 +301,5 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Stop local Supabase
-        if: always()
+        if: always() && steps.decide.outputs.scan != 'false'
         run: supabase stop --no-backup
