@@ -1,11 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, notLike, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { authUsers } from "drizzle-orm/supabase";
 import postgres from "postgres";
 
 import { assertLocalSupabase } from "../../src/lib/supabase/local-only";
+import { authAttempts } from "../../src/db/schema/auth-attempts";
 import { customers } from "../../src/db/schema/customers";
 import { profiles } from "../../src/db/schema/profiles";
 import { recoverySessions } from "../../src/db/schema/recovery-sessions";
@@ -910,5 +911,42 @@ export async function correctHoursAsOffice(
       })
       .where(eq(taskCompletions.taskId, task.id));
     await db.update(tasks).set({ updatedBy: office.id }).where(eq(tasks.id, task.id));
+  });
+}
+
+/**
+ * The limits on signing in and on "wachtwoord vergeten" (ADR-0005, table `auth_attempts`) count per
+ * account and IP address. The tests all come from one IP address (outside Vercel the header with the
+ * visitor's address is ignored on purpose, so there is one shared bucket), and many of them sign in
+ * wrongly or ask for a mail on purpose, so without clean-up the shared limits (30 failed sign-ins
+ * per 15 minutes, 10 mails per hour) would fail unrelated tests. The limits are not weakened for
+ * this: the tests empty the counter in the database, as a test that waits for an hour could not.
+ *
+ * The tests of the limits themselves use addresses that start with this prefix and are never
+ * touched by `clearAuthAttempts`, so a test that runs next to them cannot reset their counter.
+ */
+export const LIMIT_TEST_PREFIX = "e2e-limit-";
+
+/** Empties the counter, except the rows of the tests of the limits themselves (see above). */
+export async function clearAuthAttempts(): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb(async (db) => {
+    await db.delete(authAttempts).where(notLike(authAttempts.email, `${LIMIT_TEST_PREFIX}%`));
+  });
+}
+
+/** Removes every row of the counter for one address, of any kind and from any IP address. */
+export async function clearAuthAttemptsOf(email: string): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb(async (db) => {
+    await db.delete(authAttempts).where(eq(authAttempts.email, email.trim().toLowerCase()));
+  });
+}
+
+/** Empties the whole counter, at the start of a run (global setup). */
+export async function clearAllAuthAttempts(): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb(async (db) => {
+    await db.delete(authAttempts);
   });
 }

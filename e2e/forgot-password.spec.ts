@@ -5,7 +5,13 @@ import { countMails, waitForConfirmLinks } from "./support/mailbox";
 import { expectSecureSessionCookies } from "./support/session-cookies";
 import { signIn } from "./support/sign-in";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
-import { ensureUser, removeUser, setProfileActive, setRecoveryVerifiedAt } from "./support/users";
+import {
+  clearAuthAttempts,
+  ensureUser,
+  removeUser,
+  setProfileActive,
+  setRecoveryVerifiedAt,
+} from "./support/users";
 
 const SENT =
   "Als dit e-mailadres bij ons gekend is, krijg je binnen enkele minuten een mail met een link om een nieuw wachtwoord te kiezen.";
@@ -68,6 +74,9 @@ const visibleMain = (page: Page) => page.locator("main:visible");
 
 /** From the login page through "Wachtwoord vergeten?" to the confirmation message. */
 async function requestLink(page: Page, email: string): Promise<void> {
+  // These tests ask for several mails for one address, and repeat a request that Auth swallowed. The
+  // limit of 3 per hour (ADR-0005, tested in `login-limit.spec.ts`) would silently stop them.
+  await clearAuthAttempts();
   await page.goto("/login");
   await page.getByRole("link", { name: "Wachtwoord vergeten?" }).click();
   await expect(page).toHaveURL("/forgot-password");
@@ -189,7 +198,7 @@ for (const role of ["backoffice", "technician"] as const) {
         await signOut(page);
 
         await signIn(page, user, TEST_PASSWORD);
-        await expect(page.locator("form").getByRole("alert")).toHaveText(MISMATCH);
+        await expect(page.locator("form").getByRole("status")).toHaveText(MISMATCH);
         await expect(page).toHaveURL("/login");
       });
 
@@ -291,7 +300,7 @@ test.describe("forgot password: what the screen never tells", () => {
     await page.goto("/my-tasks");
     await expect(page).toHaveURL("/login");
     await signIn(page, user, TEST_PASSWORD);
-    await expect(page.locator("form").getByRole("alert")).toHaveText(MISMATCH);
+    await expect(page.locator("form").getByRole("status")).toHaveText(MISMATCH);
   });
 });
 
