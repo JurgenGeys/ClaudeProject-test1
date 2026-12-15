@@ -872,7 +872,7 @@ test.describe("Server Actions, called directly with forged forms", () => {
       try {
         const other = await fresh.newPage();
         await signIn(other, world.technician, newPassword);
-        await expect(other.locator("form").getByRole("alert")).toHaveText(MESSAGES.mismatch);
+        await expect(other.locator("form").getByRole("status")).toHaveText(MESSAGES.mismatch);
         await signInAs(other, world.technician);
         expect(TEST_PASSWORD).not.toBe(newPassword);
       } finally {
