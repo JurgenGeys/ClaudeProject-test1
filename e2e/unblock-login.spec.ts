@@ -85,7 +85,21 @@ async function openDialogFor(page: Page, trigger: Locator, dialogName: string): 
   return dialog;
 }
 
+/** Waits until nothing is moving any more (dialogs zoom in), so colours are measured at rest. */
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    );
+  });
+}
+
 async function expectNoViolations(page: Page, where: string): Promise<void> {
+  await settle(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(
     results.violations.map((violation) => `${violation.id}: ${violation.help}`),
@@ -101,6 +115,9 @@ async function expectRefusedAsTooMany(page: Page, user: TestUser): Promise<void>
 }
 
 test.describe("lifting a block on signing in", () => {
+  // Several sign-ins and page loads per test: more than the default 30 seconds on a slow runner.
+  test.setTimeout(90_000);
+
   test("backoffice lifts the block of a technician: label and button go, he can sign in again", async ({
     page,
     browser,
@@ -167,13 +184,15 @@ test.describe("lifting a block on signing in", () => {
 
       await test.step("the blocked state and the dialog pass the accessibility scan", async () => {
         await expectNoViolations(page, "B7 with a blocked technician");
-        await openDialogFor(
+        const dialog = await openDialogFor(
           page,
           row.getByRole("button", { name: "Blokkering opheffen: Kevin Geblokkeerd" }),
           "Blokkering van Kevin Geblokkeerd opheffen?",
         );
         await expectNoViolations(page, "dialog Blokkering opheffen");
         await page.keyboard.press("Escape");
+        // Wait until it is gone: a dialog that is still closing counts as open for the next step.
+        await expect(dialog).toBeHidden();
       });
 
       await test.step("confirming lifts the block: confirmation, no label, no button, clean address", async () => {
