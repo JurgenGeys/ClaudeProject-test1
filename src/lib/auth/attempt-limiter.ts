@@ -164,18 +164,32 @@ export function noteFailedLogin(): void {
 }
 
 /**
- * A new password was chosen after a "wachtwoord vergeten" link (decision K12): the failed sign-in
- * attempts of that account, from every IP address, are removed. The rows per IP address that
- * belong to other accounts stay, and so do the requests for a mail (`password_reset`).
+ * The failed sign-in attempts of one account are removed, from every IP address. Used when a new
+ * password was chosen after a "wachtwoord vergeten" link (decision K12) and when the backoffice
+ * lifts a block (BT-22). The rows per IP address that belong to other accounts stay, and so do
+ * the requests for a mail (`password_reset`): the rule per IP address is not about this account
+ * and cannot be lifted per account (decision K11).
+ *
+ * An account can have two addresses: the one of its profile and the one in Supabase Auth, which
+ * can differ (issue #141). The caller passes both; each is normalised like at the sign-in, and
+ * anything that is not an e-mail address (or missing) is skipped.
  */
-export async function clearFailedLoginsOfAccount(email: string): Promise<void> {
-  const normalized = normalizeAttemptEmail(email);
-  if (!normalized) {
+export async function clearFailedLoginsOfAccount(
+  emails: string | readonly (string | null | undefined)[],
+): Promise<void> {
+  const keys = new Set<string>();
+  for (const email of typeof emails === "string" ? [emails] : emails) {
+    const normalized = email ? normalizeAttemptEmail(email) : null;
+    if (normalized) {
+      keys.add(normalized);
+    }
+  }
+  if (keys.size === 0) {
     return;
   }
   await getDb()
     .delete(authAttempts)
-    .where(and(eq(authAttempts.kind, "login"), eq(authAttempts.email, normalized)));
+    .where(and(eq(authAttempts.kind, "login"), inArray(authAttempts.email, [...keys])));
 }
 
 /**
