@@ -950,3 +950,41 @@ export async function clearAllAuthAttempts(): Promise<void> {
     await db.delete(authAttempts);
   });
 }
+
+/**
+ * Gives an address a block on signing in, like five wrong passwords would: five failed attempts
+ * (`kind` login) from the IP address of the tests, which is `unknown` outside Vercel (see
+ * `clientIpFromHeader`). `attemptedAt` decides the end of the block (15 minutes later). Faster
+ * than five real attempts, and it adds nothing to the counters of other tests: the rows are of
+ * this address only. Remove with `clearAuthAttemptsOf` (or `clearAuthAttempts`, for addresses
+ * without the prefix of the limit tests).
+ */
+export async function blockLoginOf(
+  email: string,
+  attemptedAt: Date = new Date(),
+  ip = "unknown",
+): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb(async (db) => {
+    await db.insert(authAttempts).values(
+      Array.from({ length: 5 }, () => ({
+        kind: "login" as const,
+        email: email.trim().toLowerCase(),
+        ip,
+        attemptedAt,
+      })),
+    );
+  });
+}
+
+/** How many rows of the counter an address has, of any kind and from any IP address. */
+export async function countAttemptsOf(email: string): Promise<number> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const [row] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(authAttempts)
+      .where(eq(authAttempts.email, email.trim().toLowerCase()));
+    return row.total;
+  });
+}

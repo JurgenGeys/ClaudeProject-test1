@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import { assertLocalSupabase } from "../../src/lib/supabase/local-only";
+import { authAttempts } from "../../src/db/schema/auth-attempts";
 import { customers } from "../../src/db/schema/customers";
 import { profiles } from "../../src/db/schema/profiles";
 import { recoverySessions } from "../../src/db/schema/recovery-sessions";
@@ -175,12 +176,29 @@ export async function snapshotWorld(token: string, emails: string[]): Promise<un
       from recovery_sessions r join profiles p on p.id = r.user_id
       where lower(p.email) in (${lowerEmails}) order by r.session_id
     `);
+    // The counter of the limits on signing in: lifting a block removes rows (BT-22).
+    const attempts = await db
+      .select({
+        kind: authAttempts.kind,
+        email: authAttempts.email,
+        ip: authAttempts.ip,
+        attemptedAt: authAttempts.attemptedAt,
+      })
+      .from(authAttempts)
+      .where(
+        inArray(
+          authAttempts.email,
+          emails.map((e) => e.trim().toLowerCase()),
+        ),
+      )
+      .orderBy(authAttempts.email, authAttempts.attemptedAt, authAttempts.kind);
     return {
       customers: customerRows,
       tasks: [...taskRows],
       people,
       accounts: [...accounts],
       recovery: [...recovery],
+      attempts,
     };
   });
 }

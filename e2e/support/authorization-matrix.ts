@@ -38,6 +38,8 @@ export const MESSAGES = {
   /** What a Server Action says for a form that is empty: the task changed, as for a form that is not ours. */
   taskChanged: "Deze taak is intussen gewijzigd. Bekijk de taak opnieuw.",
   technicianNotFound: "Deze technieker bestaat niet (meer). Laad de pagina opnieuw.",
+  /** What `unblockLogin` answers for a form without a valid profile id (BT-22). */
+  userNotActive: "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
   customerNotFound: "Deze klant bestaat niet (meer).",
   mismatch: "Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw.",
 } as const;
@@ -532,6 +534,12 @@ export const ACTIONS: ActionEntry[] = [
     "state-form",
     "/technicians",
     MESSAGES.technicianNotFound,
+  ),
+  backofficeAction(
+    `${TECHNICIANS}/actions.ts#unblockLogin`,
+    "state-form",
+    "/technicians",
+    MESSAGES.userNotActive,
   ),
   technicianAction(
     "app/(technician)/my-tasks/actions.ts#pickUpTask",
