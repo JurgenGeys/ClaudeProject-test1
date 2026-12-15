@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
 import { profiles, recoverySessions } from "@/db/schema";
+import { clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
 import { endLocalSession } from "@/lib/auth/login-redirect";
 import {
   LOGIN_MESSAGES,
@@ -35,7 +36,8 @@ function refused(formError: string): SetPasswordState {
  * - `reset-pending`: somebody who followed a "wachtwoord vergeten" link (BT-06b). After the
  *   password: every other session of this user is ended (`signOut` scope `others`; the person
  *   who forgot the password may not be the only one who is signed in), and all recovery rows of
- *   the user are deleted. The new password must differ from the old one.
+ *   the user are deleted, and the failed sign-in attempts of the account are cleared (ADR-0005,
+ *   K12). The new password must differ from the old one.
  * Anyone else (no session, or a normal session) is refused, so the action cannot be used to
  * change somebody's password without knowing the old one.
  *
@@ -135,6 +137,15 @@ export async function setPassword(
       // All recovery rows of this user: every other recovery session was just ended with the
       // others, and this one is done. Only a session that is itself in `reset-pending` gets here.
       await db.delete(recoverySessions).where(eq(recoverySessions.userId, state.user.id));
+      // Whoever just proved to own the mailbox need not wait for a block on signing in any more
+      // (ADR-0005, K12): the failed sign-in attempts of this account go, not those per IP address
+      // of other accounts. Best effort: the password is changed, and a row that stays expires.
+      await clearFailedLoginsOfAccount(state.user.email).catch((error: unknown) => {
+        console.error(
+          "Clearing sign-in attempts failed:",
+          error instanceof Error ? error.name : typeof error,
+        );
+      });
       destination = homePathForRole(state.user.role);
     } else {
       const [updated] = await db

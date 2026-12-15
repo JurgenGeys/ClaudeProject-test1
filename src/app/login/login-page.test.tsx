@@ -59,7 +59,7 @@ describe("LoginPage", () => {
     getAuthState.mockResolvedValue({ status: "unauthenticated" });
     render(await renderContent());
     expect(screen.getByLabelText("E-mailadres")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -113,13 +113,13 @@ describe("LoginPage", () => {
   it("shows the form with a technical message, and no redirect, when Auth is unreachable", async () => {
     getAuthState.mockResolvedValue({ status: "unavailable" });
     render(await renderContent());
-    expect(screen.getByRole("alert")).toHaveTextContent("Dat is niet gelukt.");
+    expect(screen.getByRole("status")).toHaveTextContent("Dat is niet gelukt.");
     expect(screen.getByLabelText("E-mailadres")).toBeInTheDocument();
   });
 
   it("shows the disabled message after a deactivated user was signed out", async () => {
     getAuthState.mockResolvedValue({ status: "unauthenticated" });
     render(await renderContent({ reason: "disabled" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Je account is uitgeschakeld.");
+    expect(screen.getByRole("status")).toHaveTextContent("Je account is uitgeschakeld.");
   });
 });

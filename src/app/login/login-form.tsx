@@ -24,6 +24,7 @@ export function LoginForm({ notice }: { notice?: string }) {
   const [state, formAction, pending] = useActionState(login, null);
   const alertRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
 
   const fieldErrors = state?.fieldErrors ?? {};
   const errorCount = Object.keys(fieldErrors).length;
@@ -47,10 +48,22 @@ export function LoginForm({ notice }: { notice?: string }) {
     <Card className="mt-6 py-0 shadow-sm">
       <CardContent className="p-6">
         {/* `noValidate`: the browser would show its own (English) messages; the server validates. */}
-        <form ref={formRef} action={formAction} noValidate className="space-y-4">
+        {/* On submit the focus leaves the message (to the button), so the same message twice in a
+            row is announced again when the focus returns to it after the answer. */}
+        <form
+          ref={formRef}
+          action={formAction}
+          onSubmit={() => submitRef.current?.focus()}
+          noValidate
+          className="space-y-4"
+        >
           {message ? (
+            // Not `role="alert"`: the message gets the focus after every attempt, so a screen reader
+            // reads it once from the focus. With the alert role it could be read twice. The same
+            // for every message on this screen, so no message stands out (design, ADR-0005).
             <Alert
               ref={alertRef}
+              role="status"
               variant="destructive"
               tabIndex={-1}
               className="border-red-200 bg-red-50 text-red-900 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 *:data-[slot=alert-description]:text-red-900"
@@ -110,7 +123,12 @@ export function LoginForm({ notice }: { notice?: string }) {
             </Link>
           </div>
 
-          <Button type="submit" disabled={pending} className="h-11 w-full text-base font-semibold">
+          <Button
+            ref={submitRef}
+            type="submit"
+            disabled={pending}
+            className="h-11 w-full text-base font-semibold"
+          >
             {pending ? "Bezig met aanmelden…" : "Aanmelden"}
           </Button>
         </form>

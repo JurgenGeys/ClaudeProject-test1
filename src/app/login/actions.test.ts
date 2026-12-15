@@ -21,6 +21,20 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/db/client", () => ({
   getDb: () => ({ query: { profiles: { findFirst: findProfile } } }),
 }));
+// The counter of ADR-0005 is tested on its own (`attempt-limiter.db.test.ts`, `attempt-rules.test.ts`);
+// here only what the action does with its answers.
+const beginLoginAttempt = vi.fn();
+const clearLoginAttempts = vi.fn();
+const releaseLoginAttempt = vi.fn();
+const noteFailedLogin = vi.fn();
+const getClientIp = vi.fn();
+vi.mock("@/lib/auth/attempt-limiter", () => ({
+  beginLoginAttempt: (...args: unknown[]) => beginLoginAttempt(...args),
+  clearLoginAttempts: (...args: unknown[]) => clearLoginAttempts(...args),
+  releaseLoginAttempt: (...args: unknown[]) => releaseLoginAttempt(...args),
+  noteFailedLogin: (...args: unknown[]) => noteFailedLogin(...args),
+  getClientIp: (...args: unknown[]) => getClientIp(...args),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
@@ -41,11 +55,19 @@ function form(values: Record<string, string>): FormData {
 
 const session = { access_token: "access-1", refresh_token: "refresh-1" };
 const credentials = { email: "kevin@frisair.be", password: "geheim-wachtwoord" };
+const IP = "203.0.113.7";
+const attempt = { id: "a1", email: credentials.email, ip: IP };
+const noBlocks = { accountAndIp: null, account: null, ip: null };
+const TOO_MANY = "Te veel pogingen. Probeer het over enkele minuten opnieuw.";
 
 beforeEach(() => {
   vi.resetAllMocks();
   verifierSignOut.mockResolvedValue({ error: null });
   setSession.mockResolvedValue({ error: null });
+  getClientIp.mockResolvedValue(IP);
+  beginLoginAttempt.mockResolvedValue({ allowed: true, attempt });
+  clearLoginAttempts.mockResolvedValue(undefined);
+  releaseLoginAttempt.mockResolvedValue(undefined);
 });
 
 describe("login: validation", () => {
@@ -170,7 +192,7 @@ describe("login: refused", () => {
       error: new AuthApiError("Too many requests", 429, "over_request_rate_limit"),
     });
     const state = await login(null, form(credentials));
-    expect(state?.formError).toBe("Te veel pogingen, probeer het over enkele minuten opnieuw.");
+    expect(state?.formError).toBe(TOO_MANY);
   });
 
   it("shows the technical message when Auth answers with a server error", async () => {
@@ -237,5 +259,126 @@ describe("login: success", () => {
       login(null, form({ email: "  kevin@frisair.be  ", password: credentials.password })),
     ).rejects.toThrow("NEXT_REDIRECT");
     expect(signInWithPassword).toHaveBeenCalledWith(credentials);
+  });
+});
+
+describe("login: limit on attempts (ADR-0005)", () => {
+  const mismatch = "Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw.";
+  const wrongPassword = {
+    data: { user: null, session: null },
+    error: new AuthApiError("Invalid login credentials", 400, "invalid_credentials"),
+  };
+
+  it("counts the attempt with the normalised address and the IP address of the visitor", async () => {
+    signInWithPassword.mockResolvedValue(wrongPassword);
+    await login(null, form({ email: "  Kevin@FrisAir.be ", password: credentials.password }));
+    expect(beginLoginAttempt).toHaveBeenCalledWith("kevin@frisair.be", IP);
+  });
+
+  it("does not call Supabase when the limit is reached, and says 'te veel pogingen'", async () => {
+    beginLoginAttempt.mockResolvedValue({ allowed: false, blocks: noBlocks });
+    const state = await login(null, form(credentials));
+    expect(state).toEqual({ email: credentials.email, fieldErrors: {}, formError: TOO_MANY });
+    // Not even for the right password: otherwise a block could be got around by guessing on.
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(findProfile).not.toHaveBeenCalled();
+    expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it("gives an identical answer for a known and an unknown address", async () => {
+    beginLoginAttempt.mockResolvedValue({ allowed: false, blocks: noBlocks });
+    const known = await login(null, form(credentials));
+    const unknown = await login(null, form({ ...credentials, email: "bestaat-niet@frisair.be" }));
+    expect(unknown?.formError).toBe(known?.formError);
+    expect(unknown).toEqual({ ...known, email: "bestaat-niet@frisair.be" });
+  });
+
+  it("never mentions how long or how many, and never tells that the account exists", async () => {
+    beginLoginAttempt.mockResolvedValue({ allowed: false, blocks: noBlocks });
+    const state = await login(null, form(credentials));
+    expect(state?.formError).not.toMatch(/\d|account|geblokkeerd|minuten\s+\d/i);
+  });
+
+  it("keeps a wrong password as a failed attempt", async () => {
+    signInWithPassword.mockResolvedValue(wrongPassword);
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    expect(noteFailedLogin).toHaveBeenCalledTimes(1);
+    expect(releaseLoginAttempt).not.toHaveBeenCalled();
+    expect(clearLoginAttempts).not.toHaveBeenCalled();
+  });
+
+  it("keeps a deactivated account with the right password as a failed attempt", async () => {
+    signInWithPassword.mockResolvedValue({
+      data: { user: { id: "u1" }, session },
+      error: null,
+    });
+    findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: false });
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    expect(noteFailedLogin).toHaveBeenCalledTimes(1);
+    expect(clearLoginAttempts).not.toHaveBeenCalled();
+  });
+
+  it("does not count a limit of Supabase itself, or a technical problem", async () => {
+    signInWithPassword.mockResolvedValueOnce({
+      data: { user: null, session: null },
+      error: new AuthApiError("Too many requests", 429, "over_request_rate_limit"),
+    });
+    await login(null, form(credentials));
+    signInWithPassword.mockResolvedValueOnce({
+      data: { user: null, session: null },
+      error: new AuthRetryableFetchError("fetch failed", 0),
+    });
+    await login(null, form(credentials));
+    expect(releaseLoginAttempt).toHaveBeenCalledTimes(2);
+    expect(releaseLoginAttempt).toHaveBeenCalledWith(attempt);
+    expect(noteFailedLogin).not.toHaveBeenCalled();
+  });
+
+  it("does not count an unexpected error, and shows the technical message", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockRejectedValue(new Error("boom"));
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toContain("Dat is niet gelukt.");
+    expect(releaseLoginAttempt).toHaveBeenCalledWith(attempt);
+  });
+
+  it("shows the technical message, and does not call Supabase, when the counter fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    beginLoginAttempt.mockRejectedValue(new Error("database down"));
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toContain("Dat is niet gelukt.");
+    // Fails closed: without a counter nobody is let through.
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("forgets the failed attempts of this account and IP address after a successful sign-in", async () => {
+    signInWithPassword.mockResolvedValue({
+      data: { user: { id: "u1" }, session },
+      error: null,
+    });
+    findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: true });
+    await expect(login(null, form(credentials))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
+    expect(clearLoginAttempts).toHaveBeenCalledWith(attempt);
+    expect(noteFailedLogin).not.toHaveBeenCalled();
+  });
+
+  it("still signs in when forgetting the old attempts fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue({
+      data: { user: { id: "u1" }, session },
+      error: null,
+    });
+    findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: true });
+    clearLoginAttempts.mockRejectedValue(new Error("database down"));
+    await expect(login(null, form(credentials))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
+  });
+
+  it("answers something that is no e-mail address like a wrong password, without storing it or asking Supabase", async () => {
+    const state = await login(null, form({ email: "kevin", password: credentials.password }));
+    expect(state?.formError).toBe(mismatch);
+    expect(beginLoginAttempt).not.toHaveBeenCalled();
+    expect(signInWithPassword).not.toHaveBeenCalled();
   });
 });

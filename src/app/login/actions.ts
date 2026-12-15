@@ -6,6 +6,15 @@ import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
 import { profiles } from "@/db/schema";
+import {
+  beginLoginAttempt,
+  clearLoginAttempts,
+  getClientIp,
+  noteFailedLogin,
+  releaseLoginAttempt,
+  type LoginAttempt,
+} from "@/lib/auth/attempt-limiter";
+import { normalizeAttemptEmail } from "@/lib/auth/attempt-rules";
 import { homePathForRole } from "@/lib/auth/routes";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
@@ -22,6 +31,10 @@ export type LoginState = {
   formError?: string;
 } | null;
 
+function errorKind(error: unknown): string {
+  return error instanceof Error ? error.name : typeof error;
+}
+
 function failure(email: string, formError: string): LoginState {
   return { email, fieldErrors: {}, formError };
 }
@@ -29,12 +42,20 @@ function failure(email: string, formError: string): LoginState {
 /**
  * Signs in with e-mail and password (design G1). Order of the checks:
  * 1. Zod validation on the server, even though the form validates too.
- * 2. Supabase Auth checks the credentials. A wrong e-mail address, a wrong password and a
- *    blocked account (`user_banned`) all give the same message.
- * 3. The profile must exist and be active; otherwise the session is ended again and the
- *    same message is shown. Until this point no cookie has been written.
- * 4. The session is written to the cookies.
- * 5. Redirect to the start page of the role.
+ * 2. The limit of ADR-0005 (`attempt-limiter.ts`): too many failed attempts for this account,
+ *    for this account from this IP address, or from this IP address give "Te veel pogingen" and
+ *    Supabase is not called at all, not even for the right password. The message is the same for
+ *    an address that does not exist: unknown addresses are counted and blocked like known ones.
+ * 3. Supabase Auth checks the credentials. A wrong e-mail address, a wrong password and a
+ *    blocked account (`user_banned`) all give the same message, and count as a failed attempt.
+ * 4. The profile must exist and be active; otherwise the session is ended again and the
+ *    same message is shown (also a failed attempt). Until this point no cookie has been written.
+ * 5. The session is written to the cookies and the failed attempts of this account from this IP
+ *    address are forgotten.
+ * 6. Redirect to the start page of the role.
+ *
+ * A technical problem or a limit of Supabase itself says nothing about the password, so such an
+ * attempt is not counted.
  */
 export async function login(_previous: LoginState, formData: FormData): Promise<LoginState> {
   const raw = {
@@ -55,9 +76,23 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   }
   const { email, password } = parsed.data;
 
+  // Something that is not an e-mail address cannot be an account: same message as for a wrong
+  // password, nothing is stored (ADR-0005: only valid addresses are kept) and Supabase is not asked.
+  const counterEmail = normalizeAttemptEmail(email);
+  if (!counterEmail) {
+    return failure(email, LOGIN_MESSAGES.invalidCredentials);
+  }
+
   // `redirect()` throws, so it must stay outside the try/catch below.
   let destination: string;
+  let attempt: LoginAttempt | undefined;
   try {
+    const begun = await beginLoginAttempt(counterEmail, await getClientIp());
+    if (!begun.allowed) {
+      return failure(email, LOGIN_MESSAGES.tooManyAttempts);
+    }
+    attempt = begun.attempt;
+
     // Check the password and the profile with a client that keeps nothing, so a refused
     // login leaves the cookies alone (see `createSupabaseCredentialsClient`).
     const verifier = createSupabaseCredentialsClient();
@@ -67,11 +102,14 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       // A blocked account (`user_banned`) gets the same message as a wrong password: the login
       // screen never reveals whether an account exists or is disabled (decision Jurgen, 24/11/2026).
       if (error?.code === "over_request_rate_limit" || error?.status === 429) {
+        await releaseLoginAttempt(attempt);
         return failure(email, LOGIN_MESSAGES.tooManyAttempts);
       }
       if (error && (isAuthRetryableFetchError(error) || (error.status ?? 0) >= 500)) {
+        await releaseLoginAttempt(attempt);
         return failure(email, LOGIN_MESSAGES.technicalProblem);
       }
+      noteFailedLogin();
       return failure(email, LOGIN_MESSAGES.invalidCredentials);
     }
 
@@ -84,6 +122,7 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       // was just created and give the same message as for a wrong password. "Je account is
       // uitgeschakeld" is only shown to someone who was already signed in (`/auth/inactive`).
       await verifier.auth.signOut({ scope: "local" });
+      noteFailedLogin();
       return failure(email, LOGIN_MESSAGES.invalidCredentials);
     }
 
@@ -94,12 +133,21 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       refresh_token: data.session.refresh_token,
     });
     if (sessionError) {
+      await releaseLoginAttempt(attempt);
       return failure(email, LOGIN_MESSAGES.technicalProblem);
     }
+    // Best effort: the user is signed in, a row that stays only counts until it expires.
+    await clearLoginAttempts(attempt).catch((error: unknown) => {
+      console.error("Clearing sign-in attempts failed:", errorKind(error));
+    });
     destination = homePathForRole(profile.role);
   } catch (error) {
     // Only the type of the error: the message could contain the e-mail address or password.
-    console.error("Login failed unexpectedly:", error instanceof Error ? error.name : typeof error);
+    console.error("Login failed unexpectedly:", errorKind(error));
+    if (attempt) {
+      // An unexpected error says nothing about the password: do not count it.
+      await releaseLoginAttempt(attempt).catch(() => undefined);
+    }
     return failure(email, LOGIN_MESSAGES.technicalProblem);
   }
 
