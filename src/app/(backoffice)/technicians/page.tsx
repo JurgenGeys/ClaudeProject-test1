@@ -12,7 +12,7 @@ import {
 import { checkRoleAccess } from "@/lib/auth/role-access";
 import { TECHNICIAN_ACTION_MESSAGES } from "@/lib/technicians/messages";
 import { listLoginBlocks, listOfficeUsers } from "@/lib/technicians/login-blocks";
-import { findProfileName, listTechnicians } from "@/lib/technicians/queries";
+import { findActiveProfileName, listTechnicians } from "@/lib/technicians/queries";
 import { formatTime } from "@/lib/time/format";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +49,7 @@ export default async function TechniciansPage({ searchParams }: PageProps<"/tech
     ...officeUsers,
   ]);
   const { unblocked } = await searchParams;
-  const unblockedName = await findProfileName(
+  const unblockedName = await findActiveProfileName(
     typeof unblocked === "string" ? unblocked : undefined,
   );
 

@@ -96,17 +96,36 @@ export async function listAssignableTechnicians(): Promise<AssignableTechnician[
 /**
  * The name of one profile, for the confirmation after "Blokkering opheffen" (`?unblocked=<id>`).
  * The id comes from the address, so anything that is not a UUID gives `null` without a query, and
- * so does an id that does not exist. Backoffice only, like every read function.
+ * so does an id that does not exist, is switched off or has not accepted the invitation: a forwarded
+ * link must not claim that a block was lifted for somebody who cannot sign in. Backoffice only, like every read function.
  */
-export async function findProfileName(id: string | undefined): Promise<string | null> {
+export async function findActiveProfileName(id: string | undefined): Promise<string | null> {
   await requireRole("backoffice");
+  // Not an id: no database connection is made at all.
+  if (!technicianIdSchema.safeParse(id).success) {
+    return null;
+  }
+  return queryActiveProfileName(getDb(), id);
+}
+
+/** The query behind `findActiveProfileName`. Exported for the database test. */
+export async function queryActiveProfileName(
+  db: Pick<Database, "select">,
+  id: string | undefined,
+): Promise<string | null> {
   const parsed = technicianIdSchema.safeParse(id);
   if (!parsed.success) {
     return null;
   }
-  const [row] = await getDb()
+  const [row] = await db
     .select({ fullName: profiles.fullName })
     .from(profiles)
-    .where(eq(profiles.id, parsed.data));
+    .where(
+      and(
+        eq(profiles.id, parsed.data),
+        eq(profiles.isActive, true),
+        eq(profiles.invitePending, false),
+      ),
+    );
   return row?.fullName ?? null;
 }

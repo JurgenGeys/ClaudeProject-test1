@@ -14,6 +14,7 @@ import * as schema from "@/db/schema";
 import { authAttempts } from "@/db/schema";
 import { beginLoginAttempt, clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
 
+import { queryActiveProfileName } from "./queries";
 import { accountEmails, queryLoginBlocks, queryOfficeUsers, readAuthEmails } from "./login-blocks";
 
 // The block labels and the lifting of B7 (BT-22) against a real PostgreSQL. The profiles and
@@ -294,5 +295,52 @@ describe("lifting a block (what unblockLogin does)", () => {
   it("is harmless when there is nothing to lift (the block ended by itself)", async () => {
     const email = address();
     await expect(clearFailedLoginsOfAccount([email])).resolves.toBeUndefined();
+  });
+});
+
+describe("queryActiveProfileName (the confirmation after lifting)", () => {
+  it("gives the name of an active profile only: not a switched-off one, an invited one or an unknown id", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const database = tx as unknown as Database;
+      const active = await createAccount(tx, { name: "Kevin Actief", email: address("act") });
+      const off = await createAccount(tx, {
+        name: "Tom Uit",
+        email: address("off"),
+        isActive: false,
+      });
+      const invited = await createAccount(tx, {
+        name: "Yana Nieuw",
+        email: address("inv"),
+        invitePending: true,
+      });
+      expect(await queryActiveProfileName(database, active)).toBe("Kevin Actief");
+      expect(await queryActiveProfileName(database, off)).toBeNull();
+      expect(await queryActiveProfileName(database, invited)).toBeNull();
+      expect(
+        await queryActiveProfileName(database, "22222222-2222-4222-8222-222222222222"),
+      ).toBeNull();
+      expect(await queryActiveProfileName(database, "geen-id")).toBeNull();
+    });
+  });
+});
+
+describe("lifting a block when the account also counts towards a block per IP address (#144)", () => {
+  // Documents the CURRENT behaviour, not a wish: the rows of the account on an IP address are
+  // part of the 30 that block that address, so removing them can end the block of that IP
+  // address as well, although K11 says IP blocks cannot be lifted. Follow-up: issue #144.
+  it("ends the block of an IP address when the account's own rows made up the 30", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const email = address("mixed");
+    for (let index = 0; index < 25; index++) {
+      await beginLoginAttempt(address("crowd"), IP_A, at(0));
+    }
+    await fail(email, IP_A, 5);
+    // 25 + 5 = 30 failed attempts from IP_A: the address is blocked for everybody.
+    expect((await beginLoginAttempt(address("before"), IP_A, at(1))).allowed).toBe(false);
+
+    await clearFailedLoginsOfAccount([email]);
+
+    // 25 are left: below the threshold, so the block of the IP address is over too.
+    expect((await beginLoginAttempt(address("after"), IP_A, at(2))).allowed).toBe(true);
   });
 });

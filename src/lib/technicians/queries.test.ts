@@ -9,7 +9,7 @@ vi.mock("@/lib/auth/session", () => ({
 const getDb = vi.fn();
 vi.mock("@/db/client", () => ({ getDb: () => getDb() }));
 
-import { findProfileName, listAssignableTechnicians, listTechnicians } from "./queries";
+import { findActiveProfileName, listAssignableTechnicians, listTechnicians } from "./queries";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -33,10 +33,10 @@ describe("listAssignableTechnicians", () => {
   });
 });
 
-describe("findProfileName", () => {
+describe("findActiveProfileName", () => {
   it("checks the backoffice role first and does not read anything for anyone else", async () => {
     requireRole.mockRejectedValue(new Error("forbidden"));
-    await expect(findProfileName("11111111-1111-4111-8111-111111111111")).rejects.toThrow(
+    await expect(findActiveProfileName("11111111-1111-4111-8111-111111111111")).rejects.toThrow(
       "forbidden",
     );
     expect(requireRole).toHaveBeenCalledWith("backoffice");
@@ -47,7 +47,7 @@ describe("findProfileName", () => {
     "gives null without a query for %j, which is not an id",
     async (value) => {
       requireRole.mockResolvedValue({});
-      expect(await findProfileName(value)).toBeNull();
+      expect(await findActiveProfileName(value)).toBeNull();
       expect(getDb).not.toHaveBeenCalled();
     },
   );
@@ -57,8 +57,10 @@ describe("findProfileName", () => {
     const rows = vi.fn();
     getDb.mockReturnValue({ select: () => ({ from: () => ({ where: rows }) }) });
     rows.mockResolvedValueOnce([{ fullName: "Kevin Wouters" }]);
-    expect(await findProfileName("11111111-1111-4111-8111-111111111111")).toBe("Kevin Wouters");
+    expect(await findActiveProfileName("11111111-1111-4111-8111-111111111111")).toBe(
+      "Kevin Wouters",
+    );
     rows.mockResolvedValueOnce([]);
-    expect(await findProfileName("11111111-1111-4111-8111-111111111111")).toBeNull();
+    expect(await findActiveProfileName("11111111-1111-4111-8111-111111111111")).toBeNull();
   });
 });

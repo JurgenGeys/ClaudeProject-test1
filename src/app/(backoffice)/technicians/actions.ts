@@ -648,8 +648,11 @@ export async function revokeInvitation(
  * 3. The failed sign-in attempts of that account are removed, from every IP address, for the
  *    address of the profile and the one in Supabase Auth, which can differ (issue #141). It is
  *    the same function that clears them after a new password (`clearFailedLoginsOfAccount`), so
- *    the sign-in and this action cannot disagree. Rows of other accounts stay, so a block per
- *    IP address stays too (K11), and so do the requests for a "wachtwoord vergeten" mail.
+ *    the sign-in and this action cannot disagree. Only `kind = login` goes (decision Jurgen,
+ *    15/12/2026): the requests for a "wachtwoord vergeten" mail stay, and so do the rows of other
+ *    accounts. A block per IP address is not lifted as such (K11), but the rows of this account
+ *    on that IP address do go, so when the account had attempts there, that block can end as
+ *    well (follow-up issue #144).
  * 4. A log line with the id of the user who lifted it and the id of the profile (UUIDs; never an
  *    e-mail address or an IP address). Once #110 exists this also becomes `login_unblocked`.
  * 5. `revalidatePath` and a redirect to `/technicians?unblocked=<profileId>`: the page looks up

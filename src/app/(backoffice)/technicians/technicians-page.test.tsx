@@ -14,14 +14,14 @@ const {
   unblockLogin,
   listOfficeUsers,
   listLoginBlocks,
-  findProfileName,
+  findActiveProfileName,
   refresh,
 } = vi.hoisted(() => ({
   checkRoleAccess: vi.fn(),
   listTechnicians: vi.fn(),
   listOfficeUsers: vi.fn(),
   listLoginBlocks: vi.fn(),
-  findProfileName: vi.fn(),
+  findActiveProfileName: vi.fn(),
   unblockLogin: vi.fn(),
   refresh: vi.fn(),
   inviteTechnician: vi.fn(),
@@ -31,7 +31,7 @@ const {
   revokeInvitation: vi.fn(),
 }));
 vi.mock("@/lib/auth/role-access", () => ({ checkRoleAccess }));
-vi.mock("@/lib/technicians/queries", () => ({ listTechnicians, findProfileName }));
+vi.mock("@/lib/technicians/queries", () => ({ listTechnicians, findActiveProfileName }));
 vi.mock("@/lib/technicians/login-blocks", () => ({ listOfficeUsers, listLoginBlocks }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./actions", () => ({
@@ -78,7 +78,7 @@ beforeEach(() => {
     { id: "m1", fullName: "Marc Janssens", email: "marc@frisair.be" },
   ]);
   listLoginBlocks.mockResolvedValue(new Map());
-  findProfileName.mockResolvedValue(null);
+  findActiveProfileName.mockResolvedValue(null);
 });
 
 describe("B7 Techniekers: the list", () => {
@@ -666,9 +666,9 @@ describe("B7 Techniekers: aanmelden geblokkeerd (ADR-0005)", () => {
 
 describe("B7 Techniekers: bevestiging na het opheffen", () => {
   it("shows the confirmation in a status, with the name the server looked up", async () => {
-    findProfileName.mockResolvedValue("Kevin Wouters");
+    findActiveProfileName.mockResolvedValue("Kevin Wouters");
     await renderPage({ unblocked: "11111111-1111-4111-8111-111111111111" });
-    expect(findProfileName).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111");
+    expect(findActiveProfileName).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111");
     // (The live region of the other messages is in the page as well, empty and hidden by CSS.)
     expect(
       screen
@@ -681,19 +681,19 @@ describe("B7 Techniekers: bevestiging na het opheffen", () => {
   });
 
   it("shows nothing for an id that does not exist or is not a valid id", async () => {
-    findProfileName.mockResolvedValue(null);
+    findActiveProfileName.mockResolvedValue(null);
     await renderPage({ unblocked: "geen-id" });
     expect(screen.queryByText(/is opgeheven/)).not.toBeInTheDocument();
   });
 
   it("ignores a repeated parameter (a list), without a lookup by a made-up value", async () => {
     await renderPage({ unblocked: ["a", "b"] });
-    expect(findProfileName).toHaveBeenCalledWith(undefined);
+    expect(findActiveProfileName).toHaveBeenCalledWith(undefined);
     expect(screen.queryByText(/is opgeheven/)).not.toBeInTheDocument();
   });
 
   it("removes the parameter from the address once it is shown", async () => {
-    findProfileName.mockResolvedValue("Kevin Wouters");
+    findActiveProfileName.mockResolvedValue("Kevin Wouters");
     window.history.replaceState(null, "", "/technicians?unblocked=abc");
     await renderPage({ unblocked: "abc" });
     await waitFor(() => expect(window.location.search).toBe(""));

@@ -358,7 +358,7 @@ test.describe("lifting a block on signing in", () => {
     });
   });
 
-  test("an account that is invited or switched off gets no label and no button", async ({
+  test("an account that is switched off gets no label and no button", async ({
     page,
     makeUser,
   }) => {
