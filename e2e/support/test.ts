@@ -1,5 +1,7 @@
 import { test as base, expect, type BrowserContext } from "@playwright/test";
 
+import { clearAuthAttempts } from "./users";
+
 /**
  * The `test` that every end-to-end spec imports (instead of `test` from `@playwright/test`).
  * On top of the normal one it has an automatic fixture that fails a test when the browser blocks
@@ -55,7 +57,16 @@ export async function watchSecurityViolations(context: BrowserContext): Promise<
   return () => [...found];
 }
 
-export const test = base.extend<{ securityViolations: void }>({
+export const test = base.extend<{ securityViolations: void; authAttempts: void }>({
+  // After every test: empty the counter of the limits on signing in (ADR-0005), so wrong passwords
+  // of one test do not count against the next one (see `clearAuthAttempts`).
+  authAttempts: [
+    async ({}, use) => {
+      await use();
+      await clearAuthAttempts();
+    },
+    { auto: true },
+  ],
   securityViolations: [
     async ({ context }, use) => {
       const collected = await watchSecurityViolations(context);

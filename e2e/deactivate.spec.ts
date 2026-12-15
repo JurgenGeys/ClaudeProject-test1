@@ -105,17 +105,17 @@ test.describe("switching off a technician", () => {
       await test.step("the running session is ended at the next request, with the specific message", async () => {
         await technicianPage.goto("/my-tasks");
         await expect(technicianPage).toHaveURL("/login?reason=disabled");
-        await expect(technicianPage.locator("form").getByRole("alert")).toHaveText(DISABLED);
+        await expect(technicianPage.locator("form").getByRole("status")).toHaveText(DISABLED);
         await technicianPage.goto("/my-tasks");
         await expect(technicianPage).toHaveURL("/login");
       });
 
       await test.step("signing in is refused with the general message, also with the right password", async () => {
         await signIn(technicianPage, technician);
-        await expect(technicianPage.locator("form").getByRole("alert")).toHaveText(MISMATCH);
+        await expect(technicianPage.locator("form").getByRole("status")).toHaveText(MISMATCH);
         await expect(technicianPage).toHaveURL("/login");
         await signIn(technicianPage, technician, "een-verkeerd-wachtwoord");
-        await expect(technicianPage.locator("form").getByRole("alert")).toHaveText(MISMATCH);
+        await expect(technicianPage.locator("form").getByRole("status")).toHaveText(MISMATCH);
       });
     } finally {
       await technicianContext.close();

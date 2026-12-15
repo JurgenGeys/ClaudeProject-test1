@@ -38,6 +38,9 @@ const h = vi.hoisted(() => {
     verifyOtp: vi.fn(),
     signInWithPassword: vi.fn(),
     resetPasswordForEmail: vi.fn(),
+    /** What the counter of ADR-0005 answers (see the mock below). */
+    loginAllowed: true,
+    resetAllowed: true,
     adminCreated: vi.fn(),
     afterTasks: [] as (() => Promise<void>)[],
   };
@@ -89,6 +92,20 @@ vi.mock("@/db/client", () => ({
       throw new Error("fake db: transaction");
     },
   }),
+}));
+// The counter of ADR-0005 has its own tests (`attempt-limiter.db.test.ts`). Here it only answers, so
+// `h.calls` keeps showing what the actions do to the data of the application itself.
+vi.mock("@/lib/auth/attempt-limiter", () => ({
+  getClientIp: async () => "203.0.113.7",
+  beginLoginAttempt: async (email: string, ip: string) =>
+    h.loginAllowed
+      ? { allowed: true, attempt: { id: "a1", email, ip } }
+      : { allowed: false, blocks: { accountAndIp: null, account: null, ip: null } },
+  clearLoginAttempts: async () => undefined,
+  releaseLoginAttempt: async () => undefined,
+  noteFailedLogin: () => undefined,
+  reservePasswordResetRequest: async () => ({ allowed: h.resetAllowed }),
+  clearFailedLoginsOfAccount: async () => undefined,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
@@ -260,6 +277,8 @@ const scenarios: Scenario[] = [
 beforeEach(() => {
   h.calls.length = 0;
   h.afterTasks.length = 0;
+  h.loginAllowed = true;
+  h.resetAllowed = true;
   h.profile = undefined;
   h.recovery = [];
   for (const fn of [
@@ -495,6 +514,24 @@ describe("login", () => {
     expect(h.calls).toEqual([]);
   });
 
+  it("says the same for a known and an unknown address when the limit is reached, and never calls Supabase", async () => {
+    const { login } = await import("./login/actions");
+    h.loginAllowed = false;
+    const form = (email: string) => {
+      const data = new FormData();
+      data.set("email", email);
+      data.set("password", "het-juiste-wachtwoord");
+      return data;
+    };
+    const known = JSON.stringify(await login(null, form("bekend@example.com")));
+    const unknown = JSON.stringify(await login(null, form("onbekend@example.com")));
+    expect(known).toContain("Te veel pogingen. Probeer het over enkele minuten opnieuw.");
+    expect(unknown.replace("onbekend", "bekend")).toBe(known);
+    expect(h.signInWithPassword).not.toHaveBeenCalled();
+    expect(h.setSession).not.toHaveBeenCalled();
+    expect(h.calls).toEqual([]);
+  });
+
   it("gives a deactivated profile with the right password the same message as a wrong password", async () => {
     const { login } = await import("./login/actions");
     h.signInWithPassword.mockResolvedValue({
@@ -551,6 +588,25 @@ describe("requestPasswordReset gives the same answer for every address", () => {
         await task();
       }
       expect(h.resetPasswordForEmail).toHaveBeenCalledTimes(mails);
+    }
+    expect(new Set(answers)).toEqual(new Set(['{"sent":true}']));
+  });
+
+  it("answers the same, and asks for no mail, when the limit per address or IP address is reached", async () => {
+    const { requestPasswordReset } = await import("./forgot-password/actions");
+    h.profile = { ...baseProfile };
+    h.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+    const answers: string[] = [];
+    for (const allowed of [true, false]) {
+      h.resetAllowed = allowed;
+      h.resetPasswordForEmail.mockClear();
+      const data = new FormData();
+      data.set("email", "iemand@example.com");
+      answers.push(JSON.stringify(await requestPasswordReset(null, data)));
+      for (const task of h.afterTasks.splice(0)) {
+        await task();
+      }
+      expect(h.resetPasswordForEmail).toHaveBeenCalledTimes(allowed ? 1 : 0);
     }
     expect(new Set(answers)).toEqual(new Set(['{"sent":true}']));
   });

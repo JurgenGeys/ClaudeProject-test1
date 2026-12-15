@@ -12,8 +12,8 @@ import {
 } from "./support/test-users";
 import { ensureUser, setProfileActive } from "./support/users";
 
-// Next.js has its own role="alert" (route announcer), so look inside the form.
-const formMessage = (page: Page) => page.locator("form").getByRole("alert");
+// Next.js has its own role="alert" (route announcer); the login message is a status, so look inside the form.
+const formMessage = (page: Page) => page.locator("form").getByRole("status");
 
 const MISMATCH = "Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw.";
 const DISABLED = "Je account is uitgeschakeld. Neem contact op met kantoor.";

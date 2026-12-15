@@ -149,7 +149,7 @@ test.describe("not signed in (G1, G2, G3 and the confirm page)", () => {
     await scan(page, "G1 login, empty fields");
 
     await signIn(page, { email: "bestaat-niet@example.com" });
-    await expect(page.locator("form").getByRole("alert")).toBeVisible();
+    await expect(page.locator("form").getByRole("status")).toBeVisible();
     await scan(page, "G1 login, wrong credentials");
 
     await scanPage(

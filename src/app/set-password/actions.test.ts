@@ -32,6 +32,12 @@ vi.mock("@/db/client", () => ({
     query: { profiles: { findFirst: findProfile } },
   }),
 }));
+// The rows of the counter (ADR-0005) are tested in `attempt-limiter.db.test.ts`; here only that the
+// action asks for them to be cleared, for the right account, in the right situation.
+const clearFailedLoginsOfAccount = vi.fn();
+vi.mock("@/lib/auth/attempt-limiter", () => ({
+  clearFailedLoginsOfAccount: (...args: unknown[]) => clearFailedLoginsOfAccount(...args),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
@@ -67,6 +73,7 @@ beforeEach(() => {
   updateUser.mockResolvedValue({ data: { user: {} }, error: null });
   returning.mockResolvedValue([{ role: "technician" }]);
   deleteRows.mockResolvedValue(undefined);
+  clearFailedLoginsOfAccount.mockResolvedValue(undefined);
 });
 
 describe("setPassword: who may do it", () => {
@@ -193,7 +200,7 @@ describe("setPassword: when something fails", () => {
     });
     expect(await setPassword(null, form(good))).toEqual({
       fieldErrors: {},
-      formError: "Te veel pogingen, probeer het over enkele minuten opnieuw.",
+      formError: "Te veel pogingen. Probeer het over enkele minuten opnieuw.",
     });
   });
 
@@ -341,10 +348,39 @@ describe("setPassword: after a 'wachtwoord vergeten' link (reset-pending)", () =
     expect(deleteRows).not.toHaveBeenCalled();
   });
 
+  it("clears the failed sign-in attempts of the account after the new password (K12), last of all", async () => {
+    getAuthState.mockResolvedValue(resetting("technician"));
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
+    expect(clearFailedLoginsOfAccount).toHaveBeenCalledTimes(1);
+    expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith("sofie@frisair.be");
+    expect(updateUser.mock.invocationCallOrder[0]).toBeLessThan(
+      clearFailedLoginsOfAccount.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("does not clear anything when the password is refused or a later step fails", async () => {
+    getAuthState.mockResolvedValue(resetting("backoffice"));
+    updateUser.mockResolvedValue(sameResponse);
+    await setPassword(null, form(good));
+    updateUser.mockResolvedValue({ data: { user: {} }, error: null });
+    signOut.mockResolvedValue({ error: new AuthApiError("down", 500, "unexpected_failure") });
+    await setPassword(null, form(good));
+    expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
+  });
+
+  it("still goes home when clearing the attempts fails: the password is changed already", async () => {
+    getAuthState.mockResolvedValue(resetting("backoffice"));
+    clearFailedLoginsOfAccount.mockRejectedValue(new Error("database down"));
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/tasks");
+    expect(consoleError).toHaveBeenCalledWith("Clearing sign-in attempts failed:", "Error");
+  });
+
   it("leaves an invitation session alone: it ends no other sessions and accepts `same_password`", async () => {
     await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
     expect(signOut).not.toHaveBeenCalled();
     expect(deleteRows).not.toHaveBeenCalled();
+    // An invitation has no sign-in attempts to clear (ADR-0005, K12).
+    expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
 
     updateUser.mockResolvedValue(sameResponse);
     await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");

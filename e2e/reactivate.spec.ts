@@ -84,7 +84,7 @@ test.describe("switching a technician on again", () => {
 
       await test.step("he cannot sign in", async () => {
         await signIn(technicianPage, technician);
-        await expect(technicianPage.locator("form").getByRole("alert")).toHaveText(MISMATCH);
+        await expect(technicianPage.locator("form").getByRole("status")).toHaveText(MISMATCH);
         await expect(technicianPage).toHaveURL("/login");
       });
 

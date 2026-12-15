@@ -43,6 +43,13 @@
       "when": 1795644131820,
       "tag": "0005_tasks_updated_at_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797361532693,
+      "tag": "0006_auth_attempts",
+      "breakpoints": true
     }
   ]
 }

@@ -5,3 +5,4 @@ export * from "./profiles";
 export * from "./customers";
 export * from "./tasks";
 export * from "./recovery-sessions";
+export * from "./auth-attempts";

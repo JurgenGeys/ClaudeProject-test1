@@ -5,6 +5,7 @@ import { after } from "next/server";
 
 import { getDb } from "@/db/client";
 import { profiles } from "@/db/schema";
+import { getClientIp, reservePasswordResetRequest } from "@/lib/auth/attempt-limiter";
 import { getInviteRedirectUrl } from "@/lib/site-url";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
 import { forgotPasswordSchema } from "@/lib/validation/forgot-password";
@@ -33,6 +34,9 @@ function describeError(error: unknown): string {
  * - The work itself runs after the response (`after`), so the answer is not faster for an
  *   address that is unknown than for one that gets a mail (a visible difference in time would
  *   tell the same thing). Failures are therefore only logged, never shown.
+ * - The limit of ADR-0005 (3 requests per hour per address, 10 per hour per IP address) runs in
+ *   that same work after the response, for known and unknown addresses alike. Over the limit no
+ *   mail is requested, silently: a message "te veel pogingen" would tell that the address exists.
  * - A mail is only requested for a profile that exists and is active. A disabled user gets no
  *   mail at all (the screen looks the same), and an Auth account without a profile gets none
  *   either. Disabled users are also blocked in Supabase Auth (BT-07), and `/auth/confirm`
@@ -51,8 +55,15 @@ export async function requestPasswordReset(
   }
   const { email } = parsed.data;
 
+  // Read now: the request headers belong to this request, the work below runs after it.
+  const ip = await getClientIp();
+
   after(async () => {
     try {
+      const { allowed } = await reservePasswordResetRequest(email, ip);
+      if (!allowed) {
+        return;
+      }
       const profile = await getDb().query.profiles.findFirst({
         where: eq(sql`lower(${profiles.email})`, email),
       });

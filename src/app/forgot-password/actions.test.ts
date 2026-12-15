@@ -15,6 +15,12 @@ vi.mock("@/lib/supabase/credentials", () => ({
 vi.mock("@/db/client", () => ({
   getDb: () => ({ query: { profiles: { findFirst: findProfile } } }),
 }));
+// The counter (ADR-0005) is tested in `attempt-limiter.db.test.ts`; here only what the action does with it.
+const { reservePasswordResetRequest, getClientIp } = vi.hoisted(() => ({
+  reservePasswordResetRequest: vi.fn(),
+  getClientIp: vi.fn(),
+}));
+vi.mock("@/lib/auth/attempt-limiter", () => ({ reservePasswordResetRequest, getClientIp }));
 // `after` runs the work after the response; the tests collect it and run it when they want.
 vi.mock("next/server", () => ({ after }));
 
@@ -55,6 +61,8 @@ beforeEach(() => {
   consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.stubEnv("SITE_URL", "http://localhost:3000");
   findProfile.mockResolvedValue(activeProfile);
+  getClientIp.mockResolvedValue("203.0.113.7");
+  reservePasswordResetRequest.mockResolvedValue({ allowed: true });
   resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
 });
 
@@ -161,5 +169,51 @@ describe("requestPasswordReset: validation", () => {
     expect(after).not.toHaveBeenCalled();
     expect(findProfile).not.toHaveBeenCalled();
     expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("requestPasswordReset: limit per address and per IP address (ADR-0005)", () => {
+  it("counts the request with the normalised address and the IP address, for a known address", async () => {
+    await request("  Sofie@FrisAir.be ");
+    expect(reservePasswordResetRequest).toHaveBeenCalledWith(EMAIL, "203.0.113.7");
+  });
+
+  it("counts an address that does not exist in exactly the same way", async () => {
+    findProfile.mockResolvedValue(undefined);
+    await request("niemand@frisair.be");
+    expect(reservePasswordResetRequest).toHaveBeenCalledWith("niemand@frisair.be", "203.0.113.7");
+  });
+
+  it("over the limit: the same answer as always, no mail, no look at the profile", async () => {
+    const normal = await request(EMAIL);
+    expect(resetPasswordForEmail).toHaveBeenCalledTimes(1);
+    resetPasswordForEmail.mockClear();
+    findProfile.mockClear();
+
+    reservePasswordResetRequest.mockResolvedValue({ allowed: false });
+    const limited = await request(EMAIL);
+    expect(limited).toEqual(normal);
+    expect(limited).toEqual(SENT);
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(findProfile).not.toHaveBeenCalled();
+  });
+
+  it("does not show a block, also not as a field error, and logs nothing that names the address", async () => {
+    reservePasswordResetRequest.mockResolvedValue({ allowed: false });
+    expect(await request(EMAIL)).toEqual(SENT);
+    expect(JSON.stringify([consoleError.mock.calls, consoleWarn.mock.calls])).not.toContain(EMAIL);
+  });
+
+  it("answers the same, and only logs, when the counter itself fails", async () => {
+    reservePasswordResetRequest.mockRejectedValue(new Error("database down"));
+    expect(await request(EMAIL)).toEqual(SENT);
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalled();
+  });
+
+  it("does not count a malformed address (it gets a field error before anything is stored)", async () => {
+    const answer = await request("geen-adres");
+    expect(answer).toMatchObject({ sent: false });
+    expect(reservePasswordResetRequest).not.toHaveBeenCalled();
   });
 });
