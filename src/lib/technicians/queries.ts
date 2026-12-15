@@ -6,6 +6,7 @@ import { getDb, type Database } from "@/db/client";
 import { profiles, tasks } from "@/db/schema";
 import { requireRole } from "@/lib/auth/session";
 import { openAssigneeStatuses } from "@/lib/tasks/types";
+import { technicianIdSchema } from "@/lib/validation/technician";
 
 import { sortTechnicians, technicianStatus, type TechnicianStatus } from "./status";
 
@@ -90,4 +91,22 @@ export async function queryAssignableTechnicians(
 export async function listAssignableTechnicians(): Promise<AssignableTechnician[]> {
   await requireRole("backoffice");
   return queryAssignableTechnicians(getDb());
+}
+
+/**
+ * The name of one profile, for the confirmation after "Blokkering opheffen" (`?unblocked=<id>`).
+ * The id comes from the address, so anything that is not a UUID gives `null` without a query, and
+ * so does an id that does not exist. Backoffice only, like every read function.
+ */
+export async function findProfileName(id: string | undefined): Promise<string | null> {
+  await requireRole("backoffice");
+  const parsed = technicianIdSchema.safeParse(id);
+  if (!parsed.success) {
+    return null;
+  }
+  const [row] = await getDb()
+    .select({ fullName: profiles.fullName })
+    .from(profiles)
+    .where(eq(profiles.id, parsed.data));
+  return row?.fullName ?? null;
 }
