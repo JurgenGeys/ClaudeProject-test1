@@ -261,6 +261,43 @@ Met een eigen Supabase-project vul je de URL, de sleutels en `DATABASE_URL` van 
 via het scherm Techniekers (zie [Techniekers uitnodigen](#techniekers-uitnodigen)). Een uitgeschakelde gebruiker kan
 niet aanmelden; is hij al aangemeld, dan wordt hij bij het volgende verzoek afgemeld en naar `/login` gestuurd.
 
+### Aanmeldpogingen beperken
+
+Aanmelden en "wachtwoord vergeten" hebben een eigen teller (ADR-0005, issue #106): de tabel `auth_attempts` in de database
+van de klant, enkel via de server (Drizzle) te lezen en te schrijven; Row Level Security staat aan zonder policies, dus de
+publieke API van Supabase kan er niets mee. De code staat in `src/lib/auth/attempt-rules.ts` (de regels, zuiver en
+getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de database).
+
+| Wat                                       | Regel (binnen 15 minuten)    | Gevolg                                                                           |
+| ----------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
+| Mislukte aanmeldpogingen per account + IP | 5                            | 15 minuten blokkering, gerekend vanaf de poging die de drempel bereikte          |
+| Mislukte aanmeldpogingen per account      | 20                           | idem                                                                             |
+| Mislukte aanmeldpogingen per IP           | 30                           | idem                                                                             |
+| Aanvragen "wachtwoord vergeten" (per uur) | 3 per e-mailadres, 10 per IP | Stil geen mail; het scherm antwoordt precies zoals altijd (nooit een blokkering) |
+
+- **Wat de gebruiker merkt.** Tijdens een blokkering staat bovenaan het formulier "Te veel pogingen. Probeer het over enkele
+  minuten opnieuw." Dezelfde tekst, plaats en stijl voor een bestaand en een onbestaand adres (ook onbestaande adressen
+  worden geteld). Supabase wordt dan niet aangeroepen, ook niet met het juiste wachtwoord. Pogingen tijdens een blokkering
+  tellen niet mee. Een gelukte aanmelding wist de mislukte pogingen van dat account vanaf dat IP. Wie via "Wachtwoord
+  vergeten" met succes een nieuw wachtwoord kiest, heeft zijn mislukte aanmeldpogingen meteen gewist (de pogingen per IP van
+  andere accounts blijven). Een technische fout of een limiet van Supabase zelf telt niet als mislukte poging.
+- **Het IP-adres** komt uit het eerste adres van `x-forwarded-for`, **enkel op Vercel** (daar is `VERCEL` gezet en
+  overschrijft Vercel die header). Overal elders (lokaal, CI) wordt de header genegeerd en delen alle bezoekers één teller;
+  anders kon een bezoeker de teller omzeilen met een vervalste header. IPv6 wordt herleid tot het `/64`-prefix.
+- **Gegevens.** Genormaliseerd e-mailadres en IP in klare tekst, soort en tijdstip; niets anders (geen wachtwoord, geen user
+  agent). Een HMAC-sleutel is bewust niet gebruikt (geen extra omgevingsvariabele). Rijen ouder dan 24 uur worden bij elke
+  poging verwijderd; er is geen cron-job. Neem dit op in de privacy-documentatie van de klant (#88): doel, gegevens, 24 uur.
+- **Logboek.** Een blokkering of mislukte poging schrijft een regel met enkel de soort gebeurtenis en de regel die gold,
+  zonder e-mailadres, IP of wachtwoord.
+- **Niet beschermd.** De rechtstreekse weg naar de Auth-API van Supabase (de publishable key is publiek) loopt niet via de
+  applicatie. Daar gelden enkel de limieten van het Supabase-project: zie punt 9 van de checklist bij
+  [Techniekers uitnodigen](#techniekers-uitnodigen).
+- **Nieuwe aanmeldweg?** Een test (`src/lib/auth/attempt-limiter-guard.test.ts`) laat de build falen als een bestand
+  `signInWithPassword` of `resetPasswordForEmail` aanroept zonder eerst de teller te raadplegen. Enige uitzondering, met
+  motivatie in de test: `resendInvite` (enkel voor aangemelde backoffice).
+- **Deblokkeren** door de backoffice komt in een volgende bouwtaak (BT-22, scherm Techniekers). Tot dan vervalt een
+  blokkering na 15 minuten.
+
 ### Techniekers uitnodigen
 
 Een backoffice-gebruiker voegt een technieker toe op `/technicians` (menu Techniekers, knop **Technieker toevoegen**).
@@ -358,6 +395,13 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    de verbinding al zelf (zie [Versleutelde databaseverbinding](#versleutelde-databaseverbinding)); deze instelling zorgt
    dat Supabase onversleutelde verbindingen ook aan de serverkant weigert. De connection strings hoeven daarvoor niet te
    wijzigen. Controleer na het aanzetten dat de app nog werkt en dat de workflow **Deploy database** nog slaagt.
+9. _Authentication, Rate Limits_ (Supabase-Auth-limieten nakijken): de eigen teller hierboven beschermt enkel de weg via
+   de applicatie; wie de Auth-API van Supabase rechtstreeks aanroept, wordt enkel door deze limieten afgeremd. Controleer
+   per klantproject dat de limiet voor aanmelden (standaard 30 per 5 minuten per IP-adres), voor tokencontroles
+   (standaard 30 per 5 minuten per IP-adres) en voor mails per uur **niet hoger** staan dan de standaardwaarde, zet ze strakker
+   als het plan dat toelaat, en noteer welke van deze instellingen het plan niet laat wijzigen. De precieze waarden worden
+   met Jurgen afgesproken zodra duidelijk is wat het dashboard toelaat (ADR-0005, open punt 3). Doe dit samen met hem: de
+   applicatie of een agent wijzigt de instellingen van een klantproject niet.
 
 **Opnieuw versturen na openen.** Supabase stuurt geen uitnodiging meer naar een adres dat het al bevestigd heeft (na de
 klik op de knop). Heeft de technieker toen geen wachtwoord gekozen, dan stuurt **Uitnodiging opnieuw versturen** de mail
@@ -384,7 +428,7 @@ iemand zijn e-mailadres in en krijgt hij **altijd** dezelfde melding ("Als dit e
 binnen enkele minuten een mail ..."), ook voor een onbekend of uitgeschakeld adres en ook als Supabase geen nieuwe mail
 meer wil sturen (limiet). Het scherm verraadt dus niet welke adressen bestaan. De mail wordt pas na het antwoord
 verstuurd (`after`), zodat ook het tijdsverschil niets verraadt; mislukt het versturen, dan staat dat enkel in de
-serverlog. Alleen een bestaand, actief profiel krijgt een mail.
+serverlog. Alleen een bestaand, actief profiel krijgt een mail. Per e-mailadres (3 per uur) en per IP-adres (10 per uur) geldt een eigen limiet (zie [Aanmeldpogingen beperken](#aanmeldpogingen-beperken)); daarboven wordt stil geen mail gevraagd en blijft het antwoord hetzelfde.
 
 De stroom daarna:
 
@@ -454,7 +498,7 @@ gebruikers aan.
 
 In CI doet de job `End-to-end tests` hetzelfde op de runner: Supabase CLI via de officiële action, `supabase start`,
 `pnpm db:migrate`, de lokale URL en sleutels uit `supabase status -o env` als omgeving voor build en tests, en
-daarna `pnpm test:e2e`. Die sleutels bestaan enkel op de runner. `supabase/config.toml` verhoogt de rate limit voor aanmeldingen van de lokale Auth-server naar 300 per 5 minuten (de tests melden vaak aan vanaf één IP-adres); dat geldt enkel lokaal en in CI, niet voor echte Supabase-projecten. CI zet `NEXT_PUBLIC_COMPANY_NAME` op een testwaarde die een test op het aanmeldscherm controleert, en `SITE_URL` op
+daarna `pnpm test:e2e`. Die sleutels bestaan enkel op de runner. `supabase/config.toml` verhoogt de rate limit voor aanmeldingen van de lokale Auth-server naar 300 per 5 minuten (de tests melden vaak aan vanaf één IP-adres); dat geldt enkel lokaal en in CI, niet voor echte Supabase-projecten. De eigen teller voor aanmeldpogingen (zie [Aanmeldpogingen beperken](#aanmeldpogingen-beperken)) is in de tests niet uitgeschakeld of versoepeld: alle tests komen van één IP-adres (één gedeelde teller), en `e2e/support/test.ts` leegt de tabel `auth_attempts` na elke test, met de testgebruikers `e2e-limit-…` van `e2e/login-limit.spec.ts` als enige uitzondering. Wie een test schrijft met opzettelijk foute aanmeldpogingen of veel mailaanvragen voor één adres, gebruikt een eigen adres en leegt het zelf (`clearAuthAttemptsOf`). CI zet `NEXT_PUBLIC_COMPANY_NAME` op een testwaarde die een test op het aanmeldscherm controleert, en `SITE_URL` op
 `http://localhost:3000` voor de link in de uitnodigingsmail.
 
 `pnpm test` draait zonder database; databasetests (`*.db.test.ts`) lopen enkel via `pnpm test:db`.
@@ -594,7 +638,7 @@ Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan
 2. Stel in het Supabase-dashboard de punten uit de checklist hierboven in ([Een echt Supabase-project](#techniekers-uitnodigen),
    punten 1 tot 4): **Site URL** = hetzelfde adres; bij **Redirect URLs** komt `<adres>/auth/confirm`; controleer dat **Allow new
    users to sign up** uit staat (stap 1); plak de mailsjablonen uit `supabase/templates/invite.html` en `recovery.html` (de uitleg staat bij de
-   punten). Zet ook **Enforce SSL on incoming connections** aan (punt 8 van die checklist).
+   punten). Zet ook **Enforce SSL on incoming connections** aan (punt 8 van die checklist) en kijk de Supabase-Auth-limieten na (punt 9).
 3. Open het adres in je browser en meld je aan met het e-mailadres en het wachtwoord van de backoffice-gebruiker
    uit stap 3. Voeg daarna een technieker toe om de uitnodigingsmail te testen.
 

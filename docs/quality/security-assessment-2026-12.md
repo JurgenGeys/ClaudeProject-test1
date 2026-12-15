@@ -40,7 +40,7 @@ de bestanden die naar de browser gaan. Een uitgeschakelde technieker verliest me
 **Wat eerst.**
 
 1. `sslmode=verify-full` (of minstens `require`) in `DATABASE_URL` en "Enforce SSL" aan in Supabase (H1).
-2. Een eigen rate limit op aanmelden en "wachtwoord vergeten" (per IP en per e-mailadres) (H2).
+2. Een eigen rate limit op aanmelden en "wachtwoord vergeten" (per IP en per e-mailadres) (H2; gebouwd in BT-21, zie de opvolging bij H2).
 3. Sessiekoekjes `HttpOnly` en `Secure` maken, en een maximale sessieduur instellen (M1, M2).
 4. Security headers in `next.config.ts` (M3).
 5. Een eenvoudig auditlogboek voor aanmelden, beheeracties en exports (M4).
@@ -110,20 +110,20 @@ zonder dashboard/omgeving. "Test" betekent: een geautomatiseerde test dwingt het
 
 ### V2 Authenticatie
 
-| Eis                                                | Status | Bewijs                                                                                                                                                              |
-| -------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.1.1 Wachtwoord minstens 12 tekens                | **N**  | `PASSWORD_MIN_LENGTH = 8` (`src/lib/validation/password.ts:6`); via Auth-API zelfs 6 (M2)                                                                           |
-| 2.1.2 Minstens 64 tekens toegestaan                | D      | Max. 72 bytes door bcrypt (`password.ts:9`); bewuste en gedocumenteerde grens                                                                                       |
-| 2.1.7 Controle tegen gelekte wachtwoorden          | N / ?  | Niet in de code; Supabase "leaked password protection" is een dashboardinstelling (Pro)                                                                             |
-| 2.1.9 Geen samenstellingsregels                    | V      | Enkel lengte (`password.ts:17-36`)                                                                                                                                  |
-| 2.2.1 Anti-automatisering (brute force)            | **N**  | Geen eigen limiet; Supabase-limiet telt per server-IP (H2)                                                                                                          |
-| 2.2.3 Melding na wijziging van inloggegevens       | ?      | Niet in de code; Supabase-mailmelding is een dashboardinstelling                                                                                                    |
-| 2.3.1 Activeringscodes willekeurig en tijdgebonden | V      | Supabase OTP; app beperkt de sessie tot 24 u (`src/lib/auth/invite.ts`, `recovery.ts`). Test: `invite.test.ts`, `recovery.test.ts`, e2e `invite.spec.ts`            |
-| 2.5.1/2.5.2 Herstel zonder wachtwoord of hints     | V      | Link via mail (`src/app/forgot-password/actions.ts:63-66`)                                                                                                          |
-| 2.5.4 Geen gedeelde of standaardaccounts           | V      | Seed vraagt/genereert een wachtwoord; workflow eist een secret (`deploy-db.yml:99`)                                                                                 |
-| 2.5.6 Veilig herstelmechanisme                     | V      | Tussenpagina met POST (`src/app/auth/confirm/actions.ts:62-139`), sessie beperkt tot G2. Test: `confirm/actions.test.ts`, e2e `forgot-password.spec.ts`             |
-| Gebruikersenumeratie (login, wachtwoord vergeten)  | V      | Zelfde melding (`login/actions.ts:66-88`), werk na het antwoord (`forgot-password/actions.ts:54`). Test: `login/actions.test.ts`, `forgot-password/actions.test.ts` |
-| 4.3.1 / 2.x MFA voor beheerfuncties                | N      | Geen tweede factor voor backoffice                                                                                                                                  |
+| Eis                                                | Status | Bewijs                                                                                                                                                                                    |
+| -------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1.1 Wachtwoord minstens 12 tekens                | **N**  | `PASSWORD_MIN_LENGTH = 8` (`src/lib/validation/password.ts:6`); via Auth-API zelfs 6 (M2)                                                                                                 |
+| 2.1.2 Minstens 64 tekens toegestaan                | D      | Max. 72 bytes door bcrypt (`password.ts:9`); bewuste en gedocumenteerde grens                                                                                                             |
+| 2.1.7 Controle tegen gelekte wachtwoorden          | N / ?  | Niet in de code; Supabase "leaked password protection" is een dashboardinstelling (Pro)                                                                                                   |
+| 2.1.9 Geen samenstellingsregels                    | V      | Enkel lengte (`password.ts:17-36`)                                                                                                                                                        |
+| 2.2.1 Anti-automatisering (brute force)            | **N**  | Geen eigen limiet; Supabase-limiet telt per server-IP (H2). Opvolging 15/12: eigen teller gebouwd (BT-21), de rechtstreekse weg naar Supabase blijft afhankelijk van de Supabase-limieten |
+| 2.2.3 Melding na wijziging van inloggegevens       | ?      | Niet in de code; Supabase-mailmelding is een dashboardinstelling                                                                                                                          |
+| 2.3.1 Activeringscodes willekeurig en tijdgebonden | V      | Supabase OTP; app beperkt de sessie tot 24 u (`src/lib/auth/invite.ts`, `recovery.ts`). Test: `invite.test.ts`, `recovery.test.ts`, e2e `invite.spec.ts`                                  |
+| 2.5.1/2.5.2 Herstel zonder wachtwoord of hints     | V      | Link via mail (`src/app/forgot-password/actions.ts:63-66`)                                                                                                                                |
+| 2.5.4 Geen gedeelde of standaardaccounts           | V      | Seed vraagt/genereert een wachtwoord; workflow eist een secret (`deploy-db.yml:99`)                                                                                                       |
+| 2.5.6 Veilig herstelmechanisme                     | V      | Tussenpagina met POST (`src/app/auth/confirm/actions.ts:62-139`), sessie beperkt tot G2. Test: `confirm/actions.test.ts`, e2e `forgot-password.spec.ts`                                   |
+| Gebruikersenumeratie (login, wachtwoord vergeten)  | V      | Zelfde melding (`login/actions.ts:66-88`), werk na het antwoord (`forgot-password/actions.ts:54`). Test: `login/actions.test.ts`, `forgot-password/actions.test.ts`                       |
+| 4.3.1 / 2.x MFA voor beheerfuncties                | N      | Geen tweede factor voor backoffice                                                                                                                                                        |
 
 ### V3 Sessiebeheer
 
@@ -264,6 +264,19 @@ Geen.
   goedkeuring Jurgen.)
 
 #### H2. Geen eigen bescherming tegen brute force; Supabase-limiet telt per server, niet per aanvaller
+
+> **Opvolging (15 december 2026): grotendeels opgelost in issue #106 (ADR-0005, bouwtaak BT-21).** Aanmelden en
+> "wachtwoord vergeten" hebben nu een eigen teller in Postgres (`auth_attempts`, `src/lib/auth/attempt-limiter.ts`): 5
+> mislukte pogingen per account + IP, 20 per account en 30 per IP binnen 15 minuten geven 15 minuten blokkering;
+> "wachtwoord vergeten" mag 3 keer per uur per adres en 10 keer per uur per IP een mail vragen (daarboven stil geen
+> mail). Het IP komt uit `x-forwarded-for`, enkel op Vercel. Onbestaande adressen worden geteld en geblokkeerd met
+> dezelfde melding. Een test laat de build falen als een nieuwe aanmeldweg de teller overslaat. **Blijft open:**
+> (1) de rechtstreekse weg naar de Auth-API van Supabase loopt niet via de applicatie; daar gelden enkel de limieten van het
+> Supabase-project, die per klant nagekeken worden (README, checklist punt 9); (2) het gedrag van `x-forwarded-for` op
+> Vercel en de Supabase-limiet zijn nog niet getest tegen de online omgeving; (3) credential stuffing vanaf zeer veel
+> IP-adressen met één poging per account blijft zichtbaar maar niet volledig te stoppen; (4) minimumlengte 12, controle op
+> gelekte wachtwoorden en MFA uit het voorstel hieronder zijn niet gebouwd; (5) het deblokkeren door de backoffice komt
+> in BT-22. De tekst hieronder is de oorspronkelijke bevinding.
 
 - **Beschrijving.** Aanmelden (`src/app/login/actions.ts:63-64`) en "wachtwoord vergeten"
   (`src/app/forgot-password/actions.ts:63`) roepen Supabase Auth aan **vanaf de server**. Supabase ziet dus
