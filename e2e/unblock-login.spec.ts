@@ -127,7 +127,7 @@ test.describe("lifting a block on signing in", () => {
         await expect(row.getByText("Actief", { exact: true })).toBeVisible();
         const buttons = row.getByRole("button");
         await expect(buttons.first()).toHaveAccessibleName(
-          "Blokkering van Kevin Geblokkeerd opheffen",
+          "Blokkering opheffen: Kevin Geblokkeerd",
         );
         // Nothing about IP addresses or numbers of attempts on the page.
         await expect(page.locator("body")).not.toContainText(/\bIP\b|pogingen/i);
@@ -136,7 +136,7 @@ test.describe("lifting a block on signing in", () => {
       await test.step("the dialog explains, starts on Annuleren and Annuleren changes nothing", async () => {
         const dialog = await openDialogFor(
           page,
-          row.getByRole("button", { name: "Blokkering van Kevin Geblokkeerd opheffen" }),
+          row.getByRole("button", { name: "Blokkering opheffen: Kevin Geblokkeerd" }),
           "Blokkering van Kevin Geblokkeerd opheffen?",
         );
         await expect(dialog).toContainText(
@@ -149,7 +149,7 @@ test.describe("lifting a block on signing in", () => {
         await expect(dialog).toBeHidden();
         // The focus returns to the button that opened the dialog.
         await expect(
-          row.getByRole("button", { name: "Blokkering van Kevin Geblokkeerd opheffen" }),
+          row.getByRole("button", { name: "Blokkering opheffen: Kevin Geblokkeerd" }),
         ).toBeFocused();
         expect(await countAttemptsOf(technician.email)).toBe(5);
       });
@@ -157,7 +157,7 @@ test.describe("lifting a block on signing in", () => {
       await test.step("Escape closes the dialog as well", async () => {
         const dialog = await openDialogFor(
           page,
-          row.getByRole("button", { name: "Blokkering van Kevin Geblokkeerd opheffen" }),
+          row.getByRole("button", { name: "Blokkering opheffen: Kevin Geblokkeerd" }),
           "Blokkering van Kevin Geblokkeerd opheffen?",
         );
         await page.keyboard.press("Escape");
@@ -169,7 +169,7 @@ test.describe("lifting a block on signing in", () => {
         await expectNoViolations(page, "B7 with a blocked technician");
         await openDialogFor(
           page,
-          row.getByRole("button", { name: "Blokkering van Kevin Geblokkeerd opheffen" }),
+          row.getByRole("button", { name: "Blokkering opheffen: Kevin Geblokkeerd" }),
           "Blokkering van Kevin Geblokkeerd opheffen?",
         );
         await expectNoViolations(page, "dialog Blokkering opheffen");
@@ -179,7 +179,7 @@ test.describe("lifting a block on signing in", () => {
       await test.step("confirming lifts the block: confirmation, no label, no button, clean address", async () => {
         const dialog = await openDialogFor(
           page,
-          row.getByRole("button", { name: "Blokkering van Kevin Geblokkeerd opheffen" }),
+          row.getByRole("button", { name: "Blokkering opheffen: Kevin Geblokkeerd" }),
           "Blokkering van Kevin Geblokkeerd opheffen?",
         );
         await dialog.getByRole("button", { name: "Blokkering opheffen" }).click();
@@ -242,7 +242,7 @@ test.describe("lifting a block on signing in", () => {
         );
         // No other action than lifting a block.
         for (const button of await office.getByRole("button").all()) {
-          await expect(button).toHaveAccessibleName(/^Blokkering van .* opheffen$/);
+          await expect(button).toHaveAccessibleName(/^Blokkering opheffen: /);
         }
       });
 
@@ -250,7 +250,7 @@ test.describe("lifting a block on signing in", () => {
       await test.step("the colleague has the label and the button", async () => {
         await expect(row.getByText(expectedLabel(attemptedAt))).toBeVisible();
         await expect(
-          row.getByRole("button", { name: "Blokkering van Marc Kantoor opheffen" }),
+          row.getByRole("button", { name: "Blokkering opheffen: Marc Kantoor" }),
         ).toBeVisible();
         await expectNoViolations(page, "B7 with a blocked colleague");
       });
@@ -258,7 +258,7 @@ test.describe("lifting a block on signing in", () => {
       await test.step("lifting works", async () => {
         const dialog = await openDialogFor(
           page,
-          row.getByRole("button", { name: "Blokkering van Marc Kantoor opheffen" }),
+          row.getByRole("button", { name: "Blokkering opheffen: Marc Kantoor" }),
           "Blokkering van Marc Kantoor opheffen?",
         );
         await dialog.getByRole("button", { name: "Blokkering opheffen" }).click();
@@ -289,7 +289,7 @@ test.describe("lifting a block on signing in", () => {
     const row = rowOf(page, technician.email);
     const dialog = await openDialogFor(
       page,
-      row.getByRole("button", { name: "Blokkering van Lena Vervallen opheffen" }),
+      row.getByRole("button", { name: "Blokkering opheffen: Lena Vervallen" }),
       "Blokkering van Lena Vervallen opheffen?",
     );
     // The rows are gone (as when the 15 minutes passed and they were cleaned up).
@@ -312,7 +312,7 @@ test.describe("lifting a block on signing in", () => {
     const row = rowOf(page, technician.email);
     const dialog = await openDialogFor(
       page,
-      row.getByRole("button", { name: "Blokkering van Bert Uitgeschakeld opheffen" }),
+      row.getByRole("button", { name: "Blokkering opheffen: Bert Uitgeschakeld" }),
       "Blokkering van Bert Uitgeschakeld opheffen?",
     );
     await setProfileActive(technician.email, false);
@@ -333,7 +333,7 @@ test.describe("lifting a block on signing in", () => {
     await test.step("'Pagina herladen' closes the dialog and shows the account as switched off, without a block", async () => {
       await dialog.getByRole("button", { name: "Pagina herladen" }).click();
       await expect(dialog).toBeHidden();
-      await expect(row.getByText("Uitgeschakeld")).toBeVisible();
+      await expect(row.getByText("Uitgeschakeld", { exact: true })).toBeVisible();
       await expect(row.getByText(/Aanmelden geblokkeerd/)).toHaveCount(0);
       await expect(row.getByRole("button", { name: /Blokkering/ })).toHaveCount(0);
     });
@@ -349,7 +349,7 @@ test.describe("lifting a block on signing in", () => {
     await signInAsBackoffice(page);
     await page.goto("/technicians");
     const row = rowOf(page, technician.email);
-    await expect(row.getByText("Uitgeschakeld")).toBeVisible();
+    await expect(row.getByText("Uitgeschakeld", { exact: true })).toBeVisible();
     await expect(row.getByText(/Aanmelden geblokkeerd/)).toHaveCount(0);
     await expect(row.getByRole("button", { name: /Blokkering/ })).toHaveCount(0);
   });

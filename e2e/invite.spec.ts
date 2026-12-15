@@ -347,7 +347,14 @@ test.describe("inviting a technician", () => {
 
     await dialog.getByRole("button", { name: "Annuleren" }).click();
     await expect(dialog).toBeHidden();
-    // Nothing was added: the backoffice user is not in the technician list.
-    await expect(page.getByRole("row", { name: new RegExp(BACKOFFICE.email) })).toHaveCount(0);
+    // Nothing was added: the backoffice user is not in the technician list. He is in the block
+    // Kantoor (BT-22) and nowhere else.
+    const rows = page.getByRole("row", { name: new RegExp(BACKOFFICE.email) });
+    await expect(rows).toHaveCount(1);
+    await expect(
+      page
+        .getByRole("region", { name: "Kantoor" })
+        .getByRole("row", { name: new RegExp(BACKOFFICE.email) }),
+    ).toHaveCount(1);
   });
 });

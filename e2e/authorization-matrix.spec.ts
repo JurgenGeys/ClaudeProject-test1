@@ -33,6 +33,7 @@ import { signIn } from "./support/sign-in";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
 import {
   authAccountExists,
+  PROTECTED_TEST_IP,
   blockLoginOf,
   createOpenTask,
   ensureUser,
@@ -690,7 +691,7 @@ async function runAllActions(
   const secrets = secretsFor(world, visitor.user);
   // A block on signing in for a technician of the world: only the backoffice may lift it, and the
   // snapshot (which holds the counter) proves that a forged request of anybody else did not.
-  await blockLoginOf(world.spare.email);
+  await blockLoginOf(world.spare.email, new Date(), PROTECTED_TEST_IP);
   const before = await snapshot(world);
 
   const ordered = [

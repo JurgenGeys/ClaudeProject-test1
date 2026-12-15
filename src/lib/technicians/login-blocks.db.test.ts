@@ -34,6 +34,7 @@ const T0 = new Date("2026-12-15T12:00:00.000Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * MINUTE);
 const IP_A = "203.0.113.7";
 const IP_B = "198.51.100.9";
+const IP_C = "192.0.2.55";
 
 class Rollback extends Error {}
 
@@ -262,11 +263,12 @@ describe("lifting a block (what unblockLogin does)", () => {
     const profileEmail = address("profile");
     const authEmail = address("auth");
     const crowd = Array.from({ length: 30 }, () => address("crowd"));
-    await fail(profileEmail, IP_A, 5);
-    await fail(authEmail, IP_B, 5);
+    // 30 failed attempts of 30 other addresses block IP_A; the account fails from two other ones.
     for (const email of crowd) {
       await beginLoginAttempt(email, IP_A, at(0));
     }
+    await fail(profileEmail, IP_B, 5);
+    await fail(authEmail, IP_C, 5);
 
     await inRolledBackTransaction(async (tx) => {
       const id = await createAccount(tx, { name: "Kevin", email: profileEmail, authEmail });
@@ -281,9 +283,9 @@ describe("lifting a block (what unblockLogin does)", () => {
       expect((await queryLoginBlocks(tx as unknown as Database, accounts, at(2))).size).toBe(0);
     });
 
-    // The account can sign in again from the address that had no block per IP address.
+    // The account can sign in again from both IP addresses that had a block on it.
     expect((await beginLoginAttempt(profileEmail, IP_B, at(2))).allowed).toBe(true);
-    expect((await beginLoginAttempt(authEmail, IP_B, at(2))).allowed).toBe(true);
+    expect((await beginLoginAttempt(authEmail, IP_C, at(2))).allowed).toBe(true);
     // The block per IP address (30 attempts of other accounts) is still there (K11).
     const stillBlocked = await beginLoginAttempt(address("late"), IP_A, at(2));
     expect(stillBlocked.allowed).toBe(false);

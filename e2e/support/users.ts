@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { eq, inArray, notLike, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, notLike, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { authUsers } from "drizzle-orm/supabase";
@@ -123,6 +123,8 @@ export async function removeUser(email: string): Promise<void> {
       .from(authUsers)
       .where(sql`lower(${authUsers.email}) = ${email.toLowerCase()}`)
       .limit(1);
+    // The rows of the counter of this address (a test may have planted some, see `PROTECTED_TEST_IP`).
+    await db.delete(authAttempts).where(eq(authAttempts.email, email.trim().toLowerCase()));
     if (found[0]) {
       await db.delete(recoverySessions).where(eq(recoverySessions.userId, found[0].id));
       await db.delete(profiles).where(eq(profiles.id, found[0].id));
@@ -927,11 +929,30 @@ export async function correctHoursAsOffice(
  */
 export const LIMIT_TEST_PREFIX = "e2e-limit-";
 
-/** Empties the counter, except the rows of the tests of the limits themselves (see above). */
+/**
+ * An IP address (documentation range, never a real visitor) for rows of the counter that a test
+ * plants and that must survive the clean-up of other tests while it runs, without being counted
+ * in the shared bucket of the real test IP address (`unknown`). Used by the authorization matrix,
+ * which plants a block and checks that a forged request does not lift it; `removeUser` removes
+ * the rows of the account again.
+ */
+export const PROTECTED_TEST_IP = "192.0.2.250";
+
+/**
+ * Empties the counter, except the rows of the tests of the limits themselves (see above) and the
+ * rows with `PROTECTED_TEST_IP`.
+ */
 export async function clearAuthAttempts(): Promise<void> {
   assertLocalSupabase(process.env);
   await withDb(async (db) => {
-    await db.delete(authAttempts).where(notLike(authAttempts.email, `${LIMIT_TEST_PREFIX}%`));
+    await db
+      .delete(authAttempts)
+      .where(
+        and(
+          notLike(authAttempts.email, `${LIMIT_TEST_PREFIX}%`),
+          ne(authAttempts.ip, PROTECTED_TEST_IP),
+        ),
+      );
   });
 }
 

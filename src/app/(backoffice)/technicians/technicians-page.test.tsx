@@ -504,7 +504,7 @@ describe("B7 Techniekers: aanmelden geblokkeerd (ADR-0005)", () => {
     expect(within(kevin).getByText("Aanmelden geblokkeerd tot 14:35")).toBeVisible();
     expect(within(kevin).getByText("Actief")).toBeVisible();
     const button = within(kevin).getByRole("button", {
-      name: "Blokkering van Kevin Wouters opheffen",
+      name: "Blokkering opheffen: Kevin Wouters",
     });
     expect(button).toHaveTextContent("Blokkering opheffen");
     // The first button of the actions, before "Uitschakelen".
@@ -548,11 +548,11 @@ describe("B7 Techniekers: aanmelden geblokkeerd (ADR-0005)", () => {
     const marc = within(section).getByRole("row", { name: /Marc Janssens/ });
     expect(within(marc).getByText("Aanmelden geblokkeerd tot 14:41")).toBeVisible();
     expect(
-      within(marc).getByRole("button", { name: "Blokkering van Marc Janssens opheffen" }),
+      within(marc).getByRole("button", { name: "Blokkering opheffen: Marc Janssens" }),
     ).toBeVisible();
     const own = within(section).getByRole("row", { name: /Sofie Peeters/ });
     expect(
-      within(own).getByRole("button", { name: "Blokkering van Sofie Peeters opheffen" }),
+      within(own).getByRole("button", { name: "Blokkering opheffen: Sofie Peeters" }),
     ).toBeVisible();
   });
 
@@ -579,9 +579,7 @@ describe("B7 Techniekers: aanmelden geblokkeerd (ADR-0005)", () => {
     async function openDialog() {
       blocked(["t1", kevinUntil]);
       await renderPage();
-      fireEvent.click(
-        screen.getByRole("button", { name: "Blokkering van Kevin Wouters opheffen" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Blokkering opheffen: Kevin Wouters" }));
       return screen.findByRole("dialog", { name: "Blokkering van Kevin Wouters opheffen?" });
     }
 

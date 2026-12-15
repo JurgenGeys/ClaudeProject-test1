@@ -66,8 +66,9 @@ export function UnblockLoginDialog(props: Props) {
         <Button
           type="button"
           className="h-11 px-3 md:h-9"
-          // The design asks for the name of the person in the accessible name.
-          aria-label={`Blokkering van ${props.fullName} opheffen`}
+          // Starts with the visible text (WCAG 2.5.3 Label in Name; the accessibility scan checks it)
+          // and tells whose block it is.
+          aria-label={`Blokkering opheffen: ${props.fullName}`}
         >
           Blokkering opheffen
         </Button>

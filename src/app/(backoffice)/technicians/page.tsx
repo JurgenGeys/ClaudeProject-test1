@@ -182,13 +182,16 @@ export default async function TechniciansPage({ searchParams }: PageProps<"/tech
                 const blockedUntil = blocks.get(colleague.id);
                 return (
                   <TableRow key={colleague.id}>
-                    <TableCell className="font-medium">
+                    {/* May wrap: a table that scrolls sideways on a phone needs a focusable part. */}
+                    <TableCell className="font-medium whitespace-normal">
                       {colleague.fullName}
                       {colleague.id === access.user.id ? (
                         <span className="font-normal text-muted-foreground"> (jij)</span>
                       ) : null}
                     </TableCell>
-                    <TableCell>{colleague.email}</TableCell>
+                    <TableCell className="break-words whitespace-normal">
+                      {colleague.email}
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1.5">
                         <TechnicianStatusBadge status="active" />
