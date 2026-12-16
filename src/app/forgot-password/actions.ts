@@ -9,21 +9,13 @@ import { getClientIp, reservePasswordResetRequest } from "@/lib/auth/attempt-lim
 import { getInviteRedirectUrl } from "@/lib/site-url";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
 import { forgotPasswordSchema } from "@/lib/validation/forgot-password";
+import { describeError } from "@/lib/describe-error";
 
 export type ForgotPasswordState =
   | null
   /** The one answer for every address that passed the format check. */
   | { sent: true }
   | { sent: false; email: string; fieldErrors: { email?: string } };
-
-/** Only the kind of problem: the message of an error can contain an e-mail address. */
-function describeError(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error) {
-    const { name, code, status } = error as { name?: string; code?: unknown; status?: unknown };
-    return [name, code, status].filter((part) => part !== undefined).join(" ");
-  }
-  return error instanceof Error ? error.name : typeof error;
-}
 
 /**
  * Asks for a link to choose a new password (design G3). Public: anybody can post to it, so the

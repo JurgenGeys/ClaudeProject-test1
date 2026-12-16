@@ -6,6 +6,7 @@ vi.mock("./cancel-actions", () => ({ cancelTask }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 import { CancelTaskDialog, type CancelTaskDialogProps } from "./cancel-task-dialog";
+import { findProblem, queryProblem } from "@/components/focus-alert-test-helpers";
 
 const VERSION = "2026-11-25T18:44:00.123456Z";
 
@@ -146,7 +147,7 @@ describe("the dialog Taak annuleren", () => {
       target: { value: "Klant belt terug" },
     });
     await confirm(dialog);
-    await within(dialog).findByRole("alert");
+    await findProblem(dialog);
     expect(within(dialog).getByLabelText(/Reden/)).toHaveValue("Klant belt terug");
 
     await confirm(dialog);
@@ -160,13 +161,13 @@ describe("the dialog Taak annuleren", () => {
       target: { value: "Klant belt terug" },
     });
     await confirm(dialog);
-    await within(dialog).findByRole("alert");
+    await findProblem(dialog);
     fireEvent.click(within(dialog).getByRole("button", { name: "Taak behouden" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: "Taak annuleren" }));
     const again = await screen.findByRole("dialog");
-    expect(within(again).queryByRole("alert")).toBeNull();
+    expect(queryProblem(again)).toBeNull();
     expect(within(again).getByLabelText(/Reden/)).toHaveValue("");
   });
 
@@ -180,9 +181,12 @@ describe("the dialog Taak annuleren", () => {
     });
     const dialog = await openDialog();
     await confirm(dialog);
-    const alert = await within(dialog).findByRole("alert");
+    const alert = await findProblem(dialog);
     expect(alert).toHaveTextContent("Kevin Wouters heeft deze taak intussen opgepikt.");
     await waitFor(() => expect(alert).toHaveFocus());
+    // The focus makes a screen reader read the message; `role="alert"` would read it twice.
+    expect(alert).not.toHaveAttribute("role");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
 
     fireEvent.click(within(alert).getByRole("button", { name: "Pagina herladen" }));
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -193,7 +197,7 @@ describe("the dialog Taak annuleren", () => {
     cancelTask.mockResolvedValue({ ok: false, fieldErrors: {}, formError: "Dat is niet gelukt." });
     const dialog = await openDialog();
     await confirm(dialog);
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Dat is niet gelukt.");
+    expect(await findProblem(dialog)).toHaveTextContent("Dat is niet gelukt.");
     expect(within(dialog).queryByRole("button", { name: "Pagina herladen" })).toBeNull();
   });
 

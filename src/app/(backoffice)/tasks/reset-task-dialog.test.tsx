@@ -6,6 +6,7 @@ vi.mock("./actions", () => ({ resetTask }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 import { ResetTaskDialog, type ResetTaskDialogProps } from "./reset-task-dialog";
+import { findProblem, queryProblem } from "@/components/focus-alert-test-helpers";
 
 const KEVIN = "22222222-2222-4222-8222-222222222222";
 const JENS = "33333333-3333-4333-8333-333333333333";
@@ -186,13 +187,13 @@ describe("the dialog Terugzetten", () => {
     const dialog = await openDialog();
     fireEvent.change(within(dialog).getByLabelText("Technieker"), { target: { value: JENS } });
     await submit(dialog);
-    await within(dialog).findByRole("alert");
+    await findProblem(dialog);
     fireEvent.click(within(dialog).getByRole("button", { name: "Annuleren" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: "Terugzetten" }));
     const again = await screen.findByRole("dialog");
-    expect(within(again).queryByRole("alert")).toBeNull();
+    expect(queryProblem(again)).toBeNull();
     expect(within(again).getByLabelText("Technieker")).toHaveValue(KEVIN);
   });
 
@@ -205,9 +206,11 @@ describe("the dialog Terugzetten", () => {
     });
     const dialog = await openDialog();
     await submit(dialog);
-    const alert = await within(dialog).findByRole("alert");
+    const alert = await findProblem(dialog);
     expect(alert).toHaveTextContent("Deze taak is intussen gewijzigd. Bekijk de taak opnieuw.");
     await waitFor(() => expect(alert).toHaveFocus());
+    expect(alert).not.toHaveAttribute("role");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
 
     fireEvent.click(within(alert).getByRole("button", { name: "Pagina herladen" }));
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -218,7 +221,7 @@ describe("the dialog Terugzetten", () => {
     resetTask.mockResolvedValue({ ok: false, fieldErrors: {}, formError: "Dat is niet gelukt." });
     const dialog = await openDialog();
     await submit(dialog);
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Dat is niet gelukt.");
+    expect(await findProblem(dialog)).toHaveTextContent("Dat is niet gelukt.");
     expect(within(dialog).queryByRole("button", { name: "Pagina herladen" })).toBeNull();
   });
 });

@@ -25,6 +25,7 @@ import {
   readCreateTaskForm,
   type CreateTaskFieldErrors,
 } from "@/lib/validation/create-task";
+import { describeError } from "@/lib/describe-error";
 
 /**
  * Result of `createTask` and `updateTask` when the task was not saved. A saved task redirects
@@ -45,14 +46,6 @@ const NEW_TASK_PATH = "/tasks/new";
 
 function refused(formError: string, reload = false): TaskFormState {
   return { ok: false, fieldErrors: {}, formError, ...(reload ? { reload } : {}) };
-}
-
-/** Only the kind of error (and the Postgres code): the message of an error can hold form data. */
-function describeError(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error) {
-    return `${error instanceof Error ? error.name : "error"} ${String((error as { code: unknown }).code)}`;
-  }
-  return error instanceof Error ? error.name : typeof error;
 }
 
 /** Turns what the transaction refused into the message under the right field (design B2). */
