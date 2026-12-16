@@ -61,7 +61,7 @@ aanmelden (`src/lib/supabase/browser.ts` heeft geen importeurs): alles loopt via
 
 **Geverifieerd in de repository:**
 
-- `supabase/config.toml` bevat `[auth.rate_limit]` met `sign_in_sign_ups = 300`, `email_sent = 100` en
+- `supabase/config.toml` bevat `[auth.rate_limit]` met `sign_in_sign_ups = 1000` (lokaal verhoogd van 300, issue #115), `email_sent = 100` en
   `token_verifications = 100`. Het commentaar daar zegt uitdrukkelijk dat dit enkel de **lokale** Auth-server en de
   CI-runner betreft en dat echte Supabase-projecten hun limieten in het eigen dashboard hebben, "op de standaardwaarden".
   Hetzelfde commentaar noemt de standaard: **30 aanmeldingen per 5 minuten** en 30 tokencontroles per 5 minuten,
