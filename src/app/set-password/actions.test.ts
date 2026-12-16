@@ -352,10 +352,24 @@ describe("setPassword: after a 'wachtwoord vergeten' link (reset-pending)", () =
     getAuthState.mockResolvedValue(resetting("technician"));
     await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
     expect(clearFailedLoginsOfAccount).toHaveBeenCalledTimes(1);
-    expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith("sofie@frisair.be");
+    // Auth gave no other address here: only the address of the profile (a list, issue #141).
+    expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["sofie@frisair.be", undefined]);
     expect(updateUser.mock.invocationCallOrder[0]).toBeLessThan(
       clearFailedLoginsOfAccount.mock.invocationCallOrder[0]!,
     );
+  });
+
+  it("also clears the attempts on the address of Supabase Auth when it differs from the profile (issue #141)", async () => {
+    getAuthState.mockResolvedValue(resetting("technician"));
+    updateUser.mockResolvedValue({
+      data: { user: { email: "s.peeters@frisair.be" } },
+      error: null,
+    });
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
+    expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith([
+      "sofie@frisair.be",
+      "s.peeters@frisair.be",
+    ]);
   });
 
   it("does not clear anything when the password is refused or a later step fails", async () => {

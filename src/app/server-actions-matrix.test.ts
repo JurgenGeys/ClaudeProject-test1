@@ -328,6 +328,7 @@ const FORGED: Record<string, string> = {
   view: "task",
   reason: "Vervalste reden",
   id: UUID,
+  profileId: UUID,
   assigneeId: UUID,
   customerMode: "existing",
   customerId: UUID,

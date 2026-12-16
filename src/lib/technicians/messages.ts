@@ -30,4 +30,8 @@ export const TECHNICIAN_ACTION_MESSAGES = {
     `${name} heeft al een wachtwoord gekozen en kan niet meer ingetrokken worden. Laad de pagina opnieuw.`,
   hasRecords: (name: string) =>
     `De uitnodiging van ${name} kan niet ingetrokken worden: er hangen nog gegevens aan.`,
+  // Lifting a block on signing in (BT-22, ADR-0005). Follow the texts of design B7.
+  loginUnblocked: (name: string) =>
+    `De blokkering van ${name} is opgeheven. Hij kan zich meteen opnieuw aanmelden.`,
+  notActive: "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
 } as const;
