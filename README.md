@@ -279,8 +279,8 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   minuten opnieuw." Dezelfde tekst, plaats en stijl voor een bestaand en een onbestaand adres (ook onbestaande adressen
   worden geteld). Supabase wordt dan niet aangeroepen, ook niet met het juiste wachtwoord. Pogingen tijdens een blokkering
   tellen niet mee. Een gelukte aanmelding wist de mislukte pogingen van dat account vanaf dat IP. Wie via "Wachtwoord
-  vergeten" met succes een nieuw wachtwoord kiest, heeft zijn mislukte aanmeldpogingen meteen gewist (de pogingen per IP van
-  andere accounts blijven). Een technische fout of een limiet van Supabase zelf telt niet als mislukte poging.
+  vergeten" met succes een nieuw wachtwoord kiest, heeft zijn mislukte aanmeldpogingen meteen opgeheven (ze tellen niet meer mee voor het account, wel nog voor de blokkering
+  per IP; de pogingen van andere accounts blijven). Een technische fout of een limiet van Supabase zelf telt niet als mislukte poging.
 - **Het IP-adres** komt uit het eerste adres van `x-forwarded-for`, **enkel op Vercel** (daar is `VERCEL` gezet en
   overschrijft Vercel die header). Overal elders (lokaal, CI) wordt de header genegeerd en delen alle bezoekers één teller;
   anders kon een bezoeker de teller omzeilen met een vervalste header. IPv6 wordt herleid tot het `/64`-prefix.
@@ -299,8 +299,8 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   een collega in het blok **Kantoor**, staat "Aanmelden geblokkeerd tot 14:35" (Belgische tijd) en de knop **Blokkering
   opheffen** (met bevestigingsdialoog), zolang er voor dat account een blokkering loopt (de regel per account, of per
   account + IP). Het uur komt uit dezelfde functie als het aanmelden (`getLoginBlocks`). De actie `unblockLogin` krijgt enkel
-  het id van een bestaand, actief profiel (nooit een ingetypt adres), wist de mislukte aanmeldpogingen van dat account
-  van elk IP en voor beide adressen (dat van het profiel en dat in Supabase Auth, die kunnen verschillen) en schrijft een
+  het id van een bestaand, actief profiel (nooit een ingetypt adres), heft de mislukte aanmeldpogingen van dat account
+  op, van elk IP (de rijen worden gemarkeerd met `cleared_at`, niet gewist: ze tellen nog mee voor de regel per IP, #144) en voor beide adressen (dat van het profiel en dat in Supabase Auth, die kunnen verschillen) en schrijft een
   logregel met alleen id's. Blokkeringen per IP zijn niet zichtbaar en niet op te heffen: ze vervallen na 15 minuten,
   net als alle andere blokkeringen. Geen IP-adressen of aantallen op het scherm.
   Een aanvraag voor "wachtwoord vergeten" blijft ook na het opheffen meetellen (de teller voor mails wordt niet gewist).
