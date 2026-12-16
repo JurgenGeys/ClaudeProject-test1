@@ -17,6 +17,7 @@ import {
 import { fieldSummary } from "@/lib/validation/field-summary";
 import { COMPLETION_MESSAGES } from "@/lib/validation/messages";
 import { parsePickUpTaskForm } from "@/lib/validation/pick-up-task";
+import { describeError } from "@/lib/describe-error";
 
 /**
  * Result of `pickUpTask`. `kind` tells the screen what to show:
@@ -38,14 +39,6 @@ function refused(
   message: string,
 ): PickUpTaskState {
   return { ok: false, kind, message };
-}
-
-/** Only the kind of error (and the Postgres code): the message of an error can hold data. */
-function describeError(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error) {
-    return `${error instanceof Error ? error.name : "error"} ${String((error as { code: unknown }).code)}`;
-  }
-  return error instanceof Error ? error.name : typeof error;
 }
 
 /**

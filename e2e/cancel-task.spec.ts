@@ -18,6 +18,7 @@ import {
   removeTasksOf,
   removeUser,
 } from "./support/users";
+import { PROBLEM } from "./support/problem";
 
 // "Taak annuleren" (BT-14b) in B3: the office cancels an Open or Toegewezen task with an optional
 // reason, and the technician no longer has it. Every test makes its own technician, customer and
@@ -279,7 +280,7 @@ test.describe("Taak annuleren (B3)", () => {
     await pickUpTaskBehindTheBack(number);
 
     await dialog.getByRole("button", { name: "Taak annuleren" }).click();
-    await expect(dialog.getByRole("alert")).toContainText(
+    await expect(dialog.locator(PROBLEM)).toContainText(
       `${kevin.fullName} heeft deze taak intussen opgepikt. Bel hem eerst; zet de taak daarna terug als ze echt niet doorgaat.`,
     );
     expect((await readTaskCancellation(number)).status).toBe("picked_up");

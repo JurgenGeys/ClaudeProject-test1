@@ -12,7 +12,8 @@ import {
 } from "react";
 
 import { describedBy, FieldError } from "@/components/field-error";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FocusAlert } from "@/components/focus-alert";
+import { AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -135,12 +136,7 @@ function CorrectForm({
       </DialogHeader>
 
       {failed?.formError ? (
-        <Alert
-          ref={alertRef}
-          tabIndex={-1}
-          variant="destructive"
-          className="border-red-200 bg-red-50 text-red-900 outline-none *:data-[slot=alert-description]:text-red-900"
-        >
+        <FocusAlert ref={alertRef}>
           <AlertDescription>
             <p>{failed.formError}</p>
             {failed.reload ? (
@@ -157,7 +153,7 @@ function CorrectForm({
               </Button>
             ) : null}
           </AlertDescription>
-        </Alert>
+        </FocusAlert>
       ) : null}
 
       <div>

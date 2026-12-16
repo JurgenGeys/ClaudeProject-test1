@@ -11,6 +11,7 @@ import { cancelTaskInTransaction, type CancelTaskOutcome } from "@/lib/tasks/can
 import { CANCEL_MESSAGES } from "@/lib/tasks/cancel-messages";
 import { TASK_ACTION_MESSAGES } from "@/lib/tasks/messages";
 import { parseCancelTaskForm, type CancelTaskFieldErrors } from "@/lib/validation/cancel-task";
+import { describeError } from "@/lib/describe-error";
 
 /**
  * Result of `cancelTask` when the task was not cancelled. A cancelled task redirects instead.
@@ -27,14 +28,6 @@ export type CancelTaskState = null | {
 };
 
 const TASKS_PATH = "/tasks";
-
-/** Only the kind of error (and the Postgres code): the message of an error can hold form data. */
-function describeError(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error) {
-    return `${error instanceof Error ? error.name : "error"} ${String((error as { code: unknown }).code)}`;
-  }
-  return error instanceof Error ? error.name : typeof error;
-}
 
 function refused(formError: string, reload = false): CancelTaskState {
   return { ok: false, fieldErrors: {}, formError, ...(reload ? { reload } : {}) };
