@@ -11,8 +11,8 @@ import {
   type World,
 } from "./support/authorization-support";
 import { waitForConfirmLinks } from "./support/mailbox";
-import { signIn } from "./support/sign-in";
-import type { TestUser } from "./support/test-users";
+import { signIn, signInAs } from "./support/sign-in";
+import { visible } from "./support/locators";
 import { createTasksWithStatus, readProfileId, removeUser } from "./support/users";
 
 /**
@@ -57,9 +57,6 @@ const test = base.extend<Fixtures>({
     }
   },
 });
-
-/** Everything is looked up among the visible elements: Next keeps the previous route hidden. */
-const visible = (locator: Locator) => locator.filter({ visible: true });
 
 /** Waits until nothing is moving any more (dialogs zoom in), so colours are measured at rest. */
 async function settle(page: Page): Promise<void> {
@@ -130,11 +127,6 @@ async function openDialog(page: Page, trigger: Locator, timeout?: number): Promi
 async function closeDialog(page: Page, dialog: Locator): Promise<void> {
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-}
-
-async function signInAs(page: Page, user: TestUser): Promise<void> {
-  await signIn(page, user);
-  await expect(page).toHaveURL(user.role === "backoffice" ? "/tasks" : "/my-tasks");
 }
 
 // ---------------------------------------------------------------------------------------------

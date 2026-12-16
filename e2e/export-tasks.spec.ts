@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
-
 import { expect, type Page } from "@playwright/test";
 
 import { test as base } from "./support/test";
+import { downloadFrom, csvLines } from "./support/download";
 import { signIn } from "./support/sign-in";
+import { shown } from "./support/format";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
   createCustomer,
@@ -60,9 +60,6 @@ function addDays(day: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
-
-/** `2032-03-05` as `05/03/2032`. */
-const shown = (day: string) => day.split("-").reverse().join("/");
 
 /**
  * The messages of the form. Looked up inside the form: after a client navigation Next adds its
@@ -136,15 +133,12 @@ test.describe("the export for invoicing (B4)", () => {
     });
 
     await test.step("the default scope exports Afgewerkt only", async () => {
-      const [download] = await Promise.all([
-        page.waitForEvent("download"),
-        page.getByRole("button", { name: "Download" }).click(),
-      ]);
-      expect(download.suggestedFilename()).toBe(`taken-${day}-tot-${day}.csv`);
-      const buffer = await readFile((await download.path())!);
-      // UTF-8 with a byte order mark.
-      expect([...buffer.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-      const lines = buffer.toString("utf8").slice(1).split("\r\n");
+      const { filename, buffer } = await downloadFrom(
+        page,
+        page.getByRole("button", { name: "Download" }),
+      );
+      expect(filename).toBe(`taken-${day}-tot-${day}.csv`);
+      const lines = csvLines(buffer);
       expect(lines[0]).toBe(
         "Taaknummer;Datum;Klant;Adres;Technieker;Soort werk;Omschrijving;Gewerkte uren;Notities;Status",
       );
@@ -187,14 +181,12 @@ test.describe("the export for invoicing (B4)", () => {
 
     await test.step("'Afgewerkt en gefactureerd' adds the invoiced task", async () => {
       await page.getByRole("radio", { name: /Afgewerkt en gefactureerd/ }).check();
-      const [download] = await Promise.all([
-        page.waitForEvent("download"),
-        page.getByRole("button", { name: "Download" }).click(),
-      ]);
-      const text = (await readFile((await download.path())!)).toString("utf8");
+      const { buffer } = await downloadFrom(page, page.getByRole("button", { name: "Download" }));
+      const lines = csvLines(buffer);
+      const text = lines.join("\r\n");
       expect(text).toContain(`${invoiced};${shown(day)};`);
       expect(text).toContain(";Gefactureerd\r\n");
-      expect(text.split("\r\n")).toHaveLength(5);
+      expect(lines).toHaveLength(5);
       await expect(page.getByRole("status")).toContainText("Het bestand met 3 taken is gedownload");
     });
   });

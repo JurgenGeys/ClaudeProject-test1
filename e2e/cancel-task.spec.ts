@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
+import { visible } from "./support/locators";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
   cancelTaskAsOffice,
@@ -74,8 +75,6 @@ async function openTask(page: Page, number: number): Promise<void> {
   await expect(page.getByText(`Taak #${number}`, { exact: true })).toBeVisible();
 }
 
-/** Everything is looked up among the visible elements: Next keeps the previous route hidden in the DOM. */
-const visible = (locator: Locator) => locator.filter({ visible: true });
 const openButton = (page: Page) =>
   visible(page.getByRole("button", { name: "Taak annuleren", exact: true }));
 const dialogOf = (page: Page, number: number) =>

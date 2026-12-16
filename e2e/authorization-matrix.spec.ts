@@ -29,7 +29,7 @@ import {
   type State,
 } from "./support/authorization-matrix";
 import { countMails, waitForConfirmLinks } from "./support/mailbox";
-import { signIn } from "./support/sign-in";
+import { signIn, signInAs } from "./support/sign-in";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
 import {
   authAccountExists,
@@ -181,11 +181,6 @@ async function startResetSession(page: Page, user: TestUser): Promise<void> {
 async function expireSession(page: Page, user: TestUser): Promise<void> {
   const confirmed = new Date(Date.now() - 25 * 3_600_000);
   await makeRecoverySession(user.email, await sessionIdOf(page), confirmed);
-}
-
-async function signInAs(page: Page, user: TestUser): Promise<void> {
-  await signIn(page, user);
-  await expect(page).toHaveURL(user.role === "backoffice" ? "/tasks" : "/my-tasks");
 }
 
 // ---------------------------------------------------------------------------------------------

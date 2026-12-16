@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { TEST_PASSWORD, type TestUser } from "./test-users";
 
@@ -22,4 +22,26 @@ export async function signIn(
   await page.getByLabel("E-mailadres").fill(user.email);
   await page.getByLabel("Wachtwoord", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Aanmelden" }).click();
+}
+
+/** Where somebody lands after signing in. */
+const START_PAGE: Record<TestUser["role"], string> = {
+  backoffice: "/tasks",
+  technician: "/my-tasks",
+};
+
+/**
+ * Signs in and waits until the start page of the role is open (`signIn` does not wait for the
+ * result: a `goto` before the redirect can cancel the sign-in). With `path`, then goes there.
+ */
+export async function signInAs(
+  page: Page,
+  user: Pick<TestUser, "email" | "role">,
+  path?: string,
+): Promise<void> {
+  await signIn(page, user);
+  await expect(page).toHaveURL(START_PAGE[user.role]);
+  if (path && path !== START_PAGE[user.role]) {
+    await page.goto(path);
+  }
 }
