@@ -58,12 +58,12 @@ async function openDialogFor(page: Page, email: string, name: string | RegExp): 
 test.describe("switching off a technician", () => {
   test("backoffice switches a technician off: no sign-in any more, and a running session is ended", async ({
     page,
-    browser,
+    newContext,
     baseURL,
     technician,
   }) => {
     // The technician is signed in on another device while backoffice switches him off.
-    const technicianContext = await browser.newContext({ baseURL });
+    const technicianContext = await newContext({ baseURL });
     const technicianPage = await technicianContext.newPage();
     try {
       await signIn(technicianPage, technician);

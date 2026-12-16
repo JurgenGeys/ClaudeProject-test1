@@ -39,7 +39,7 @@ de bestanden die naar de browser gaan. Een uitgeschakelde technieker verliest me
 
 **Wat eerst.**
 
-1. `sslmode=verify-full` (of minstens `require`) in `DATABASE_URL` en "Enforce SSL" aan in Supabase (H1).
+1. Certificaatcontrole (`verify-full`, gebouwd in #112) en "Enforce SSL" aan in Supabase (H1; het dashboard-deel is nog open).
 2. Een eigen rate limit op aanmelden en "wachtwoord vergeten" (per IP en per e-mailadres) (H2; gebouwd in BT-21 en BT-22, zie de opvolging bij H2).
 3. Sessiekoekjes `HttpOnly` en `Secure` maken, en een maximale sessieduur instellen (M1, M2).
 4. Security headers in `next.config.ts` (M3).
@@ -112,7 +112,7 @@ zonder dashboard/omgeving. "Test" betekent: een geautomatiseerde test dwingt het
 
 | Eis                                                | Status | Bewijs                                                                                                                                                                                    |
 | -------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.1.1 Wachtwoord minstens 12 tekens                | **N**  | `PASSWORD_MIN_LENGTH = 8` (`src/lib/validation/password.ts:6`); via Auth-API zelfs 6 (M2)                                                                                                 |
+| 2.1.1 Wachtwoord minstens 12 tekens                | **N**  | `PASSWORD_MIN_LENGTH = 8` (`src/lib/validation/password.ts:6`); via Auth-API zelfs 6 (M2, zie opvolging M2)                                                                               |
 | 2.1.2 Minstens 64 tekens toegestaan                | D      | Max. 72 bytes door bcrypt (`password.ts:9`); bewuste en gedocumenteerde grens                                                                                                             |
 | 2.1.7 Controle tegen gelekte wachtwoorden          | N / ?  | Niet in de code; Supabase "leaked password protection" is een dashboardinstelling (Pro)                                                                                                   |
 | 2.1.9 Geen samenstellingsregels                    | V      | Enkel lengte (`password.ts:17-36`)                                                                                                                                                        |
@@ -133,7 +133,7 @@ zonder dashboard/omgeving. "Test" betekent: een geautomatiseerde test dwingt het
 | 3.2.1 Nieuw token bij aanmelden                          | V         | `setSession` met de nieuwe sessie (`login/actions.ts:91-95`)                                                                                                                      |
 | 3.3.1 Afmelden maakt de sessie ongeldig                  | D         | `signOut({scope:"local"})` (`src/app/auth/actions.ts:15`) trekt de refresh token in; het JWT blijft tot het verloopt geldig bij Supabase zelf (app controleert wel met `getUser`) |
 | 3.3.2 Herauthenticatie na 12 u / 30 min inactief         | **N** / ? | Geen time-out in de code; cookie `maxAge` 400 dagen (`@supabase/ssr` `DEFAULT_COOKIE_OPTIONS`); Supabase "time-box sessions" is dashboard (Pro) (M1)                              |
-| 3.3.3 Andere sessies afmelden na wachtwoordwijziging     | D         | Ja in de resetstroom (`set-password/actions.ts:124`), niet bij wijziging via Auth-API (M2)                                                                                        |
+| 3.3.3 Andere sessies afmelden na wachtwoordwijziging     | D         | Ja in de resetstroom (`set-password/actions.ts:124`), niet bij wijziging via Auth-API (M2, zie opvolging M2)                                                                      |
 | 3.3.4 Gebruiker ziet/beëindigt eigen sessies             | N         | Geen functie                                                                                                                                                                      |
 | 3.4.1 Cookie `Secure`                                    | **N**     | Geen `cookieOptions` (`src/lib/supabase/server.ts:23-42`, `proxy.ts:25-44`); standaard zonder `secure`                                                                            |
 | 3.4.2 Cookie `HttpOnly`                                  | **N**     | Standaard `httpOnly: false` in `@supabase/ssr`; de browserclient wordt nergens gebruikt (`src/lib/supabase/browser.ts` heeft geen importeurs)                                     |
@@ -188,11 +188,11 @@ zonder dashboard/omgeving. "Test" betekent: een geautomatiseerde test dwingt het
 
 ### V9 Communicatie
 
-| Eis                                              | Status | Bewijs                                                                                                 |
-| ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------ |
-| 9.1.1 TLS naar de gebruiker                      | ?      | Vercel; HSTS niet in `next.config.ts`, niet nagegaan op de omgeving                                    |
-| 9.2.2 Versleutelde verbinding naar backends (DB) | **N**  | `postgres(url, { prepare: false })` zonder TLS-optie (`src/db/client.ts:36`); proef: `ssl: false` (H1) |
-| 9.2.1 Certificaat van de backend gecontroleerd   | N      | Ook `sslmode=require` controleert het certificaat niet in postgres.js (`rejectUnauthorized: false`)    |
+| Eis                                              | Status | Bewijs                                                                                                                                                  |
+| ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 9.1.1 TLS naar de gebruiker                      | ?      | Vercel; HSTS niet in `next.config.ts`, niet nagegaan op de omgeving                                                                                     |
+| 9.2.2 Versleutelde verbinding naar backends (DB) | V      | Sinds #105 afgedwongen voor niet-lokale databases (`src/db/database-ssl.ts`); oorspronkelijk: `postgres(url, { prepare: false })` zonder TLS-optie (H1) |
+| 9.2.1 Certificaat van de backend gecontroleerd   | V      | Sinds #112: ingebouwde Supabase-CA, `rejectUnauthorized: true`, servernaam (`src/db/database-ssl.ts`, ADR-0006); poolers na de merge te bevestigen      |
 
 ### V10 Kwaadaardige code
 
@@ -242,6 +242,14 @@ Geen.
 ### Hoog
 
 #### H1. Databaseverbinding zonder TLS (en zonder certificaatcontrole)
+
+> **Opvolging (16 december 2026): deels opgelost in #105 en #112 (ADR-0006, voorgesteld).** TLS wordt nu in de code
+> afgedwongen voor elke niet-lokale database (#105), en het certificaat wordt gecontroleerd tegen de ingebouwde
+> Supabase-root-CA, inclusief servernaam (`verify-full`, #112; unit tests met vingerafdruk en een echte
+> handshaketest). **Blijft open:** (1) "Enforce SSL" aanzetten in het Supabase-dashboard (README, checklist punt 8);
+> (2) de session pooler (5432) en transaction pooler (6543) zijn niet vanuit de ontwikkelomgeving beproefd; dat
+> gebeurt met de workflow **Deploy database** en de app na de merge; (3) de CA verloopt op 26 april 2031, opvolging
+> staat in ADR-0006.
 
 - **Beschrijving.** `getDb()` maakt de verbinding met `postgres(url, { prepare: false })` (`src/db/client.ts:36`),
   `drizzle.config.ts:26` gebruikt dezelfde URL. De driver postgres.js 4.1.1 heeft als standaard `ssl: false`
@@ -328,6 +336,21 @@ Geen.
   sessieleeftijd controleren in `getAuthState` (bv. via `iat` van de sessie).
 
 #### M2. Wachtwoord (en e-mail) wijzigen via de Supabase Auth-API zonder huidig wachtwoord
+
+> **Opvolging (16 december 2026): grotendeels opgelost in issue #108 en #67; rest-risico in #162.** "Secure password
+> change" staat nu aan (lokaal in `supabase/config.toml`, per klantproject in de README-checklist, stap 4) en de
+> minimale wachtwoordlengte van Supabase is gelijk aan de onze (8, geen samenstellingseisen). Een sessie van meer dan
+> 24 uur oud kan het wachtwoord daardoor niet meer rechtstreeks wijzigen, en een te kort wachtwoord wordt ook op die weg
+> geweigerd; de uitnodigings- en herstelstroom blijven werken. **E-mail-achterdeur (gesloten):** zonder "Secure email
+> change" volstond de link in de mail naar het _nieuwe_ adres om het adres te wijzigen; daarna gaf "Wachtwoord vergeten"
+> op dat adres een verse sessie en een eigen wachtwoord zonder mailcode (bewezen met e2e-tests op de lokale Auth-server,
+> met een verse en een verouderde sessie). Jurgen besliste (#67) "Secure email change" aan te zetten
+> (`double_confirm_changes = true`, samen met "Confirm email" / `enable_confirmations = true`: zonder die laatste doet Auth lokaal in automatische bevestiging toch alles met één klik; lokaal en per klantproject): enkel bevestigen via het nieuwe adres wijzigt het adres
+> niet meer (e2e-test, faalt als de instelling uit gaat); bevestigen beide adressen, dan wijzigt het adres. Andere sessies
+> verliezen bij een wachtwoordwijziging hun refresh-token (een al uitgegeven access token blijft tot een uur geldig).
+> **Rest-risico:** met een sessie jonger dan 24 uur kan het wachtwoord nog rechtstreeks gewijzigd worden zonder het
+> oude, vooral relevant bij een gestolen verse sessie; opvolging in issue #162. Voor een echt project moet de
+> dashboardinstelling nagekeken worden (README, stap 4). De tekst hieronder is de oorspronkelijke bevinding.
 
 - **Beschrijving.** De README vraagt "Secure password change" **uit** te zetten (README:181-183). Wie een
   geldige sessie heeft, kan dan met de publishable key `PUT /auth/v1/user` aanroepen en het wachtwoord

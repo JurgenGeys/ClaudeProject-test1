@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, ne, or } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import { getDb } from "@/db/client";
@@ -116,6 +116,7 @@ export async function beginLoginAttempt(
       email: authAttempts.email,
       ip: authAttempts.ip,
       attemptedAt: authAttempts.attemptedAt,
+      clearedAt: authAttempts.clearedAt,
     })
     .from(authAttempts)
     .where(
@@ -164,11 +165,17 @@ export function noteFailedLogin(): void {
 }
 
 /**
- * The failed sign-in attempts of one account are removed, from every IP address. Used when a new
- * password was chosen after a "wachtwoord vergeten" link (decision K12) and when the backoffice
- * lifts a block (BT-22). The rows per IP address that belong to other accounts stay, and so do
- * the requests for a mail (`password_reset`): the rule per IP address is not about this account
- * and cannot be lifted per account (decision K11).
+ * The failed sign-in attempts of one account are lifted, from every IP address: the rows get a
+ * `cleared_at` and from then on no longer count for the rules per account, so the account can
+ * sign in again. Used when a new password was chosen after a "wachtwoord vergeten" link (decision
+ * K12) and when the backoffice lifts a block (BT-22).
+ *
+ * The rows are marked, not removed (issue #144): they still count for the rule per IP address,
+ * because that block is not about this account and cannot be lifted per account (decision K11).
+ * Removing them would end the block of an IP address as soon as an account that took part in it
+ * was lifted. The rows per IP address that belong to other accounts stay as they are, and so do
+ * the requests for a mail (`password_reset`). The marked rows are removed with the others after
+ * 24 hours.
  *
  * An account can have two addresses: the one of its profile and the one in Supabase Auth, which
  * can differ (issue #141). The caller passes both; each is normalised like at the sign-in, and
@@ -188,8 +195,15 @@ export async function clearFailedLoginsOfAccount(
     return;
   }
   await getDb()
-    .delete(authAttempts)
-    .where(and(eq(authAttempts.kind, "login"), inArray(authAttempts.email, [...keys])));
+    .update(authAttempts)
+    .set({ clearedAt: new Date() })
+    .where(
+      and(
+        eq(authAttempts.kind, "login"),
+        inArray(authAttempts.email, [...keys]),
+        isNull(authAttempts.clearedAt),
+      ),
+    );
 }
 
 /**
@@ -220,6 +234,7 @@ export async function getLoginBlocks(
       email: authAttempts.email,
       ip: authAttempts.ip,
       attemptedAt: authAttempts.attemptedAt,
+      clearedAt: authAttempts.clearedAt,
     })
     .from(authAttempts)
     .where(

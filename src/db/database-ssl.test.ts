@@ -1,6 +1,15 @@
+import { X509Certificate } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
-import { resolveDatabaseConnection, resolveDatabaseSsl } from "./database-ssl";
+import {
+  databaseTlsOptions,
+  explainDatabaseTlsError,
+  resolveDatabaseConnection,
+  resolveDatabaseCredentials,
+  resolveDatabaseSsl,
+} from "./database-ssl";
+import { SUPABASE_ROOT_CA_2021 } from "./supabase-ca";
 
 const SESSION_POOLER =
   "postgresql://postgres.abcdefgh:secret@aws-0-eu-central-1.pooler.supabase.com:5432/postgres";
@@ -37,7 +46,7 @@ describe("resolveDatabaseSsl", () => {
 
     it("uses PGHOST when the URL has no host", () => {
       expect(resolveDatabaseSsl("postgresql:///postgres", { PGHOST: "db.example.com" })).toBe(
-        "require",
+        "verify-full",
       );
     });
   });
@@ -47,12 +56,12 @@ describe("resolveDatabaseSsl", () => {
       ["session pooler", SESSION_POOLER],
       ["transaction pooler", TRANSACTION_POOLER],
       ["direct connection", DIRECT],
-    ])("enforces require on the %s", (_name, url) => {
-      expect(resolveDatabaseSsl(url, {})).toBe("require");
+    ])("enforces verify-full on the %s", (_name, url) => {
+      expect(resolveDatabaseSsl(url, {})).toBe("verify-full");
     });
 
-    it("enforces require when sslmode is explicitly require", () => {
-      expect(resolveDatabaseSsl(`${SESSION_POOLER}?sslmode=require`, {})).toBe("require");
+    it("enforces verify-full (not just encryption) when sslmode is explicitly require", () => {
+      expect(resolveDatabaseSsl(`${SESSION_POOLER}?sslmode=require`, {})).toBe("verify-full");
     });
 
     it.each(["verify-full", "verify-ca", "VERIFY-FULL"])(
@@ -86,26 +95,26 @@ describe("resolveDatabaseSsl", () => {
 
     it("lets the URL win over PGSSLMODE", () => {
       expect(resolveDatabaseSsl(`${DIRECT}?sslmode=require`, { PGSSLMODE: "disable" })).toBe(
-        "require",
+        "verify-full",
       );
     });
 
     it("is not fooled by a host query parameter that points elsewhere", () => {
       expect(
         resolveDatabaseSsl("postgresql://u:p@127.0.0.1/postgres?host=db.example.com", {}),
-      ).toBe("require");
+      ).toBe("verify-full");
     });
 
     it("is not local when one of several hosts is external", () => {
       expect(
         resolveDatabaseSsl("postgresql://u:p@127.0.0.1:5432,db.example.com:5432/postgres", {}),
-      ).toBe("require");
+      ).toBe("verify-full");
     });
 
     it("is not fooled by a local-looking user name or password", () => {
       expect(
         resolveDatabaseSsl("postgresql://localhost:127.0.0.1@db.example.com/postgres", {}),
-      ).toBe("require");
+      ).toBe("verify-full");
     });
 
     it("refuses a repeated host parameter (the driver uses the last one)", () => {
@@ -128,7 +137,7 @@ describe("resolveDatabaseSsl", () => {
 
     it("treats an empty sslmode as absent, like the driver", () => {
       expect(() => resolveDatabaseSsl(`${DIRECT}?sslmode=&ssl=disable`, {})).toThrow(/without TLS/);
-      expect(resolveDatabaseSsl(`${DIRECT}?sslmode=`, {})).toBe("require");
+      expect(resolveDatabaseSsl(`${DIRECT}?sslmode=`, {})).toBe("verify-full");
     });
 
     it("reads a percent-encoded host query parameter like the driver (decoded once)", () => {
@@ -136,7 +145,7 @@ describe("resolveDatabaseSsl", () => {
         resolveDatabaseSsl("postgresql://u:p@db.example.com/db?host=%6Cocalhost", {}),
       ).toBeUndefined();
       expect(resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db?host=db%2Eexample.com", {})).toBe(
-        "require",
+        "verify-full",
       );
     });
 
@@ -146,25 +155,22 @@ describe("resolveDatabaseSsl", () => {
       );
     });
 
-    it("treats sslrootcert=system as full verification", () => {
-      expect(resolveDatabaseSsl(`${DIRECT}?sslrootcert=system`, {})).toBe("verify-full");
-      expect(resolveDatabaseSsl(`${DIRECT}?sslmode=require&sslrootcert=system`, {})).toBe(
-        "verify-full",
-      );
-    });
+    it.each(["system", "/tmp/ca.crt", "./other.crt"])(
+      "refuses sslrootcert=%s: the built-in CA cannot be replaced",
+      (value) => {
+        expect(() => resolveDatabaseSsl(`${DIRECT}?sslrootcert=${value}`, {})).toThrow(
+          /sslrootcert/,
+        );
+        expect(() =>
+          resolveDatabaseSsl(`${DIRECT}?sslmode=verify-full&sslrootcert=${value}`, {}),
+        ).toThrow(/built in/);
+      },
+    );
 
-    it("lets sslrootcert=system win over sslmode=disable, like the driver", () => {
-      expect(resolveDatabaseSsl(`${DIRECT}?sslmode=disable&sslrootcert=system`, {})).toBe(
-        "verify-full",
-      );
-    });
-
-    it("keeps sslrootcert=system in the URL for drizzle-kit and sets verify-full", () => {
-      const { url, ssl } = resolveDatabaseConnection(`${DIRECT}?sslrootcert=system`, {});
-      expect(ssl).toBe("verify-full");
-      const params = new URL(url).searchParams;
-      expect(params.get("sslmode")).toBe("verify-full");
-      expect(params.get("sslrootcert")).toBe("system");
+    it("lets a local database keep sslrootcert (nothing is forced there)", () => {
+      expect(
+        resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db?sslrootcert=/tmp/x.crt", {}),
+      ).toBeUndefined();
     });
 
     it("refuses a #fragment after the host, so sslmode cannot end up behind it", () => {
@@ -176,7 +182,9 @@ describe("resolveDatabaseSsl", () => {
     });
 
     it("accepts a # inside the password (the driver keeps it there)", () => {
-      expect(resolveDatabaseSsl("postgresql://u:pa#ss@db.example.com:5432/db", {})).toBe("require");
+      expect(resolveDatabaseSsl("postgresql://u:pa#ss@db.example.com:5432/db", {})).toBe(
+        "verify-full",
+      );
     });
 
     it("shows no host when the URL is broken and the host is part of the credentials", () => {
@@ -237,7 +245,7 @@ describe("resolveDatabaseSsl", () => {
     it("reads parameters through the same URL parser as the driver", () => {
       // A plus sign and percent escapes are decoded the same way by both.
       expect(resolveDatabaseSsl("postgresql://u:p@127.0.0.1/db?ho%73t=db.example.com", {})).toBe(
-        "require",
+        "verify-full",
       );
     });
 
@@ -260,24 +268,38 @@ describe("resolveDatabaseSsl", () => {
 });
 
 describe("resolveDatabaseConnection", () => {
-  it("returns a local URL unchanged", () => {
+  it("returns a local URL unchanged, without TLS options", () => {
     const url = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
     expect(resolveDatabaseConnection(url, {})).toEqual({ url, ssl: undefined });
   });
 
-  it("adds sslmode=require to an external URL (for drizzle-kit)", () => {
-    expect(resolveDatabaseConnection(SESSION_POOLER, {})).toEqual({
-      url: `${SESSION_POOLER}?sslmode=require`,
-      ssl: "require",
-    });
+  it.each([
+    ["session pooler", SESSION_POOLER],
+    ["transaction pooler", TRANSACTION_POOLER],
+    ["direct connection", DIRECT],
+  ])("hands the built-in CA with rejectUnauthorized to the %s", (_name, url) => {
+    const { ssl } = resolveDatabaseConnection(url, {});
+    expect(ssl).toEqual({ ca: SUPABASE_ROOT_CA_2021, rejectUnauthorized: true });
+  });
+
+  it("does not override the server name check", () => {
+    const { ssl } = resolveDatabaseConnection(SESSION_POOLER, {});
+    expect(ssl).not.toHaveProperty("checkServerIdentity");
+    expect(ssl).not.toHaveProperty("servername");
+  });
+
+  it("adds sslmode=verify-full to an external URL as a second line of defence", () => {
+    expect(resolveDatabaseConnection(SESSION_POOLER, {}).url).toBe(
+      `${SESSION_POOLER}?sslmode=verify-full`,
+    );
   });
 
   it("keeps other parameters and replaces ssl and sslmode", () => {
     const { url, ssl } = resolveDatabaseConnection(
-      `${DIRECT}?connect_timeout=5&ssl=true&sslmode=verify-ca`,
+      `${DIRECT}?connect_timeout=5&ssl=true&sslmode=require`,
       {},
     );
-    expect(ssl).toBe("verify-full");
+    expect(ssl?.rejectUnauthorized).toBe(true);
     const params = new URL(url).searchParams;
     expect(params.get("sslmode")).toBe("verify-full");
     expect(params.get("ssl")).toBeNull();
@@ -291,5 +313,110 @@ describe("resolveDatabaseConnection", () => {
 
   it("throws for an external URL with TLS switched off", () => {
     expect(() => resolveDatabaseConnection(`${DIRECT}?sslmode=disable`, {})).toThrow(/without TLS/);
+  });
+});
+
+describe("resolveDatabaseCredentials (drizzle-kit)", () => {
+  it("passes a local URL on unchanged", () => {
+    const url = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+    expect(resolveDatabaseCredentials(url, {})).toEqual({ url });
+  });
+
+  it("splits a pooler URL and adds the verified TLS options", () => {
+    expect(resolveDatabaseCredentials(TRANSACTION_POOLER, {})).toEqual({
+      host: "aws-0-eu-central-1.pooler.supabase.com",
+      port: 6543,
+      user: "postgres.abcdefgh",
+      password: "secret",
+      database: "postgres",
+      ssl: { ca: SUPABASE_ROOT_CA_2021, rejectUnauthorized: true },
+    });
+  });
+
+  it("decodes a percent-encoded password and defaults the port", () => {
+    const credentials = resolveDatabaseCredentials(
+      "postgresql://postgres.abcdefgh:p%40ss%2Fw%23rd@aws-0-eu-central-1.pooler.supabase.com/postgres",
+      {},
+    );
+    expect(credentials).toMatchObject({ password: "p@ss/w#rd", port: 5432 });
+  });
+
+  it("refuses TLS switched off, like the other callers", () => {
+    expect(() => resolveDatabaseCredentials(`${SESSION_POOLER}?sslmode=disable`, {})).toThrow(
+      /without TLS/,
+    );
+  });
+
+  it("refuses several hosts and a missing database name instead of guessing", () => {
+    expect(() =>
+      resolveDatabaseCredentials("postgresql://u:p@a.example.com:5432,b.example.com:5432/db", {}),
+    ).toThrow(/exactly one host/);
+    expect(() => resolveDatabaseCredentials("postgresql://u:p@db.example.com:5432", {})).toThrow(
+      /database name/,
+    );
+  });
+});
+
+describe("the built-in Supabase root CA", () => {
+  const certificate = new X509Certificate(SUPABASE_ROOT_CA_2021);
+
+  it("is the certificate Jurgen checked (SHA-256 fingerprint)", () => {
+    expect(certificate.fingerprint256).toBe(
+      "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA",
+    );
+  });
+
+  it("is a self-signed CA named Supabase Root 2021 CA", () => {
+    expect(certificate.ca).toBe(true);
+    expect(certificate.subject).toBe(certificate.issuer);
+    expect(certificate.subject).toContain("CN=Supabase Root 2021 CA");
+    expect(certificate.subject).toContain("O=Supabase Inc");
+    expect(certificate.verify(certificate.publicKey)).toBe(true);
+  });
+
+  it("is valid from 28 April 2021 until 26 April 2031 (see ADR-0006 for the replacement)", () => {
+    expect(new Date(certificate.validFrom).toISOString().slice(0, 10)).toBe("2021-04-28");
+    expect(new Date(certificate.validTo).toISOString().slice(0, 10)).toBe("2031-04-26");
+    expect(Date.now()).toBeLessThan(new Date(certificate.validTo).getTime());
+  });
+
+  it("holds exactly one certificate and no private key", () => {
+    expect(SUPABASE_ROOT_CA_2021.match(/BEGIN CERTIFICATE/g)).toHaveLength(1);
+    expect(SUPABASE_ROOT_CA_2021).not.toMatch(/PRIVATE KEY/);
+  });
+
+  it("is what databaseTlsOptions uses by default", () => {
+    expect(databaseTlsOptions()).toEqual({ ca: SUPABASE_ROOT_CA_2021, rejectUnauthorized: true });
+  });
+});
+
+describe("explainDatabaseTlsError", () => {
+  it.each([
+    ["ERR_TLS_CERT_ALTNAME_INVALID", /not valid for the host name/],
+    ["SELF_SIGNED_CERT_IN_CHAIN", /not signed by the built-in Supabase root CA/],
+    ["UNABLE_TO_VERIFY_LEAF_SIGNATURE", /not signed by the built-in Supabase root CA/],
+    ["CERT_HAS_EXPIRED", /not valid at this moment/],
+  ])("explains %s", (code, expected) => {
+    expect(explainDatabaseTlsError(Object.assign(new Error("x"), { code }))).toMatch(expected);
+  });
+
+  it("looks through a wrapped cause (Drizzle)", () => {
+    const inner = Object.assign(new Error("inner"), { code: "SELF_SIGNED_CERT_IN_CHAIN" });
+    expect(explainDatabaseTlsError(new Error("Failed query", { cause: inner }))).toMatch(
+      /ADR-0006/,
+    );
+  });
+
+  it("says it is not retried with a weaker check", () => {
+    const error = Object.assign(new Error("x"), { code: "DEPTH_ZERO_SELF_SIGNED_CERT" });
+    expect(explainDatabaseTlsError(error)).toMatch(/not retried with a weaker check/);
+  });
+
+  it("returns undefined for other errors", () => {
+    expect(explainDatabaseTlsError(new Error("connection refused"))).toBeUndefined();
+    expect(explainDatabaseTlsError(Object.assign(new Error("x"), { code: "ECONNREFUSED" }))).toBe(
+      undefined,
+    );
+    expect(explainDatabaseTlsError(undefined)).toBeUndefined();
   });
 });

@@ -33,7 +33,8 @@ export function getDb(): Database {
     );
   }
 
-  // TLS is enforced for every non-local database; throws when the URL disables it.
+  // TLS with full certificate verification is enforced for every non-local database; throws when
+  // the URL disables it (ADR-0006).
   const connection = resolveDatabaseConnection(url);
   // `prepare: false` keeps the client compatible with Supabase's transaction pooler.
   database = drizzle(

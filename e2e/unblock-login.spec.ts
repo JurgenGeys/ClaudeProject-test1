@@ -121,7 +121,7 @@ test.describe("lifting a block on signing in", () => {
 
   test("backoffice lifts the block of a technician: label and button go, he can sign in again", async ({
     page,
-    browser,
+    newContext,
     baseURL,
     makeUser,
   }) => {
@@ -129,7 +129,7 @@ test.describe("lifting a block on signing in", () => {
     const attemptedAt = recentAttempt();
     await blockLoginOf(technician.email, attemptedAt);
 
-    const technicianContext = await browser.newContext({ baseURL });
+    const technicianContext = await newContext({ baseURL });
     const technicianPage = await technicianContext.newPage();
     try {
       await test.step("the block holds: even the right password is refused", async () => {
@@ -213,7 +213,9 @@ test.describe("lifting a block on signing in", () => {
         // The parameter that asked for the message is gone, so a reload does not repeat it.
         await expect(page).toHaveURL(/\/technicians$/);
         await expectNoViolations(page, "B7 after lifting");
-        expect(await countAttemptsOf(technician.email)).toBe(0);
+        // The rows are lifted, not removed (#144): they no longer count for the account.
+        expect(await countAttemptsOf(technician.email, "counting")).toBe(0);
+        expect(await countAttemptsOf(technician.email, "lifted")).toBe(5);
       });
 
       await test.step("a reload shows no message and no block", async () => {
@@ -236,7 +238,7 @@ test.describe("lifting a block on signing in", () => {
 
   test("backoffice lifts the block of a colleague in the block Kantoor", async ({
     page,
-    browser,
+    newContext,
     baseURL,
     makeUser,
   }) => {
@@ -244,7 +246,7 @@ test.describe("lifting a block on signing in", () => {
     const attemptedAt = recentAttempt();
     await blockLoginOf(colleague.email, attemptedAt);
 
-    const colleagueContext = await browser.newContext({ baseURL });
+    const colleagueContext = await newContext({ baseURL });
     const colleaguePage = await colleagueContext.newPage();
     try {
       await expectRefusedAsTooMany(colleaguePage, colleague);

@@ -1,9 +1,9 @@
 import { z } from "@/lib/zod";
 
 import { PASSWORD_MESSAGES } from "./messages";
+import { PASSWORD_MIN_LENGTH } from "./password-limits";
 
-/** Minimum length from the design (G2: "Minstens 8 tekens"). Supabase itself only asks for 6. */
-export const PASSWORD_MIN_LENGTH = 8;
+export { PASSWORD_MIN_LENGTH };
 
 /** bcrypt, which Supabase Auth uses, cannot handle more than 72 bytes. */
 const PASSWORD_MAX_BYTES = 72;

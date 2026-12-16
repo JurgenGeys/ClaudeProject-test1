@@ -184,6 +184,50 @@ describe("loginBlocksFor", () => {
   });
 });
 
+describe("lifted rows (clearedAt, issue #144, decision K11)", () => {
+  const lifted = (rows: AttemptRow[]): AttemptRow[] =>
+    rows.map((row) => ({ ...row, clearedAt: at(1) }));
+
+  it("no longer block the account, per account and IP", () => {
+    const rows = lifted(rowsOf([[EMAIL, IP, attempts(5)]]));
+    const blocks = loginBlocksFor(rows, { email: EMAIL, ip: IP }, at(2));
+    expect(blocks.accountAndIp).toBeNull();
+    expect(accountBlockedUntil(rows, EMAIL, at(2))).toBeNull();
+  });
+
+  it("no longer block the account, per account over several IP addresses", () => {
+    const rows = lifted(
+      rowsOf(
+        ["10.0.0.1", "10.0.0.2", "10.0.0.3", "10.0.0.4"].map((ip): [string, string, Date[]] => [
+          EMAIL,
+          ip,
+          attempts(5),
+        ]),
+      ),
+    );
+    expect(loginBlocksFor(rows, { email: EMAIL, ip: "10.0.0.9" }, at(2)).account).toBeNull();
+  });
+
+  it("still count for the rule per IP address", () => {
+    const crowd = rowsOf([["iemand@frisair.be", IP, attempts(25)]]);
+    const own = lifted(rowsOf([[EMAIL, IP, attempts(5)]]));
+    const blocks = loginBlocksFor([...crowd, ...own], { email: "ander@frisair.be", ip: IP }, at(2));
+    expect(blocks.ip).toEqual(at(15));
+  });
+
+  it("do not stop new attempts of the account from counting from zero", () => {
+    const old = lifted(rowsOf([[EMAIL, IP, attempts(5)]]));
+    const fresh = rowsOf([[EMAIL, IP, attempts(4, 0, 3)]]);
+    expect(
+      loginBlocksFor([...old, ...fresh], { email: EMAIL, ip: IP }, at(4)).accountAndIp,
+    ).toBeNull();
+    const fifth = rowsOf([[EMAIL, IP, attempts(5, 0, 3)]]);
+    expect(
+      loginBlocksFor([...old, ...fifth], { email: EMAIL, ip: IP }, at(4)).accountAndIp,
+    ).toEqual(at(18));
+  });
+});
+
 describe("accountBlockedUntil (the label on the screen of the backoffice)", () => {
   it("gives the end of the block of the account, from any IP address", () => {
     const rows = rowsOf([[EMAIL, IP, attempts(5)]]);

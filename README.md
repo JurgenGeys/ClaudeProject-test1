@@ -90,7 +90,7 @@ Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN
 De selector is `-`, een regex op de parameter of het adres, of `name=<regex>` / `alertRef=<regex>` om een variant van
 een regel aan te wijzen (ZAP meldt alle varianten van regel 10055 met dezelfde parameter). Een regel-id mag op meer dan
 een lijn staan; wat bij geen enkele selector past, faalt alsnog (het formaat staat bovenaan het bestand). Het bestand wordt bij elke run
-gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is, of als ZAP voor de site geen enkele melding geeft (een lege scan is geen schone scan: bv. scanregels die niet laden). Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
+gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is, als ZAP voor de site geen enkele melding geeft (een lege scan is geen schone scan: bv. scanregels die niet laden), en als een selector `name=` of `alertRef=` niet verankerd is (`^…$`). Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
 controleert rechtstreeks met `curl` dat de headers op een pagina, een statisch bestand en een onbekend adres staan. Een
 melding die niet aanvaard is, laat de job falen. Op `FAIL` staan de cookie zonder `HttpOnly` (10010, auditbevinding M1,
 issue #107, opgelost) en de regels voor de beveiligingsheaders en `X-Powered-By` (M3, issue #109): verdwijnt een header of
@@ -171,12 +171,15 @@ unsafe-inline" en "CSP: style-src unsafe-inline" (regel 10055); precies die twee
 
 _Zod zonder JIT._ Zod test bij het maken van een schema of `eval` mag (`new Function("")`); onder deze CSP meldt de
 browser daar een schending van, ook al wordt de fout opgevangen. Daarom importeert alle productiecode `z` uit
-`src/lib/zod.ts`, dat Zod met `jitless` instelt (alleen een snelheidsoptimalisatie valt weg; een test bewaakt dat niemand
-rechtstreeks uit `zod` importeert). De gedeelde e2e-testfunctie vond dit.
+`src/lib/zod.ts`, dat Zod met `jitless` instelt (alleen een snelheidsoptimalisatie valt weg; een ESLint-regel (`no-restricted-imports`, ook voor
+re-exports en dynamische imports) verbiedt rechtstreeks importeren uit `zod`). De gedeelde e2e-testfunctie vond dit.
 
 _Tests._ Een gedeelde testfunctie (`e2e/support/test.ts`, door elke e2e-spec gebruikt) laat een test falen als de browser
 een CSP-schending meldt (`securitypolicyviolation`) of een verzoek weigert door een antwoordheader
-(`ERR_BLOCKED_BY_RESPONSE`). `e2e/security-headers.spec.ts` controleert de headers per soort adres (pagina, ingelogde
+(`ERR_BLOCKED_BY_RESPONSE`); vlak voor de controle wacht ze kort op de laatste meldingen. Een tweede apparaat is de fixture
+`newContext` van diezelfde testfunctie (ook bewaakt en gecontroleerd bij het einde van de test). ESLint verbiedt in `e2e/`
+het importeren van `test` uit `@playwright/test` en `browser.newContext()` / `browser.newPage()`, zodat de bewaking niet
+ongemerkt kan ontbreken. `e2e/security-headers.spec.ts` controleert de headers per soort adres (pagina, ingelogde
 pagina, statisch bestand, CSV-download, redirect, echte 404, uitnodigingslink) en opent een modale dialoog.
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
@@ -221,17 +224,28 @@ Zie `.env.example`; de waarden komen in `.env.local` (nooit committen). Lokaal t
 ### Versleutelde databaseverbinding
 
 Elke verbinding met een database die niet lokaal is (alles behalve `localhost`, `127.0.0.1` en `::1`) wordt altijd
-versleuteld met TLS: in de applicatie, in `pnpm db:migrate` (drizzle-kit) en in het seed-script. Ontbreekt `sslmode`
-in `DATABASE_URL`, dan wordt `require` gebruikt, zodat **de connection strings uit Supabase ongewijzigd blijven**. De
-lokale Supabase en de CI-runner (`127.0.0.1`) werken zonder TLS, zoals eerder.
+versleuteld met TLS **en gecontroleerd** (`verify-full`): in de applicatie, in `pnpm db:migrate` (drizzle-kit) en in het
+seed-script. De driver controleert dan dat het certificaat van de server van Supabase komt (het publieke CA-certificaat
+"Supabase Root 2021 CA" zit ingebouwd in `src/db/supabase-ca.ts`) en dat het bij de servernaam in `DATABASE_URL` past.
+`sslmode` in `DATABASE_URL` mag ontbreken of `require` zijn: dat betekent nu ook volledige controle, zodat **de connection
+strings uit Supabase ongewijzigd blijven** en je in Vercel of GitHub niets hoeft aan te passen. De lokale Supabase en de
+CI-runner (`127.0.0.1`) werken zonder TLS, zoals eerder.
 
 - Een URL die TLS uitzet voor een niet-lokale database (`sslmode=disable`, `allow`, `prefer` of `ssl=false`) wordt
-  geweigerd met een duidelijke fout; er is bewust geen schakelaar om dat toch toe te laten.
-- `require` versleutelt maar controleert het certificaat van de server niet (dat is hoe de `postgres`-driver het
-  doet). Wie ook de identiteit van de server wil controleren, kan `sslmode=verify-full` gebruiken, op voorwaarde dat
-  het certificaat van Supabase door Node wordt vertrouwd; dat is nog niet uitgezocht (zie het opvolgpunt bij de
-  beveiligingsbevinding H1). Test dat eerst lokaal voor je het in Vercel of GitHub instelt.
-- De logica staat in `src/db/database-ssl.ts` (met unit tests in `src/db/database-ssl.test.ts`).
+  geweigerd met een duidelijke fout; er is bewust geen schakelaar om dat toch toe te laten. Ook `sslrootcert` in de URL wordt geweigerd.
+- Mislukt de controle, dan faalt de verbinding; er is geen terugval op een zwakkere controle. De betekenis van de
+  foutcodes:
+
+  | Foutcode                                                                                      | Betekenis                                                                                                              |
+  | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+  | `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, `DEPTH_ZERO_SELF_SIGNED_CERT` | Het certificaat is niet door de ingebouwde Supabase-CA ondertekend. Controleer dat `DATABASE_URL` naar Supabase wijst. |
+  | `ERR_TLS_CERT_ALTNAME_INVALID`                                                                | Het certificaat is niet geldig voor de host in `DATABASE_URL`. Neem de string uit Supabase over.                       |
+  | `CERT_HAS_EXPIRED`                                                                            | Certificaat of systeemklok niet in orde; zie ADR-0006.                                                                 |
+
+- Het ingebouwde certificaat verloopt op **26 april 2031**. Wat er bij een wissel van Supabase moet gebeuren, staat in
+  [ADR-0006](docs/adr/0006-supabase-ca-meeleveren.md).
+- De logica staat in `src/db/database-ssl.ts` (met unit tests in `src/db/database-ssl.test.ts` en een echte
+  TLS-handshaketest in `src/db/database-tls.handshake.test.ts`).
 
 ### Gebruikers en rollen
 
@@ -299,8 +313,8 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   minuten opnieuw." Dezelfde tekst, plaats en stijl voor een bestaand en een onbestaand adres (ook onbestaande adressen
   worden geteld). Supabase wordt dan niet aangeroepen, ook niet met het juiste wachtwoord. Pogingen tijdens een blokkering
   tellen niet mee. Een gelukte aanmelding wist de mislukte pogingen van dat account vanaf dat IP. Wie via "Wachtwoord
-  vergeten" met succes een nieuw wachtwoord kiest, heeft zijn mislukte aanmeldpogingen meteen gewist (de pogingen per IP van
-  andere accounts blijven). Een technische fout of een limiet van Supabase zelf telt niet als mislukte poging.
+  vergeten" met succes een nieuw wachtwoord kiest, heeft zijn mislukte aanmeldpogingen meteen opgeheven (ze tellen niet meer mee voor het account, wel nog voor de blokkering
+  per IP; de pogingen van andere accounts blijven). Een technische fout of een limiet van Supabase zelf telt niet als mislukte poging.
 - **Het IP-adres** komt uit het eerste adres van `x-forwarded-for`, **enkel op Vercel** (daar is `VERCEL` gezet en
   overschrijft Vercel die header). Overal elders (lokaal, CI) wordt de header genegeerd en delen alle bezoekers één teller;
   anders kon een bezoeker de teller omzeilen met een vervalste header. IPv6 wordt herleid tot het `/64`-prefix; een IPv4-adres
@@ -326,8 +340,8 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   een collega in het blok **Kantoor**, staat "Aanmelden geblokkeerd tot 14:35" (Belgische tijd) en de knop **Blokkering
   opheffen** (met bevestigingsdialoog), zolang er voor dat account een blokkering loopt (de regel per account, of per
   account + IP). Het uur komt uit dezelfde functie als het aanmelden (`getLoginBlocks`). De actie `unblockLogin` krijgt enkel
-  het id van een bestaand, actief profiel (nooit een ingetypt adres), wist de mislukte aanmeldpogingen van dat account
-  van elk IP en voor beide adressen (dat van het profiel en dat in Supabase Auth, die kunnen verschillen) en schrijft een
+  het id van een bestaand, actief profiel (nooit een ingetypt adres), heft de mislukte aanmeldpogingen van dat account
+  op, van elk IP (de rijen worden gemarkeerd met `cleared_at`, niet gewist: ze tellen nog mee voor de regel per IP, #144) en voor beide adressen (dat van het profiel en dat in Supabase Auth, die kunnen verschillen) en schrijft een
   logregel met alleen id's. Blokkeringen per IP zijn niet zichtbaar en niet op te heffen: ze vervallen na 15 minuten,
   net als alle andere blokkeringen. Geen IP-adressen of aantallen op het scherm.
   Een aanvraag voor "wachtwoord vergeten" blijft ook na het opheffen meetellen (de teller voor mails wordt niet gewist).
@@ -470,8 +484,39 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    dit e-mailadres."
 4. _Authentication, Sign In / Providers, Email_: de geldigheid van de link is de **Email OTP Expiration** (standaard
    1 uur, maximaal 24 uur). Een technieker die te laat is, krijgt via **Uitnodiging opnieuw versturen** een nieuwe mail.
-   Zorg dat de optie die het huidige wachtwoord vraagt bij een wachtwoordwijziging ("Secure password change" of
-   "Require current password when updating") uit staat: de technieker heeft nog geen wachtwoord.
+   Zet in dezelfde sectie (_Authentication, Sign In / Providers, Email_ en _Password Strength_) deze vier instellingen
+   (beslist door Jurgen, issues #67 en #108):
+
+   - **Confirm email**: aan (standaard aan bij een nieuw project).
+   - **Secure email change**: aan.
+   - **Secure password change** (ook "Require current password when updating" genoemd): aan.
+   - **Minimale wachtwoordlengte**: 8 (gelijk aan `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`), zonder
+     eisen aan de samenstelling (hoofdletters, cijfers, symbolen), zoals onze eigen regel.
+
+   Uitleg:
+
+   - _Secure password change_: een sessie die ouder is dan 24 uur kan het wachtwoord enkel wijzigen met een code die
+     per mail wordt gestuurd; wie een sessie steelt, kan dus niet rechtstreeks via de Auth-API van Supabase een eigen
+     wachtwoord zetten (bevinding M2, issue #108). De uitnodiging en "Wachtwoord vergeten" werken er gewoon mee: de
+     tijdelijke sessie van zo'n link is net aangemaakt (minder dan 24 uur oud) en de applicatie laat ze toch maar 24 uur
+     gelden. Een sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft
+     een rest-risico (issue #162; zie `docs/quality/security-assessment-2026-12.md`, M2). Andere sessies van die gebruiker
+     kunnen daarna niet meer verversen (Auth trekt hun refresh-token in, vastgesteld in de e2e-test op de lokale
+     Supabase); een al uitgegeven access token blijft tot het verloopt (maximaal een uur) bruikbaar.
+   - _Secure email change_: een e-mailadres wijzigen via de Auth-API (kan met een sessie van om het even welke
+     leeftijd) werkt dan enkel als _ook het oude adres_ de wijziging bevestigt. Zonder de instelling _Secure email
+     change_ volstond de link in de mail naar het _nieuwe_ adres alleen, en gaf "Wachtwoord vergeten" op dat adres
+     daarna een verse sessie en dus een nieuw wachtwoord, zonder mailcode: een gestolen sessie werd zo een overname van
+     het account (lokaal bewezen met een e2e-test). Bevestigen beide adressen, dan wijzigt het adres en blijft het
+     wachtwoord gelijk.
+   - _Confirm email_ moet aan staan, want zonder die optie draait Auth in automatische bevestiging en volstaat een klik
+     op een van beide links toch (lokaal bewezen in CI).
+   - _Minimale wachtwoordlengte_: zo volgt ook de rechtstreekse weg via de Auth-API onze regels.
+
+   De lokale `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`,
+   `double_confirm_changes`, `enable_confirmations`) en een test (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een
+   echt project moet je zelf nakijken.
+
 5. _Mail versturen_: de ingebouwde mailserver van Supabase is enkel om te testen (zeer weinig mails per uur, en enkel
    naar teamleden van het project). Voor echt gebruik is een eigen SMTP-dienst nodig (keuze K6, nog open).
 6. De omgevingsvariabele `SITE_URL` op de hosting van de applicatie, met hetzelfde adres als de Site URL.
@@ -493,6 +538,11 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    als het plan dat toelaat, en noteer welke van deze instellingen het plan niet laat wijzigen. De precieze waarden worden
    met Jurgen afgesproken zodra duidelijk is wat het dashboard toelaat (ADR-0005, open punt 3). Doe dit samen met hem: de
    applicatie of een agent wijzigt de instellingen van een klantproject niet.
+10. _Databaseverbinding controleren_: de applicatie controleert het certificaat van de database zelf (zie
+    [Versleutelde databaseverbinding](#versleutelde-databaseverbinding)); er is niets in te stellen. Controleer bij een nieuw
+    project dat **Deploy database** slaagt met de **Session pooler**-string en dat de app werkt met de **Transaction pooler**-string.
+    Staat in _Database, Settings, SSL Configuration_ een ander CA-certificaat dan "Supabase Root 2021 CA" (vingerafdruk
+    `80:70:25:AD:…:CA:FA`, zie ADR-0006), meld dat dan: de app weigert de verbinding tot het certificaat is bijgewerkt.
 
 **Opnieuw versturen na openen.** Supabase stuurt geen uitnodiging meer naar een adres dat het al bevestigd heeft (na de
 klik op de knop). Heeft de technieker toen geen wachtwoord gekozen, dan stuurt **Uitnodiging opnieuw versturen** de mail

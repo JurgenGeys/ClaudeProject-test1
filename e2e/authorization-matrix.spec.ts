@@ -313,7 +313,7 @@ test.describe("pages and route handlers", () => {
   }
 
   test("disabled: every page and route handler (a fresh session for each, because the first request ends it)", async ({
-    browser,
+    newContext,
     baseURL,
     world,
   }, testInfo) => {
@@ -323,7 +323,7 @@ test.describe("pages and route handlers", () => {
     try {
       for (const route of ROUTES) {
         await setProfileActive(user.email, true);
-        const context = await browser.newContext({ baseURL });
+        const context = await newContext({ baseURL });
         try {
           const page = await context.newPage();
           await signInAs(page, user);
@@ -342,7 +342,7 @@ test.describe("pages and route handlers", () => {
   });
 
   test("reset-expired: every page and route handler (a fresh session for each, because the first request ends it)", async ({
-    browser,
+    newContext,
     baseURL,
     world,
   }, testInfo) => {
@@ -351,7 +351,7 @@ test.describe("pages and route handlers", () => {
     await ensureUser(user);
     try {
       for (const route of ROUTES) {
-        const context = await browser.newContext({ baseURL });
+        const context = await newContext({ baseURL });
         try {
           const page = await context.newPage();
           await signInAs(page, user);
@@ -808,7 +808,7 @@ test.describe("Server Actions, called directly with forged forms", () => {
     page,
     world,
     baseURL,
-    browser,
+    newContext,
   }) => {
     const ids = actionIds();
     await signInAs(page, world.technician);
@@ -871,7 +871,7 @@ test.describe("Server Actions, called directly with forged forms", () => {
       // Before the sign-ins below: signing in is a change of its own (last sign-in).
       expect(await snapshot(world)).toEqual(before);
 
-      const fresh = await browser.newContext({ baseURL });
+      const fresh = await newContext({ baseURL });
       try {
         const other = await fresh.newPage();
         await signIn(other, world.technician, newPassword);
