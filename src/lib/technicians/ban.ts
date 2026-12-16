@@ -1,5 +1,7 @@
 import "server-only";
 
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+
 import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -8,7 +10,11 @@ import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
  */
 export const AUTH_BAN_TIMEOUT_MS = 5_000;
 
-/** The Auth server did not answer in time. The change may or may not have been applied. */
+/**
+ * The Auth server did not answer in time, or the request broke off (a request cancelled by the
+ * time-out of the admin client, a network error, a 502/503/504). The change may or may not have
+ * been applied, so callers compensate.
+ */
 export class AuthTimeoutError extends Error {
   constructor() {
     super("The Auth server did not answer in time");
@@ -25,6 +31,26 @@ export class BanFailedError extends Error {
 }
 
 type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
+
+/**
+ * Pass this to `createSupabaseAdminClient` for a client that is used with `changeAuthBan` or
+ * `deleteAuthAccount`: it makes the HTTP request itself stop after the same time as the race
+ * below (issue #61). The race stays: it is what reports the time-out to the caller. The timer of
+ * the race starts first, so it fires first and the caller sees an `AuthTimeoutError`; if the
+ * cancelled request reports first, it is read as a time-out as well (see `rejectOnAuthError`).
+ */
+export const AUTH_BAN_CLIENT_OPTIONS = { requestTimeoutMs: AUTH_BAN_TIMEOUT_MS } as const;
+
+/** A request that was cancelled or broke off is as ambiguous as a time-out; anything else is Auth's answer. */
+function rejectOnAuthError<E extends Error>(error: unknown, refused: (cause: unknown) => E): void {
+  if (!error) {
+    return;
+  }
+  if (isAuthRetryableFetchError(error)) {
+    throw new AuthTimeoutError();
+  }
+  throw refused(error);
+}
 
 /**
  * Sets (`"87600h"`) or lifts (`"none"`) the block of an Auth account. Idempotent: setting the same
@@ -45,9 +71,7 @@ export async function changeAuthBan(
       admin.auth.admin.updateUserById(userId, { ban_duration: banDuration }),
       timeout,
     ]);
-    if (error) {
-      throw new BanFailedError(error);
-    }
+    rejectOnAuthError(error, (cause) => new BanFailedError(cause));
   } finally {
     clearTimeout(timer);
   }
@@ -73,9 +97,7 @@ export async function deleteAuthAccount(admin: AdminClient, userId: string): Pro
   });
   try {
     const { error } = await Promise.race([admin.auth.admin.deleteUser(userId), timeout]);
-    if (error) {
-      throw new AuthDeleteFailedError(error);
-    }
+    rejectOnAuthError(error, (cause) => new AuthDeleteFailedError(cause));
   } finally {
     clearTimeout(timer);
   }

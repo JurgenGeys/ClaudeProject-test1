@@ -14,6 +14,7 @@ import { getInviteRedirectUrl } from "@/lib/site-url";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
 import {
+  AUTH_BAN_CLIENT_OPTIONS,
   AuthDeleteFailedError,
   AuthTimeoutError,
   BanFailedError,
@@ -167,7 +168,11 @@ export async function inviteTechnician(
       }
       // A revoked invitation (BT-07c) leaves the account blocked when deleting it failed: lift
       // that block, or the new link would not work.
-      await changeAuthBan(admin, existingAuth.id, "none");
+      await changeAuthBan(
+        createSupabaseAdminClient(AUTH_BAN_CLIENT_OPTIONS),
+        existingAuth.id,
+        "none",
+      );
     }
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       // From the SITE_URL setting, never from the request (host header injection).
@@ -322,7 +327,11 @@ export async function resendInvite(
  */
 async function tryChangeBan(technicianId: string, banDuration: string, what: string) {
   try {
-    await changeAuthBan(createSupabaseAdminClient(), technicianId, banDuration);
+    await changeAuthBan(
+      createSupabaseAdminClient(AUTH_BAN_CLIENT_OPTIONS),
+      technicianId,
+      banDuration,
+    );
   } catch (error) {
     console.error(
       `${what} for technician ${technicianId}:`,
@@ -374,7 +383,7 @@ export async function deactivateTechnician(
   let banned = false;
   let outcome: DeactivateOutcome;
   try {
-    const admin = createSupabaseAdminClient();
+    const admin = createSupabaseAdminClient(AUTH_BAN_CLIENT_OPTIONS);
     outcome = await getDb().transaction(async (tx) => {
       const result = await deactivateTechnicianProfile(tx, id.data);
       if (result.kind === "deactivated") {
@@ -461,7 +470,7 @@ export async function reactivateTechnician(
   let unbanned = false;
   let outcome: ReactivateOutcome;
   try {
-    const admin = createSupabaseAdminClient();
+    const admin = createSupabaseAdminClient(AUTH_BAN_CLIENT_OPTIONS);
     outcome = await getDb().transaction(async (tx) => {
       const result = await reactivateTechnicianProfile(tx, id.data);
       if (result.kind === "reactivated") {
@@ -564,7 +573,7 @@ export async function revokeInvitation(
   let outcome: RevokeOutcome;
   let admin: ReturnType<typeof createSupabaseAdminClient>;
   try {
-    admin = createSupabaseAdminClient();
+    admin = createSupabaseAdminClient(AUTH_BAN_CLIENT_OPTIONS);
     outcome = await getDb().transaction(async (tx) => {
       const result = await revokeInvitationProfile(tx, id.data);
       if (result.kind === "revoked") {
@@ -603,7 +612,7 @@ export async function revokeInvitation(
       return refused(LOGIN_MESSAGES.technicalProblem);
     }
     // The profile is gone: the revoke happened. Keep the block and finish the job.
-    await deleteAccountQuietly(createSupabaseAdminClient(), id.data);
+    await deleteAccountQuietly(createSupabaseAdminClient(AUTH_BAN_CLIENT_OPTIONS), id.data);
     revalidatePath(PATH);
     return {
       ok: true,

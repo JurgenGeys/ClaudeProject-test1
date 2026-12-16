@@ -1,11 +1,21 @@
+import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { AUTH_BAN_TIMEOUT_MS, AuthTimeoutError, BanFailedError, changeAuthBan } from "./ban";
+import {
+  AUTH_BAN_CLIENT_OPTIONS,
+  AUTH_BAN_TIMEOUT_MS,
+  AuthDeleteFailedError,
+  AuthTimeoutError,
+  BanFailedError,
+  changeAuthBan,
+  deleteAuthAccount,
+} from "./ban";
 
 const updateUserById = vi.fn();
-const admin = { auth: { admin: { updateUserById } } } as unknown as Parameters<
+const deleteUser = vi.fn();
+const admin = { auth: { admin: { updateUserById, deleteUser } } } as unknown as Parameters<
   typeof changeAuthBan
 >[0];
 
@@ -40,5 +50,37 @@ describe("changeAuthBan", () => {
     expect(vi.getTimerCount()).toBe(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(await result).toBeInstanceOf(AuthTimeoutError);
+  });
+});
+
+describe("a request that Auth could not finish", () => {
+  const cancelled = new AuthRetryableFetchError("The operation was aborted due to timeout", 0);
+
+  it("reads a request cancelled by the client time-out as a time-out, so the caller compensates (issue #61)", async () => {
+    updateUserById.mockResolvedValue({ error: cancelled });
+    await expect(changeAuthBan(admin, "u1", "none")).rejects.toBeInstanceOf(AuthTimeoutError);
+  });
+
+  it("does the same for a gateway time-out", async () => {
+    updateUserById.mockResolvedValue({ error: new AuthRetryableFetchError("Bad Gateway", 502) });
+    await expect(changeAuthBan(admin, "u1", "none")).rejects.toBeInstanceOf(AuthTimeoutError);
+  });
+
+  it("still reports a refusal by Auth as a failure", async () => {
+    updateUserById.mockResolvedValue({ error: new Error("user not found") });
+    await expect(changeAuthBan(admin, "u1", "none")).rejects.toBeInstanceOf(BanFailedError);
+  });
+
+  it("applies the same rules when deleting an account", async () => {
+    deleteUser.mockResolvedValue({ error: cancelled });
+    await expect(deleteAuthAccount(admin, "u1")).rejects.toBeInstanceOf(AuthTimeoutError);
+    deleteUser.mockResolvedValue({ error: new Error("nope") });
+    await expect(deleteAuthAccount(admin, "u1")).rejects.toBeInstanceOf(AuthDeleteFailedError);
+    deleteUser.mockResolvedValue({ error: null });
+    await expect(deleteAuthAccount(admin, "u1")).resolves.toBeUndefined();
+  });
+
+  it("gives the client the same limit as the race, so the request stops when the race fires", () => {
+    expect(AUTH_BAN_CLIENT_OPTIONS.requestTimeoutMs).toBe(AUTH_BAN_TIMEOUT_MS);
   });
 });
