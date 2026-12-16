@@ -190,20 +190,15 @@ export async function inviteTechnician(
 
     const userId = data.user.id;
     if (existingAuth && existingAuth.id !== userId) {
-      // Not the account we looked at: something is wrong, so add nothing.
+      // Not the account we looked at (it was deleted in the meantime, issue #66): Supabase has
+      // created a new one and sent a mail. Add nothing, but mark the new account so that a
+      // later invitation can reuse it instead of being blocked by it.
       console.error("Inviting a technician returned another Auth user than expected.");
+      await markInvitedAccountOrRemove(admin, userId);
       return refused(LOGIN_MESSAGES.technicalProblem, values);
     }
     if (!existingAuth) {
-      const { error: markError } = await admin.auth.admin.updateUserById(userId, {
-        app_metadata: { [INVITED_BY_APP_KEY]: true },
-      });
-      if (markError) {
-        console.error("Marking an invited Auth user failed:", describeError(markError));
-        const { error: cleanupError } = await admin.auth.admin.deleteUser(userId);
-        if (cleanupError) {
-          console.error("Removing the Auth user again failed:", describeError(cleanupError));
-        }
+      if (!(await markInvitedAccountOrRemove(admin, userId))) {
         return refused(LOGIN_MESSAGES.technicalProblem, values);
       }
     }
@@ -275,10 +270,19 @@ export async function resendInvite(
     }
 
     const redirectTo = getInviteRedirectUrl();
-    const { error } = await createSupabaseAdminClient().auth.admin.inviteUserByEmail(
-      profile.email,
-      { redirectTo },
-    );
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(profile.email, {
+      redirectTo,
+    });
+    if (!error && data?.user && data.user.id !== profile.id) {
+      // The Auth account was deleted after the profile was read (the invitation was revoked by
+      // somebody else, issue #66), so Supabase created a new one and sent a mail. The technician
+      // no longer exists: mark the new account so that a new invitation for this address is not
+      // blocked by it, and tell the user the technician is gone.
+      await markInvitedAccountOrRemove(admin, data.user.id);
+      revalidatePath(PATH);
+      return refused(TECHNICIAN_ACTION_MESSAGES.notFound);
+    }
     if (error) {
       const failure = classifyInviteError(error);
       if (failure === "rate-limit") {
@@ -313,6 +317,30 @@ export async function resendInvite(
     console.error("Resending an invitation failed unexpectedly:", describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem);
   }
+}
+
+/**
+ * Marks an Auth account that Supabase just created for an invitation as created by this
+ * application (`INVITED_BY_APP_KEY`), so it can be reused later. When marking fails the account
+ * is removed again: an account without the marker would block the address for good. Failures
+ * are only logged. Returns whether the account is marked.
+ */
+async function markInvitedAccountOrRemove(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  userId: string,
+): Promise<boolean> {
+  const { error: markError } = await admin.auth.admin.updateUserById(userId, {
+    app_metadata: { [INVITED_BY_APP_KEY]: true },
+  });
+  if (!markError) {
+    return true;
+  }
+  console.error("Marking an invited Auth user failed:", describeError(markError));
+  const { error: cleanupError } = await admin.auth.admin.deleteUser(userId);
+  if (cleanupError) {
+    console.error("Removing the Auth user again failed:", describeError(cleanupError));
+  }
+  return false;
 }
 
 /**
