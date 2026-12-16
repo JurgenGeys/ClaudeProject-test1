@@ -26,6 +26,26 @@ pnpm dev          # applicatie starten op http://localhost:3000
 
 Dezelfde controles draaien automatisch bij elke pull request (`.github/workflows/`; DAST: zie hieronder).
 
+## Werkwijze en kwaliteit
+
+Elk project met deze aanpak volgt dezelfde kwaliteitsstappen; ze zijn vastgelegd in de agents en skills, niet in
+het geheugen van iemand.
+
+| Wat                       | Waar                                        | Wanneer                                                                |
+| ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
+| Reviewer met checklist    | `.claude/agents/reviewer.md`                | bij elke pull request                                                  |
+| Tester met checklist      | `.claude/agents/tester.md`                  | na elke feature                                                        |
+| Beveiligingsaudit         | `.claude/agents/security-auditor.md`        | vóór de eerste klantlevering, na grote wijzigingen, minstens jaarlijks |
+| Skill `security-review`   | `.claude/skills/security-review/SKILL.md`   | PR of hele toepassing beveiligingsmatig beoordelen                     |
+| Skill `quality-report`    | `.claude/skills/quality-report/SKILL.md`    | kwaliteitsrapport met bewijs per punt                                  |
+| Skill `new-project-setup` | `.claude/skills/new-project-setup/SKILL.md` | checklist bij de start van een nieuw klantproject                      |
+| Sjablonen                 | `docs/quality/templates/`                   | auditrapport, kwaliteitsrapport, beveiligingsparagraaf voor een ADR    |
+
+Open punten uit reviews, audits en het bouwen worden meteen een GitHub-issue met het label `opvolgpunt`. Een
+pull request is klaar als lint, typecheck en tests slagen, de zes verplichte controles (hieronder) groen zijn en de
+reviewer goedkeurt. Dashboardinstellingen (GitHub, Supabase, Vercel) wijzigt Jurgen zelf; de agents maken enkel de
+lijst en controleren wat in de repository staat.
+
 ## CI en beveiligingscontroles
 
 Elke pull request en elke push naar `main` doorloopt (`.github/workflows/`):

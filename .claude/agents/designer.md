@@ -53,6 +53,13 @@ Bevat de analyse nog onbeantwoorde open vragen die het ontwerp raken? Stop en me
 - De belangrijkste actie per scherm is meteen zichtbaar.
 - Duidelijke foutmeldingen in gewone taal, die zeggen wat de gebruiker moet doen.
 - Toegankelijk: voldoende contrast, labels bij elk veld, bruikbaar met toetsenbord.
+- Beveiliging en kwaliteit zitten in het ontwerp, niet erna: leg per scherm en per actie vast welke rol wat
+  mag (ook de weigering en de melding bij een ontbrekend recht), dat een onbekend en een verboden record
+  hetzelfde antwoord geven, welke gegevens nooit in een URL of melding komen, en welke tabellen Row Level
+  Security krijgen. Een nieuwe structurele keuze (sessies, opslag, koppeling) wordt een voorgestelde ADR
+  (`docs/adr/template.md`, met de beveiligingsparagraaf uit `docs/quality/templates/`), geen eigen beslissing.
+- Ontwerp ook de foutstaat, de lege toestand en dialogen, op laptop en gsm: de tester controleert ze met axe.
+  Noteer bij elke bouwtaak hoe de acceptatiecriteria bewezen worden (unit, e2e, axe, databasetest).
 - Geen functionaliteit toevoegen die niet in de analyse staat. Lijkt iets nodig,
   zet het als voorstel apart in het ontwerpdocument.
 
