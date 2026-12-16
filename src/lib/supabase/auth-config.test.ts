@@ -44,4 +44,8 @@ describe("supabase/config.toml: password rules of the Auth server", () => {
   it("has 'Secure password change' on, so an old session needs a mailed code to change the password", () => {
     expect(setting("auth.email", "secure_password_change")).toBe("true");
   });
+
+  it("has 'Secure email change' on, so a new e-mail address needs the old address to confirm too", () => {
+    expect(setting("auth.email", "double_confirm_changes")).toBe("true");
+  });
 });

@@ -329,72 +329,20 @@ Geen.
 
 #### M2. Wachtwoord (en e-mail) wijzigen via de Supabase Auth-API zonder huidig wachtwoord
 
-> **Opvolging (16 december 2026): niet opgelost, enkel verkleind (issue #108).** "Secure password change" staat nu aan (lokaal
-> in `supabase/config.toml`, per klantproject in de README-checklist, stap 4) en de minimale wachtwoordlengte van Supabase is
-> gelijk aan de onze (8, geen samenstellingseisen). Een sessie van meer dan 24 uur oud kan het wachtwoord daardoor niet meer
-> rechtstreeks wijzigen en een te kort wachtwoord wordt ook op die weg geweigerd; de uitnodigings- en herstelstroom blijven
-> werken. Vastgesteld met e2e-tests op de lokale Auth-server: (1) een sessie jonger dan 24 uur kan het wachtwoord nog wel
-> rechtstreeks wijzigen zonder het oude; (2) daarbij kunnen andere sessies niet meer verversen (hun refresh-token wordt
-> ingetrokken), maar een al uitgegeven access token blijft tot het verloopt bruikbaar; (3) **achterdeur via het e-mailadres:**
-> met een sessie van om het even welke leeftijd wijzigt `updateUser({ email })` het adres na bevestiging; de link in de mail
-> naar het nieuwe adres volstaat, ook al gaat er ook een mail naar het oude adres. Daarna geeft "Wachtwoord vergeten" op het
-> nieuwe adres een verse sessie en kan een eigen wachtwoord gezet worden, zonder mailcode. Voor een echt project is niet
-> nagekeken wat "Confirm email" en "Secure email change" doen (dashboard); beslissing via #67. De tekst hieronder is de
-> oorspronkelijke bevinding.
-
-- **Beschrijving.** Aanmelden (`src/app/login/actions.ts:63-64`) en "wachtwoord vergeten"
-  (`src/app/forgot-password/actions.ts:63`) roepen Supabase Auth aan **vanaf de server**. Supabase ziet dus
-  het IP-adres van Vercel, niet dat van de bezoeker; er wordt geen `X-Forwarded-For` doorgegeven. Er is geen
-  applicatielimiet, geen captcha, geen blokkering per account (Supabase kent die niet), geen MFA, en het
-  minimum is 8 tekens zonder controle op gelekte wachtwoorden (`password.ts:6`).
-- **Impact.**
-  1. _Beschikbaarheid_: zolang Vercel weinig uitgaande IP-adressen gebruikt, kan één aanvaller met ongeveer 30
-     mislukte pogingen per 5 minuten (Supabase-standaard `sign_in_sign_ups`) iedereen laten vastlopen op "Te
-     veel pogingen". Hetzelfde voor de mailquota via "wachtwoord vergeten" (uitnodigingen en herstelmails
-     komen dan niet meer aan).
-  2. _Brute force / credential stuffing_: als Vercel veel wisselende IP-adressen gebruikt, verspreidt de limiet
-     zich over die adressen en is er feitelijk weinig rem op het raden per account.
-     Welk van beide geldt, hangt af van Vercel; **niet geverifieerd** (geen test tegen de omgeving).
-- **Reproductie (niet uitgevoerd).** 31 keer `login` posten met een fout wachtwoord vanaf één machine binnen 5
-  minuten; daarna met het juiste wachtwoord vanaf een ander toestel aanmelden en kijken of "Te veel pogingen"
-  verschijnt.
-- **Voorstel.** Een eigen limiet per IP (van de bezoeker, `x-forwarded-for` van Vercel) en per e-mailadres op
-  `login` en `requestPasswordReset` (bv. in Postgres-tabel of Vercel KV/Upstash; nieuwe dependency of tabel →
-  ADR en goedkeuring), oplopende vertraging per account; minimum 12 tekens (ASVS 2.1.1); Supabase "leaked
-  password protection" en MFA (TOTP) voor backoffice overwegen; eventueel Supabase CAPTCHA (Turnstile).
-
-### Middel
-
-#### M1. Sessiekoekjes zonder `HttpOnly` en `Secure`, 400 dagen geldig, geen time-out
-
-- **Beschrijving.** `createServerClient` krijgt geen `cookieOptions` (`src/lib/supabase/server.ts:23-42`,
-  `src/lib/supabase/proxy.ts:25-44`). `@supabase/ssr` 0.12.7 gebruikt dan `httpOnly: false`, `sameSite: "lax"`,
-  `maxAge: 400 dagen` en geen `secure` (`node_modules/@supabase/ssr/dist/main/utils/constants.js`). De
-  browserclient (`src/lib/supabase/browser.ts`) wordt nergens geïmporteerd, dus JavaScript hoeft de koekjes
-  niet te lezen. Supabase refresh tokens verlopen standaard niet; er is geen idle- of absolute time-out in de code.
-- **Impact.** Elke toekomstige XSS of kwaadaardige browserextensie kan access én refresh token stelen. Een
-  verloren gsm of gedeelde pc blijft maanden aangemeld. Zonder `Secure` kan het koekje over `http://` gaan als
-  HSTS ontbreekt (niet nagegaan).
-- **Reproductie.** Aanmelden, in de DevTools-console `document.cookie` → `sb-…-auth-token` is zichtbaar.
-- **Voorstel.** `cookieOptions: { httpOnly: true, secure: true (behalve localhost), sameSite: "lax" }` en een
-  kortere `maxAge`; de ongebruikte `browser.ts` verwijderen of documenteren dat ze dan niet meer werkt.
-  Supabase "time-box user sessions" en "inactivity timeout" instellen (Pro) of zelf een maximale
-  sessieleeftijd controleren in `getAuthState` (bv. via `iat` van de sessie).
-
-#### M2. Wachtwoord (en e-mail) wijzigen via de Supabase Auth-API zonder huidig wachtwoord
-
-> **Opvolging (16 december 2026): gedeeltelijk opgelost in issue #108.** "Secure password change" staat nu aan (lokaal in
-> `supabase/config.toml`, per klantproject in de README-checklist, stap 4) en de minimale wachtwoordlengte van Supabase
-> is gelijk aan de onze (8, geen samenstellingseisen). Een sessie van meer dan 24 uur oud kan het wachtwoord daardoor niet
-> meer rechtstreeks wijzigen (er is een code per mail nodig), en een wachtwoord van minder dan 8 tekens wordt ook op die weg
-> geweigerd. De uitnodigings- en herstelstroom blijven werken: hun tijdelijke sessie is net aangemaakt. **Rest-risico:**
-> een sessie die jonger is dan 24 uur kan het wachtwoord nog wel rechtstreeks wijzigen zonder het oude (vastgelegd in een
-> e2e-test). Andere sessies worden daarbij wel beëindigd: hun refresh-token werkt niet meer (e2e-test, lokale Auth-server); een
-> al uitgegeven access token blijft tot het verloopt bruikbaar. **E-mailadres:** op de lokale Auth-server (CLI-standaard,
-> "Secure email change" aan) wijzigt het adres niet meteen: beide adressen krijgen een bevestigingsmail en de link naar het
-> nieuwe adres alleen volstaat niet, ook niet met een verse sessie. Daardoor is "adres wijzigen en dan wachtwoord vergeten"
-> lokaal geen achterdeur. Voor een echt project is dat **niet nagekeken**: het hangt af van "Secure email change" en "Confirm
-> email" in het dashboard (README, stap 4; beslissing via #67). De tekst hieronder is de oorspronkelijke bevinding.
+> **Opvolging (16 december 2026): grotendeels opgelost in issue #108 en #67; rest-risico in #162.** "Secure password
+> change" staat nu aan (lokaal in `supabase/config.toml`, per klantproject in de README-checklist, stap 4) en de
+> minimale wachtwoordlengte van Supabase is gelijk aan de onze (8, geen samenstellingseisen). Een sessie van meer dan
+> 24 uur oud kan het wachtwoord daardoor niet meer rechtstreeks wijzigen, en een te kort wachtwoord wordt ook op die weg
+> geweigerd; de uitnodigings- en herstelstroom blijven werken. **E-mail-achterdeur (gesloten):** zonder "Secure email
+> change" volstond de link in de mail naar het _nieuwe_ adres om het adres te wijzigen; daarna gaf "Wachtwoord vergeten"
+> op dat adres een verse sessie en een eigen wachtwoord zonder mailcode (bewezen met e2e-tests op de lokale Auth-server,
+> met een verse en een verouderde sessie). Jurgen besliste (#67) "Secure email change" aan te zetten
+> (`double_confirm_changes = true`, lokaal en per klantproject): enkel bevestigen via het nieuwe adres wijzigt het adres
+> niet meer (e2e-test, faalt als de instelling uit gaat); bevestigen beide adressen, dan wijzigt het adres. Andere sessies
+> verliezen bij een wachtwoordwijziging hun refresh-token (een al uitgegeven access token blijft tot een uur geldig).
+> **Rest-risico:** met een sessie jonger dan 24 uur kan het wachtwoord nog rechtstreeks gewijzigd worden zonder het
+> oude, vooral relevant bij een gestolen verse sessie; opvolging in issue #162. Voor een echt project moet de
+> dashboardinstelling nagekeken worden (README, stap 4). De tekst hieronder is de oorspronkelijke bevinding.
 
 - **Beschrijving.** De README vraagt "Secure password change" **uit** te zetten (README:181-183). Wie een
   geldige sessie heeft, kan dan met de publishable key `PUT /auth/v1/user` aanroepen en het wachtwoord

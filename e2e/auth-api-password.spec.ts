@@ -4,7 +4,7 @@ import { assertLocalSupabase } from "../src/lib/supabase/local-only";
 
 import { expect, test } from "./support/test";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
-import { mailSubjects, waitForNewestConfirmLink, waitForVerifyLink } from "./support/mailbox";
+import { mailSubjects, waitForVerifyLink } from "./support/mailbox";
 import {
   ageAuthSessions,
   authUserIdOf,
@@ -119,95 +119,111 @@ test.describe("password change through the Auth API", () => {
 });
 
 /**
- * Backdoor check (review of PR #145): changing the e-mail address through the Auth API, and then
- * asking for a recovery mail at the new address, would give a fresh session and so a new
- * password without a mailed code at the old address. Whether the address changes at once or
- * only after a confirmation depends on "Confirm email" (`enable_confirmations`) and "Secure
- * email change" (`double_confirm_changes`). The local config does not set them (the CLI default
- * applies), a real project has its own dashboard values. This pins what the LOCAL Auth server
- * does, for an old and for a recent session.
+ * Backdoor check (review of PR #145, decision in issue #67): changing the e-mail address through
+ * the Auth API, and then asking for a recovery mail at the new address, would give a fresh
+ * session and so a new password without a mailed code at the old address. "Secure email change"
+ * (`double_confirm_changes = true` in `supabase/config.toml`) makes the change need BOTH
+ * addresses. These tests fail when that setting goes off again. Local Auth server only; a real
+ * project has its own dashboard value (README, step 4).
  */
 test.describe("e-mail change through the Auth API", () => {
-  for (const sessionAge of ["recent", "older than 24 hours"] as const) {
-    test(`what happens with a ${sessionAge} session`, async ({}, testInfo) => {
-      await withUser(testInfo.project.name, async (user) => {
-        const random = Math.random().toString(36).slice(2, 8);
-        const newEmail = `e2e-authapi-new-${testInfo.project.name}-${Date.now()}-${random}@example.com`;
-        const id = (await authUserIdOf(user.email))!;
-        const client = await signInDirectly(user);
-        if (sessionAge !== "recent") {
-          expect(await ageAuthSessions(user.email, 25)).toBeGreaterThan(0);
-        }
+  /** Follows the confirmation link of a mail without a browser (Auth answers with a redirect). */
+  async function confirmByMailTo(address: string): Promise<void> {
+    const link = await waitForVerifyLink(address);
+    expect(link, `the mail to ${address} has a confirmation link`).toBeDefined();
+    await fetch(link!, { redirect: "manual" });
+  }
 
-        const { error } = await client.auth.updateUser({ email: newEmail });
-        // Mails are sent while the request runs; give the mail catcher a moment.
-        await new Promise((resolve) => setTimeout(resolve, 2_000));
-        const state = await readAuthEmails(id);
-        const observed = {
-          error: error?.code ?? null,
-          authAddress: state.email === newEmail ? "new" : state.email === user.email ? "old" : "?",
-          pendingAddress: state.pendingEmail === newEmail ? "new" : state.pendingEmail || "none",
+  async function startChange(
+    user: TestUser,
+    projectName: string,
+    sessionAge: "recent" | "older than 24 hours",
+  ) {
+    const random = Math.random().toString(36).slice(2, 8);
+    const newEmail = `e2e-authapi-new-${projectName}-${Date.now()}-${random}@example.com`;
+    const id = (await authUserIdOf(user.email))!;
+    const client = await signInDirectly(user);
+    if (sessionAge !== "recent") {
+      expect(await ageAuthSessions(user.email, 25)).toBeGreaterThan(0);
+    }
+    const { error } = await client.auth.updateUser({ email: newEmail });
+    expect(error, "asking for the change itself is allowed").toBeNull();
+    // Mails are sent while the request runs; give the mail catcher a moment.
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    return { id, newEmail };
+  }
+
+  async function addresses(id: string, newEmail: string, oldEmail: string) {
+    const state = await readAuthEmails(id);
+    return {
+      authAddress: state.email === newEmail ? "new" : state.email === oldEmail ? "old" : "?",
+      pendingAddress: state.pendingEmail === newEmail ? "new" : state.pendingEmail || "none",
+    };
+  }
+
+  for (const sessionAge of ["recent", "older than 24 hours"] as const) {
+    test(`the new address alone cannot confirm the change, so no takeover (${sessionAge} session)`, async ({}, testInfo) => {
+      await withUser(testInfo.project.name, async (user) => {
+        const { id, newEmail } = await startChange(user, testInfo.project.name, sessionAge);
+
+        // Both addresses get a mail, and the address has not changed yet.
+        expect({
+          ...(await addresses(id, newEmail, user.email)),
           mailsToOld: await mailSubjects(user.email),
           mailsToNew: await mailSubjects(newEmail),
-        };
-
-        // With the address still pending: does the confirmation link in the mail to the NEW
-        // address alone change it? (Only tried when Auth is waiting for a confirmation.)
-        let afterNewAddressConfirms: string | undefined;
-        if (observed.pendingAddress === "new") {
-          const link = await waitForVerifyLink(newEmail);
-          if (link) {
-            await fetch(link, { redirect: "manual" });
-            const after = await readAuthEmails(id);
-            afterNewAddressConfirms =
-              after.email === newEmail
-                ? "address changed"
-                : after.pendingEmail
-                  ? "still pending"
-                  : "?";
-          }
-        }
-
-        // Can the new address now get a session by a recovery mail ("wachtwoord vergeten") and
-        // set a password, without any code from the old address? Only tried when it changed.
-        let takeover: boolean | undefined;
-        if (afterNewAddressConfirms === "address changed") {
-          const attacker = authClient();
-          const asked = await attacker.auth.resetPasswordForEmail(newEmail, {
-            redirectTo: new URL("/auth/confirm", testInfo.project.use.baseURL).href,
-          });
-          expect(asked.error).toBeNull();
-          const link = await waitForNewestConfirmLink(newEmail, 2);
-          const tokenHash = link ? new URL(link).searchParams.get("token_hash") : null;
-          if (tokenHash) {
-            const verified = await attacker.auth.verifyOtp({
-              type: "recovery",
-              token_hash: tokenHash,
-            });
-            const result = verified.error
-              ? verified.error
-              : (await attacker.auth.updateUser({ password: "Een-nieuw-wachtwoord-2026" })).error;
-            takeover = result === null;
-          } else {
-            takeover = false;
-          }
-        }
-
-        // What the local Auth server does today (CLI defaults: "Confirm email" off), observed in
-        // CI: the address does not change at once and both addresses get a mail, but the link in
-        // the mail to the NEW address alone changes it, and a recovery mail at that address then
-        // gives a session that sets a password. This is a known hole (finding M2, issue #108),
-        // pinned here so a change of behaviour (or of the config, issue #67) shows up.
-        expect({ ...observed, afterNewAddressConfirms, takeover }).toEqual({
-          error: null,
+        }).toEqual({
           authAddress: "old",
           pendingAddress: "new",
           mailsToOld: ["Confirm your new email address"],
           mailsToNew: ["Confirm your new email address"],
-          afterNewAddressConfirms: "address changed",
-          takeover: true,
         });
+
+        // Whoever controls only the NEW address clicks its link: the change stays pending.
+        await confirmByMailTo(newEmail);
+        expect(await addresses(id, newEmail, user.email)).toEqual({
+          authAddress: "old",
+          pendingAddress: "new",
+        });
+
+        // Takeover attempt: "wachtwoord vergeten" at the new address. No account has that address,
+        // so no recovery mail comes (Auth answers without an error either way).
+        const attacker = authClient();
+        const asked = await attacker.auth.resetPasswordForEmail(newEmail, {
+          redirectTo: new URL("/auth/confirm", testInfo.project.use.baseURL).href,
+        });
+        expect(asked.error).toBeNull();
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        expect(await mailSubjects(newEmail)).toEqual(["Confirm your new email address"]);
+        // The password of the real user did not change.
+        await signInDirectly(user);
       });
     });
   }
+
+  test("the old address alone cannot confirm the change either", async ({}, testInfo) => {
+    await withUser(testInfo.project.name, async (user) => {
+      const { id, newEmail } = await startChange(user, testInfo.project.name, "recent");
+      await confirmByMailTo(user.email);
+      expect(await addresses(id, newEmail, user.email)).toEqual({
+        authAddress: "old",
+        pendingAddress: "new",
+      });
+    });
+  });
+
+  test("the address changes once BOTH addresses confirmed (documented behaviour)", async ({}, testInfo) => {
+    await withUser(testInfo.project.name, async (user) => {
+      const { id, newEmail } = await startChange(user, testInfo.project.name, "recent");
+      await confirmByMailTo(newEmail);
+      await confirmByMailTo(user.email);
+
+      // The owner of both addresses can change it: the address is the new one, nothing is pending,
+      // and the password did not change (sign in with the new address and the old password).
+      expect(await addresses(id, newEmail, user.email)).toEqual({
+        authAddress: "new",
+        pendingAddress: "none",
+      });
+      await signInDirectly({ ...user, email: newEmail });
+    });
+  });
 });

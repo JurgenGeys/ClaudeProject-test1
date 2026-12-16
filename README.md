@@ -394,15 +394,17 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft een
    rest-risico (zie `docs/quality/security-assessment-2026-12.md`, M2). Andere sessies van die gebruiker kunnen daarna niet
    meer verversen (Auth trekt hun refresh-token in, vastgesteld in de e2e-test op de lokale Supabase); een al uitgegeven
-   access token blijft tot het verloopt (maximaal een uur) bruikbaar. **Let op, niet opgelost door deze instelling:** met een sessie van om het even welke leeftijd kan het
-   e-mailadres via de Auth-API gewijzigd worden. Op de lokale Supabase (CLI-standaard) bevestigt de link in de mail naar het
-   _nieuwe_ adres alleen die wijziging al; daarna geeft "Wachtwoord vergeten" op dat adres een verse sessie en dus een nieuw
-   wachtwoord, zonder mailcode. Wat een echt project doet, is niet nagekeken; het hangt af van "Confirm email" en "Secure email
-   change" in het dashboard en wordt beslist via issue #67. Zet in dezelfde sectie (_Authentication,
+   access token blijft tot het verloopt (maximaal een uur) bruikbaar. Zet in dezelfde sectie ook **Secure email change** **aan** (beslist door Jurgen, issue #67): een
+   e-mailadres wijzigen via de Auth-API (kan met een sessie van om het even welke leeftijd) werkt dan enkel als _ook het
+   oude adres_ de wijziging bevestigt. Zonder deze instelling volstond de link in de mail naar het _nieuwe_ adres
+   alleen, en gaf "Wachtwoord vergeten" op dat adres daarna een verse sessie en dus een nieuw wachtwoord, zonder
+   mailcode: een gestolen sessie werd zo een overname van het account (lokaal bewezen met een e2e-test). Bevestigen
+   beide adressen, dan wijzigt het adres en blijft het wachtwoord gelijk. **Rest-risico:** het wachtwoord rechtstreeks
+   wijzigen met een sessie die jonger is dan 24 uur, zonder het oude (issue #162). Zet in dezelfde sectie (_Authentication,
    Sign In / Providers, Email_ en _Password Strength_) de **minimale wachtwoordlengte op 8** (gelijk aan
    `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`) en laat de eisen aan de samenstelling (hoofdletters,
    cijfers, symbolen) **uit**, zoals onze eigen regel. Zo volgt ook de rechtstreekse weg onze regels. De lokale
-   `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`) en een test
+   `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`, `double_confirm_changes`) en een test
    (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een echt project moet je zelf nakijken.
 5. _Mail versturen_: de ingebouwde mailserver van Supabase is enkel om te testen (zeer weinig mails per uur, en enkel
    naar teamleden van het project). Voor echt gebruik is een eigen SMTP-dienst nodig (keuze K6, nog open).
