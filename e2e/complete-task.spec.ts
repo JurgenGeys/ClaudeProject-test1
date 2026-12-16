@@ -89,6 +89,15 @@ async function pickedUpTask(token: string, name: string, technician: TestUser): 
   return number;
 }
 
+/**
+ * Waits until React took over the form. The hour buttons only work after that (a tap before it is
+ * lost, the hours stay 0u00 and the server refuses the form: the URL then stays on `/complete`,
+ * issue #83); the submit button waits for it by itself, the hour buttons do not.
+ */
+async function waitUntilHydrated(page: Page): Promise<void> {
+  await page.locator('form[data-hydrated="true"]:visible').waitFor();
+}
+
 /** Signs in, waits for the redirect (a goto before it can cancel the sign-in), opens the T3 page. */
 async function signInAndOpenComplete(page: Page, user: TestUser, number: number): Promise<void> {
   await signIn(page, user);
@@ -96,6 +105,7 @@ async function signInAndOpenComplete(page: Page, user: TestUser, number: number)
   await page.goto(`/my-tasks/${number}/complete`);
   await expect(page).toHaveURL(`/my-tasks/${number}/complete`);
   await expect(page.getByRole("heading", { level: 1, name: "Taak afmelden" })).toBeVisible();
+  await waitUntilHydrated(page);
 }
 
 const more = (page: Page) => visible(page.getByRole("button", { name: "Kwartier meer" }));
@@ -146,6 +156,7 @@ test.describe("Afmelden (T2 and T3)", () => {
 
     await test.step("T3 shows number, customer and the help text; hours start on 0u00", async () => {
       await expect(page.getByRole("heading", { level: 1, name: "Taak afmelden" })).toBeVisible();
+      await waitUntilHydrated(page);
       await expect(
         visible(page.getByText(`Taak #${number} · ${token} Bakkerij · vandaag 08:00`)),
       ).toBeVisible();
