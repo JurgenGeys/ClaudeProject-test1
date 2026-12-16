@@ -328,6 +328,24 @@ describe("inviteTechnician: an Auth account without a profile", () => {
     ]);
     expect(await inviteTechnician(null, form(valid))).toMatchObject({ ok: false });
     expect(values).not.toHaveBeenCalled();
+    // The account that Auth created instead is marked, so it does not block the address (#66).
+    expect(updateUserById).toHaveBeenCalledWith(authUserId, {
+      app_metadata: { invited_by_app: true },
+    });
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("removes that other account when it cannot be marked either", async () => {
+    execute.mockResolvedValue([
+      { id: "99999999-9999-4999-8999-999999999999", invited_by_app: "true" },
+    ]);
+    // The first call lifts the block of the account that was found; the second marks the new one.
+    updateUserById.mockResolvedValueOnce({ error: null });
+    updateUserById.mockResolvedValue({
+      error: new AuthApiError("boom", 500, "unexpected_failure"),
+    });
+    expect(await inviteTechnician(null, form(valid))).toMatchObject({ ok: false });
+    expect(deleteUser).toHaveBeenCalledWith(authUserId);
   });
 
   it("removes the new Auth user again when it cannot be marked", async () => {
@@ -451,6 +469,37 @@ describe("resendInvite", () => {
       redirectTo: "http://localhost:3000/auth/confirm",
     });
     expect(revalidatePath).toHaveBeenCalledWith("/technicians");
+  });
+
+  it("marks the new account and says the technician is gone when the account was deleted in between (#66)", async () => {
+    const newId = "99999999-9999-4999-8999-999999999999";
+    inviteUserByEmail.mockResolvedValue({ data: { user: { id: newId } }, error: null });
+    expect(await resendInvite(null, form({ id: authUserId }))).toEqual({
+      ok: false,
+      fieldErrors: {},
+      formError: "Deze technieker bestaat niet (meer). Laad de pagina opnieuw.",
+    });
+    expect(updateUserById).toHaveBeenCalledExactlyOnceWith(newId, {
+      app_metadata: { invited_by_app: true },
+    });
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("removes that new account when it cannot be marked", async () => {
+    const newId = "99999999-9999-4999-8999-999999999999";
+    inviteUserByEmail.mockResolvedValue({ data: { user: { id: newId } }, error: null });
+    updateUserById.mockResolvedValue({
+      error: new AuthApiError("boom", 500, "unexpected_failure"),
+    });
+    expect(await resendInvite(null, form({ id: authUserId }))).toMatchObject({ ok: false });
+    expect(deleteUser).toHaveBeenCalledWith(newId);
+  });
+
+  it("leaves the account alone when Auth answers with the same account", async () => {
+    inviteUserByEmail.mockResolvedValue({ data: { user: { id: authUserId } }, error: null });
+    expect(await resendInvite(null, form({ id: authUserId }))).toMatchObject({ ok: true });
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 
   it.each(["", "niet-een-uuid", "1 or 1=1"])(
