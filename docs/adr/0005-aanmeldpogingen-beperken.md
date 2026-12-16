@@ -395,7 +395,7 @@ oplevering):
    verwijderen (zie "GDPR").
 8. **Opheffen** gebeurt op basis van het id van een bestaand profiel (K10); blokkeringen per IP zijn niet zichtbaar en
    niet op te heffen (K11); opheffen raakt enkel `kind = login` (beslist door Jurgen, 15/12/2026) en markeert de rijen (`cleared_at`) in plaats van ze te wissen (#144). Het ontwerp staat in `docs/design/taakplanning.md` (BT-21 en BT-22, PR #138).
-9. **Een geslaagd nieuw wachtwoord via "Wachtwoord vergeten" wist de mislukte aanmeldpogingen van dat account** (K12; zie
+9. **Een geslaagd nieuw wachtwoord via "Wachtwoord vergeten" markeert de mislukte aanmeldpogingen van dat account (`cleared_at`)**: ze tellen niet meer voor de account-regels, wel nog voor de IP-regel (K11, #144) (K12; zie
    onder "Aanvulling bij het ontwerp"), niet de pogingen per IP.
 10. **"Uitnodiging opnieuw versturen"** valt buiten de teller van wachtwoord-vergeten (V-A2; zie onder).
 11. "Wachtwoord vergeten": per account maximaal 3 aanvragen per uur en per IP maximaal 10 per uur; daarboven stil geen
@@ -403,11 +403,11 @@ oplevering):
 
 ## Aanvulling bij het ontwerp (beslissingen Jurgen, 14/12/2026, PR #138)
 
-- **K12, wissen na een nieuw wachtwoord.** Kiest iemand met succes een nieuw wachtwoord na een herstellink
+- **K12, opheffen na een nieuw wachtwoord.** Kiest iemand met succes een nieuw wachtwoord na een herstellink
   (`setPassword` in modus `reset-pending`, nadat `updateUser` slaagde), dan worden de mislukte **aanmeldpogingen** van dat account
   opgeheven (`kind = login`, alle IP's van dat adres; rijen markeren, zie K11 en #144). Reden: wie zich net via de mail heeft geïdentificeerd, hoeft niet nog
   15 minuten op een blokkering te wachten. De rijen per IP (andere accounts van hetzelfde IP) blijven staan, en de teller
-  van aanvragen voor wachtwoord-vergeten (`kind = password_reset`) ook. Bij een uitnodiging (`password-pending`) is er niets te wissen
+  van aanvragen voor wachtwoord-vergeten (`kind = password_reset`) ook. Bij een uitnodiging (`password-pending`) is er niets te markeren
   en niets te doen.
 - **V-A2, "Uitnodiging opnieuw versturen".** `resendInvite` (`src/app/(backoffice)/technicians/actions.ts`) wordt door een
   **aangemelde backoffice-gebruiker** uitgevoerd en roept `resetPasswordForEmail` aan. Die aanroep valt buiten de teller van
@@ -419,7 +419,7 @@ oplevering):
   is de enige regel; er is geen "wachten tot de oudste poging uit het venster valt". Het telvenster (laatste 15 minuten)
   bepaalt enkel of de drempel bereikt is; daarna telt de blokkering vanaf dat moment.
 - **K10, opheffen op id van een bestaand profiel.** De deblokkeeractie krijgt het id van een bestaand profiel (uit het
-  scherm), zoekt daarmee het e-mailadres op en wist de rijen van dat account. Een vrij ingetypt e-mailadres wordt niet
+  scherm), zoekt daarmee het e-mailadres op en markeert de rijen van dat account (`cleared_at`): ze tellen niet meer voor de account-regels, wel nog voor de IP-regel (K11, #144). Een vrij ingetypt e-mailadres wordt niet
   aanvaard: zo is de knop geen manier om te testen welke adressen bestaan.
 - **K11, blokkeringen per IP.** Een blokkering per IP is niet zichtbaar in het scherm en niet op te heffen door een
   beheerder (het IP is niet aan een profiel gekoppeld); ze vervalt na 15 minuten.
@@ -473,8 +473,8 @@ Eén of meer aparte pull requests, in deze volgorde (elk met eigen issue, zie CL
    uitgeschakelde accounts), bij succes de rijen van account + IP wissen. De tekst van `tooManyAttempts` aanpassen naar
    "Te veel pogingen. Probeer het over enkele minuten opnieuw." en de bestaande tests meenemen.
 4. **`requestPasswordReset` aanpassen**: de limiet in de `after()`-taak toepassen (dus zonder tijdsverschil in het antwoord);
-   bij overschrijding stil geen mail vragen. Antwoord blijft `{ sent: true }`. `setPassword` (modus reset) wist na een gelukte
-   wijziging de mislukte aanmeldpogingen van dat account (K12). `resendInvite` blijft buiten de teller (V-A2).
+   bij overschrijding stil geen mail vragen. Antwoord blijft `{ sent: true }`. `setPassword` (modus reset) markeert na een gelukte
+   wijziging de mislukte aanmeldpogingen van dat account (`cleared_at`): ze tellen niet meer voor de account-regels, wel voor de IP-regel (K12, K11, #144). `resendInvite` blijft buiten de teller (V-A2).
 5. **Deblokkeeractie en scherm**: eerst een ontwerp (designer, goedkeuring Jurgen); dan een Server Action met `requireRole`
    backoffice, Zod (id van een bestaand profiel, K10), opheffen (markeren) van de rijen van dat account en een logregel; geen scherm of actie voor IP-blokkeringen (K11); een knop in het backoffice-scherm. Opnemen in
    de autorisatietests (`server-actions-matrix.test.ts`, `route-authorization.test.ts`).
