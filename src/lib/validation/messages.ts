@@ -8,6 +8,8 @@ import {
   NOTES_MAX_LENGTH,
 } from "@/lib/tasks/limits";
 
+import { PASSWORD_MIN_LENGTH } from "./password-limits";
+
 /** Error messages of the task, customer and hours forms (design chapter 3). Dutch, for end users. */
 
 export const TASK_MESSAGES = {
@@ -61,7 +63,7 @@ export const TECHNICIAN_MESSAGES = {
 
 /** Messages of "Wachtwoord instellen" (design G2). */
 export const PASSWORD_MESSAGES = {
-  tooShort: "Je wachtwoord moet minstens 8 tekens hebben.",
+  tooShort: `Je wachtwoord moet minstens ${PASSWORD_MIN_LENGTH} tekens hebben.`,
   // Supabase (bcrypt) refuses passwords of more than 72 bytes. Bytes, not characters, so the
   // message does not give a number.
   tooLong: "Gebruik een korter wachtwoord.",

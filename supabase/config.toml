@@ -42,6 +42,39 @@ additional_redirect_urls = [
   "http://localhost:3000/auth/confirm",
 ]
 
+# Password rules of the LOCAL Auth server; they apply to every way of setting a password, also to
+# a direct call of the Auth API that does not pass through our Server Actions (finding M2 of
+# docs/quality/security-assessment-2026-12.md, issue #108). The length equals PASSWORD_MIN_LENGTH
+# (src/lib/validation/password.ts); no composition rules, as our own rule has none either. A test
+# (src/lib/supabase/auth-config.test.ts) keeps the two the same. Real Supabase projects need the
+# same values in their dashboard (see the README).
+minimum_password_length = 8
+
+[auth.email]
+# Changing a password with a session that is older than 24 hours needs a one-time code that is
+# mailed to the user (`reauthenticate()` + `updateUser({ password, nonce })`). A session that was
+# created in the last 24 hours, like the temporary session that an invitation or "wachtwoord
+# vergeten" link gives (`verifyOtp`), does not need it, so those flows work with this on.
+# Whoever steals an older session can therefore not change the password through the Auth API.
+# A session younger than 24 hours still can, without the old password; Auth then ends the other
+# sessions (their refresh token stops working), see e2e/auth-api-password.spec.ts.
+secure_password_change = true
+# "Secure email change" (decision Jurgen, issue #67): a change of the e-mail address through the
+# Auth API (`updateUser({ email })`, possible with a session of any age) only takes effect after
+# BOTH the old and the new address confirmed it. Without this, the link in the mail to the NEW
+# address alone confirmed the change, and "wachtwoord vergeten" at that address then gave a session
+# that set a password without any mailed code: a stolen session became a takeover of the account.
+# Pinned by the e2e-test "e-mail change through the Auth API" and by auth-config.test.ts. A real
+# project needs the same setting in its dashboard (README, step 4).
+# Remaining risk: a direct password change with a session younger than 24 hours (issue #162).
+double_confirm_changes = true
+# "Confirm email" must be on as well, otherwise "Secure email change" does nothing: with
+# `enable_confirmations = false` the local Auth server runs in auto-confirm mode, still mails both
+# addresses, but one click on either link changes the address (proven in CI, probe of PR #145).
+# Users are unaffected: invited technicians confirm their address through the invitation link and
+# test users are created as confirmed. Real projects: "Confirm email" is on by default (README).
+enable_confirmations = true
+
 # Invitation mail (design B7/G2): the link goes to our own `/auth/confirm` route with the token,
 # not to Supabase's own confirmation address. Real Supabase projects have the same template
 # in the dashboard (see the README); this file only applies to the local Supabase.
