@@ -25,8 +25,13 @@ const MINUTE = 60_000;
 const PREFIX = "limiter-test-";
 const T0 = new Date("2026-12-15T12:00:00.000Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * MINUTE);
-const IP_A = "203.0.113.7";
-const IP_B = "198.51.100.9";
+// This file owns the IP range 192.0.2.0/24 (and 2001:db8:0:1::/64); `login-blocks.db.test.ts` owns
+// 198.51.100.0/24. The files run in parallel on one database and the limiter counts per IP address
+// over the whole table, so no IP address may be used by two files. The moment T0 is shared on
+// purpose: the clean-up of 24 hours (`deleteExpiredAttempts`) is table-wide, and two files with
+// moments more than a day apart would delete each other's rows.
+const IP_A = "192.0.2.101";
+const IP_B = "192.0.2.102";
 
 let counter = 0;
 /** A unique address for this test, so tests cannot see each other's rows. */

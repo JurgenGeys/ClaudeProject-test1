@@ -14,6 +14,7 @@ import {
   removeUser,
   setProfileActive,
 } from "./support/users";
+import { PROBLEM } from "./support/problem";
 
 /**
  * Lifting a block on signing in (ADR-0005, BT-22), through the browser and the real Auth server:
@@ -340,7 +341,7 @@ test.describe("lifting a block on signing in", () => {
     await dialog.getByRole("button", { name: "Blokkering opheffen" }).click();
 
     await test.step("the dialog stays open with the message, which has the focus", async () => {
-      const alert = dialog.getByRole("alert");
+      const alert = dialog.locator(PROBLEM);
       await expect(alert).toContainText(
         "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
       );

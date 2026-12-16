@@ -68,7 +68,7 @@ describe("T2 links to the maps app and the phone (BT-19)", () => {
     });
     expect(link).toHaveAttribute(
       "href",
-      "https://maps.google.com/?q=Gasthuisstraat+23%2C+2300+Turnhout",
+      "https://www.google.com/maps/search/?api=1&query=Gasthuisstraat+23%2C+2300+Turnhout",
     );
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link).toHaveTextContent("Open in kaarten");

@@ -16,6 +16,7 @@ import {
 import { INVOICE_MESSAGES } from "@/lib/tasks/invoice-messages";
 import { TASK_ACTION_MESSAGES } from "@/lib/tasks/messages";
 import { parseMarkInvoicedForm, parseUnmarkInvoicedForm } from "@/lib/validation/invoice";
+import { describeError } from "@/lib/describe-error";
 
 /**
  * Result of `markInvoiced`:
@@ -34,14 +35,6 @@ export type MarkInvoicedState =
 export type UnmarkInvoicedState = null | { ok: false; message: string; reload: boolean };
 
 const TASKS_PATH = "/tasks";
-
-/** Only the kind of error (and the Postgres code): the message of an error can hold data. */
-function describeError(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error) {
-    return `${error instanceof Error ? error.name : "error"} ${String((error as { code: unknown }).code)}`;
-  }
-  return error instanceof Error ? error.name : typeof error;
-}
 
 function problemsOf(outcome: Extract<MarkInvoicedOutcome, { kind: "done" }>): string[] {
   const problems: string[] = [];

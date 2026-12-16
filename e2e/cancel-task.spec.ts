@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test as base } from "./support/test";
+import { settle } from "./support/settle";
 import { signIn } from "./support/sign-in";
+import { visible } from "./support/locators";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
   cancelTaskAsOffice,
@@ -16,6 +18,7 @@ import {
   removeTasksOf,
   removeUser,
 } from "./support/users";
+import { PROBLEM } from "./support/problem";
 
 // "Taak annuleren" (BT-14b) in B3: the office cancels an Open or Toegewezen task with an optional
 // reason, and the technician no longer has it. Every test makes its own technician, customer and
@@ -74,8 +77,6 @@ async function openTask(page: Page, number: number): Promise<void> {
   await expect(page.getByText(`Taak #${number}`, { exact: true })).toBeVisible();
 }
 
-/** Everything is looked up among the visible elements: Next keeps the previous route hidden in the DOM. */
-const visible = (locator: Locator) => locator.filter({ visible: true });
 const openButton = (page: Page) =>
   visible(page.getByRole("button", { name: "Taak annuleren", exact: true }));
 const dialogOf = (page: Page, number: number) =>
@@ -279,7 +280,7 @@ test.describe("Taak annuleren (B3)", () => {
     await pickUpTaskBehindTheBack(number);
 
     await dialog.getByRole("button", { name: "Taak annuleren" }).click();
-    await expect(dialog.getByRole("alert")).toContainText(
+    await expect(dialog.locator(PROBLEM)).toContainText(
       `${kevin.fullName} heeft deze taak intussen opgepikt. Bel hem eerst; zet de taak daarna terug als ze echt niet doorgaat.`,
     );
     expect((await readTaskCancellation(number)).status).toBe("picked_up");
@@ -380,11 +381,21 @@ test.describe("Taak annuleren (B3)", () => {
       const confirm = dialog.getByRole("button", { name: "Taak annuleren" });
       await expect(confirm, "the confirm button is on screen with a long reason").toBeInViewport();
       await expect(dialog.getByRole("button", { name: "Taak behouden" })).toBeInViewport();
-      // The dialog itself stays inside the window, also sideways.
-      const box = await dialog.boundingBox();
+      // The dialog itself stays inside the window, also sideways. It zooms in when it opens and
+      // the field grows while the reason is typed: a box measured in the middle of that was once
+      // 1 px too wide (issue #129), so measure at rest, and look again until the layout stops moving.
+      await settle(page);
       const viewport = page.viewportSize()!;
-      expect(box!.x).toBeGreaterThanOrEqual(0);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      await expect
+        .poll(
+          async () => {
+            const box = await dialog.boundingBox();
+            // The smallest distance to the left and the right edge of the window.
+            return box ? Math.min(box.x, viewport.width - (box.x + box.width)) : -1;
+          },
+          { message: "the dialog is inside the window, also sideways" },
+        )
+        .toBeGreaterThanOrEqual(0);
 
       await confirm.click({ timeout: 10_000 });
       await expect(page.getByRole("status")).toContainText(`Taak #${number} is geannuleerd.`);

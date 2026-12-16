@@ -230,8 +230,9 @@ jobs:
             | jq -r '.urls[]' | sort -u > "$RUNNER_TEMP/zap-urls.txt"
           echo "ZAP saw $(wc -l < "$RUNNER_TEMP/zap-urls.txt") addresses of the application."
           messages="$(curl --silent --fail --get --data-urlencode "baseurl=$site" "$api/JSON/core/view/numberOfMessages/" | jq -r '.numberOfMessages')"
-          if [ "$messages" -le 0 ]; then
-            echo "ZAP received no messages for $site: the browser did not go through ZAP."
+          # A non-numeric answer (an error object, "null") must fail, not slip through the test.
+          if ! [[ "$messages" =~ ^[0-9]+$ ]] || [ "$messages" -le 0 ]; then
+            echo "ZAP gave no valid message count for $site ('$messages'): the browser did not go through ZAP."
             exit 1
           fi
           visited="$RUNNER_TEMP/zap-visited-paths.txt"

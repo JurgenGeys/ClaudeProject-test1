@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { SavedNotice } from "@/components/saved-notice";
+import { FlashNotice } from "@/components/flash-notice";
 import { Button } from "@/components/ui/button";
 import { checkRoleAccess } from "@/lib/auth/role-access";
 import { getCustomerDetail } from "@/lib/customers/list";
@@ -35,7 +35,9 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      {saved === "1" ? <SavedNotice>{CUSTOMER_ACTION_MESSAGES.saved}</SavedNotice> : null}
+      {saved === "1" ? (
+        <FlashNotice param="saved">{CUSTOMER_ACTION_MESSAGES.saved}</FlashNotice>
+      ) : null}
       <Link href="/customers" className="text-sm underline-offset-4 hover:underline">
         ← Klanten
       </Link>

@@ -37,9 +37,13 @@ const MINUTE = 60_000;
 const PREFIX = "blocks-test-";
 const T0 = new Date("2026-12-15T12:00:00.000Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * MINUTE);
-const IP_A = "203.0.113.7";
-const IP_B = "198.51.100.9";
-const IP_C = "192.0.2.55";
+// This file owns the IP range 198.51.100.0/24; `attempt-limiter.db.test.ts` owns 192.0.2.0/24. The
+// files run in parallel on one database and the limiter counts per IP address over the whole table,
+// so no IP address may be used by two files. T0 is shared on purpose (see the other file): the
+// clean-up of 24 hours is table-wide.
+const IP_A = "198.51.100.101";
+const IP_B = "198.51.100.102";
+const IP_C = "198.51.100.103";
 
 class Rollback extends Error {}
 

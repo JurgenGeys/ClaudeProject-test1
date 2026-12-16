@@ -87,11 +87,6 @@ interface MinutesMessages {
 }
 
 /**
- * A number of minutes per quarter of an hour: at least 15, at most `max`. A text from a form
- * (`"90"`) is read as a number; an empty field counts as missing. The maximum is passed in
- * because each form has its own (see `src/lib/tasks/limits.ts`).
- */
-/**
  * Text of a form field to a number: only plain digits count. `"0x3C"`, `" 60 "`, `"1e3"` and
  * `"-15"` are not numbers of minutes (they become `NaN`, which gets the "required" message);
  * an empty field is missing.
@@ -103,6 +98,11 @@ function minutesFromText(text: string): number | undefined {
   return /^\d+$/.test(text) ? Number(text) : Number.NaN;
 }
 
+/**
+ * A number of minutes per quarter of an hour: at least 15, at most `max`. A text from a form
+ * (`"90"`) is read as a number; an empty field counts as missing. The maximum is passed in
+ * because each form has its own (see `src/lib/tasks/limits.ts`).
+ */
 export function quarterMinutes(max: number, messages: MinutesMessages) {
   return z.preprocess(
     (value) => (typeof value === "string" ? minutesFromText(value) : value),

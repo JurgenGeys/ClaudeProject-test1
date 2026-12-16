@@ -1,10 +1,11 @@
-import { readFile } from "node:fs/promises";
-
 import { devices, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import { test as base } from "./support/test";
 import { waitForConfirmLinks } from "./support/mailbox";
-import { signIn } from "./support/sign-in";
+import { downloadFrom, csvLines } from "./support/download";
+import { signInAs } from "./support/sign-in";
+import { shown } from "./support/format";
+import { visible } from "./support/locators";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
   ensureUser,
@@ -93,9 +94,6 @@ test.beforeEach(({}, testInfo) => {
   );
 });
 
-/** Everything is looked up among the visible elements: Next keeps the previous route hidden in the DOM. */
-const visible = (locator: Locator) => locator.filter({ visible: true });
-
 /** The day (`2026-11-27`) in Belgian time, like the application counts days. */
 function brusselsDay(moment: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -105,9 +103,6 @@ function brusselsDay(moment: Date = new Date()): string {
     day: "2-digit",
   }).format(moment);
 }
-
-/** `2026-11-27` as `27/11/2026`. */
-const shown = (day: string) => day.split("-").reverse().join("/");
 
 /**
  * The status label of a task page (the badge), by its status. Not a text search: the reset dialog
@@ -121,12 +116,6 @@ const taskNumberPattern = (number: number) => new RegExp(`#${number}(?!\\d)`);
 /** The link to a task in a list (table and cards are both in the page: the visible one). */
 const taskLink = (page: Page, number: number) =>
   visible(page.getByRole("link", { name: taskNumberPattern(number) })).first();
-
-async function signInAs(page: Page, user: Pick<TestUser, "email">, url: string): Promise<void> {
-  await signIn(page, user);
-  // `signIn` does not wait for the result: a goto before the redirect can cancel the sign-in.
-  await expect(page).toHaveURL(url);
-}
 
 /** Taps a button until the dialog it opens is there (a tap does nothing before React took over). */
 async function openDialogWith(button: Locator, dialog: Locator): Promise<Locator> {
@@ -272,14 +261,12 @@ async function downloadExport(office: Page, day: string, scope: "to-invoice" | "
   } else {
     await expect(office.getByRole("radio", { name: /Enkel nog te factureren/ })).toBeChecked();
   }
-  const [download] = await Promise.all([
-    office.waitForEvent("download"),
-    office.getByRole("button", { name: "Download" }).click(),
-  ]);
-  expect(download.suggestedFilename()).toBe(`taken-${day}-tot-${day}.csv`);
-  const buffer = await readFile((await download.path())!);
-  expect([...buffer.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-  return buffer.toString("utf8").slice(1).split("\r\n");
+  const { filename, buffer } = await downloadFrom(
+    office,
+    office.getByRole("button", { name: "Download" }),
+  );
+  expect(filename).toBe(`taken-${day}-tot-${day}.csv`);
+  return csvLines(buffer);
 }
 
 test.describe("the main flow", () => {
@@ -293,7 +280,7 @@ test.describe("the main flow", () => {
     let number = 0;
 
     await test.step("the office invites the technician, who chooses a password on his phone", async () => {
-      await signInAs(office, BACKOFFICE, "/tasks");
+      await signInAs(office, BACKOFFICE);
       const link = await inviteTechnician(office, technician);
       await acceptInvitation(phone, link, technician);
       await expect(phone.getByText("Je hebt geen taken.")).toBeVisible();
@@ -438,11 +425,11 @@ test.describe("the main flow", () => {
     const { technician, token } = traject;
     await ensureUser(technician);
 
-    await signInAs(office, BACKOFFICE, "/tasks");
+    await signInAs(office, BACKOFFICE);
     const number = await createTask(office, traject);
 
     await test.step("the technician sees the new task", async () => {
-      await signInAs(phone, technician, "/my-tasks");
+      await signInAs(phone, technician);
       await expect(taskLink(phone, number)).toBeVisible();
     });
 
@@ -494,9 +481,9 @@ test.describe("the main flow", () => {
     const { technician, token } = traject;
     await ensureUser(technician);
 
-    await signInAs(office, BACKOFFICE, "/tasks");
+    await signInAs(office, BACKOFFICE);
     const number = await createTask(office, traject);
-    await signInAs(phone, technician, "/my-tasks");
+    await signInAs(phone, technician);
     await openOnPhone(phone, number, token);
     await pickUp(phone);
     await expectUnderBezig(phone, number);

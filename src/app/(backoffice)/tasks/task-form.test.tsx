@@ -417,10 +417,29 @@ describe("TaskForm: customer", () => {
     expect(result).toHaveFocus();
   });
 
+  it("sets the focus as soon as the field is shown, without waiting for a timer", async () => {
+    render(<TaskForm technicians={technicians} />);
+    // No waitFor: a timer-based focus would still be pending here and could fire after the
+    // user already went to another field (issue #95).
+    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe klant" }));
+    expect(field("Naam")).toHaveFocus();
+    // A real click moves the focus to the button; fireEvent does not.
+    const back = screen.getByRole("button", { name: "Toch een bestaande klant zoeken" });
+    back.focus();
+    fireEvent.click(back);
+    expect(field("Zoek een klant")).toHaveFocus();
+
+    await chooseBakker();
+    const another = screen.getByRole("button", { name: "Andere klant kiezen" });
+    another.focus();
+    fireEvent.click(another);
+    expect(field("Zoek een klant")).toHaveFocus();
+  });
+
   it("opens the fields of a new customer, which are sent with the form", async () => {
     render(<TaskForm technicians={technicians} />);
     fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe klant" }));
-    await waitFor(() => expect(field("Naam")).toHaveFocus());
+    expect(field("Naam")).toHaveFocus();
     expect(screen.getByText(/Het adres vul je hieronder in bij "Locatie"\./)).toBeInTheDocument();
     type("Naam", "Bakkerij Nieuw");
     type("Telefoon", "0470 12 34 56");

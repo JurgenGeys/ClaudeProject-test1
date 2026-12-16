@@ -347,6 +347,25 @@ describe("normalizeIp", () => {
     expect(normalizeIp("::ffff:203.0.113.7")).toBe("203.0.113.7");
   });
 
+  it("also does so when the IPv4 address is written in hex (a theoretical form on Vercel)", () => {
+    expect(normalizeIp("::ffff:c000:280")).toBe("192.0.2.128");
+    expect(normalizeIp("::FFFF:CB00:7107")).toBe("203.0.113.7");
+    expect(normalizeIp("::ffff:0:0")).toBe("0.0.0.0");
+    expect(normalizeIp("0:0:0:0:0:ffff:c000:280")).toBe("192.0.2.128");
+    expect(normalizeIp("0000:0000:0000:0000:0000:ffff:cb00:7107")).toBe("203.0.113.7");
+    expect(normalizeIp("[::ffff:c000:280]")).toBe("192.0.2.128");
+    // Both forms are one key, so an attacker cannot count twice by switching notation.
+    expect(normalizeIp("::ffff:c000:280")).toBe(normalizeIp("::ffff:192.0.2.128"));
+  });
+
+  it("does not take other addresses that look alike for IPv4", () => {
+    // Not IPv4-mapped: another prefix, or `ffff` in the wrong place.
+    expect(normalizeIp("::fffe:c000:280")).toBe("0:0:0:0::/64");
+    expect(normalizeIp("::ffff:1:c000:280")).toBe("0:0:0:0::/64");
+    expect(normalizeIp("64:ff9b::c000:280")).toBe("64:ff9b:0:0::/64");
+    expect(normalizeIp("1::ffff:c000:280")).toBe("1:0:0:0::/64");
+  });
+
   it.each([undefined, null, "", "   ", "unknown", "not an ip", "999.1.1.1", "1.2.3", "1.2.3.4.5"])(
     "does not trust %j",
     (value) => {

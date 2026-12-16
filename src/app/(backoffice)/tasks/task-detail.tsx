@@ -14,7 +14,7 @@ import { INVOICE_MESSAGES } from "@/lib/tasks/invoice-messages";
 import { formatDate, formatHours, formatTimeOfDay } from "@/lib/time/format";
 import { cn } from "@/lib/utils";
 
-import { SavedNotice } from "@/components/saved-notice";
+import { FlashNotice } from "@/components/flash-notice";
 
 import { CorrectHoursDialog } from "./correct-hours-dialog";
 import { CancelTaskDialog } from "./cancel-task-dialog";
@@ -169,27 +169,27 @@ export function TaskDetailView({
 
   return (
     <>
-      {saved ? <SavedNotice>{`Taak ${number} bewaard.`}</SavedNotice> : null}
+      {saved ? <FlashNotice param="saved">{`Taak ${number} bewaard.`}</FlashNotice> : null}
       {reset && task.status === "assigned" && task.assignee ? (
-        <SavedNotice param="reset">
+        <FlashNotice param="reset">
           {RESET_MESSAGES.done(
             task.assignee.fullName,
             `${formatDate(task.scheduledDate, { omitCurrentYear: true, now })} om ${formatTimeOfDay(task.startTime)}`,
           )}
-        </SavedNotice>
+        </FlashNotice>
       ) : null}
       {corrected && task.completion?.correctedMinutes != null ? (
-        <SavedNotice param="corrected">
+        <FlashNotice param="corrected">
           {CORRECT_HOURS_MESSAGES.done(formatHours(task.completion.correctedMinutes))}
-        </SavedNotice>
+        </FlashNotice>
       ) : null}
       {cancelled && task.status === "cancelled" ? (
-        <SavedNotice param="cancelled">{CANCEL_MESSAGES.done(number)}</SavedNotice>
+        <FlashNotice param="cancelled">{CANCEL_MESSAGES.done(number)}</FlashNotice>
       ) : null}
       {invoiced ? (
-        <SavedNotice param="invoiced">
+        <FlashNotice param="invoiced">
           {invoiced === "marked" ? INVOICE_MESSAGES.taskMarked : INVOICE_MESSAGES.unmarked}
-        </SavedNotice>
+        </FlashNotice>
       ) : null}
       <Link href="/tasks" className="text-sm underline-offset-4 hover:underline">
         ← Taken

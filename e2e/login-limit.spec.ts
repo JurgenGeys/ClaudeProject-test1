@@ -5,7 +5,13 @@ import { test as base } from "./support/test";
 import { countMails, waitForConfirmLinks } from "./support/mailbox";
 import { openLoginPage, signIn } from "./support/sign-in";
 import { TECHNICIAN, TEST_PASSWORD, type TestUser } from "./support/test-users";
-import { LIMIT_TEST_PREFIX, clearAuthAttemptsOf, ensureUser, removeUser } from "./support/users";
+import {
+  LIMIT_TEST_PREFIX,
+  clearAuthAttemptsOf,
+  countPasswordResetRowsOf,
+  ensureUser,
+  removeUser,
+} from "./support/users";
 
 /**
  * The limit on signing in and on "wachtwoord vergeten" (ADR-0005, issue #106, BT-21), through the
@@ -218,5 +224,9 @@ test.describe("limit on 'wachtwoord vergeten'", () => {
     // The fourth request was answered like the others but asked for no mail; give it time to show.
     await page.waitForTimeout(3000);
     expect(await countMails(user.email)).toBe(3);
+    // The counter agrees: three requests were allowed and the fourth was refused (and not kept).
+    // Without this, three mails could also be the result of the own pause of Auth between two
+    // mails, and the test would be green without the limit of the application doing anything.
+    expect(await countPasswordResetRowsOf(user.email)).toBe(3);
   });
 });

@@ -26,6 +26,26 @@ pnpm dev          # applicatie starten op http://localhost:3000
 
 Dezelfde controles draaien automatisch bij elke pull request (`.github/workflows/`; DAST: zie hieronder).
 
+## Werkwijze en kwaliteit
+
+Elk project met deze aanpak volgt dezelfde kwaliteitsstappen; ze zijn vastgelegd in de agents en skills, niet in
+het geheugen van iemand.
+
+| Wat                       | Waar                                        | Wanneer                                                                |
+| ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
+| Reviewer met checklist    | `.claude/agents/reviewer.md`                | bij elke pull request                                                  |
+| Tester met checklist      | `.claude/agents/tester.md`                  | na elke feature                                                        |
+| Beveiligingsaudit         | `.claude/agents/security-auditor.md`        | vóór de eerste klantlevering, na grote wijzigingen, minstens jaarlijks |
+| Skill `security-review`   | `.claude/skills/security-review/SKILL.md`   | PR of hele toepassing beveiligingsmatig beoordelen                     |
+| Skill `quality-report`    | `.claude/skills/quality-report/SKILL.md`    | kwaliteitsrapport met bewijs per punt                                  |
+| Skill `new-project-setup` | `.claude/skills/new-project-setup/SKILL.md` | checklist bij de start van een nieuw klantproject                      |
+| Sjablonen                 | `docs/quality/templates/`                   | auditrapport, kwaliteitsrapport, beveiligingsparagraaf voor een ADR    |
+
+Open punten uit reviews, audits en het bouwen worden meteen een GitHub-issue met het label `opvolgpunt`. Een
+pull request is klaar als lint, typecheck en tests slagen, de zes verplichte controles (hieronder) groen zijn en de
+reviewer goedkeurt. Dashboardinstellingen (GitHub, Supabase, Vercel) wijzigt Jurgen zelf; de agents maken enkel de
+lijst en controleren wat in de repository staat.
+
 ## CI en beveiligingscontroles
 
 Elke pull request en elke push naar `main` doorloopt (`.github/workflows/`):
@@ -70,7 +90,7 @@ Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN
 De selector is `-`, een regex op de parameter of het adres, of `name=<regex>` / `alertRef=<regex>` om een variant van
 een regel aan te wijzen (ZAP meldt alle varianten van regel 10055 met dezelfde parameter). Een regel-id mag op meer dan
 een lijn staan; wat bij geen enkele selector past, faalt alsnog (het formaat staat bovenaan het bestand). Het bestand wordt bij elke run
-gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is. Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
+gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is, of als ZAP voor de site geen enkele melding geeft (een lege scan is geen schone scan: bv. scanregels die niet laden). Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
 controleert rechtstreeks met `curl` dat de headers op een pagina, een statisch bestand en een onbekend adres staan. Een
 melding die niet aanvaard is, laat de job falen. Op `FAIL` staan de cookie zonder `HttpOnly` (10010, auditbevinding M1,
 issue #107, opgelost) en de regels voor de beveiligingsheaders en `X-Powered-By` (M3, issue #109): verdwijnt een header of
@@ -283,10 +303,16 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   per IP; de pogingen van andere accounts blijven). Een technische fout of een limiet van Supabase zelf telt niet als mislukte poging.
 - **Het IP-adres** komt uit het eerste adres van `x-forwarded-for`, **enkel op Vercel** (daar is `VERCEL` gezet en
   overschrijft Vercel die header). Overal elders (lokaal, CI) wordt de header genegeerd en delen alle bezoekers één teller;
-  anders kon een bezoeker de teller omzeilen met een vervalste header. IPv6 wordt herleid tot het `/64`-prefix.
+  anders kon een bezoeker de teller omzeilen met een vervalste header. IPv6 wordt herleid tot het `/64`-prefix; een IPv4-adres
+  in IPv6-vorm (`::ffff:1.2.3.4` of `::ffff:102:304`) telt als dat IPv4-adres.
+  **Let op lokaal:** `vercel env pull` schrijft `VERCEL=1` in `.env.local`. Dan vertrouwt de app ook op je eigen machine
+  `x-forwarded-for`, en kan een bezoeker (of een test) de teller omzeilen met een vervalste header. Haal die regel uit
+  `.env.local` (of pull niet) voor je lokaal werkt of tests draait.
 - **Gegevens.** Genormaliseerd e-mailadres en IP in klare tekst, soort en tijdstip; niets anders (geen wachtwoord, geen user
   agent). Een HMAC-sleutel is bewust niet gebruikt (geen extra omgevingsvariabele). Rijen ouder dan 24 uur worden bij elke
-  poging verwijderd; er is geen cron-job. Neem dit op in de privacy-documentatie van de klant (#88): doel, gegevens, 24 uur.
+  poging verwijderd (aanmelden of wachtwoord vergeten); er is geen cron-job. In een rustige periode blijft een rij dus langer
+  dan 24 uur staan, tot de eerstvolgende poging. Neem dit op in de privacy-documentatie van de klant (#88): doel, gegevens,
+  bewaartermijn ("verwijderd bij de eerstvolgende poging na 24 uur").
 - **Logboek.** Een blokkering of mislukte poging schrijft een regel met enkel de soort gebeurtenis en de regel die gold,
   zonder e-mailadres, IP of wachtwoord.
 - **Niet beschermd.** De rechtstreekse weg naar de Auth-API van Supabase (de publishable key is publiek) loopt niet via de
@@ -294,7 +320,8 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   [Techniekers uitnodigen](#techniekers-uitnodigen).
 - **Nieuwe aanmeldweg?** Een test (`src/lib/auth/attempt-limiter-guard.test.ts`) laat de build falen als een bestand
   `signInWithPassword` of `resetPasswordForEmail` aanroept zonder eerst de teller te raadplegen. Enige uitzondering, met
-  motivatie in de test: `resendInvite` (enkel voor aangemelde backoffice).
+  motivatie in de test: de ene aanroep in `resendInvite` (enkel voor aangemelde backoffice). Elke aanroep wordt apart
+  gecontroleerd; een tweede aanroep, ook in dezelfde functie of bestand, faalt.
 - **Deblokkeren** door de backoffice (BT-22) kan op `/technicians` (menu Techniekers). Bij een actieve technieker, en bij
   een collega in het blok **Kantoor**, staat "Aanmelden geblokkeerd tot 14:35" (Belgische tijd) en de knop **Blokkering
   opheffen** (met bevestigingsdialoog), zolang er voor dat account een blokkering loopt (de regel per account, of per
@@ -330,6 +357,63 @@ Auth-account (`ban_duration` van tien jaar, in dezelfde transactie, zodat het é
 en uren blijven bewaard. Een aangemelde technieker wordt bij zijn volgende verzoek afgemeld ("Je account is
 uitgeschakeld"); aanmelden geeft hem de algemene melding. Een uitgenodigde technieker die nog geen wachtwoord koos kan
 niet uitgeschakeld worden (wel ingetrokken, zie hierboven). Details: ontwerp, hoofdstuk 6.
+
+### Een backoffice-gebruiker uitschakelen (vertrekkende medewerker)
+
+De applicatie heeft hier nog geen scherm voor (auditbevinding L6, issue #111); de knop **Uitschakelen** geldt enkel voor
+techniekers. Vertrekt een kantoormedewerker, dan blokkeer je het account zelf, per klantproject, in deze volgorde:
+
+1. Controleer dat er nog minstens één **andere** actieve backoffice-gebruiker is, anders zit niemand meer in de
+   applicatie. Voer in het Supabase-dashboard (_SQL Editor_) uit:
+
+   ```sql
+   select email from profiles where role = 'backoffice' and is_active;
+   ```
+
+   Staat daar enkel het adres van de vertrekkende medewerker, stop dan en maak eerst een andere backoffice-gebruiker aan.
+
+2. Voer in dezelfde _SQL Editor_ uit (vul het adres van de medewerker in):
+
+   ```sql
+   update profiles
+   set is_active = false, deactivated_at = now()
+   where lower(email) = lower('naam@bedrijf.be') and role = 'backoffice'
+   returning id, full_name, email;
+   ```
+
+   Beide kolommen moeten samen gezet worden (de controle `profiles_active_matches_deactivated_at` eist dat). Vanaf het
+   volgende verzoek wordt de medewerker afgemeld ("Je account is uitgeschakeld"); de applicatie leest dit bij elk verzoek.
+   Het resultaat moet precies één rij zijn; geen rij betekent dat het adres niet klopt. **Noteer de `id`**: dat is het
+   UID van het Auth-account voor stap 3.
+
+3. Blokkeer daarna ook het Auth-account, **op dat UID** uit stap 2 (niet op het e-mailadres): _Authentication, Users_,
+   de gebruiker met dat UID kiezen en **Ban user** met een lange duur (tien jaar, zoals bij techniekers). Zonder
+   dashboard kan het met de admin-API (server-side, met de geheime sleutel; die komt nooit in de browser of in de
+   repository): `PUT <project-url>/auth/v1/admin/users/<uid>` met header `apikey` en
+   `Authorization: Bearer <geheime sleutel>` en body `{"ban_duration":"87600h"}` (tien jaar). Zo kan de medewerker geen
+   nieuwe sessie meer krijgen, ook niet via de Auth-API van Supabase zelf.
+4. Verwijder de medewerker ook uit Vercel, GitHub en Supabase als die daar een account had, en **roteer de gedeelde
+   geheimen** waar hij of zij toegang toe had: wachtwoorden in de wachtwoordbeheerder, `SUPABASE_SECRET_KEY`,
+   `DATABASE_URL` (het databasewachtwoord) en de toegang tot Vercel en GitHub (tokens, deploy keys). Pas na het
+   roteren van de sleutels in Vercel opnieuw deployen.
+
+Wat dit wel en niet doet:
+
+- **Sessies.** Een al uitgegeven access token van Supabase blijft tot een uur geldig, maar dat geeft geen toegang tot de
+  applicatie: `requireRole` leest bij elk verzoek het profiel en weigert alles voor een uitgeschakeld profiel. De ban
+  voorkomt dat er nog een nieuw token komt.
+- **Openstaande uitnodiging of herstellink.** Heeft de medewerker nog een niet gebruikte uitnodigings- of herstelmail,
+  dan blokkeert de ban het verifiëren ervan niet automatisch in alle gevallen; de profielcontrole in de applicatie
+  weigert het account wel. Gaat het om een uitnodiging die niet meer nodig is, trek ze dan in.
+- **Opnieuw activeren.** Zet dan `is_active = true, deactivated_at = null` en heft de ban op in het dashboard (of met
+  `{"ban_duration":"none"}`). De mislukte aanmeldpogingen en de blokkering van dat account staan in het blok **Kantoor**
+  op `/technicians`; heeft de medewerker daar een blokkering, dan kan een collega die opheffen.
+- **Gegevens.** De gegevens van de medewerker (zoals aangemaakte taken) blijven bewaard.
+
+**Niet geverifieerd.** Deze procedure is opgesteld zonder toegang tot een Supabase-dashboard: de exacte namen van de
+knoppen en de keuzes voor de ban-duur in het dashboard, het gedrag van de admin-API bij `ban_duration`, en het gedrag
+van een al verstuurde uitnodigings- of herstellink na een ban zijn niet uitgeprobeerd. Loop de stappen één keer door op
+een testproject voor je ze bij een echte klant gebruikt.
 
 ### Techniekers opnieuw activeren
 
@@ -505,7 +589,7 @@ gebruikers aan.
 
 In CI doet de job `End-to-end tests` hetzelfde op de runner: Supabase CLI via de officiële action, `supabase start`,
 `pnpm db:migrate`, de lokale URL en sleutels uit `supabase status -o env` als omgeving voor build en tests, en
-daarna `pnpm test:e2e`. Die sleutels bestaan enkel op de runner. `supabase/config.toml` verhoogt de rate limit voor aanmeldingen van de lokale Auth-server naar 300 per 5 minuten (de tests melden vaak aan vanaf één IP-adres); dat geldt enkel lokaal en in CI, niet voor echte Supabase-projecten. De eigen teller voor aanmeldpogingen (zie [Aanmeldpogingen beperken](#aanmeldpogingen-beperken)) is in de tests niet uitgeschakeld of versoepeld: alle tests komen van één IP-adres (één gedeelde teller), en `e2e/support/test.ts` leegt de tabel `auth_attempts` na elke test, met de testgebruikers `e2e-limit-…` van `e2e/login-limit.spec.ts` als enige uitzondering. Wie een test schrijft met opzettelijk foute aanmeldpogingen of veel mailaanvragen voor één adres, gebruikt een eigen adres en leegt het zelf (`clearAuthAttemptsOf`). CI zet `NEXT_PUBLIC_COMPANY_NAME` op een testwaarde die een test op het aanmeldscherm controleert, en `SITE_URL` op
+daarna `pnpm test:e2e`. Die sleutels bestaan enkel op de runner. `supabase/config.toml` verhoogt de rate limit voor aanmeldingen van de lokale Auth-server naar 1000 per 5 minuten (de tests melden naar schatting 400 à 500 keer aan in 8 minuten vanaf één IP-adres; 300 zat er dicht tegenaan, issue #115); dat geldt enkel lokaal en in CI, niet voor echte Supabase-projecten. De eigen teller voor aanmeldpogingen (zie [Aanmeldpogingen beperken](#aanmeldpogingen-beperken)) is in de tests niet uitgeschakeld of versoepeld: alle tests komen van één IP-adres (één gedeelde teller), en `e2e/support/test.ts` leegt de tabel `auth_attempts` na elke test, met de testgebruikers `e2e-limit-…` van `e2e/login-limit.spec.ts` als enige uitzondering. Wie een test schrijft met opzettelijk foute aanmeldpogingen of veel mailaanvragen voor één adres, gebruikt een eigen adres en leegt het zelf (`clearAuthAttemptsOf`). CI zet `NEXT_PUBLIC_COMPANY_NAME` op een testwaarde die een test op het aanmeldscherm controleert, en `SITE_URL` op
 `http://localhost:3000` voor de link in de uitnodigingsmail.
 
 `pnpm test` draait zonder database; databasetests (`*.db.test.ts`) lopen enkel via `pnpm test:db`.

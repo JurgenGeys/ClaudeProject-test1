@@ -44,6 +44,7 @@ vi.mock("./actions", () => ({
 }));
 
 import TechniciansPage from "./page";
+import { findProblem, getProblem, queryProblem } from "@/components/focus-alert-test-helpers";
 
 const sofie = { id: "s1", email: "s@x.be", fullName: "Sofie Peeters", role: "backoffice" as const };
 
@@ -158,7 +159,7 @@ describe("B7 Techniekers: the list", () => {
       name: "De uitnodiging van Yana Willems intrekken?",
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Uitnodiging intrekken" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Laad de pagina opnieuw.");
+    expect(await findProblem(dialog)).toHaveTextContent("Laad de pagina opnieuw.");
   });
 
   it("offers 'Opnieuw activeren' only for a switched-off technician", async () => {
@@ -302,7 +303,7 @@ describe("B7 Techniekers: Technieker toevoegen", () => {
     expect(within(dialog).getByLabelText(/^E-mailadres/)).toHaveAccessibleDescription(
       "Er bestaat al een gebruiker met dit e-mailadres.",
     );
-    expect(within(dialog).getByRole("alert")).toHaveTextContent("Vul het gemarkeerde veld in.");
+    expect(getProblem(dialog)).toHaveTextContent("Vul het gemarkeerde veld in.");
     expect(within(dialog).getByLabelText(/^E-mailadres/)).toHaveValue("kevin@frisair.be");
     expect(within(dialog).getByLabelText(/^Naam/)).toHaveValue("Kevin");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -317,9 +318,7 @@ describe("B7 Techniekers: Technieker toevoegen", () => {
     const dialog = await openDialog();
     fireEvent.click(within(dialog).getByRole("button", { name: "Uitnodiging versturen" }));
     await waitFor(() =>
-      expect(within(dialog).getByRole("alert")).toHaveTextContent(
-        "Er zijn te veel mails verstuurd.",
-      ),
+      expect(getProblem(dialog)).toHaveTextContent("Er zijn te veel mails verstuurd."),
     );
   });
 
@@ -331,13 +330,13 @@ describe("B7 Techniekers: Technieker toevoegen", () => {
     });
     const dialog = await openDialog();
     fireEvent.click(within(dialog).getByRole("button", { name: "Uitnodiging versturen" }));
-    await waitFor(() => expect(within(dialog).getByRole("alert")).toBeInTheDocument());
+    await waitFor(() => expect(getProblem(dialog)).toBeInTheDocument());
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Annuleren" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Technieker toevoegen" }));
     const again = await screen.findByRole("dialog", { name: "Technieker toevoegen" });
-    expect(within(again).queryByRole("alert")).not.toBeInTheDocument();
+    expect(queryProblem(again)).not.toBeInTheDocument();
     expect(within(again).getByLabelText(/^E-mailadres/)).toHaveValue("");
   });
 });
@@ -429,9 +428,7 @@ describe("B7 Techniekers: Uitschakelen", () => {
     });
     const dialog = await openConfirmation();
     fireEvent.click(within(dialog).getByRole("button", { name: "Uitschakelen" }));
-    await waitFor(() =>
-      expect(within(dialog).getByRole("alert")).toHaveTextContent("Dat is niet gelukt."),
-    );
+    await waitFor(() => expect(getProblem(dialog)).toHaveTextContent("Dat is niet gelukt."));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
@@ -635,7 +632,7 @@ describe("B7 Techniekers: aanmelden geblokkeerd (ADR-0005)", () => {
       });
       const dialog = await openDialog();
       fireEvent.click(within(dialog).getByRole("button", { name: "Blokkering opheffen" }));
-      const alert = await within(dialog).findByRole("alert");
+      const alert = await findProblem(dialog);
       expect(alert).toHaveTextContent(
         "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
       );
@@ -654,7 +651,7 @@ describe("B7 Techniekers: aanmelden geblokkeerd (ADR-0005)", () => {
       });
       const dialog = await openDialog();
       fireEvent.click(within(dialog).getByRole("button", { name: "Blokkering opheffen" }));
-      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      expect(await findProblem(dialog)).toHaveTextContent(
         "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
       );
       fireEvent.click(within(dialog).getByRole("button", { name: "Pagina herladen" }));

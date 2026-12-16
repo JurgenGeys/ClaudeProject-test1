@@ -18,6 +18,7 @@ import {
   readCustomerForm,
   type CustomerFieldErrors,
 } from "@/lib/validation/customer-form";
+import { describeError } from "@/lib/describe-error";
 
 /** Result of the customer search of the task form (design B2). */
 export type SearchCustomersResult =
@@ -70,14 +71,6 @@ export type CustomerFormState = null | {
 
 function refused(formError: string): NonNullable<CustomerFormState> {
   return { ok: false, fieldErrors: {}, formError };
-}
-
-/** Only the kind of error (and the Postgres code): the message of an error can hold form data. */
-function describeError(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error) {
-    return `${error instanceof Error ? error.name : "error"} ${String((error as { code: unknown }).code)}`;
-  }
-  return error instanceof Error ? error.name : typeof error;
 }
 
 /**

@@ -61,7 +61,7 @@ aanmelden (`src/lib/supabase/browser.ts` heeft geen importeurs): alles loopt via
 
 **Geverifieerd in de repository:**
 
-- `supabase/config.toml` bevat `[auth.rate_limit]` met `sign_in_sign_ups = 300`, `email_sent = 100` en
+- `supabase/config.toml` bevat `[auth.rate_limit]` met `sign_in_sign_ups = 1000` (lokaal verhoogd van 300, issue #115), `email_sent = 100` en
   `token_verifications = 100`. Het commentaar daar zegt uitdrukkelijk dat dit enkel de **lokale** Auth-server en de
   CI-runner betreft en dat echte Supabase-projecten hun limieten in het eigen dashboard hebben, "op de standaardwaarden".
   Hetzelfde commentaar noemt de standaard: **30 aanmeldingen per 5 minuten** en 30 tokencontroles per 5 minuten,
@@ -206,7 +206,7 @@ komt geen nieuwe infrastructuur, geen nieuwe dependency en geen nieuwe omgevings
   de limiet overschreden, dan wordt **stil** geen mail gevraagd en blijft het antwoord `{ sent: true }`. Zo loopt het
   mailquota van het Supabase-project niet leeg door misbruik (probleem uit #43) en lekt er niets.
 - _Opschoning_: bij elke poging worden rijen ouder dan 24 uur verwijderd (een goedkope `DELETE` op een index op
-  `attempted_at`). Geen cron-job of externe taak nodig; de tabel blijft klein. Zo blijft de tabel ook zonder
+  `attempted_at`); in een rustige periode blijven rijen dus tot de eerstvolgende poging staan. Geen cron-job of externe taak nodig; de tabel blijft klein. Zo blijft de tabel ook zonder
   opschoningstaak begrensd: per IP komen na de blokkering geen nieuwe rijen meer bij.
 - _IP bepalen op Vercel_: uit de header `x-forwarded-for`, enkel het eerste (meest linkse) adres, en enkel als de
   applicatie echt op Vercel draait (omgevingsvariabele `VERCEL` is gezet). Volgens de Vercel-documentatie
@@ -446,7 +446,7 @@ oplevering):
 - **Minimaal houden**: enkel die velden; geen wachtwoorden, geen user agent, geen volledige headers; enkel adressen die de
   Zod-validatie doorstaan; geen koppeling met een gebruikersprofiel. Mislukte pogingen worden bewaard, geblokkeerde niet.
   Een gelukte aanmelding wist de rijen van account + IP.
-- **Bewaartermijn**: maximaal 24 uur, automatisch verwijderd bij elke poging. De blokkering zelf is 15 minuten vanaf de poging die de drempel bereikte;
+- **Bewaartermijn**: rijen ouder dan 24 uur worden verwijderd bij de eerstvolgende poging (aanmelden of wachtwoord vergeten) daarna. In een rustige periode, zonder pogingen, blijven rijen dus langer dan 24 uur staan; er is bewust geen geplande opschoning (een cron-job of externe taak is extra infrastructuur; bij een klant met bezwaar kan die later bijkomen). De blokkering zelf is 15 minuten vanaf de poging die de drempel bereikte;
   de rest is speling.
 - **Toegang**: RLS staat aan op de tabel zonder policies; lezen en schrijven enkel server-side via Drizzle. Niet
   zichtbaar voor technici of de publieke API. Backoffice ziet de rijen niet; enkel de deblokkeeractie markeert ze als opgeheven.
@@ -454,7 +454,7 @@ oplevering):
 - **Pseudonimisering**: bewust niet toegepast. Een hash zonder geheim voor IP's voegt weinig toe (zie het ontwerp bij optie B),
   en een geheim vraagt een extra omgevingsvariabele per klant, wat Jurgen niet wil. De korte bewaartermijn en de
   toegangsbeperking zijn de bescherming.
-- Op te nemen in de privacy-documentatie van elke klant (#88): doel, gegevens, bewaartermijn van 24 uur.
+- Op te nemen in de privacy-documentatie van elke klant (#88): doel, gegevens, bewaartermijn (verwijderd bij de eerstvolgende poging na 24 uur, dus in een rustige periode soms langer).
 
 ## Implementatie
 
@@ -522,7 +522,7 @@ Eén of meer aparte pull requests, in deze volgorde (elk met eigen issue, zie CL
     niet;
   - de juistheid van het IP hangt af van het gedrag van Vercel (niet geverifieerd); een fout hierin maakt de limiet per IP
     nutteloos of treft meerdere gebruikers samen;
-  - de teller bevat persoonsgegevens in klare tekst (IP en e-mail), beperkt tot 24 uur; dit hoort in de privacy-documentatie
+  - de teller bevat persoonsgegevens in klare tekst (IP en e-mail), beperkt tot 24 uur, verwijderd bij de eerstvolgende poging daarna; dit hoort in de privacy-documentatie
     (#88), zie "GDPR-overweging";
   - een database met veel mislukte pogingen in korte tijd kost extra queries per aanmelding (enkele milliseconden);
   - drempels zijn een inschatting; ze kunnen te streng blijken voor een kantoor of mobiel netwerk en moeten na ingebruikname

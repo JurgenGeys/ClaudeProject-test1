@@ -6,11 +6,7 @@ import { buildCsv, exportFilename } from "@/lib/export/csv";
 import { queryExportRows } from "@/lib/export/query";
 import { exportPageHref, parseExportParams } from "@/lib/validation/export";
 import { EXPORT_MESSAGES } from "@/lib/export/messages";
-
-/** Only the kind of error: the message of a database error can hold data. */
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.name : typeof error;
-}
+import { describeError } from "@/lib/describe-error";
 
 function text(status: number, body: string): NextResponse {
   return new NextResponse(body, {

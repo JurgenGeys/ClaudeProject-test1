@@ -7,13 +7,15 @@ export function formatAddressLine({ street, postalCode, city }: MapAddress): str
 }
 
 /**
- * A universal link that opens the maps app on the phone (design T2, BT-19), for example
- * `https://maps.google.com/?q=Gasthuisstraat+23%2C+2300+Turnhout`. Only the address goes into
- * the URL: no name, phone number or task number. The query is encoded by `URLSearchParams`, so
+ * A link that opens the address in Google Maps on the phone (design T2, BT-19), in the format
+ * Google documents for it ("Maps URLs", search action), for example
+ * `https://www.google.com/maps/search/?api=1&query=Gasthuisstraat+23%2C+2300+Turnhout`. Only
+ * the address goes into the URL: no name, phone number or task number. The query is encoded by `URLSearchParams`, so
  * characters such as `&`, `#` or `%` in a street name cannot end or change the query.
  */
 export function mapsHref(address: MapAddress): string {
-  const url = new URL("https://maps.google.com/");
-  url.searchParams.set("q", formatAddressLine(address));
+  const url = new URL("https://www.google.com/maps/search/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set("query", formatAddressLine(address));
   return url.toString();
 }
