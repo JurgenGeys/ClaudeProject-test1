@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, lt, or, sql } from "drizzle-orm";
+import { and, eq, lt, ne, or, sql } from "drizzle-orm";
 
 import type { Database } from "@/db/client";
 import { recoverySessions } from "@/db/schema";
@@ -59,13 +59,24 @@ export async function deleteEndedRecoveryRows(
  * Runs at every confirmation of a link (`confirmLink`), so the table cannot grow without bound
  * and no scheduled job is needed. It reads `auth.sessions` of Supabase Auth, in the same database,
  * like `auth.users` elsewhere.
+ *
+ * Safe when `auth.sessions` looks empty or invisible (a changed schema, missing privileges, a
+ * different database): `currentSessionId` is the session that was just created, so it must exist
+ * in `auth.sessions`. When it does not, `auth.sessions` cannot be trusted and nothing is deleted.
+ * The new session's own row is never deleted either.
  */
 export async function deleteRecoveryRowsOfEndedSessions(
   db: Pick<Database, "delete">,
+  options: { currentSessionId: string },
 ): Promise<void> {
+  const current = options.currentSessionId;
   await db
     .delete(recoverySessions)
     .where(
-      sql`not exists (select 1 from auth.sessions where auth.sessions.id = ${recoverySessions.sessionId})`,
+      and(
+        ne(recoverySessions.sessionId, current),
+        sql`exists (select 1 from auth.sessions where auth.sessions.id = ${current})`,
+        sql`not exists (select 1 from auth.sessions where auth.sessions.id = ${recoverySessions.sessionId})`,
+      ),
     );
 }

@@ -139,7 +139,12 @@ export async function setPassword(
     }
 
     const db = getDb();
-    if (state.status === "reset-pending" && signedOutAfter) {
+    if (state.status === "reset-pending") {
+      if (!signedOutAfter) {
+        // Cannot happen: it is read above for exactly this state. Stated explicitly so a later
+        // change cannot silently skip the reset path (and with it the sign-out of the others).
+        throw new Error("The database time was not read before a password reset");
+      }
       // The password is new, so every other session of this user must go. A failure here is
       // not swallowed: the user stays restricted and tries again.
       const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });

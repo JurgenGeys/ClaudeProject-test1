@@ -127,24 +127,56 @@ describe("deleteEndedRecoveryRows (issue #40)", () => {
 });
 
 describe("deleteRecoveryRowsOfEndedSessions (issue #42)", () => {
+  async function createSession(tx: Tx, id: string, userId: string): Promise<void> {
+    await tx.execute(sql`insert into auth.sessions (id, user_id) values (${id}, ${userId})`);
+  }
+
   it("deletes only the rows whose Auth session no longer exists", async () => {
     await inRolledBackTransaction(async (tx) => {
       const sofie = await createProfile(tx, "Sofie Peeters");
+      const current = await createRow(tx, sofie, 0);
       const alive = await createRow(tx, sofie, 60);
       // Expired for a long time, but its session is alive: the row must stay, or the session
       // would become a normal one.
       const aliveExpired = await createRow(tx, sofie, 3 * 24 * 3600);
       const gone = await createRow(tx, sofie, 60);
       const goneExpired = await createRow(tx, sofie, 3 * 24 * 3600);
-      for (const id of [alive, aliveExpired]) {
-        await tx.execute(sql`insert into auth.sessions (id, user_id) values (${id}, ${sofie})`);
+      for (const id of [current, alive, aliveExpired]) {
+        await createSession(tx, id, sofie);
       }
 
-      await deleteRecoveryRowsOfEndedSessions(tx);
+      await deleteRecoveryRowsOfEndedSessions(tx, { currentSessionId: current });
 
-      expect(await remaining(tx, alive, aliveExpired, gone, goneExpired)).toEqual(
-        [alive, aliveExpired].sort(),
+      expect(await remaining(tx, current, alive, aliveExpired, gone, goneExpired)).toEqual(
+        [current, alive, aliveExpired].sort(),
       );
+    });
+  });
+
+  it("deletes nothing when the new session is not visible in auth.sessions (it looks empty)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const sofie = await createProfile(tx, "Sofie Peeters");
+      const current = await createRow(tx, sofie, 0);
+      const gone = await createRow(tx, sofie, 60);
+      const goneExpired = await createRow(tx, sofie, 3 * 24 * 3600);
+      // No row in auth.sessions at all, as if the table were empty or unreadable: the rows of
+      // other sessions cannot be judged, so every row stays.
+      await deleteRecoveryRowsOfEndedSessions(tx, { currentSessionId: current });
+
+      expect(await remaining(tx, current, gone, goneExpired)).toEqual(
+        [current, gone, goneExpired].sort(),
+      );
+    });
+  });
+
+  it("never deletes the row of the new session itself", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const sofie = await createProfile(tx, "Sofie Peeters");
+      const current = await createRow(tx, sofie, 0);
+      const other = await createRow(tx, sofie, 60);
+      await createSession(tx, current, sofie);
+      await deleteRecoveryRowsOfEndedSessions(tx, { currentSessionId: current });
+      expect(await remaining(tx, current, other)).toEqual([current]);
     });
   });
 });

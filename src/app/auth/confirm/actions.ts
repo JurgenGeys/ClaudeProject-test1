@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { DrizzleQueryError, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "@/lib/zod";
 
@@ -19,6 +19,7 @@ import {
 } from "@/lib/auth/routes";
 import { sessionIdFromAccessToken } from "@/lib/auth/session-id";
 import { isTemporaryAuthError } from "@/lib/auth/temporary-error";
+import { describeError } from "@/lib/describe-error";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -124,12 +125,18 @@ export async function confirmLink(formData: FormData): Promise<void> {
           });
         // Upkeep: rows of sessions that no longer exist (screen closed, failed sign-out). Best
         // effort; the new session is restricted whatever happens here (issue #42).
-        await deleteRecoveryRowsOfEndedSessions(db).catch((cleanupError: unknown) => {
-          console.error(
-            "Cleaning up recovery sessions failed:",
-            cleanupError instanceof Error ? cleanupError.name : typeof cleanupError,
-          );
-        });
+        await deleteRecoveryRowsOfEndedSessions(db, { currentSessionId: sessionId }).catch(
+          (cleanupError: unknown) => {
+            // Drizzle wraps the driver error; the SQLSTATE (for example 42501, no privilege on
+            // `auth.sessions`) is on its cause. Kind and code only: no message, no personal data.
+            console.error(
+              "Cleaning up recovery sessions failed:",
+              describeError(
+                cleanupError instanceof DrizzleQueryError ? cleanupError.cause : cleanupError,
+              ),
+            );
+          },
+        );
         destination = SET_PASSWORD_RESET_PATH;
       } else {
         // An invitation link for somebody who already has a password, or a token without a

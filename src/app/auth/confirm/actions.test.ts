@@ -1,4 +1,5 @@
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
+import { DrizzleQueryError } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -220,6 +221,21 @@ describe("confirmLink: a recovery link of somebody who has a password (wachtwoor
     expect(insertRow).toHaveBeenCalledTimes(1);
     expect(signOut).not.toHaveBeenCalled();
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain("permission denied");
+  });
+
+  it("logs the SQLSTATE of a failed clean-up, without message or personal data", async () => {
+    findProfile.mockResolvedValue(activeBackoffice);
+    const driverError = Object.assign(new Error("permission denied for table sessions"), {
+      code: "42501",
+    });
+    deleteRows.mockRejectedValue(
+      new DrizzleQueryError("delete from ... sofie@frisair.be", [], driverError),
+    );
+    await expect(recover()).rejects.toThrow("NEXT_REDIRECT:/set-password?mode=reset");
+    const logged = JSON.stringify(consoleError.mock.calls);
+    expect(logged).toContain("42501");
+    expect(logged).not.toContain("permission denied");
+    expect(logged).not.toContain("sofie@frisair.be");
   });
 
   it.each(["invite", "recovery"] as const)(

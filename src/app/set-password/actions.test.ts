@@ -40,6 +40,19 @@ const clearFailedLoginsOfAccount = vi.fn();
 vi.mock("@/lib/auth/attempt-limiter", () => ({
   clearFailedLoginsOfAccount: (...args: unknown[]) => clearFailedLoginsOfAccount(...args),
 }));
+// The real functions, wrapped so the test can see the arguments of the delete (issue #40): the
+// database mock above cannot show what the condition of the delete means.
+const deleteEndedRecoveryRowsSpy = vi.fn();
+vi.mock("@/lib/auth/recovery-rows", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/auth/recovery-rows")>();
+  return {
+    ...original,
+    deleteEndedRecoveryRows: (...args: Parameters<typeof original.deleteEndedRecoveryRows>) => {
+      deleteEndedRecoveryRowsSpy(...args);
+      return original.deleteEndedRecoveryRows(...args);
+    },
+  };
+});
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
@@ -289,6 +302,20 @@ describe("setPassword: after a 'wachtwoord vergeten' link (reset-pending)", () =
       updateUser.mock.invocationCallOrder[0],
     );
     expect(execute.mock.invocationCallOrder[0]).toBeLessThan(signOut.mock.invocationCallOrder[0]);
+  });
+
+  it("deletes only the own row and the rows from before the sign-out: the own session id and the database time (issue #40)", async () => {
+    getAuthState.mockResolvedValue(resetting("backoffice"));
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/tasks");
+    expect(deleteEndedRecoveryRowsSpy).toHaveBeenCalledTimes(1);
+    const [, options] = deleteEndedRecoveryRowsSpy.mock.calls[0];
+    // `ownSessionId` is the session that chose the password; `signedOutAfter` is the database
+    // time that was read (the mocked clock: 1_700_000_000_000 ms), not the clock of the server.
+    expect(options).toEqual({
+      userId: "u1",
+      ownSessionId: "s1",
+      signedOutAfter: new Date(1_700_000_000_000),
+    });
   });
 
   it("changes nothing when the database time cannot be read", async () => {
