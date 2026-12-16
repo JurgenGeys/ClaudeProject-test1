@@ -267,7 +267,7 @@ test.describe("Afmelden (T2 and T3)", () => {
   });
 
   test("a second device finishing the same task with the same hours leaves one report", async ({
-    browser,
+    newContext,
     page,
     token,
     technicians: { kevin },
@@ -276,7 +276,7 @@ test.describe("Afmelden (T2 and T3)", () => {
     await signInAndOpenComplete(page, kevin, number);
     await visible(page.getByRole("button", { name: "1u00", exact: true })).click();
 
-    const second = await browser.newContext({ ...test.info().project.use });
+    const second = await newContext({ ...test.info().project.use });
     try {
       const other = await second.newPage();
       await signInAndOpenComplete(other, kevin, number);

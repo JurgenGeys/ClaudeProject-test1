@@ -112,11 +112,6 @@ export async function setProfileActive(email: string, isActive: boolean): Promis
  */
 export async function removeUser(email: string): Promise<void> {
   assertLocalSupabase(process.env);
-  const admin = createClient(
-    requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
-    requireEnv("SUPABASE_SECRET_KEY"),
-    { auth: { autoRefreshToken: false, persistSession: false } },
-  );
   const id = await withDb(async (db) => {
     const found = await db
       .select({ id: authUsers.id })
@@ -125,18 +120,62 @@ export async function removeUser(email: string): Promise<void> {
       .limit(1);
     // The rows of the counter of this address (a test may have planted some, see `PROTECTED_TEST_IP`).
     await db.delete(authAttempts).where(eq(authAttempts.email, email.trim().toLowerCase()));
-    if (found[0]) {
-      await db.delete(recoverySessions).where(eq(recoverySessions.userId, found[0].id));
-      await db.delete(profiles).where(eq(profiles.id, found[0].id));
-    }
     return found[0]?.id;
   });
   if (id) {
-    const { error } = await admin.auth.admin.deleteUser(id);
-    if (error) {
-      throw new Error(`Removing test user ${email} failed: ${error.message}`);
-    }
+    await removeUserById(id, email);
   }
+}
+
+/** Same as `removeUser`, for a user whose Auth address may have changed in the meantime. */
+export async function removeUserById(id: string, label = id): Promise<void> {
+  assertLocalSupabase(process.env);
+  const admin = createClient(
+    requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
+    requireEnv("SUPABASE_SECRET_KEY"),
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+  await withDb(async (db) => {
+    await db.delete(recoverySessions).where(eq(recoverySessions.userId, id));
+    await db.delete(profiles).where(eq(profiles.id, id));
+  });
+  const { error } = await admin.auth.admin.deleteUser(id);
+  if (error) {
+    throw new Error(`Removing test user ${label} failed: ${error.message}`);
+  }
+}
+
+/** The id of the Auth account with this address, or undefined. */
+export async function authUserIdOf(email: string): Promise<string | undefined> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute<{ id: string }>(sql`
+      select id from auth.users where lower(email) = ${email.toLowerCase()}
+    `);
+    return rows[0]?.id;
+  });
+}
+
+/** The address of an Auth account and the address it is waiting to change to (empty when none). */
+export async function readAuthEmails(id: string): Promise<{ email: string; pendingEmail: string }> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute<{ email: string; pending: string }>(sql`
+      select email, coalesce(email_change, '') as pending from auth.users where id = ${id}
+    `);
+    return { email: rows[0]?.email ?? "", pendingEmail: rows[0]?.pending ?? "" };
+  });
+}
+
+/** Whether Auth sent a recovery mail to this account (`recovery_sent_at` in `auth.users`). */
+export async function hasRecoveryBeenSent(id: string): Promise<boolean> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute<{ sent: boolean }>(sql`
+      select recovery_sent_at is not null as sent from auth.users where id = ${id}
+    `);
+    return rows[0]?.sent ?? false;
+  });
 }
 
 /** Moves the moment the invitation link was verified, to test the 24 hour limit. */
@@ -168,6 +207,23 @@ export async function setRecoveryVerifiedAt(email: string, verifiedAt: Date): Pr
         .set({ verifiedAt })
         .where(eq(recoverySessions.userId, profile.id));
     }
+  });
+}
+
+/**
+ * Makes every Auth session of this user look `hours` hours older (`auth.sessions.created_at`), to
+ * test what Auth does with a session that is not "recent" any more without waiting for it.
+ */
+export async function ageAuthSessions(email: string, hours: number): Promise<number> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute(sql`
+      update auth.sessions
+      set created_at = created_at - make_interval(hours => ${hours})
+      where user_id in (select id from auth.users where lower(email) = ${email.toLowerCase()})
+      returning id
+    `);
+    return rows.length;
   });
 }
 

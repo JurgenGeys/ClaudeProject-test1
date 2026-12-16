@@ -90,7 +90,7 @@ Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN
 De selector is `-`, een regex op de parameter of het adres, of `name=<regex>` / `alertRef=<regex>` om een variant van
 een regel aan te wijzen (ZAP meldt alle varianten van regel 10055 met dezelfde parameter). Een regel-id mag op meer dan
 een lijn staan; wat bij geen enkele selector past, faalt alsnog (het formaat staat bovenaan het bestand). Het bestand wordt bij elke run
-gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is, of als ZAP voor de site geen enkele melding geeft (een lege scan is geen schone scan: bv. scanregels die niet laden). Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
+gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is, als ZAP voor de site geen enkele melding geeft (een lege scan is geen schone scan: bv. scanregels die niet laden), en als een selector `name=` of `alertRef=` niet verankerd is (`^…$`). Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
 controleert rechtstreeks met `curl` dat de headers op een pagina, een statisch bestand en een onbekend adres staan. Een
 melding die niet aanvaard is, laat de job falen. Op `FAIL` staan de cookie zonder `HttpOnly` (10010, auditbevinding M1,
 issue #107, opgelost) en de regels voor de beveiligingsheaders en `X-Powered-By` (M3, issue #109): verdwijnt een header of
@@ -171,12 +171,15 @@ unsafe-inline" en "CSP: style-src unsafe-inline" (regel 10055); precies die twee
 
 _Zod zonder JIT._ Zod test bij het maken van een schema of `eval` mag (`new Function("")`); onder deze CSP meldt de
 browser daar een schending van, ook al wordt de fout opgevangen. Daarom importeert alle productiecode `z` uit
-`src/lib/zod.ts`, dat Zod met `jitless` instelt (alleen een snelheidsoptimalisatie valt weg; een test bewaakt dat niemand
-rechtstreeks uit `zod` importeert). De gedeelde e2e-testfunctie vond dit.
+`src/lib/zod.ts`, dat Zod met `jitless` instelt (alleen een snelheidsoptimalisatie valt weg; een ESLint-regel (`no-restricted-imports`, ook voor
+re-exports en dynamische imports) verbiedt rechtstreeks importeren uit `zod`). De gedeelde e2e-testfunctie vond dit.
 
 _Tests._ Een gedeelde testfunctie (`e2e/support/test.ts`, door elke e2e-spec gebruikt) laat een test falen als de browser
 een CSP-schending meldt (`securitypolicyviolation`) of een verzoek weigert door een antwoordheader
-(`ERR_BLOCKED_BY_RESPONSE`). `e2e/security-headers.spec.ts` controleert de headers per soort adres (pagina, ingelogde
+(`ERR_BLOCKED_BY_RESPONSE`); vlak voor de controle wacht ze kort op de laatste meldingen. Een tweede apparaat is de fixture
+`newContext` van diezelfde testfunctie (ook bewaakt en gecontroleerd bij het einde van de test). ESLint verbiedt in `e2e/`
+het importeren van `test` uit `@playwright/test` en `browser.newContext()` / `browser.newPage()`, zodat de bewaking niet
+ongemerkt kan ontbreken. `e2e/security-headers.spec.ts` controleert de headers per soort adres (pagina, ingelogde
 pagina, statisch bestand, CSV-download, redirect, echte 404, uitnodigingslink) en opent een modale dialoog.
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
@@ -470,8 +473,39 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    dit e-mailadres."
 4. _Authentication, Sign In / Providers, Email_: de geldigheid van de link is de **Email OTP Expiration** (standaard
    1 uur, maximaal 24 uur). Een technieker die te laat is, krijgt via **Uitnodiging opnieuw versturen** een nieuwe mail.
-   Zorg dat de optie die het huidige wachtwoord vraagt bij een wachtwoordwijziging ("Secure password change" of
-   "Require current password when updating") uit staat: de technieker heeft nog geen wachtwoord.
+   Zet in dezelfde sectie (_Authentication, Sign In / Providers, Email_ en _Password Strength_) deze vier instellingen
+   (beslist door Jurgen, issues #67 en #108):
+
+   - **Confirm email**: aan (standaard aan bij een nieuw project).
+   - **Secure email change**: aan.
+   - **Secure password change** (ook "Require current password when updating" genoemd): aan.
+   - **Minimale wachtwoordlengte**: 8 (gelijk aan `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`), zonder
+     eisen aan de samenstelling (hoofdletters, cijfers, symbolen), zoals onze eigen regel.
+
+   Uitleg:
+
+   - _Secure password change_: een sessie die ouder is dan 24 uur kan het wachtwoord enkel wijzigen met een code die
+     per mail wordt gestuurd; wie een sessie steelt, kan dus niet rechtstreeks via de Auth-API van Supabase een eigen
+     wachtwoord zetten (bevinding M2, issue #108). De uitnodiging en "Wachtwoord vergeten" werken er gewoon mee: de
+     tijdelijke sessie van zo'n link is net aangemaakt (minder dan 24 uur oud) en de applicatie laat ze toch maar 24 uur
+     gelden. Een sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft
+     een rest-risico (issue #162; zie `docs/quality/security-assessment-2026-12.md`, M2). Andere sessies van die gebruiker
+     kunnen daarna niet meer verversen (Auth trekt hun refresh-token in, vastgesteld in de e2e-test op de lokale
+     Supabase); een al uitgegeven access token blijft tot het verloopt (maximaal een uur) bruikbaar.
+   - _Secure email change_: een e-mailadres wijzigen via de Auth-API (kan met een sessie van om het even welke
+     leeftijd) werkt dan enkel als _ook het oude adres_ de wijziging bevestigt. Zonder de instelling _Secure email
+     change_ volstond de link in de mail naar het _nieuwe_ adres alleen, en gaf "Wachtwoord vergeten" op dat adres
+     daarna een verse sessie en dus een nieuw wachtwoord, zonder mailcode: een gestolen sessie werd zo een overname van
+     het account (lokaal bewezen met een e2e-test). Bevestigen beide adressen, dan wijzigt het adres en blijft het
+     wachtwoord gelijk.
+   - _Confirm email_ moet aan staan, want zonder die optie draait Auth in automatische bevestiging en volstaat een klik
+     op een van beide links toch (lokaal bewezen in CI).
+   - _Minimale wachtwoordlengte_: zo volgt ook de rechtstreekse weg via de Auth-API onze regels.
+
+   De lokale `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`,
+   `double_confirm_changes`, `enable_confirmations`) en een test (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een
+   echt project moet je zelf nakijken.
+
 5. _Mail versturen_: de ingebouwde mailserver van Supabase is enkel om te testen (zeer weinig mails per uur, en enkel
    naar teamleden van het project). Voor echt gebruik is een eigen SMTP-dienst nodig (keuze K6, nog open).
 6. De omgevingsvariabele `SITE_URL` op de hosting van de applicatie, met hetzelfde adres als de Site URL.

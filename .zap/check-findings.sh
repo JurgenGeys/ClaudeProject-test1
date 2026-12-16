@@ -51,6 +51,13 @@ while IFS= read -r line || [ -n "$line" ]; do
     alertRef=*) kind="alertRef" rx="${rx#alertRef=}" ;;
   esac
   [ -n "$rx" ] || fail "$where: the regex after name= or alertRef= is empty"
+  # name= and alertRef= must match the whole value: an unanchored regex would also accept every
+  # other variant whose name merely contains it. (The original selector, on param or address, is
+  # a looser format and stays as it was.)
+  if [ "$kind" != "url" ] && [ "$rx" != "-" ]; then
+    [[ "$rx" == ^* && "$rx" == *'$' && "$rx" != *'\$' ]] \
+      || fail "$where: the regex after $kind= must be anchored, written as ^...\$ (it is '$rx')"
+  fi
   if [ "$rx" != "-" ]; then
     status=0
     [[ "" =~ $rx ]] || status=$?
