@@ -170,6 +170,23 @@ export async function setRecoveryVerifiedAt(email: string, verifiedAt: Date): Pr
 }
 
 /**
+ * Makes every Auth session of this user look `hours` hours older (`auth.sessions.created_at`), to
+ * test what Auth does with a session that is not "recent" any more without waiting for it.
+ */
+export async function ageAuthSessions(email: string, hours: number): Promise<number> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute(sql`
+      update auth.sessions
+      set created_at = created_at - make_interval(hours => ${hours})
+      where user_id in (select id from auth.users where lower(email) = ${email.toLowerCase()})
+      returning id
+    `);
+    return rows.length;
+  });
+}
+
+/**
  * Gives a technician `count` open tasks (status Toegewezen), through Drizzle, with a customer of
  * its own. `createdByEmail` is the backoffice user the tasks are "created by". Returns nothing;
  * `removeTasksOf` cleans up (profiles cannot be removed while tasks refer to them).

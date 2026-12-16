@@ -42,6 +42,22 @@ additional_redirect_urls = [
   "http://localhost:3000/auth/confirm",
 ]
 
+# Password rules of the LOCAL Auth server; they apply to every way of setting a password, also to
+# a direct call of the Auth API that does not pass through our Server Actions (finding M2 of
+# docs/quality/security-assessment-2026-12.md, issue #108). The length equals PASSWORD_MIN_LENGTH
+# (src/lib/validation/password.ts); no composition rules, as our own rule has none either. A test
+# (src/lib/supabase/auth-config.test.ts) keeps the two the same. Real Supabase projects need the
+# same values in their dashboard (see the README).
+minimum_password_length = 8
+
+[auth.email]
+# Changing a password with a session that is older than 24 hours needs a one-time code that is
+# mailed to the user (`reauthenticate()` + `updateUser({ password, nonce })`). A session that was
+# created in the last 24 hours, like the temporary session that an invitation or "wachtwoord
+# vergeten" link gives (`verifyOtp`), does not need it, so those flows work with this on.
+# Whoever steals an older session can therefore not change the password through the Auth API.
+secure_password_change = true
+
 # Invitation mail (design B7/G2): the link goes to our own `/auth/confirm` route with the token,
 # not to Supabase's own confirmation address. Real Supabase projects have the same template
 # in the dashboard (see the README); this file only applies to the local Supabase.

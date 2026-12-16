@@ -64,6 +64,9 @@ Status per keuze:
 - Schemawijzigingen enkel via Drizzle-migraties in de repository, nooit manueel in het Supabase-dashboard.
 - De service role key enkel server-side; nooit in client-code of in een `NEXT_PUBLIC_`-variabele.
 - Geen eigen loginsysteem: gebruikers en wachtwoorden via Supabase Auth.
+- Ook de rechtstreekse weg naar de Auth-API volgt onze wachtwoordregels: in elk Supabase-project staat "Secure password
+  change" aan en is de minimale wachtwoordlengte gelijk aan `PASSWORD_MIN_LENGTH` (zie de README-checklist; lokaal in
+  `supabase/config.toml`).
 - Elke klant krijgt een eigen Supabase-project.
 
 ### Beveiliging

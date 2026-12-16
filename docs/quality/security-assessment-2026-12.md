@@ -319,6 +319,16 @@ Geen.
 
 #### M2. Wachtwoord (en e-mail) wijzigen via de Supabase Auth-API zonder huidig wachtwoord
 
+> **Opvolging (16 december 2026): gedeeltelijk opgelost in issue #108.** "Secure password change" staat nu aan (lokaal in
+> `supabase/config.toml`, per klantproject in de README-checklist, stap 4) en de minimale wachtwoordlengte van Supabase
+> is gelijk aan de onze (8, geen samenstellingseisen). Een sessie van meer dan 24 uur oud kan het wachtwoord daardoor niet
+> meer rechtstreeks wijzigen (er is een code per mail nodig), en een wachtwoord van minder dan 8 tekens wordt ook op die weg
+> geweigerd. De uitnodigings- en herstelstroom blijven werken: hun tijdelijke sessie is net aangemaakt. **Rest-risico:**
+> een sessie die jonger is dan 24 uur kan het wachtwoord nog wel rechtstreeks wijzigen zonder het oude, en daarbij worden
+> andere sessies niet afgemeld (Supabase doet dat niet zelf; zonder eigen tussenlaag of Auth Hook is dat niet af te dwingen,
+> en dat zou een structurele keuze zijn). Het e-mailadres wijzigen is niet aangepast. De tekst hieronder is de oorspronkelijke
+> bevinding.
+
 - **Beschrijving.** De README vraagt "Secure password change" **uit** te zetten (README:181-183). Wie een
   geldige sessie heeft, kan dan met de publishable key `PUT /auth/v1/user` aanroepen en het wachtwoord
   wijzigen, buiten de app om. Dat omzeilt: de minimumlengte van 8 (Supabase: 6), "andere sessies afmelden"

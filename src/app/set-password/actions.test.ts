@@ -193,6 +193,23 @@ describe("setPassword: when something fails", () => {
     });
   });
 
+  it("treats `reauthentication_needed` (a session older than 24 hours) as an ended link", async () => {
+    updateUser.mockResolvedValue({
+      data: { user: null },
+      error: new AuthApiError(
+        "Password update requires reauthentication",
+        400,
+        "reauthentication_needed",
+      ),
+    });
+    expect(await setPassword(null, form(good))).toEqual({
+      fieldErrors: {},
+      formError: linkInvalid,
+    });
+    expect(set).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
   it("says so when there were too many attempts", async () => {
     updateUser.mockResolvedValue({
       data: { user: null },

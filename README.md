@@ -379,8 +379,18 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    dit e-mailadres."
 4. _Authentication, Sign In / Providers, Email_: de geldigheid van de link is de **Email OTP Expiration** (standaard
    1 uur, maximaal 24 uur). Een technieker die te laat is, krijgt via **Uitnodiging opnieuw versturen** een nieuwe mail.
-   Zorg dat de optie die het huidige wachtwoord vraagt bij een wachtwoordwijziging ("Secure password change" of
-   "Require current password when updating") uit staat: de technieker heeft nog geen wachtwoord.
+   Zet **Secure password change** (ook "Require current password when updating" genoemd) **aan**. Met deze optie kan
+   een sessie die ouder is dan 24 uur het wachtwoord enkel wijzigen met een code die per mail wordt gestuurd; wie
+   een sessie steelt, kan dus niet rechtstreeks via de Auth-API van Supabase een eigen wachtwoord zetten
+   (bevinding M2, issue #108). De uitnodiging en "Wachtwoord vergeten" werken er gewoon mee: de tijdelijke sessie
+   van zo'n link is net aangemaakt (minder dan 24 uur oud) en de applicatie laat ze toch maar 24 uur gelden. Een
+   sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft een
+   rest-risico (zie `docs/quality/security-assessment-2026-12.md`, M2). Zet in dezelfde sectie (_Authentication,
+   Sign In / Providers, Email_ en _Password Strength_) de **minimale wachtwoordlengte op 8** (gelijk aan
+   `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`) en laat de eisen aan de samenstelling (hoofdletters,
+   cijfers, symbolen) **uit**, zoals onze eigen regel. Zo volgt ook de rechtstreekse weg onze regels. De lokale
+   `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`) en een test
+   (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een echt project moet je zelf nakijken.
 5. _Mail versturen_: de ingebouwde mailserver van Supabase is enkel om te testen (zeer weinig mails per uur, en enkel
    naar teamleden van het project). Voor echt gebruik is een eigen SMTP-dienst nodig (keuze K6, nog open).
 6. De omgevingsvariabele `SITE_URL` op de hosting van de applicatie, met hetzelfde adres als de Site URL.
