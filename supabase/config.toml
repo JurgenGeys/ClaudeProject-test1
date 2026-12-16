@@ -68,6 +68,12 @@ secure_password_change = true
 # project needs the same setting in its dashboard (README, step 4).
 # Remaining risk: a direct password change with a session younger than 24 hours (issue #162).
 double_confirm_changes = true
+# "Confirm email" must be on as well, otherwise "Secure email change" does nothing: with
+# `enable_confirmations = false` the local Auth server runs in auto-confirm mode, still mails both
+# addresses, but one click on either link changes the address (proven in CI, probe of PR #145).
+# Users are unaffected: invited technicians confirm their address through the invitation link and
+# test users are created as confirmed. Real projects: "Confirm email" is on by default (README).
+enable_confirmations = true
 
 # Invitation mail (design B7/G2): the link goes to our own `/auth/confirm` route with the token,
 # not to Supabase's own confirmation address. Real Supabase projects have the same template

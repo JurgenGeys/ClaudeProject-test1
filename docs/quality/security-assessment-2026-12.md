@@ -337,7 +337,7 @@ Geen.
 > change" volstond de link in de mail naar het _nieuwe_ adres om het adres te wijzigen; daarna gaf "Wachtwoord vergeten"
 > op dat adres een verse sessie en een eigen wachtwoord zonder mailcode (bewezen met e2e-tests op de lokale Auth-server,
 > met een verse en een verouderde sessie). Jurgen besliste (#67) "Secure email change" aan te zetten
-> (`double_confirm_changes = true`, lokaal en per klantproject): enkel bevestigen via het nieuwe adres wijzigt het adres
+> (`double_confirm_changes = true`, samen met "Confirm email" / `enable_confirmations = true`: zonder die laatste doet Auth lokaal in automatische bevestiging toch alles met één klik; lokaal en per klantproject): enkel bevestigen via het nieuwe adres wijzigt het adres
 > niet meer (e2e-test, faalt als de instelling uit gaat); bevestigen beide adressen, dan wijzigt het adres. Andere sessies
 > verliezen bij een wachtwoordwijziging hun refresh-token (een al uitgegeven access token blijft tot een uur geldig).
 > **Rest-risico:** met een sessie jonger dan 24 uur kan het wachtwoord nog rechtstreeks gewijzigd worden zonder het

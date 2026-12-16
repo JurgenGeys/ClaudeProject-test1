@@ -122,7 +122,8 @@ test.describe("password change through the Auth API", () => {
  * Backdoor check (review of PR #145, decision in issue #67): changing the e-mail address through
  * the Auth API, and then asking for a recovery mail at the new address, would give a fresh
  * session and so a new password without a mailed code at the old address. "Secure email change"
- * (`double_confirm_changes = true` in `supabase/config.toml`) makes the change need BOTH
+ * (`double_confirm_changes = true` plus "Confirm email", `enable_confirmations = true`, in
+ * `supabase/config.toml`; without the latter Auth ignores it locally) makes the change need BOTH
  * addresses. These tests fail when that setting goes off again. Local Auth server only; a real
  * project has its own dashboard value (README, step 4).
  */
