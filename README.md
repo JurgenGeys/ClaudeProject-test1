@@ -283,10 +283,16 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   andere accounts blijven). Een technische fout of een limiet van Supabase zelf telt niet als mislukte poging.
 - **Het IP-adres** komt uit het eerste adres van `x-forwarded-for`, **enkel op Vercel** (daar is `VERCEL` gezet en
   overschrijft Vercel die header). Overal elders (lokaal, CI) wordt de header genegeerd en delen alle bezoekers één teller;
-  anders kon een bezoeker de teller omzeilen met een vervalste header. IPv6 wordt herleid tot het `/64`-prefix.
+  anders kon een bezoeker de teller omzeilen met een vervalste header. IPv6 wordt herleid tot het `/64`-prefix; een IPv4-adres
+  in IPv6-vorm (`::ffff:1.2.3.4` of `::ffff:102:304`) telt als dat IPv4-adres.
+  **Let op lokaal:** `vercel env pull` schrijft `VERCEL=1` in `.env.local`. Dan vertrouwt de app ook op je eigen machine
+  `x-forwarded-for`, en kan een bezoeker (of een test) de teller omzeilen met een vervalste header. Haal die regel uit
+  `.env.local` (of pull niet) voor je lokaal werkt of tests draait.
 - **Gegevens.** Genormaliseerd e-mailadres en IP in klare tekst, soort en tijdstip; niets anders (geen wachtwoord, geen user
   agent). Een HMAC-sleutel is bewust niet gebruikt (geen extra omgevingsvariabele). Rijen ouder dan 24 uur worden bij elke
-  poging verwijderd; er is geen cron-job. Neem dit op in de privacy-documentatie van de klant (#88): doel, gegevens, 24 uur.
+  poging verwijderd (aanmelden of wachtwoord vergeten); er is geen cron-job. In een rustige periode blijft een rij dus langer
+  dan 24 uur staan, tot de eerstvolgende poging. Neem dit op in de privacy-documentatie van de klant (#88): doel, gegevens,
+  bewaartermijn ("verwijderd bij de eerstvolgende poging na 24 uur").
 - **Logboek.** Een blokkering of mislukte poging schrijft een regel met enkel de soort gebeurtenis en de regel die gold,
   zonder e-mailadres, IP of wachtwoord.
 - **Niet beschermd.** De rechtstreekse weg naar de Auth-API van Supabase (de publishable key is publiek) loopt niet via de
@@ -294,7 +300,8 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   [Techniekers uitnodigen](#techniekers-uitnodigen).
 - **Nieuwe aanmeldweg?** Een test (`src/lib/auth/attempt-limiter-guard.test.ts`) laat de build falen als een bestand
   `signInWithPassword` of `resetPasswordForEmail` aanroept zonder eerst de teller te raadplegen. Enige uitzondering, met
-  motivatie in de test: `resendInvite` (enkel voor aangemelde backoffice).
+  motivatie in de test: de ene aanroep in `resendInvite` (enkel voor aangemelde backoffice). Elke aanroep wordt apart
+  gecontroleerd; een tweede aanroep, ook in dezelfde functie of bestand, faalt.
 - **Deblokkeren** door de backoffice (BT-22) kan op `/technicians` (menu Techniekers). Bij een actieve technieker, en bij
   een collega in het blok **Kantoor**, staat "Aanmelden geblokkeerd tot 14:35" (Belgische tijd) en de knop **Blokkering
   opheffen** (met bevestigingsdialoog), zolang er voor dat account een blokkering loopt (de regel per account, of per
