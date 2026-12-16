@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 
+import { FlashNotice } from "@/components/flash-notice";
 import { checkRoleAccess } from "@/lib/auth/role-access";
+import { COMPLETE_MESSAGES } from "@/lib/tasks/messages";
 import { getMyTasks } from "@/lib/tasks/my-tasks";
 import { parseMyTasksTab } from "@/lib/validation/my-tasks";
 
-import { CompletedNotice } from "./completed-notice";
 import { MyTaskTabs } from "./my-task-tabs";
 import { DoneList, TodoList } from "./my-task-lists";
 
@@ -29,7 +30,9 @@ export default async function MyTasksPage({ searchParams }: PageProps<"/my-tasks
 
   return (
     <>
-      {query.completed === "1" ? <CompletedNotice /> : null}
+      {query.completed === "1" ? (
+        <FlashNotice param="completed">{COMPLETE_MESSAGES.done}</FlashNotice>
+      ) : null}
       <h1 className="text-2xl font-semibold tracking-tight">Mijn taken</h1>
       <MyTaskTabs current={tab} />
       {result.tab === "todo" ? (

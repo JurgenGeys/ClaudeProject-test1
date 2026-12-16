@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { SavedNotice } from "@/components/saved-notice";
+import { FlashNotice } from "@/components/flash-notice";
 import {
   Table,
   TableBody,
@@ -56,9 +56,9 @@ export default async function TechniciansPage({ searchParams }: PageProps<"/tech
   return (
     <TechnicianNoticeProvider>
       {unblockedName ? (
-        <SavedNotice param="unblocked">
+        <FlashNotice param="unblocked">
           {TECHNICIAN_ACTION_MESSAGES.loginUnblocked(unblockedName)}
-        </SavedNotice>
+        </FlashNotice>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Techniekers</h1>
