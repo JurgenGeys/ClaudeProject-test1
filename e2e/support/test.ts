@@ -1,4 +1,9 @@
-import { test as base, expect, type BrowserContext } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type BrowserContextOptions,
+} from "@playwright/test";
 
 import { clearAuthAttempts } from "./users";
 
@@ -13,9 +18,17 @@ import { clearAuthAttempts } from "./users";
  * A blocked style or script does not always break what a test looks at, so a console message or a
  * visible result is not enough: the event and the failed request are the proof.
  *
- * Not covered: pages in a context that a test makes itself with `browser.newContext()` (call
- * `watchSecurityViolations` on it when that matters), and requests of the `request` fixture.
+ * A test that needs a second browser context (another device) asks for the `newContext` fixture
+ * instead of `browser.newContext()`: that context is watched in the same way and checked when the
+ * test ends. ESLint (eslint.config.mjs) forbids `browser.newContext()` / `browser.newPage()` in the
+ * specs, and forbids importing `test` from `@playwright/test`, so this guard cannot be bypassed
+ * unnoticed.
+ *
+ * Not covered: requests of the `request` fixture (they have no page).
  */
+
+/** Opens a browser context that is watched for security violations (see the fixture `newContext`). */
+export type NewContext = (options?: BrowserContextOptions) => Promise<BrowserContext>;
 
 const BINDING = "__reportSecurityViolation";
 
@@ -57,7 +70,22 @@ export async function watchSecurityViolations(context: BrowserContext): Promise<
   return () => [...found];
 }
 
-export const test = base.extend<{ securityViolations: void; authAttempts: void }>({
+/**
+ * Gives a violation that happened just before the end of the test time to arrive: the binding
+ * calls and failed requests are reported asynchronously, and a round trip to every open page
+ * runs after them. A page that is already closed is skipped.
+ */
+async function settle(context: BrowserContext): Promise<void> {
+  for (const page of context.pages()) {
+    await page.evaluate(() => 0).catch(() => undefined);
+  }
+}
+
+export const test = base.extend<{
+  securityViolations: void;
+  authAttempts: void;
+  newContext: NewContext;
+}>({
   // After every test: empty the counter of the limits on signing in (ADR-0005), so wrong passwords
   // of one test do not count against the next one (see `clearAuthAttempts`).
   authAttempts: [
@@ -71,12 +99,37 @@ export const test = base.extend<{ securityViolations: void; authAttempts: void }
     async ({ context }, use) => {
       const collected = await watchSecurityViolations(context);
       await use();
+      await settle(context);
       expect(collected(), "the browser blocked something because of the security headers").toEqual(
         [],
       );
     },
     { auto: true },
   ],
+  // A watched context for tests that need a second device. The test may close it itself: closing
+  // first lets the last violations arrive. At the end of the test the violations of every context
+  // that the test opened are checked and the context is closed.
+  newContext: async ({ browser }, provide) => {
+    const opened: { context: BrowserContext; collected: () => string[] }[] = [];
+    await provide(async (options) => {
+      const context = await browser.newContext(options);
+      const collected = await watchSecurityViolations(context);
+      const close = context.close.bind(context);
+      context.close = async (closeOptions) => {
+        await settle(context);
+        await close(closeOptions);
+      };
+      opened.push({ context, collected });
+      return context;
+    });
+    const violations: string[] = [];
+    for (const { context, collected } of opened) {
+      await settle(context);
+      violations.push(...collected());
+      await context.close();
+    }
+    expect(violations, "the browser blocked something because of the security headers").toEqual([]);
+  },
 });
 
 export { expect };

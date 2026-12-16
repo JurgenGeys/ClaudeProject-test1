@@ -68,16 +68,16 @@ const test = base.extend<Fixtures>({
       }
     }
   },
-  office: async ({ browser, baseURL }, run) => {
-    const context = await browser.newContext({ ...devices["Desktop Chrome"], baseURL });
+  office: async ({ newContext, baseURL }, run) => {
+    const context = await newContext({ ...devices["Desktop Chrome"], baseURL });
     try {
       await run(await context.newPage());
     } finally {
       await context.close();
     }
   },
-  phone: async ({ browser, baseURL }, run) => {
-    const context = await browser.newContext({ ...devices["Pixel 7"], baseURL });
+  phone: async ({ newContext, baseURL }, run) => {
+    const context = await newContext({ ...devices["Pixel 7"], baseURL });
     try {
       await run(await context.newPage());
     } finally {

@@ -120,7 +120,7 @@ test.describe("lifting a block on signing in", () => {
 
   test("backoffice lifts the block of a technician: label and button go, he can sign in again", async ({
     page,
-    browser,
+    newContext,
     baseURL,
     makeUser,
   }) => {
@@ -128,7 +128,7 @@ test.describe("lifting a block on signing in", () => {
     const attemptedAt = recentAttempt();
     await blockLoginOf(technician.email, attemptedAt);
 
-    const technicianContext = await browser.newContext({ baseURL });
+    const technicianContext = await newContext({ baseURL });
     const technicianPage = await technicianContext.newPage();
     try {
       await test.step("the block holds: even the right password is refused", async () => {
@@ -235,7 +235,7 @@ test.describe("lifting a block on signing in", () => {
 
   test("backoffice lifts the block of a colleague in the block Kantoor", async ({
     page,
-    browser,
+    newContext,
     baseURL,
     makeUser,
   }) => {
@@ -243,7 +243,7 @@ test.describe("lifting a block on signing in", () => {
     const attemptedAt = recentAttempt();
     await blockLoginOf(colleague.email, attemptedAt);
 
-    const colleagueContext = await browser.newContext({ baseURL });
+    const colleagueContext = await newContext({ baseURL });
     const colleaguePage = await colleagueContext.newPage();
     try {
       await expectRefusedAsTooMany(colleaguePage, colleague);
