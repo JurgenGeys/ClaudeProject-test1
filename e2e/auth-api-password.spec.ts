@@ -9,6 +9,7 @@ import {
   ageAuthSessions,
   authUserIdOf,
   ensureUser,
+  hasRecoveryBeenSent,
   readAuthEmails,
   removeUser,
   removeUserById,
@@ -132,7 +133,11 @@ test.describe("e-mail change through the Auth API", () => {
   async function confirmByMailTo(address: string): Promise<void> {
     const link = await waitForVerifyLink(address);
     expect(link, `the mail to ${address} has a confirmation link`).toBeDefined();
-    await fetch(link!, { redirect: "manual" });
+    const response = await fetch(link!, { redirect: "manual" });
+    // The click itself worked (a redirect without an error), so a change that stays pending is
+    // because one address is not enough, not because the link failed.
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location") ?? "").not.toContain("error=");
   }
 
   async function startChange(
@@ -195,6 +200,7 @@ test.describe("e-mail change through the Auth API", () => {
         expect(asked.error).toBeNull();
         await new Promise((resolve) => setTimeout(resolve, 2_000));
         expect(await mailSubjects(newEmail)).toEqual(["Confirm your new email address"]);
+        expect(await hasRecoveryBeenSent(id), "Auth sent no recovery mail").toBe(false);
         // The password of the real user did not change.
         await signInDirectly(user);
       });

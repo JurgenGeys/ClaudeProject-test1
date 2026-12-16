@@ -124,31 +124,3 @@ export async function waitForVerifyLink(
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 }
-
-/**
- * The confirm link (`/auth/confirm`) of the NEWEST mail for this address, once at least
- * `minMails` mails have arrived for it. For an address that also got other mails (a test that
- * first received an e-mail change mail and then asks for a recovery mail).
- */
-export async function waitForNewestConfirmLink(
-  email: string,
-  minMails: number,
-  timeoutMs = 30_000,
-): Promise<string | undefined> {
-  const base = mailUrl();
-  const query = encodeURIComponent(`to:"${email}"`);
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const found = await getJson<MailpitSearch>(`${base}/api/v1/search?query=${query}`);
-    const messages = found.messages ?? [];
-    if (messages.length >= minMails) {
-      return extractConfirmLink(
-        await getJson<MailpitMessage>(`${base}/api/v1/message/${messages[0].ID}`),
-      );
-    }
-    if (Date.now() > deadline) {
-      throw new Error(`Expected ${minMails} mail(s) for ${email} within ${timeoutMs} ms.`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-}

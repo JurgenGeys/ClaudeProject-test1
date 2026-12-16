@@ -118,6 +118,8 @@ export async function removeUser(email: string): Promise<void> {
       .from(authUsers)
       .where(sql`lower(${authUsers.email}) = ${email.toLowerCase()}`)
       .limit(1);
+    // The rows of the counter of this address (a test may have planted some, see `PROTECTED_TEST_IP`).
+    await db.delete(authAttempts).where(eq(authAttempts.email, email.trim().toLowerCase()));
     return found[0]?.id;
   });
   if (id) {
@@ -162,6 +164,17 @@ export async function readAuthEmails(id: string): Promise<{ email: string; pendi
       select email, coalesce(email_change, '') as pending from auth.users where id = ${id}
     `);
     return { email: rows[0]?.email ?? "", pendingEmail: rows[0]?.pending ?? "" };
+  });
+}
+
+/** Whether Auth sent a recovery mail to this account (`recovery_sent_at` in `auth.users`). */
+export async function hasRecoveryBeenSent(id: string): Promise<boolean> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute<{ sent: boolean }>(sql`
+      select recovery_sent_at is not null as sent from auth.users where id = ${id}
+    `);
+    return rows[0]?.sent ?? false;
   });
 }
 

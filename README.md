@@ -386,26 +386,39 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    dit e-mailadres."
 4. _Authentication, Sign In / Providers, Email_: de geldigheid van de link is de **Email OTP Expiration** (standaard
    1 uur, maximaal 24 uur). Een technieker die te laat is, krijgt via **Uitnodiging opnieuw versturen** een nieuwe mail.
-   Zet **Secure password change** (ook "Require current password when updating" genoemd) **aan**. Met deze optie kan
-   een sessie die ouder is dan 24 uur het wachtwoord enkel wijzigen met een code die per mail wordt gestuurd; wie
-   een sessie steelt, kan dus niet rechtstreeks via de Auth-API van Supabase een eigen wachtwoord zetten
-   (bevinding M2, issue #108). De uitnodiging en "Wachtwoord vergeten" werken er gewoon mee: de tijdelijke sessie
-   van zo'n link is net aangemaakt (minder dan 24 uur oud) en de applicatie laat ze toch maar 24 uur gelden. Een
-   sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft een
-   rest-risico (zie `docs/quality/security-assessment-2026-12.md`, M2). Andere sessies van die gebruiker kunnen daarna niet
-   meer verversen (Auth trekt hun refresh-token in, vastgesteld in de e2e-test op de lokale Supabase); een al uitgegeven
-   access token blijft tot het verloopt (maximaal een uur) bruikbaar. Zet in dezelfde sectie ook **Secure email change** **aan** (beslist door Jurgen, issue #67): een
-   e-mailadres wijzigen via de Auth-API (kan met een sessie van om het even welke leeftijd) werkt dan enkel als _ook het
-   oude adres_ de wijziging bevestigt. Zorg dat ook **Confirm email** aan staat (standaard aan bij een nieuw project): zonder die optie draait Auth in automatische bevestiging en volstaat een klik op een van beide links toch (lokaal bewezen in CI). Zonder deze instelling volstond de link in de mail naar het _nieuwe_ adres
-   alleen, en gaf "Wachtwoord vergeten" op dat adres daarna een verse sessie en dus een nieuw wachtwoord, zonder
-   mailcode: een gestolen sessie werd zo een overname van het account (lokaal bewezen met een e2e-test). Bevestigen
-   beide adressen, dan wijzigt het adres en blijft het wachtwoord gelijk. **Rest-risico:** het wachtwoord rechtstreeks
-   wijzigen met een sessie die jonger is dan 24 uur, zonder het oude (issue #162). Zet in dezelfde sectie (_Authentication,
-   Sign In / Providers, Email_ en _Password Strength_) de **minimale wachtwoordlengte op 8** (gelijk aan
-   `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`) en laat de eisen aan de samenstelling (hoofdletters,
-   cijfers, symbolen) **uit**, zoals onze eigen regel. Zo volgt ook de rechtstreekse weg onze regels. De lokale
-   `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`, `double_confirm_changes`, `enable_confirmations`) en een test
-   (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een echt project moet je zelf nakijken.
+   Zet in dezelfde sectie (_Authentication, Sign In / Providers, Email_ en _Password Strength_) deze vier instellingen
+   (beslist door Jurgen, issues #67 en #108):
+
+   - **Confirm email**: aan (standaard aan bij een nieuw project).
+   - **Secure email change**: aan.
+   - **Secure password change** (ook "Require current password when updating" genoemd): aan.
+   - **Minimale wachtwoordlengte**: 8 (gelijk aan `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`), zonder
+     eisen aan de samenstelling (hoofdletters, cijfers, symbolen), zoals onze eigen regel.
+
+   Uitleg:
+
+   - _Secure password change_: een sessie die ouder is dan 24 uur kan het wachtwoord enkel wijzigen met een code die
+     per mail wordt gestuurd; wie een sessie steelt, kan dus niet rechtstreeks via de Auth-API van Supabase een eigen
+     wachtwoord zetten (bevinding M2, issue #108). De uitnodiging en "Wachtwoord vergeten" werken er gewoon mee: de
+     tijdelijke sessie van zo'n link is net aangemaakt (minder dan 24 uur oud) en de applicatie laat ze toch maar 24 uur
+     gelden. Een sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft
+     een rest-risico (issue #162; zie `docs/quality/security-assessment-2026-12.md`, M2). Andere sessies van die gebruiker
+     kunnen daarna niet meer verversen (Auth trekt hun refresh-token in, vastgesteld in de e2e-test op de lokale
+     Supabase); een al uitgegeven access token blijft tot het verloopt (maximaal een uur) bruikbaar.
+   - _Secure email change_: een e-mailadres wijzigen via de Auth-API (kan met een sessie van om het even welke
+     leeftijd) werkt dan enkel als _ook het oude adres_ de wijziging bevestigt. Zonder de instelling _Secure email
+     change_ volstond de link in de mail naar het _nieuwe_ adres alleen, en gaf "Wachtwoord vergeten" op dat adres
+     daarna een verse sessie en dus een nieuw wachtwoord, zonder mailcode: een gestolen sessie werd zo een overname van
+     het account (lokaal bewezen met een e2e-test). Bevestigen beide adressen, dan wijzigt het adres en blijft het
+     wachtwoord gelijk.
+   - _Confirm email_ moet aan staan, want zonder die optie draait Auth in automatische bevestiging en volstaat een klik
+     op een van beide links toch (lokaal bewezen in CI).
+   - _Minimale wachtwoordlengte_: zo volgt ook de rechtstreekse weg via de Auth-API onze regels.
+
+   De lokale `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`,
+   `double_confirm_changes`, `enable_confirmations`) en een test (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een
+   echt project moet je zelf nakijken.
+
 5. _Mail versturen_: de ingebouwde mailserver van Supabase is enkel om te testen (zeer weinig mails per uur, en enkel
    naar teamleden van het project). Voor echt gebruik is een eigen SMTP-dienst nodig (keuze K6, nog open).
 6. De omgevingsvariabele `SITE_URL` op de hosting van de applicatie, met hetzelfde adres als de Site URL.
