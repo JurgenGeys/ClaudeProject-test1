@@ -404,7 +404,7 @@ test.describe("Taak (T2)", () => {
       await expect(maps).toContainText("Open in kaarten");
       await expect(maps).toHaveAttribute(
         "href",
-        "https://maps.google.com/?q=Teststraat+1%2C+9000+Sint-Niklaas",
+        "https://www.google.com/maps/search/?api=1&query=Teststraat+1%2C+9000+Sint-Niklaas",
       );
       await expect(maps).toHaveAttribute("rel", "noopener noreferrer");
       await expectTapTarget(maps);
