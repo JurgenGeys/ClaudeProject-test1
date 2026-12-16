@@ -63,8 +63,14 @@ content_path = "./supabase/templates/recovery.html"
 # The same goes for the number of mails per hour: the end-to-end tests send a few invitations per
 # run, and the default of the local Auth server is only 2 per hour. Raised for the same reason,
 # only locally (BT-06).
+#
+# Sign-ins: the suite (373 tests over both projects, nearly each one signs in, the test of a
+# deactivated user even 23 times because its session ends on the first page) makes an estimated 400 to 500
+# sign-ins in 8 minutes from the one IP address of the runner, so 300 per 5 minutes was close to
+# the edge and a slower or busier run could hit it (#115). A session cannot be reused in that
+# test: the application ends it on the server (`signOut({ scope: "local" })`).
 [auth.rate_limit]
-sign_in_sign_ups = 300
+sign_in_sign_ups = 1000
 email_sent = 100
 # The end-to-end tests check several links from one IP address (default 30 per 5 minutes).
 token_verifications = 100
