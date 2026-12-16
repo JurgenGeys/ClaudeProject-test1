@@ -22,7 +22,9 @@ Sjabloon: `docs/quality/templates/kwaliteitsrapport.md`. Resultaat: `docs/qualit
 
 ## Werkwijze
 
-1. `git fetch origin main` en werk op die commit; noteer de commit-hash in het rapport.
+1. Haal main op met `git fetch origin +refs/heads/main:refs/remotes/origin/main` (werkt ook zonder fetch-refspec)
+   en werk op `origin/main`; nooit `FETCH_HEAD`, want parallelle sessies delen dat bestand. Noteer de commit-hash
+   in het rapport.
 2. **Eisen verzamelen**: user stories en acceptatiecriteria uit `docs/analysis/`, bouwtaken en
    traceerbaarheidstabel uit `docs/design/`, beveiligingseisen uit `docs/tech-stack.md`, de ADR's en het laatste
    beveiligingsrapport.
@@ -32,7 +34,7 @@ Sjabloon: `docs/quality/templates/kwaliteitsrapport.md`. Resultaat: `docs/qualit
    wat je niet draaide of niet in een groene run zag.
 4. **Kan de test falen?** Voor de beveiligingskritieke tests (autorisatie, RLS, headers, cookies, limieten):
    controleer minstens één keer dat de test zonder de maatregel faalt, en noteer hoe.
-5. **De zes verplichte controles**: controleer in de ruleset van `main` dat ze er staan en groen zijn: "Lint,
+5. **De zes verplichte controles**: controleer in de ruleset van `main` dat ze er staan (leesbaar via `gh api repos/<eigenaar>/<repo>/rules/branches/main`) en groen zijn: "Lint,
    typecheck, unit tests, audit", "End-to-end tests", "Security scan (Semgrep)", "Secret scan (gitleaks)",
    "Database tests" en "OWASP ZAP passive scan". Instellingen buiten de repository (ruleset, secret scanning,
    Supabase- en Vercel-dashboard) kun je niet zelf zien: laat Jurgen ze bevestigen of zet ze op "niet

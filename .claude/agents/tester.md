@@ -24,7 +24,7 @@ Regels:
 
 ## Beveiligings- en kwaliteitschecklist
 
-Naast het gewone gedrag test je telkens ook dit (details in de skill `security-review`):
+Naast het gewone gedrag test je telkens ook dit (details in de skill `security-review`, `.claude/skills/security-review/SKILL.md`):
 
 - **Autorisatie eerst.** Voor elke nieuwe of gewijzigde Server Action, route of pagina: de actie is
   opgenomen in de autorisatiematrix (Vitest en e2e) en geweigerd voor elke toestand zonder recht (niet
@@ -34,12 +34,12 @@ Naast het gewone gedrag test je telkens ook dit (details in de skill `security-r
   velden, ongeldig uuid, te lange tekst) en dat de actor uit de sessie komt, niet uit het formulier.
 - **Geen lekken.** Foutmeldingen en antwoorden bevatten geen gegevens van anderen of technische tekst; een
   onbekend en een verboden record geven hetzelfde antwoord; logs bevatten geen e-mail, IP, token of wachtwoord.
-- **Zod via `src/lib/zod.ts`.** Een test of bestaande guard bewaakt dat niemand rechtstreeks uit `zod` importeert.
+- **Zod via `src/lib/zod.ts`.** Zod enkel via `src/lib/zod.ts` (afgedwongen door een test of lintregel).
 - **RLS.** Een databasetest (`*.db.test.ts`) bewijst voor elke nieuwe tabel dat RLS aan staat en dat `anon` en
   `authenticated` niets kunnen lezen of schrijven.
 - **CSP-fixture in e2e.** Elke e2e-spec gebruikt de gedeelde testfunctie uit `e2e/support/test.ts`, zodat een
   CSP-schending of een door een header geblokkeerd verzoek de test laat falen. Maak geen eigen `test`-import
-  rond die fixture en let op een eigen `browser.newContext()`.
+  rond die fixture; eigen browsercontexts enkel via de bewakende fixture in `e2e/support/test.ts`.
 - **axe voor gewijzigde schermen.** Voor elk nieuw of gewijzigd scherm een axe-scan (WCAG 2.1 A/AA) op laptop
   en gsm: normale staat, foutstaat, lege toestand en elke dialoog. Geen uitzonderingen zonder motivatie. Een
   gevonden toegankelijkheidsfout is een bevinding voor de developer.

@@ -5,12 +5,13 @@ description: Beoordeel een pull request of de hele toepassing op beveiliging, vo
 
 # Beveiligingsreview
 
-Gebruik deze skill door de agents `reviewer`, `tester` en `security-auditor`, en door de developer als
+Deze skill wordt gebruikt door de agents `reviewer`, `tester` en `security-auditor`, en door de developer als
 zelfcontrole vóór een pull request klaar is.
 
 ## Twee modi
 
-**Pull request (reviewer).** Lees de diff (`git diff origin/main...HEAD` na `git fetch origin main`), de
+**Pull request (reviewer).** Lees de diff (`git diff origin/main...HEAD`, nadat je main hebt opgehaald met
+`git fetch origin +refs/heads/main:refs/remotes/origin/main`; nooit `FETCH_HEAD`, want parallelle sessies delen dat bestand; controleer de head van de PR met `gh api repos/<eigenaar>/<repo>/pulls/<nr> --jq .head.sha`), de
 PR-beschrijving en de gewijzigde tests. Loop de checklist hieronder af voor wat de diff raakt. Elke
 bevinding krijgt bestand, regel, probleem en reden, en de klasse **Blokkerend**, **Belangrijk** of
 **Suggestie**. Wat niet in deze PR wordt opgelost, wordt een issue (zie onderaan).
@@ -38,7 +39,7 @@ Zie de agent `.claude/agents/security-auditor.md` voor de werkwijze en wanneer d
 ### 2. Invoer en uitvoer (V5, A03)
 
 - Zod aan de serverkant, altijd, ook als het formulier al valideert. `z` komt uit `src/lib/zod.ts`
-  (jitless; anders schendt Zod de CSP). Een test bewaakt dat niemand rechtstreeks uit `zod` importeert.
+  (jitless; anders schendt Zod de CSP). Zod enkel via `src/lib/zod.ts` (afgedwongen door een test of lintregel).
 - Ids met `z.uuid()`, vrije tekst met maximumlengte, opsommingen met een vaste lijst; onbekende velden niet
   doorlaten naar de database.
 - Geen `dangerouslySetInnerHTML`/`innerHTML`; `tel:`- en kaartlinks gesaneerd; CSV-export neutraliseert
@@ -82,8 +83,8 @@ Zie de agent `.claude/agents/security-auditor.md` voor de werkwijze en wanneer d
   `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP/COEP, HSTS
   in productie, geen `X-Powered-By`. Waarden staan op één plaats (`src/lib/security-headers.ts`).
 - **CSP-fixture in e2e**: elke e2e-spec gebruikt de gedeelde testfunctie uit `e2e/support/test.ts`, die faalt
-  bij een CSP-schending of een door een header geblokkeerd verzoek. Eigen `browser.newContext()`'s vallen
-  erbuiten.
+  bij een CSP-schending of een door een header geblokkeerd verzoek. Eigen browsercontexts enkel via de
+  bewakende fixture in `e2e/support/test.ts`.
 - Wees eerlijk over wat de CSP niet doet (bv. met `'unsafe-inline'` is ze geen tweede verdedigingslinie
   tegen XSS) en leg een versoepeling vast in README en een issue.
 

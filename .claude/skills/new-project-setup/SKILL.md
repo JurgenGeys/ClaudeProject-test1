@@ -11,7 +11,8 @@ Instellingen in dashboards doet Jurgen zelf (of samen met een agent die meekijkt
 wachtwoorden) gaan nooit via chat, mail of de repository.
 
 De exacte stappen en schermnamen voor Supabase en Vercel staan in de README van het referentieproject
-(secties "Online testomgeving (Vercel + Supabase)" en "Een echt Supabase-project"). **Volg de dan geldende
+(sectie "Online testomgeving (Vercel + Supabase)", de vetgedrukte alinea "Een echt Supabase-project" onder
+"Techniekers uitnodigen", en de Supabase-instellingen onder "Wachtwoord vergeten"). **Volg de dan geldende
 README**: het dashboard verandert en de README wordt bijgehouden. Wijkt deze skill af van de README, geldt de
 README en meld je het verschil.
 
@@ -65,10 +66,8 @@ Elke klant krijgt een **eigen Supabase-project** (zie ADR-0002).
 - [ ] **Auth-limieten** (Authentication, Rate Limits) nakijken: aanmelden, tokencontroles en mails per uur niet
       hoger dan de standaard, strakker als het plan het toelaat; noteer wat het plan niet laat wijzigen.
       Samen met Jurgen; een agent wijzigt ze niet.
-- [ ] **Secure password change** en gerelateerde opties: volg de dan geldende README. Staat daar dat de optie
-      die het huidige wachtwoord vraagt uit moet staan (omdat een uitgenodigde technieker nog geen wachtwoord
-      heeft), zet haar dan uit en noteer het risico (wachtwoord wijzigen met een gestolen sessie); staat er
-      iets anders, volg dat.
+- [ ] Wachtwoord- en e-mailinstellingen (Secure password change, minimale lengte en samenstelling, Secure email
+      change, Confirm email): exact zoals de README voorschrijft.
 - [ ] Site URL en Redirect URLs: exact `<SITE_URL>/auth/confirm`, **geen wildcards**. Mailsjablonen uit
       `supabase/templates/`. Email OTP-geldigheid ingesteld. Eigen SMTP voor echt gebruik (de ingebouwde
       mailserver is enkel voor testen).
@@ -95,7 +94,7 @@ Elke klant krijgt een **eigen Supabase-project** (zie ADR-0002).
 
 - [ ] Alle zes verplichte controles groen op `main`.
 - [ ] **Eerste beveiligingsaudit** door de agent `security-auditor` (verplicht vóór de eerste klantlevering),
-      rapport in `docs/quality/`, opvolgissues aangemaakt. Alle Hoge bevindingen opgelost of door Jurgen
+      rapport in `docs/quality/`, opvolgissues aangemaakt. Alle Kritieke en Hoge bevindingen opgelost of door Jurgen
       schriftelijk aanvaard.
 - [ ] **Kwaliteitsrapport** volgens de skill `quality-report`.
 - [ ] Dashboardinstellingen die de audit niet kon zien (sectie "Wat niet nagegaan kon worden") door Jurgen

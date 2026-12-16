@@ -45,15 +45,16 @@ Sla geen stap over. Begint een taak zonder goedgekeurde analyse of ontwerp, meld
 
 Vóór een pull request klaar is:
 
-- Lint, typecheck en tests slagen, en de zes verplichte controles op `main` zijn groen: "Lint, typecheck,
-  unit tests, audit", "End-to-end tests", "Security scan (Semgrep)", "Secret scan (gitleaks)",
-  "Database tests" en "OWASP ZAP passive scan" (die slaat zichzelf over bij enkel documentatie).
+- Lint, typecheck en tests slagen, en de zes controles die `main` verplicht stelt, zijn groen op de pull
+  request: "Lint, typecheck, unit tests, audit", "End-to-end tests", "Security scan (Semgrep)",
+  "Secret scan (gitleaks)", "Database tests" en "OWASP ZAP passive scan" (die slaat zichzelf over bij enkel
+  documentatie).
 - Er is een review door de **reviewer**, met de beveiligingschecklist (skill `security-review`).
-- Elk open punt is een issue met label `opvolgpunt`; geen merge door een agent.
+- Elk open punt is een issue (zie Backlog); geen merge door een agent.
 
 Vóór een eerste klantlevering ook:
 
-- Een **beveiligingsaudit** door de **security-auditor**, met alle Hoge bevindingen opgelost of door Jurgen aanvaard.
+- Een **beveiligingsaudit** door de **security-auditor**, met alle Kritieke en Hoge bevindingen opgelost of door Jurgen aanvaard.
 - Een **kwaliteitsrapport** met bewijs per punt (skill `quality-report`).
 - De instellingen van een nieuw project nagelopen (skill `new-project-setup`).
 

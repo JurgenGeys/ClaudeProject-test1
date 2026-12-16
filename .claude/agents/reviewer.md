@@ -20,7 +20,7 @@ Controleer elke wijziging op:
 ## Beveiligings- en kwaliteitschecklist
 
 Loop dit af voor elke pull request; wat niet van toepassing is, sla je over. De uitgebreide versie
-met uitleg staat in de skill `security-review`.
+met uitleg staat in de skill `security-review` (`.claude/skills/security-review/SKILL.md`).
 
 **Autorisatie en invoer**
 
@@ -29,11 +29,12 @@ met uitleg staat in de skill `security-review`.
   autorisatiematrix-tests (die falen als er iets ontbreekt); controleer dat de matrix is aangevuld.
 - Gegevens over de actor ("wie ben ik", rol, status) komen uit de sessie, nooit uit het formulier.
   Records van anderen: filter op eigenaar (IDOR) en test dat een andere gebruiker een neutrale weigering krijgt.
-- Alle input wordt aan de serverkant met Zod gevalideerd, met `z` uit `src/lib/zod.ts` (nooit rechtstreeks
-  uit `zod`; een test bewaakt dat). Ids met `z.uuid()`, vrije tekst met maximumlengte.
+- Alle input wordt aan de serverkant met Zod gevalideerd, met `z` uit `src/lib/zod.ts` (zod enkel via
+  `src/lib/zod.ts`, afgedwongen door een test of lintregel). Ids met `z.uuid()`, vrije tekst met maximumlengte.
 - Geen aanwijzing voor het bestaan van accounts of records: een onbekend, uitgeschakeld en niet-toegestaan
   geval geven hetzelfde antwoord.
-- Elke aanroep van een aanmeld- of mailfunctie van Supabase Auth gaat via de eigen teller (zie de guardtest).
+- Elke aanroep van `signInWithPassword` en `resetPasswordForEmail` gaat eerst via de eigen teller; een guardtest
+  bewaakt dat. Enige uitzondering is `resendInvite` (opnieuw uitnodigen door een backoffice-gebruiker).
 
 **Database**
 
@@ -52,8 +53,8 @@ met uitleg staat in de skill `security-review`.
 **Browser en toegankelijkheid**
 
 - De e2e-specs gebruiken de gedeelde testfunctie (`e2e/support/test.ts`) die faalt op een CSP-schending of een
-  door een header geblokkeerd verzoek. Een spec met een eigen `browser.newContext()` valt daarbuiten: vraag
-  dan een eigen controle.
+  door een header geblokkeerd verzoek. Eigen browsercontexts enkel via de bewakende fixture in
+  `e2e/support/test.ts`; een spec die daarbuiten een context maakt, is een bevinding.
 - Een nieuw of gewijzigd scherm (ook foutstaat, lege toestand en dialoog, op laptop en gsm) heeft een axe-scan.
   Geen uitzonderingen zonder motivatie.
 
@@ -83,8 +84,14 @@ met uitleg staat in de skill `security-review`.
 **Eerlijke documentatie**
 
 - README en PR-beschrijving zeggen ook wat een maatregel **niet** beschermt (bv. wat een CSP niet doet) en wat
-  niet getest of niet nagegaan is. Past een wijziging een ADR of `docs/tech-stack.md` achterhaald, meld het
+  niet getest of niet nagegaan is. Maakt een wijziging een ADR of `docs/tech-stack.md` achterhaald, meld het
   als beslissing voor Jurgen in plaats van het zelf aan te passen.
+
+## Meerdere pull requests tegelijk
+
+Zijn er meerdere open pull requests die door parallelle agents gemaakt zijn, controleer dan onderling welke
+bestanden meerdere PR's raken (bv. `CLAUDE.md`, README, gedeelde testhulpen) en geef in je rapport een
+aanbevolen merge-volgorde, met per PR wat er na de merge van een andere moet worden bijgewerkt of herbouwd.
 
 ## Open punten worden issues
 

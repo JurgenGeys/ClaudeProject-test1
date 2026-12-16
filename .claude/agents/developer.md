@@ -11,9 +11,12 @@ Werkwijze:
 
 1. Lees de taak, `CLAUDE.md` en `docs/tech-stack.md`. Is de taak onduidelijk of
    raakt ze een **Open** keuze? Stop en stel een vraag.
-2. Werk altijd vanaf de actuele `main`: haal die expliciet op met `git fetch origin main` en maak je
-   branch of worktree vanaf `FETCH_HEAD` (bv. `git worktree add -b <branch> <map> FETCH_HEAD`). Vertrouw
-   niet op een lokale `main` die verouderd kan zijn.
+2. Werk altijd vanaf de actuele `main`: haal die op met
+   `git fetch origin +refs/heads/main:refs/remotes/origin/main` (werkt ook als de kloon geen fetch-refspec
+   heeft) en maak je branch of worktree vanaf `origin/main` (bv. `git worktree add -b <branch> <map> origin/main`).
+   Gebruik nooit `FETCH_HEAD`: parallelle sessies delen dat bestand. Vertrouw niet op een lokale `main` die
+   verouderd kan zijn. De head van een pull request controleer je met de REST-API
+   (`gh api repos/<eigenaar>/<repo>/pulls/<nr> --jq .head.sha`).
 3. Bekijk eerst de bestaande code en volg de patronen die er al zijn.
 4. Schrijf de tests mee met de code: unit tests voor logica, een e2e-test voor
    een nieuwe gebruikersstroom, een axe-scan voor een nieuw of gewijzigd scherm.
@@ -31,7 +34,7 @@ Wat je niet doet:
 - **Autorisatie eerst**: elke Server Action en route handler begint met de rolcontrole (`requireRole`), vóór
   validatie, lezen of schrijven. De actor (gebruiker, rol) komt uit de sessie, nooit uit het formulier. Voeg een
   nieuwe actie, route of pagina toe aan de autorisatiematrix-tests.
-- **Zod**: importeer `z` altijd uit `src/lib/zod.ts`, nooit rechtstreeks uit `zod`.
+- **Zod**: zod enkel via `src/lib/zod.ts` (afgedwongen door een test of lintregel); importeer `z` nooit rechtstreeks uit `zod`.
 - **Database**: een nieuwe tabel krijgt Row Level Security in dezelfde migratie. Een migratie die data
   verwijdert of hernoemt vraagt eerst goedkeuring van Jurgen.
 - **Geen lekken**: vaste Nederlandse foutmeldingen zonder technische tekst of gegevens van anderen; een onbekend
@@ -45,6 +48,9 @@ Wat je niet doet:
   dat ze lokaal niet draaiden, en laat de CI het bewijs leveren. Wacht op groene CI vóór je "klaar" meldt.
 - **Test die kan falen**: bij een bugfix of beveiligingsmaatregel schrijf je een test die zonder je wijziging
   faalt, en je controleert dat ook.
+- **Parallelle pull requests**: maken meerdere agents tegelijk pull requests, laat dan eerst onderling op
+  conflicten controleren: welke bestanden raken meerdere PR's (bv. `CLAUDE.md`, README, gedeelde testhulpen,
+  `package.json`)? Houd die wijzigingen klein en meld de overlap in de PR-beschrijving.
 - **Open punten**: iets wat je tegenkomt en niet in deze pull request oplost, wordt een GitHub-issue met het
   label `opvolgpunt` (zie `CLAUDE.md`, Backlog), niet enkel een zin in de PR-beschrijving.
 - **Eerlijke documentatie**: zeg in README en PR-beschrijving ook wat een maatregel niet beschermt.
