@@ -51,6 +51,32 @@ describe("repairAuthBan", () => {
     expect(updateUserById).toHaveBeenCalledWith("u1", { ban_duration: AUTH_BAN_DURATION });
   });
 
+  it("logs a corrected block with the technician id only, and logs nothing when nothing changed", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    selectProfile.mockResolvedValue([technician]);
+    await repairAuthBan(db, admin, "0b9f0a3e-6b0e-4c53-9d2b-1f0f7d9c2a11", true);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(
+      "Block of a technician corrected:",
+      JSON.stringify({
+        event: "auth_ban_repaired",
+        profile: "0b9f0a3e-6b0e-4c53-9d2b-1f0f7d9c2a11",
+        blocked: false,
+      }),
+    );
+    info.mockClear();
+    await repairAuthBan(db, admin, "u1", false);
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it("logs nothing when Auth refuses the change", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    selectProfile.mockResolvedValue([technician]);
+    updateUserById.mockResolvedValue({ error: new Error("refused") });
+    await expect(repairAuthBan(db, admin, "u1", true)).rejects.toThrow();
+    expect(info).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["active and not blocked", technician, false],
     ["switched off and blocked", { ...technician, isActive: false }, true],

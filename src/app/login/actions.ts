@@ -3,6 +3,7 @@
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { getDb } from "@/db/client";
 import { profiles } from "@/db/schema";
@@ -41,21 +42,32 @@ function errorKind(error: unknown): string {
 /**
  * Issue #62: a sign-in is the one moment that Auth's block of a technician and `is_active` meet
  * without anyone clicking. When they disagree, the database wins and the block is corrected (see
- * `repairAuthBan`). Best effort: whatever happens here, the visitor gets the same message as
- * before, and only the kind of error is logged (no address, no id).
+ * `repairAuthBan`). Best effort: whatever happens here, only the kind of error is logged (no
+ * address, no id).
+ *
+ * It runs after the response (`after`), never inside the request. Auth reports `user_banned`
+ * before it looks at the password, so this path is reachable with an e-mail address alone (see
+ * `e2e/auth.spec.ts`). Had the repair run inline, an account that is blocked in Auth but active in
+ * the database would answer more slowly than every other address, and so tell a stranger that the
+ * address exists. After the response the visitor gets the same message in the same time, with a
+ * wrong or the right password, for known and unknown addresses. What the repair does is harmless
+ * for anyone to trigger: it only makes Auth agree with the database, which is the truth, and the
+ * attempt limit (ADR-0005) already bounds how often it can run.
  */
-async function repairBlockAfterSignIn(
+function repairBlockAfterSignIn(
   find: () => Promise<string | undefined>,
   authBanned: boolean,
-): Promise<void> {
-  try {
-    const userId = await find();
-    if (userId) {
-      await repairAuthBan(getDb(), createSupabaseAdminClient(), userId, authBanned);
+): void {
+  after(async () => {
+    try {
+      const userId = await find();
+      if (userId) {
+        await repairAuthBan(getDb(), createSupabaseAdminClient(), userId, authBanned);
+      }
+    } catch (error) {
+      console.error("Repairing the block of an account failed:", errorKind(error));
     }
-  } catch (error) {
-    console.error("Repairing the block of an account failed:", errorKind(error));
-  }
+  });
 }
 
 /**
@@ -157,12 +169,11 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
         return failure(email, LOGIN_MESSAGES.technicalProblem);
       }
       if (error?.code === "user_banned") {
-        // Auth blocks this account while the password was right: if the database says the
-        // technician is active, the block is a leftover and is lifted (issue #62).
-        await repairBlockAfterSignIn(
-          async () => (await findAuthUserByEmail(getDb(), email))?.id,
-          true,
-        );
+        // Auth blocks this account. It says so before it checks the password, so this does not
+        // mean the password was right. If the database says the technician is active, the block
+        // is a leftover and is lifted, after the response so nothing differs for the visitor
+        // (issue #62).
+        repairBlockAfterSignIn(async () => (await findAuthUserByEmail(getDb(), email))?.id, true);
       }
       noteFailedLogin();
       return failure(email, LOGIN_MESSAGES.invalidCredentials);
@@ -180,7 +191,7 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       if (profile && !profile.isActive) {
         // Auth accepted a switched-off technician, so Auth does not block the account: set the
         // block that `deactivateTechnician` should have left (issue #62).
-        await repairBlockAfterSignIn(async () => profile.id, false);
+        repairBlockAfterSignIn(async () => profile.id, false);
       }
       orphanSession = false;
       noteFailedLogin();

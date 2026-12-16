@@ -60,6 +60,11 @@ export async function repairAuthBan(
       return "consistent";
     }
     await changeAuthBan(admin, userId, shouldBeBanned ? AUTH_BAN_DURATION : "none");
+    // Only the technician's id (a UUID), like `unblockLogin`: never a name or an address.
+    console.info(
+      "Block of a technician corrected:",
+      JSON.stringify({ event: "auth_ban_repaired", profile: userId, blocked: shouldBeBanned }),
+    );
     return "repaired";
   });
 }

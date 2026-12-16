@@ -181,6 +181,36 @@ test.describe("disabled accounts", () => {
     await expect(page).toHaveURL("/my-tasks");
   });
 
+  test("Auth reports a block before it checks the password: a wrong password on a leftover block gets the same message and the block is still corrected (issue #62)", async ({
+    page,
+  }, testInfo) => {
+    // Documents what GoTrue really does (the code comment in `login/actions.ts` refers here):
+    // `user_banned` comes before the password check, so an e-mail address alone reaches the
+    // repair. The visitor must not notice: same message as for any wrong password, and the
+    // repair runs after the response.
+    const user: TestUser = {
+      email: `e2e-leftover-block-wrong-pw-${testInfo.project.name}@example.com`,
+      fullName: "Lies Maes",
+      role: "technician",
+      banned: true,
+    };
+    await ensureUser(user);
+    expect(await isAuthBlocked(user.email)).toBe(true);
+
+    await signIn(page, user, "een-verkeerd-wachtwoord");
+    await expect(formMessage(page)).toHaveText(MISMATCH);
+    await expect(page).toHaveURL("/login");
+
+    // The repair runs after the answer, so give it a moment.
+    await expect.poll(() => isAuthBlocked(user.email)).toBe(false);
+
+    // Still the general message for the wrong password, and the right one now signs in.
+    await signIn(page, user, "een-verkeerd-wachtwoord");
+    await expect(formMessage(page)).toHaveText(MISMATCH);
+    await signIn(page, user);
+    await expect(page).toHaveURL("/my-tasks");
+  });
+
   test("a blocked account gets the general message, with a wrong and with the right password", async ({
     page,
   }) => {
