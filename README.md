@@ -394,11 +394,11 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft een
    rest-risico (zie `docs/quality/security-assessment-2026-12.md`, M2). Andere sessies van die gebruiker kunnen daarna niet
    meer verversen (Auth trekt hun refresh-token in, vastgesteld in de e2e-test op de lokale Supabase); een al uitgegeven
-   access token blijft tot het verloopt (maximaal een uur) bruikbaar. Controleer ook dat **Secure email change** aan staat
-   (en **Confirm email**): dan vraagt het wijzigen van het e-mailadres via de Auth-API een bevestiging van het oude én het
-   nieuwe adres en is het geen achterdeur om via "wachtwoord vergeten" toch een nieuw wachtwoord te zetten. De lokale
-   Supabase (CLI-standaard: Confirm email uit, Secure email change aan) doet dat aantoonbaar; wat een echt project heeft,
-   is niet nagekeken en wordt in issue #67 beslist. Zet in dezelfde sectie (_Authentication,
+   access token blijft tot het verloopt (maximaal een uur) bruikbaar. **Let op, niet opgelost door deze instelling:** met een sessie van om het even welke leeftijd kan het
+   e-mailadres via de Auth-API gewijzigd worden. Op de lokale Supabase (CLI-standaard) bevestigt de link in de mail naar het
+   _nieuwe_ adres alleen die wijziging al; daarna geeft "Wachtwoord vergeten" op dat adres een verse sessie en dus een nieuw
+   wachtwoord, zonder mailcode. Wat een echt project doet, is niet nagekeken; het hangt af van "Confirm email" en "Secure email
+   change" in het dashboard en wordt beslist via issue #67. Zet in dezelfde sectie (_Authentication,
    Sign In / Providers, Email_ en _Password Strength_) de **minimale wachtwoordlengte op 8** (gelijk aan
    `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`) en laat de eisen aan de samenstelling (hoofdletters,
    cijfers, symbolen) **uit**, zoals onze eigen regel. Zo volgt ook de rechtstreekse weg onze regels. De lokale

@@ -58,9 +58,12 @@ minimum_password_length = 8
 # Whoever steals an older session can therefore not change the password through the Auth API.
 # A session younger than 24 hours still can, without the old password; Auth then ends the other
 # sessions (their refresh token stops working), see e2e/auth-api-password.spec.ts.
-# "Confirm email" and "Secure email change" are not set here (CLI defaults: off and on): changing
-# the address through the Auth API then needs a confirmation from the old AND the new address, so
-# it is no way around the mailed code. Whether to pin them is part of issue #67.
+# WARNING, not solved by this setting: with a session of any age the address can be changed
+# through the Auth API (`updateUser({ email })`); on the local Auth server the link in the mail to
+# the NEW address alone confirms it, and "wachtwoord vergeten" at that address then gives a
+# session that sets a password without any mailed code (e2e-test "e-mail change through the Auth
+# API"). So the mailed code only protects against a direct password change. "Confirm email" and
+# "Secure email change" are not set here (CLI defaults); whether to pin them is part of #67.
 secure_password_change = true
 
 # Invitation mail (design B7/G2): the link goes to our own `/auth/confirm` route with the token,

@@ -193,9 +193,11 @@ test.describe("e-mail change through the Auth API", () => {
           }
         }
 
-        // What the local Auth server does today (CLI defaults: "Confirm email" off); the first
-        // run showed the real values in the diff. The address does not change at once and both
-        // addresses get a mail, but the link in the mail to the NEW address alone changes it.
+        // What the local Auth server does today (CLI defaults: "Confirm email" off), observed in
+        // CI: the address does not change at once and both addresses get a mail, but the link in
+        // the mail to the NEW address alone changes it, and a recovery mail at that address then
+        // gives a session that sets a password. This is a known hole (finding M2, issue #108),
+        // pinned here so a change of behaviour (or of the config, issue #67) shows up.
         expect({ ...observed, afterNewAddressConfirms, takeover }).toEqual({
           error: null,
           authAddress: "old",
