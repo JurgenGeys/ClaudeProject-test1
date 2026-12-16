@@ -1,14 +1,14 @@
 # ADR-0007: Auditlogboek voor beveiligingsrelevante gebeurtenissen
 
-- **Status**: Voorgesteld
-- **Datum**: 2026-12-16
+- **Status**: Aanvaard
+- **Datum**: 16/12/2026 (beslist door Jurgen)
 - **Beslist door**: Jurgen
-- **Beslissing**: open (zie "Beslissing")
+- **Beslissing**: optie A, 12 maanden bewaren, geen IP-adres (zie "Beslissing")
 - **Issue**: #110 (bevinding M4 uit `docs/quality/security-assessment-2026-12.md`); hangt samen met #106 / ADR-0005
   (aanmeldpogingen), #88 (privacy en bewaartermijnen) en de open vraag V15 (bewaartermijn taakgegevens)
 - **Nummer**: 0007. Pull request #163 voegt `0006-supabase-ca-meeleveren.md` toe en is nog niet gemerged; dit
-  voorstel neemt daarom 0007 om een botsing te vermijden. Wordt #163 niet gemerged, dan mag dit document
-  hernummerd worden naar 0006 (enkel de titel en de verwijzingen in dit document).
+  voorstel neemt daarom 0007 om een botsing te vermijden (gecontroleerd op 16/12/2026: #163 is nog open en `0006` staat niet op `main`).
+  Wordt #163 niet gemerged, dan mag dit document hernummerd worden naar 0006 (enkel de titel en de verwijzingen in dit document).
 
 ## Samenvatting voor Jurgen
 
@@ -26,13 +26,13 @@ Dat maakt het moeilijk om bij een incident te achterhalen wat er gebeurd is, en 
 we dat kunnen (GDPR art. 5.2 en 32; ASVS 4.0.3 hoofdstuk 7, waar de audit 7.1.3 en 7.1.4 als niet voldaan scoorde).
 
 **Wat dit document doet.** Het legt vier manieren naast elkaar om een auditlogboek te maken, met voor- en nadelen,
-en stelt voor welke gebeurtenissen en velden erin komen, hoe lang ze bewaard worden, wie ze kan zien, hoe we
-afdwingen dat elke nieuwe Server Action logt, en hoe we het testen. **Er is niets gebouwd.** Dit is enkel een
-voorstel; de keuze is aan jou.
+en legt vast welke gebeurtenissen en velden erin komen, hoe lang ze bewaard worden, wie ze kan zien, hoe we
+afdwingen dat elke nieuwe Server Action logt, en hoe we het testen. **Er is niets gebouwd.** Jurgen heeft op 16/12/2026
+beslist (zie "Beslissing"); de bouw volgt de stappen onder "Implementatie".
 
 **De opties in één zin.**
 
-- **A. Eigen tabel `audit_events` in onze Postgres, geschreven vanuit de Server Actions** (aanbevolen).
+- **A. Eigen tabel `audit_events` in onze Postgres, geschreven vanuit de Server Actions** (aanvaard).
 - **B. Databasetriggers op de domeintabellen** die elke wijziging automatisch noteren.
 - **C. Enkel gestructureerde serverlogs naar Vercel.**
 - **D. Een externe logdienst** (nieuwe leverancier).
@@ -44,15 +44,14 @@ voorstel; de keuze is aan jou.
 | C. Enkel Vercel-serverlogs | Ja                                     | Ja, als de regel geschreven wordt    | Nee (bepaalt het Vercel-plan)      | Nee                              | Nee                          | Geen                        |
 | D. Externe logdienst       | Ja                                     | Ja                                   | Afhankelijk van de leverancier     | Ja (en doorgifte controleren)    | Ja, afhankelijk              | Abonnement, te onderzoeken  |
 
-**Aanbeveling.** Optie **A**, met een beperkte, vaste lijst gebeurtenissen (zie "Gebeurtenissen"), zonder
-wachtwoorden, tokens of e-mailadressen, met het IP-adres enkel bij aanmeldgebeurtenissen, 12 maanden bewaard, en
+**Beslissing.** Optie **A**, met een beperkte, vaste lijst gebeurtenissen (zie "Gebeurtenissen"), zonder
+wachtwoorden, tokens, e-mailadressen of IP-adressen, 12 maanden bewaard, en
 een trigger die wijzigen en wissen door de app onmogelijk maakt. Een guardtest zorgt dat elke nieuwe Server Action
 ofwel logt ofwel met een motivatie op een uitzonderingenlijst staat. De serverlogs (optie C) blijven bestaan voor
 technische fouten, zoals nu. Optie B is een mogelijke latere aanvulling, optie D niet nodig voor 0 tot 20
 werknemers.
 
-**Wat ik van jou nodig heb.** De vragen staan onder "Vragen voor Jurgen". De belangrijkste: akkoord met optie A, met
-12 maanden, met het IP-adres bij aanmeldgebeurtenissen, en of er in een eerste versie al een scherm bij moet.
+**Wat nog openstaat.** Alleen de privacydocumentatie per klant (#88): zie "Open punten". Het leesscherm is een aparte, latere stap.
 
 ## Context
 
@@ -102,7 +101,8 @@ Naar mijn lezing van ASVS 4.0.3 (de nummers zijn niet opnieuw tegen de brontekst
 gebruikt dezelfde nummering). Hoofdstuk 7 gaat over fouten en logging:
 
 - **7.1.3** beveiligingsgebeurtenissen loggen (aanmelden gelukt en mislukt, weigeringen van toegang);
-- **7.1.4** voldoende context per logregel om een onderzoek te doen (wie, wat, wanneer, waar vandaan);
+- **7.1.4** voldoende context per logregel om een onderzoek te doen (wie, wat, wanneer; "waar vandaan" dekken we bewust niet
+  af met een IP-adres, zie "Velden en privacy");
 - **7.2.1 en 7.2.2** alle authenticatiebeslissingen worden gelogd, zonder wachtwoorden of sessie-identifiers; alle
   mislukte toegangscontroles worden gelogd;
 - **7.3.1** tekens in logregels worden gecodeerd tegen log-injectie (bij JSON in een jsonb-kolom en vaste kolommen is
@@ -124,11 +124,11 @@ De vereisten zeggen niets over de plaats of de duur van bewaring. Dat bepalen GD
   controleur. Het moet dus betrouwbaar zijn, niet fraai.
 - **GDPR**:
   - Een auditlogboek bevat persoonsgegevens van medewerkers van de klant: wie (id van het profiel) deed wat en
-    wanneer, soms een IP-adres. De klant is verwerkingsverantwoordelijke, Elmija verwerker (zoals bij ADR-0005).
+    wanneer. De klant is verwerkingsverantwoordelijke, Elmija verwerker (zoals bij ADR-0005).
   - Grondslag: gerechtvaardigd belang van de klant (beveiliging, verantwoording; art. 6.1.f, art. 5.2 en 32). Dat is
     mijn lezing en geen juridisch advies; de klant of een jurist moet het bevestigen.
   - Dataminimalisatie (art. 5.1.c): enkel wat nodig is om een incident te onderzoeken. Daarom geen e-mailadressen,
-    geen namen, geen vrije tekst, geen oude en nieuwe waarden van velden, en IP enkel bij aanmeldgebeurtenissen.
+    geen namen, geen vrije tekst, geen oude en nieuwe waarden van velden en geen IP-adres.
   - Opslagbeperking (art. 5.1.e): een vaste, korte termijn en automatische verwijdering.
   - Informatieplicht: werknemers moeten weten dat hun acties in de app worden vastgelegd en waarom. Dat hoort in de
     privacydocumentatie per klant (#88). De klant beslist hoe hij werknemers informeert.
@@ -156,29 +156,29 @@ Elke gebeurtenis krijgt een vaste naam (een TypeScript-unie, één bron van waar
 waarden `success` (gelukt), `refused` (geweigerd door een regel, bv. toegang, blokkering, versieconflict) of `failed`
 (technische fout; alleen waar de gebruiker iets te zien krijgt).
 
-| Gebeurtenis (`action`)                             | Waar                                                                        | Actor                   | Object (`object_type`, `object_id`) | Resultaat                   | IP  | Details (vaste sleutels, geen persoonsgegevens)                        |
-| -------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------- | ----------------------------------- | --------------------------- | --- | ---------------------------------------------------------------------- |
-| `login_succeeded`                                  | `login`                                                                     | het profiel             | profiel                             | success                     | ja  | `role`                                                                 |
-| `login_failed`                                     | `login`                                                                     | onbekend (leeg)         | leeg                                | refused                     | ja  | `reason`: `invalid_credentials`                                        |
-| `login_refused_inactive`                           | `login` (juist wachtwoord, account uitgeschakeld)                           | het profiel             | profiel                             | refused                     | ja  | leeg                                                                   |
-| `login_blocked`                                    | limiter (drempel bereikt, **eenmaal** per blokkering)                       | onbekend                | leeg                                | refused                     | ja  | `rule`: `account_ip`, `account` of `ip`                                |
-| `login_unblocked`                                  | `unblockLogin`                                                              | backoffice-gebruiker    | profiel dat gedeblokkeerd werd      | success                     | nee | leeg                                                                   |
-| `password_reset_requested`                         | `requestPasswordReset` (in `after()`)                                       | onbekend                | profiel, als het bestaat            | success of refused (limiet) | ja  | `rule` bij `refused`                                                   |
-| `link_verified`                                    | `confirmLink`                                                               | het profiel             | profiel                             | success of refused          | ja  | `kind`: `invite` of `recovery`                                         |
-| `password_set`                                     | `setPassword`                                                               | het profiel             | profiel                             | success                     | nee | `mode`: `invite` of `reset`                                            |
-| `technician_invited`                               | `inviteTechnician`                                                          | backoffice-gebruiker    | profiel van de technieker           | success                     | nee | leeg                                                                   |
-| `invitation_resent`                                | `resendInvite`                                                              | backoffice-gebruiker    | profiel                             | success                     | nee | leeg                                                                   |
-| `invitation_revoked`                               | `revokeInvitation`                                                          | backoffice-gebruiker    | profiel                             | success                     | nee | leeg                                                                   |
-| `technician_deactivated`, `technician_reactivated` | `deactivateTechnician`, `reactivateTechnician`                              | backoffice-gebruiker    | profiel                             | success                     | nee | leeg                                                                   |
-| `task_created`                                     | `createTask`                                                                | backoffice-gebruiker    | taak                                | success                     | nee | `customer_created`: ja of nee                                          |
-| `task_updated`                                     | `updateTask`                                                                | backoffice-gebruiker    | taak                                | success                     | nee | `changed_fields`: namen van velden, **geen waarden**                   |
-| `task_cancelled`, `task_reset`                     | `cancelTask`, `resetTask`                                                   | backoffice-gebruiker    | taak                                | success                     | nee | `from_status`, `to_status`                                             |
-| `task_completed`                                   | `completeTask`                                                              | technieker              | taak                                | success                     | nee | `worked_minutes`                                                       |
-| `hours_corrected`                                  | `correctHours`                                                              | backoffice-gebruiker    | taak                                | success                     | nee | `from_minutes`, `to_minutes` (de reden staat al in `task_completions`) |
-| `task_invoiced`, `task_invoice_undone`             | `markInvoiced` (één rij per taak), `unmarkInvoiced`                         | backoffice-gebruiker    | taak                                | success                     | nee | leeg                                                                   |
-| `customer_created`, `customer_updated`             | `createCustomer`, `updateCustomer` (ook de klant die `createTask` aanmaakt) | backoffice-gebruiker    | klant                               | success                     | nee | `changed_fields`: namen van velden, geen waarden                       |
-| `tasks_exported`                                   | export-route                                                                | backoffice-gebruiker    | leeg                                | success of failed           | nee | `from`, `to`, `scope`, `row_count`                                     |
-| `access_denied`                                    | Server Actions en route handlers (`requireRole` weigert)                    | de aangemelde gebruiker | leeg                                | refused                     | nee | `required_role`, `operation` (naam van de actie of route)              |
+| Gebeurtenis (`action`)                             | Waar                                                                        | Actor                   | Object (`object_type`, `object_id`) | Resultaat                   | Details (vaste sleutels, geen persoonsgegevens)                        |
+| -------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------- | ----------------------------------- | --------------------------- | ---------------------------------------------------------------------- |
+| `login_succeeded`                                  | `login`                                                                     | het profiel             | profiel                             | success                     | `role`                                                                 |
+| `login_failed`                                     | `login`                                                                     | onbekend (leeg)         | leeg                                | refused                     | `reason`: `invalid_credentials`                                        |
+| `login_refused_inactive`                           | `login` (juist wachtwoord, account uitgeschakeld)                           | het profiel             | profiel                             | refused                     | leeg                                                                   |
+| `login_blocked`                                    | limiter (drempel bereikt, **eenmaal** per blokkering)                       | onbekend                | leeg                                | refused                     | `rule`: `account_ip`, `account` of `ip`                                |
+| `login_unblocked`                                  | `unblockLogin`                                                              | backoffice-gebruiker    | profiel dat gedeblokkeerd werd      | success                     | leeg                                                                   |
+| `password_reset_requested`                         | `requestPasswordReset` (in `after()`)                                       | onbekend                | profiel, als het bestaat            | success of refused (limiet) | `rule` bij `refused`                                                   |
+| `link_verified`                                    | `confirmLink`                                                               | het profiel             | profiel                             | success of refused          | `kind`: `invite` of `recovery`                                         |
+| `password_set`                                     | `setPassword`                                                               | het profiel             | profiel                             | success                     | `mode`: `invite` of `reset`                                            |
+| `technician_invited`                               | `inviteTechnician`                                                          | backoffice-gebruiker    | profiel van de technieker           | success                     | leeg                                                                   |
+| `invitation_resent`                                | `resendInvite`                                                              | backoffice-gebruiker    | profiel                             | success                     | leeg                                                                   |
+| `invitation_revoked`                               | `revokeInvitation`                                                          | backoffice-gebruiker    | profiel                             | success                     | leeg                                                                   |
+| `technician_deactivated`, `technician_reactivated` | `deactivateTechnician`, `reactivateTechnician`                              | backoffice-gebruiker    | profiel                             | success                     | leeg                                                                   |
+| `task_created`                                     | `createTask`                                                                | backoffice-gebruiker    | taak                                | success                     | `customer_created`: ja of nee                                          |
+| `task_updated`                                     | `updateTask`                                                                | backoffice-gebruiker    | taak                                | success                     | `changed_fields`: namen van velden, **geen waarden**                   |
+| `task_cancelled`, `task_reset`                     | `cancelTask`, `resetTask`                                                   | backoffice-gebruiker    | taak                                | success                     | `from_status`, `to_status`                                             |
+| `task_completed`                                   | `completeTask`                                                              | technieker              | taak                                | success                     | `worked_minutes`                                                       |
+| `hours_corrected`                                  | `correctHours`                                                              | backoffice-gebruiker    | taak                                | success                     | `from_minutes`, `to_minutes` (de reden staat al in `task_completions`) |
+| `task_invoiced`, `task_invoice_undone`             | `markInvoiced` (één rij per taak), `unmarkInvoiced`                         | backoffice-gebruiker    | taak                                | success                     | leeg                                                                   |
+| `customer_created`, `customer_updated`             | `createCustomer`, `updateCustomer` (ook de klant die `createTask` aanmaakt) | backoffice-gebruiker    | klant                               | success                     | `changed_fields`: namen van velden, geen waarden                       |
+| `tasks_exported`                                   | export-route                                                                | backoffice-gebruiker    | leeg                                | success of failed           | `from`, `to`, `scope`, `row_count`                                     |
+| `access_denied`                                    | Server Actions en route handlers (`requireRole` weigert)                    | de aangemelde gebruiker | leeg                                | refused                     | `required_role`, `operation` (naam van de actie of route)              |
 
 **Bewust niet gelogd** (elk met motivatie, op de uitzonderingenlijst van de guardtest):
 
@@ -196,29 +196,37 @@ waarden `success` (gelukt), `refused` (geweigerd door een regel, bv. toegang, bl
 
 Voorgestelde tabel `audit_events` (naam uit het auditrapport):
 
-| Kolom         | Type en regel                                                                            | Opmerking                                                                                       |
-| ------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `id`          | `uuid`, primaire sleutel, `gen_random_uuid()`                                            |                                                                                                 |
-| `occurred_at` | `timestamptz not null default now()`                                                     | Klok van de database (ASVS 7.3.4); de app levert geen tijdstip aan                              |
-| `actor_id`    | `uuid null`, verwijst naar `profiles(id)` `on delete restrict`                           | Leeg als de actor onbekend is (mislukte aanmelding). Profielen worden nooit verwijderd          |
-| `action`      | `text not null` met `check` op lengte; de toegelaten waarden staan in de TypeScript-unie | Geen pg-enum: een nieuwe gebeurtenis zou dan een migratie van het type vragen                   |
-| `outcome`     | `text not null` met `check (outcome in ('success','refused','failed'))`                  |                                                                                                 |
-| `object_type` | `text null` met `check` op lengte                                                        | `task`, `customer` of `profile`                                                                 |
-| `object_id`   | `uuid null`                                                                              | Geen foreign key: het logboek moet blijven bestaan, ook zonder het object                       |
-| `ip`          | `text null` met `check (char_length(ip) <= 64)`                                          | Enkel bij aanmeldgebeurtenissen; IPv6 herleid tot het `/64`-prefix, zoals `normalizeIp` nu doet |
-| `details`     | `jsonb null`, `check (pg_column_size(details) <= 2000)`                                  | Per gebeurtenis een vast Zod-schema met `.strict()`; onbekende sleutels worden geweigerd        |
+| Kolom         | Type en regel                                                                            | Opmerking                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `id`          | `uuid`, primaire sleutel, `gen_random_uuid()`                                            |                                                                                          |
+| `occurred_at` | `timestamptz not null default now()`                                                     | Klok van de database (ASVS 7.3.4); de app levert geen tijdstip aan                       |
+| `actor_id`    | `uuid null`, verwijst naar `profiles(id)` `on delete restrict`                           | Leeg als de actor onbekend is (mislukte aanmelding). Profielen worden nooit verwijderd   |
+| `action`      | `text not null` met `check` op lengte; de toegelaten waarden staan in de TypeScript-unie | Geen pg-enum: een nieuwe gebeurtenis zou dan een migratie van het type vragen            |
+| `outcome`     | `text not null` met `check (outcome in ('success','refused','failed'))`                  |                                                                                          |
+| `object_type` | `text null` met `check` op lengte                                                        | `task`, `customer` of `profile`                                                          |
+| `object_id`   | `uuid null`                                                                              | Geen foreign key: het logboek moet blijven bestaan, ook zonder het object                |
+| `details`     | `jsonb null`, `check (pg_column_size(details) <= 2000)`                                  | Per gebeurtenis een vast Zod-schema met `.strict()`; onbekende sleutels worden geweigerd |
 
-- **Niet bewaard**: wachtwoorden, tokens, `token_hash`, sessie-id's, e-mailadressen, namen, telefoonnummers, adressen,
+- **Niet bewaard**: IP-adressen, wachtwoorden, tokens, `token_hash`, sessie-id's, e-mailadressen, namen, telefoonnummers, adressen,
   notities, redenen in vrije tekst, de oude en nieuwe waarde van velden, user agents, volledige headers.
 - **Waarom geen e-mailadres bij een mislukte aanmelding.** Dat adres is vaak een tikfout of het adres van iemand anders
   en is dan een persoonsgegeven van een derde. De tijdelijke teller `auth_attempts` heeft het adres nodig om te blokkeren
-  en wist het na 24 uur (ADR-0005); het logboek heeft het niet nodig om een aanval te herkennen (tijdstip, IP en regel
+  en wist het na 24 uur (ADR-0005); het logboek heeft het niet nodig om een aanval te herkennen (tijdstip en regel
   volstaan).
-- **Waarom het IP-adres wel bij aanmeldgebeurtenissen.** Zonder IP kan je bij een aanval niet zeggen of ze van binnen
-  of buiten kwam of van één plaats. Het is een persoonsgegeven en wordt even lang bewaard als de rest van de rij; het
-  staat enkel bij `login_*`, `password_reset_requested` en `link_verified`. Alternatief (zie vraag 3): helemaal geen IP.
+- **Waarom geen IP-adres, ook niet bij aanmelden (beslist door Jurgen).** Een IP-adres is een persoonsgegeven en voegt
+  voor een KMO van 0 tot 20 werknemers weinig toe aan wat het logboek moet kunnen: wie deed wat en wanneer.
+- **Hoe aanvallen dan toch herkend worden.**
+  - De limiter (ADR-0005) blijft de bron van waarheid voor blokkeren. De tabel `auth_attempts` bewaart het IP-adres en het
+    e-mailadres **24 uur** en wordt gewist bij een gelukte aanmelding, een nieuw wachtwoord of `unblockLogin`. Wie binnen
+    die 24 uur een aanval onderzoekt, vindt daar de IP's, tellers en tijdstippen. Het auditlogboek bevat ze niet.
+  - Het auditlogboek toont het patroon zonder IP: veel `login_failed`-rijen in korte tijd, een `login_blocked` met
+    `rule` (`account_ip`, `account` of `ip`) en een eventuele `login_unblocked`. Daaruit is te zien dat en wanneer er
+    een aanval was en welke regel sloeg.
+  - Wat na 24 uur niet meer te achterhalen valt, is van welk adres of netwerk een aanval kwam, en of ze van binnen of
+    buiten het bedrijf kwam. Dat is een bewuste afweging ten gunste van privacy. Is dat later nodig, dan is een IP-kolom
+    toevoegen een nieuwe beslissing (nieuwe ADR en migratie).
 - **Een wrapper, geen losse inserts.** Alle schrijfacties lopen via één functie `recordAuditEvent(db, event)` in
-  `src/lib/audit/`. Die valideert met Zod, normaliseert het IP, en weigert sleutels die niet in het schema van de
+  `src/lib/audit/`. Die valideert met Zod en weigert sleutels die niet in het schema van de
   gebeurtenis staan. Een unit test controleert dat geen enkel schema sleutels met de namen `email`, `password`,
   `token`, `name`, `phone` of `note` toelaat.
 - **Wie raakt de tabel aan.** Enkel server-code via Drizzle. RLS staat aan zonder policies (ADR-0002, regel 2) en de
@@ -226,7 +234,7 @@ Voorgestelde tabel `audit_events` (naam uit het auditrapport):
 
 ## Opties
 
-### Optie A: eigen tabel `audit_events` in Postgres via Drizzle (aanbevolen)
+### Optie A: eigen tabel `audit_events` in Postgres via Drizzle (aanvaard)
 
 **Wat.** Een nieuwe tabel, een nieuwe migratie (een nieuwe tabel; geen gegevens verwijderd of hernoemd, dus geen extra
 goedkeuring voor de migratie zelf), en `recordAuditEvent` op de plaatsen uit de lijst hierboven.
@@ -246,12 +254,12 @@ goedkeuring voor de migratie zelf), en `recordAuditEvent` op de plaatsen uit de 
   tussen bestaande en onbestaande adressen ontstaat (ADR-0005, "lekt de applicatie gebruikersnamen").
 - Bij `login_failed` zoeken we **geen** profiel op: dat zou een extra vraag geven voor bestaande adressen en dus een
   tijdsverschil. Daarom is het object leeg. Bij `login_blocked` kan het account via de limiter bekend zijn, maar ook
-  daar blijft het object leeg: het IP en de regel volstaan.
+  daar blijft het object leeg: de regel volstaat.
 
 **Integriteit.**
 
 - Een `BEFORE UPDATE OR DELETE`-trigger (rij) en een `BEFORE TRUNCATE`-trigger (statement) gooien een fout, behalve
-  voor `DELETE` van rijen die ouder zijn dan een ondergrens (voorstel 90 dagen, zie "Bewaartermijn"). Zo kan zelfs de rol
+  voor `DELETE` van rijen die ouder zijn dan een ondergrens (90 dagen, zie "Bewaartermijn"). Zo kan zelfs de rol
   die de tabel bezit (en RLS omzeilt) niets wijzigen, en blijft opschonen mogelijk. De trigger staat in een
   handgeschreven migratie, zoals `0005` voor `updated_at` (ADR-0003), omdat drizzle-kit geen triggers genereert.
 - **Beperking, eerlijk gezegd**: de app verbindt met de rol `postgres` (README: `DATABASE_URL`, ook via de pooler). Een
@@ -259,7 +267,7 @@ goedkeuring voor de migratie zelf), en `recordAuditEvent` op de plaatsen uit de 
   kan de trigger uitschakelen of de tabel laten vallen. De trigger beschermt dus tegen **fouten en misbruik via de
   app**, niet tegen een beheerder of een aanvaller met databasetoegang. Daar helpt enkel een logdienst buiten de
   database (optie D) of een aparte databaserol voor de app met enkel `insert` en `select` op deze tabel. Die rol is
-  een extra geheim per klant en daarom hier niet voorgesteld (zie vraag 6).
+  een extra geheim per klant en daarom niet gekozen (beslist: de trigger volstaat).
 - Een hashketen of ondertekening per rij is overkill voor deze schaal en wordt niet voorgesteld.
 
 | Aspect               | Beoordeling                                                                                                                                                                                                                                                                                                                            |
@@ -321,13 +329,13 @@ SaaS-logplatform), met eigen bewaartermijn en onwijzigbare opslag.
 
 ### Combinaties
 
-- **A + C (aanbevolen)**: het logboek voor gebeurtenissen, de serverlog voor technische fouten (zoals nu).
+- **A + C (aanvaard)**: het logboek voor gebeurtenissen, de serverlog voor technische fouten (zoals nu).
 - **A + B**: later, als een klant veldgeschiedenis van taken wil. Aparte ADR.
 - **A + D**: later, als een klant onwijzigbaarheid buiten de database eist. Aparte ADR en goedkeuring.
 
 ## Aanbeveling
 
-Optie **A**, gevolgd door het bijwerken van de bestaande `console.info` in `unblockLogin` naar een echte gebeurtenis.
+Optie **A** (aanvaard), gevolgd door het bijwerken van de bestaande `console.info` in `unblockLogin` naar een echte gebeurtenis.
 Motivatie:
 
 1. Het is de enige optie die **alle** gebeurtenissen van M4 dekt (aanmelden, exports, weigeringen, beheer) en
@@ -335,14 +343,14 @@ Motivatie:
 2. Het volgt de bestaande stack en patronen: Drizzle, een nieuwe tabel met RLS, een handgeschreven triggermigratie zoals
    ADR-0003, een guardtest zoals bij autorisatie en limiter. Geen nieuwe dependency, geen nieuwe leverancier, geen
    nieuw geheim, geen extra kost per klant.
-3. De privacy blijft klein: id's in plaats van namen en e-mailadressen, geen oude en nieuwe waarden, IP enkel bij aanmelden,
+3. De privacy blijft klein: id's in plaats van namen en e-mailadressen, geen oude en nieuwe waarden, geen IP-adres,
    een vaste termijn en automatische opschoning.
 4. De bekende zwakte (iemand met databasetoegang kan het wijzigen) is voor 0 tot 20 werknemers aanvaardbaar en wordt in dit
    document benoemd, niet verborgen. De uitweg (D, of een aparte databaserol) blijft open.
 
 ## Bewaartermijn
 
-- **Voorstel: 12 maanden** voor alle gebeurtenissen. Genoeg om een incident van een jaar geleden te onderzoeken, een
+- **Beslist: 12 maanden** voor alle gebeurtenissen. Genoeg om een incident van een jaar geleden te onderzoeken, een
   jaarlijkse audit te doorstaan en een vraag van een medewerker te beantwoorden; kort genoeg om niet "voor altijd" te
   zijn. Alternatieven: 6 maanden (minimaal, wat de meeste KMO's nodig hebben) of 24 maanden (voor wie jaarlijks
   controleert en dossiers lang open laat). Er is geen wettelijke minimumtermijn voor een beveiligingslogboek die ik kan
@@ -350,7 +358,7 @@ Motivatie:
 - **Link met V15 en #88.** V15 gaat over de bewaartermijn van taakgegevens (boekhouding, uren). Het logboek is geen
   boekhouding: het bevat geen uren of klantgegevens, enkel id's en tijdstippen. De termijn mag dus korter zijn dan die van
   V15 en hoeft niet erop te wachten. Wél moet de gekozen termijn in de privacydocumentatie van elke klant (#88) staan,
-  samen met de gegevens, het doel en het feit dat ook het IP-adres erin zit.
+  samen met de gegevens en het doel (profiel-id's, tijdstippen, resultaten; geen IP-adressen).
 - **Opschoning zonder cron** (zoals ADR-0005): bij het schrijven van een gebeurtenis wordt, hoogstens eenmaal per uur per
   serverproces, `delete from audit_events where occurred_at < now() - interval '12 months'` uitgevoerd (index op
   `occurred_at`, enkele rijen per keer). In een rustige periode blijven rijen dus langer staan; op deze schaal is dat
@@ -362,12 +370,12 @@ Motivatie:
 
 ## Inzien
 
-- **Eerste versie**: enkel via de database, voor Elmija als verwerker (Supabase-dashboard, SQL-editor, leestoegang
+- **Beslist, eerste versie**: enkel via de database, voor Elmija als verwerker (Supabase-dashboard, SQL-editor, leestoegang
   met de bestaande rol). Voor de klant zelf is er dus nog niets te zien. SQL in een dashboard is geen werkbare dagelijkse
   manier om dit te lezen. Daarom komt er in de README een korte sectie "Het auditlogboek raadplegen" met vaste queries
   (laatste aanmeldingen, acties van een profiel, geschiedenis van een taak, exports van de laatste maand), en
   een databasetest die elke query tegen het schema uitvoert zodat ze niet verouderen.
-- **Later (aanbevolen als volgende stap, niet in dezelfde PR)**: een leesscherm voor backoffice ("Activiteit"), met filter op
+- **Later (beslist als aparte stap, niet in dezelfde PR)**: een leesscherm voor backoffice ("Activiteit"), met filter op
   gebruiker, soort en periode. Dat is een nieuw scherm en volgt dus de volgorde uit CLAUDE.md: eerst analyse en ontwerp
   (designer), dan goedkeuring door jou, dan bouwen. Er moet ook beslist worden of een backoffice-gebruiker de
   aanmeldgebeurtenissen van collega's mag zien (werknemersprivacy, te bespreken met de klant).
@@ -397,7 +405,7 @@ hieronder.
 
 - **Unit (Vitest)**:
   - `recordAuditEvent`: schema per gebeurtenis (`.strict()`, onbekende sleutels geweigerd, verboden sleutels
-    `email|password|token|name|phone|note` nergens toegelaten), IP-normalisatie, grootte van `details`.
+    `email|password|token|name|phone|note|ip` nergens toegelaten), grootte van `details`.
   - Per Server Action: bij succes wordt precies de verwachte gebeurtenis geschreven (juiste actor, object, resultaat),
     bij een weigering `refused` waar voorzien, en bij een fout geen gebeurtenis. Bestaande actietests worden daarvoor uitgebreid.
   - De opschoningsregel en de constante voor de bewaartermijn.
@@ -412,11 +420,12 @@ hieronder.
   - Elke query uit de README-sectie werkt tegen het schema.
 - **End-to-end (Playwright)**: één stroom in de bestaande opzet (`e2e/support`, database via de hulpen van
   `authorization-support.ts`): een backoffice-gebruiker maakt een taak, schakelt een technieker uit en exporteert; daarna
-  bevat `audit_events` de verwachte rijen, en een mislukte aanmelding geeft een `login_failed` zonder e-mailadres.
+  bevat `audit_events` de verwachte rijen, en een mislukte aanmelding geeft een `login_failed` zonder e-mailadres en zonder IP-adres.
 - **CI**: draait binnen de bestaande jobs (lint met Prettier op het document, typecheck, unit, `test:db`, e2e). Er is geen wijziging van
   de CI-configuratie nodig. Semgrep blijft zoals het is.
-- **Privacytest**: een test die een hele e2e-stroom doorloopt en daarna controleert dat in `details` en `ip` geen `@`-teken
-  en geen bekende testwachtwoord of tokenwaarde voorkomt.
+- **Privacytest**: een test die een hele e2e-stroom doorloopt en daarna controleert dat in de rijen van `audit_events` (alle
+  kolommen en `details`) geen `@`-teken, geen IP-adres (IPv4- of IPv6-patroon) en geen bekende testwachtwoord- of tokenwaarde
+  voorkomt. Een databasetest controleert bovendien dat de tabel geen kolom `ip` heeft.
 
 ## Prestaties
 
@@ -426,44 +435,66 @@ hieronder.
   `(object_type, object_id, occurred_at)` voor "wat gebeurde er met deze taak". Meer niet; elke index vertraagt het schrijven.
 - Bulk: `markInvoiced` schrijft tot 50 rijen (één per taak, `PAGE_SIZE`) in één meervoudige `insert`.
 - Een aanval met veel adressen kan veel `login_failed`-rijen veroorzaken. De limiter begrenst dat per IP (30 per 15 minuten) en
-  het logboek schrijft `login_blocked` maar eenmaal per blokkering. Bij een aanval met duizenden IP's groeit de tabel;
+  het logboek schrijft `login_blocked` maar eenmaal per blokkering. Bij een aanval met duizenden IP's groeit de tabel (zonder dat die IP's erin staan);
   dat valt op de opschoning en de bewaartermijn op en is aanvaardbaar. Te bewaken, zie "Open punten".
 
 ## Beslissing
 
-**Open.** Dit is een voorstel. Pas nadat Jurgen de vragen hieronder beantwoord heeft, wordt de status "Aanvaard" en
-wordt de bouw opgesplitst in kleine pull requests (zie "Voorstel voor de bouw"). Tot dan wordt er niets gebouwd.
+Jurgen heeft op 16/12/2026 beslist (commentaar op PR #167):
 
-## Vragen voor Jurgen
+1. **Optie A**: een eigen tabel `audit_events` in Postgres via Drizzle, enkel aanvullen (geen wijzigen of wissen door de app),
+   geschreven vanuit elke actie. De serverlogs blijven voor technische fouten.
+2. **Bewaartermijn: 12 maanden.**
+3. **Geen IP-adres**, ook niet bij aanmeldgebeurtenissen. De tabel heeft geen kolom `ip`. De limiter (`auth_attempts`) houdt
+   de IP's 24 uur bij voor het blokkeren; het auditlogboek bevat ze nooit (zie "Velden en privacy").
+4. **Inzien: eerst via de database** met kant-en-klare queries in de README; een leesscherm volgt later via een aparte
+   ontwerpstap.
 
-1. **Optie.** Akkoord met optie A (eigen tabel, aangevuld met de bestaande serverlogs)? Of liever een andere (B, C of D)?
-2. **Bewaartermijn.** 12 maanden (voorstel), 6 of 24?
-3. **IP-adres.** Akkoord dat het IP-adres bij aanmeldgebeurtenissen wordt bewaard (anders is een aanval moeilijker te
-   duiden), of liever helemaal geen IP in het logboek?
-4. **Gebeurtenissen.** Akkoord met de lijst, inclusief de weglatingen (`pickUpTask`, `searchCustomers`, `signOut`) en met het
-   loggen van `access_denied` enkel voor acties en routes, niet voor pagina's?
-5. **Inzien.** Eerste versie enkel via de database en README-queries, met een leesscherm als aparte, latere stap (eerst ontwerp)?
-   Of moet dat scherm al in de eerste versie?
-6. **Integriteit.** Is "trigger tegen wijzigen en wissen door de app" genoeg, wetende dat iemand met databasetoegang het kan
-   omzeilen? Of wil je een aparte databaserol met enkel `insert` en `select` (extra geheim per klant, een tweede
-   verbindingsstring)?
-7. **Uitval.** Akkoord met de regel: bij wijzigingen in onze eigen database faalt de actie als de logregel faalt; bij
-   aanmelden en Supabase-Auth-acties wordt enkel een fout in de serverlog genoteerd?
-8. **Privacy.** Wil je dat de bewaartermijn en de gegevens in dit logboek in de privacydocumentatie van elke klant (#88)
-   komen, en zo ja, wie schrijft dat (analyst)?
+De overige voorstellen uit dit document zijn als aanbevolen aanvaard:
 
-## Voorstel voor de bouw (na aanvaarding)
+- de lijst gebeurtenissen en de weglatingen (`pickUpTask`, `searchCustomers`, `signOut`, `cancelPasswordReset`);
+- `access_denied` enkel voor acties en routes, niet voor pagina's;
+- een trigger tegen wijzigen en wissen in plaats van een aparte databaserol (met de beperking uit optie A);
+- de uitvalregel: bij wijzigingen in onze eigen database faalt de actie als de logregel faalt; bij aanmelden en
+  Supabase-Auth-acties wordt enkel een fout in de serverlog genoteerd;
+- de guardtest en de testaanpak.
 
-Elk een eigen kleine pull request, zonder extra dependency:
+Nog niet beslist: wie de privacydocumentatie per klant (#88) schrijft (zie "Open punten").
 
-1. Tabel, triggers, `recordAuditEvent`, Zod-schema's, unit- en databasetests (nog zonder aanroepen).
-2. Aanmeld- en beheergebeurtenissen (`login_*`, `password_*`, `technician_*`, `invitation_*`), met de bestaande limiter-aanroepen.
-3. Taak- en klantgebeurtenissen en `tasks_exported`, in dezelfde transacties.
-4. Guardtest, README-sectie met queries, e2e-stroom, `access_denied`.
-5. (Apart, eerst ontwerp) een leesscherm voor backoffice.
+## Implementatie
 
-Een databasemigratie met een nieuwe tabel en triggers is niet-destructief; geen afwijking van een bestaande ADR. Raakt de
-CI-configuratie niet.
+Een developer kan met deze stappen starten. Elke stap is een eigen kleine pull request, zonder extra dependency, met tests.
+De migratie maakt een nieuwe tabel aan en verwijdert of hernoemt niets; ze raakt de CI-configuratie niet.
+
+1. **Migratie, schema en trigger** (`drizzle/`, `src/db/schema.ts`)
+   - Tabel `audit_events` met de kolommen uit "Velden en privacy" (geen `ip`) en de drie indexen uit "Prestaties".
+   - In dezelfde migratie: `alter table ... enable row level security` zonder policies en `revoke all` voor `anon` en
+     `authenticated`.
+   - Handgeschreven triggermigratie (zoals `0005`, ADR-0003): `BEFORE UPDATE OR DELETE` per rij en `BEFORE TRUNCATE` per
+     statement; `DELETE` enkel toegestaan voor rijen ouder dan 90 dagen.
+2. **Module `src/lib/audit/`**
+   - TypeScript-unie met de gebeurtenisnamen, een `.strict()`-Zod-schema per gebeurtenis voor `details`, en
+     `recordAuditEvent(db, event)`. De wrapper accepteert zowel de gewone database als een transactie.
+   - Constante voor de bewaartermijn (12 maanden) en de opschoning: hoogstens eenmaal per uur per serverproces een `delete`
+     van rijen ouder dan de termijn.
+   - Unit tests: schema's, verboden sleutels, grootte van `details`, opschoningsregel.
+3. **Aanroepen per actie**, in de volgorde van de kleine pull requests:
+   - aanmeld- en beheergebeurtenissen (`login_*`, `password_*`, `link_verified`, `technician_*`, `invitation_*`,
+     `login_unblocked`); de bestaande `console.info` in `unblockLogin` wordt een echte gebeurtenis;
+   - taak- en klantgebeurtenissen en `tasks_exported`, in dezelfde transactie als de wijziging (de bestaande
+     `...InTransaction`-functies in `src/lib/tasks/`);
+   - `access_denied` bij weigering door `requireRole` in acties en routes.
+   - Per actie een test: juiste actor, object en resultaat; bij een fout geen gebeurtenis; nooit een IP-adres of e-mailadres.
+4. **Guardtest** `src/lib/audit/audit-guard.test.ts` zoals beschreven onder "Hoe het gegarandeerd wordt dat elke nieuwe Server
+   Action logt", met de uitzonderingenlijst `searchCustomers`, `signOut`, `cancelPasswordReset`, `pickUpTask`.
+5. **README-sectie "Het auditlogboek raadplegen"** met vaste queries (laatste aanmeldingen en blokkeringen, acties van een
+   profiel, geschiedenis van een taak, exports van de laatste maand, aantal `login_failed` per uur) en een databasetest
+   (`*.db.test.ts`) die elke query tegen het schema uitvoert.
+6. **Databasetests** (`pnpm test:db`): geen rechten voor `anon` en `authenticated`, `UPDATE`/`DELETE` van een jonge rij en
+   `TRUNCATE` geweigerd, `DELETE` van een oude rij toegestaan, atomiciteit met de domeinwijziging, geen kolom `ip`.
+7. **End-to-end en privacytest** (Playwright): taak maken, technieker uitschakelen, exporteren en een mislukte aanmelding;
+   daarna de verwachte rijen en geen `@`-teken, IP-adres of geheim in het logboek.
+8. **Apart en later**: een leesscherm "Activiteit" voor backoffice, pas na analyse en ontwerp (CLAUDE.md, rollen en volgorde).
 
 ## Overwogen alternatieven
 
@@ -483,10 +514,11 @@ CI-configuratie niet.
 - Negatief / risico's:
   - Elke nieuwe actie moet een gebeurtenis kennen; de guardtest dwingt dat af maar bewijst enkel dat een aanroep bestaat.
   - Wijzigingen buiten de app om (SQL, dashboard) komen niet in het logboek; iemand met databasetoegang kan het logboek
-    wijzigen (benoemd; zie vraag 6).
+    wijzigen (benoemd; Jurgen koos de trigger boven een aparte databaserol).
   - Toegangsweigeringen op pagina's worden niet gelogd (afwijking van ASVS 7.2.2, bewust).
   - Zonder leesscherm is het logboek enkel via SQL te raadplegen; de README-queries zijn een noodoplossing.
-  - Het logboek bevat persoonsgegevens (profiel-id's, IP's): informatieplicht en bewaartermijn horen in de privacydocumentatie
+  - Zonder IP-adres is na 24 uur niet meer te zien van waar een aanval kwam (enkel `auth_attempts` heeft ze, 24 uur).
+  - Het logboek bevat persoonsgegevens (profiel-id's en tijdstippen): informatieplicht en bewaartermijn horen in de privacydocumentatie
     van de klant.
   - De opschoning zonder cron laat rijen in een rustige periode langer staan dan 12 maanden.
 - Wat agents hierdoor wel en niet mogen doen: na aanvaarding elke nieuwe Server Action of route handler een gebeurtenis laten
@@ -500,4 +532,6 @@ CI-configuratie niet.
   Auth zelf aan gebeurtenissen bewaart; of de gebruikte databaserol op het gehoste project `TRUNCATE`-triggers en
   `revoke` toelaat zoals lokaal (de migratie moet in CI en op een testproject slagen); de exacte ASVS-nummering tegen de brontekst.
 - Juridisch: de grondslag en de termijn zijn mijn lezing; de klant of een jurist bevestigt.
+- Nog te beslissen: wie de privacydocumentatie per klant (#88) schrijft (analyst?) en dat de bewaartermijn en de gegevens van dit
+  logboek daarin komen.
 - Te bewaken na de bouw: groei van de tabel bij een aanval met veel IP's; of 12 maanden in de praktijk volstaat.
