@@ -304,8 +304,30 @@ describe("clearFailedLoginsOfAccount (a new password after a reset link, K12)", 
     expect((await beginLoginAttempt(email, IP_A, at(2))).allowed).toBe(true);
   });
 
+  it("removes the attempts on every address that is passed, normalised, and skips what is no address (issue #141)", async () => {
+    const profileEmail = address("profile");
+    const authEmail = address("auth");
+    const other = address("other");
+    await fail(profileEmail, IP_A, 2);
+    await fail(authEmail, IP_B, 3);
+    await fail(other, IP_A, 1);
+
+    await clearFailedLoginsOfAccount([
+      ` ${profileEmail.toUpperCase()} `,
+      authEmail,
+      "geen adres",
+      undefined,
+      null,
+    ]);
+
+    expect(await rowsOf(profileEmail)).toHaveLength(0);
+    expect(await rowsOf(authEmail)).toHaveLength(0);
+    expect(await rowsOf(other)).toHaveLength(1);
+  });
+
   it("does nothing for something that is no address", async () => {
     await expect(clearFailedLoginsOfAccount("geen adres")).resolves.toBeUndefined();
+    await expect(clearFailedLoginsOfAccount([])).resolves.toBeUndefined();
   });
 });
 

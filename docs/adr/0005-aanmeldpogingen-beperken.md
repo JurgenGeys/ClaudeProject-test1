@@ -316,8 +316,7 @@ Jurgen volgde deze aanbeveling. De uitvoering is een apart bouwwerk met eigen is
 - Een blokkering vervalt vanzelf na 15 minuten; er is geen blijvende blokkering. Dat is een bewuste keuze: geen
   lockout die enkel een beheerder kan opheffen.
 - **In de eerste versie komt een deblokkeerknop voor backoffice** (beslist door Jurgen): een Server Action met
-  `requireRole` (backoffice), input gevalideerd met Zod (het id van een bestaand profiel, K10), die alle rijen van dat account (alle soorten
-  en alle IP's) uit `auth_attempts` wist en een logregel schrijft (wie, welk account, wanneer). Het ontwerp (goedgekeurd door het mergen van PR #138):
+  `requireRole` (backoffice), input gevalideerd met Zod (het id van een bestaand profiel, K10), die enkel de mislukte aanmeldpogingen (`kind = login`) van dat account, van alle IP's, uit `auth_attempts` wist (de teller voor "wachtwoord vergeten" blijft; beslist door Jurgen, 15/12/2026, commentaar op PR #143) en een logregel schrijft (wie, welk account, wanneer). Het ontwerp (goedgekeurd door het mergen van PR #138):
   `docs/design/taakplanning.md`, BT-21 en BT-22 (PR #138). Blokkeringen per IP zijn niet zichtbaar en niet op te heffen (K11).
 - Is de enige backoffice-gebruiker zelf geblokkeerd, dan wacht die maximaal 15 minuten; een tweede
   backoffice-account is aan te raden. Handmatig rijen verwijderen in het Supabase-dashboard is niet de bedoeling:
@@ -391,11 +390,11 @@ oplevering):
 4. **Drempels** (binnen 15 minuten): **5** mislukte pogingen per account + IP, **20** per account, **30** per IP. Daarna
    **15 minuten** blokkering.
 5. **Melding** bij blokkering: "Te veel pogingen. Probeer het over enkele minuten opnieuw." (zelfde voor elk adres).
-6. **Deblokkeerknop voor backoffice** in de eerste versie.
+6. **Deblokkeerknop voor backoffice** in de eerste versie. Ze wist enkel de mislukte aanmeldpogingen (`kind = login`) van het account, alle IP's; de teller voor "wachtwoord vergeten" blijft (beslist door Jurgen, 15/12/2026).
 7. **Geen HMAC-sleutel en geen nieuwe omgevingsvariabele.** Gegevens in de tellertabel minimaal houden en na 24 uur
    verwijderen (zie "GDPR").
 8. **Opheffen** gebeurt op basis van het id van een bestaand profiel (K10); blokkeringen per IP zijn niet zichtbaar en
-   niet op te heffen (K11). Het ontwerp staat in `docs/design/taakplanning.md` (BT-21 en BT-22, PR #138).
+   niet op te heffen (K11); opheffen wist enkel `kind = login` (beslist door Jurgen, 15/12/2026). Het ontwerp staat in `docs/design/taakplanning.md` (BT-21 en BT-22, PR #138).
 9. **Een geslaagd nieuw wachtwoord via "Wachtwoord vergeten" wist de mislukte aanmeldpogingen van dat account** (K12; zie
    onder "Aanvulling bij het ontwerp"), niet de pogingen per IP.
 10. **"Uitnodiging opnieuw versturen"** valt buiten de teller van wachtwoord-vergeten (V-A2; zie onder).

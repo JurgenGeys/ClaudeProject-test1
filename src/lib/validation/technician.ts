@@ -28,3 +28,9 @@ export type TechnicianInput = z.infer<typeof technicianSchema>;
 
 /** Id of a technician, as the "opnieuw versturen" form sends it. */
 export const technicianIdSchema = z.uuid();
+
+/**
+ * Input of "Blokkering opheffen" (design B7, K10): only the id of an existing profile, never a
+ * typed e-mail address, so the action cannot be used to find out which addresses exist.
+ */
+export const unblockLoginSchema = z.object({ profileId: z.uuid() });

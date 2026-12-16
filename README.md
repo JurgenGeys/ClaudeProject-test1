@@ -295,8 +295,15 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
 - **Nieuwe aanmeldweg?** Een test (`src/lib/auth/attempt-limiter-guard.test.ts`) laat de build falen als een bestand
   `signInWithPassword` of `resetPasswordForEmail` aanroept zonder eerst de teller te raadplegen. Enige uitzondering, met
   motivatie in de test: `resendInvite` (enkel voor aangemelde backoffice).
-- **Deblokkeren** door de backoffice komt in een volgende bouwtaak (BT-22, scherm Techniekers). Tot dan vervalt een
-  blokkering na 15 minuten.
+- **Deblokkeren** door de backoffice (BT-22) kan op `/technicians` (menu Techniekers). Bij een actieve technieker, en bij
+  een collega in het blok **Kantoor**, staat "Aanmelden geblokkeerd tot 14:35" (Belgische tijd) en de knop **Blokkering
+  opheffen** (met bevestigingsdialoog), zolang er voor dat account een blokkering loopt (de regel per account, of per
+  account + IP). Het uur komt uit dezelfde functie als het aanmelden (`getLoginBlocks`). De actie `unblockLogin` krijgt enkel
+  het id van een bestaand, actief profiel (nooit een ingetypt adres), wist de mislukte aanmeldpogingen van dat account
+  van elk IP en voor beide adressen (dat van het profiel en dat in Supabase Auth, die kunnen verschillen) en schrijft een
+  logregel met alleen id's. Blokkeringen per IP zijn niet zichtbaar en niet op te heffen: ze vervallen na 15 minuten,
+  net als alle andere blokkeringen. Geen IP-adressen of aantallen op het scherm.
+  Een aanvraag voor "wachtwoord vergeten" blijft ook na het opheffen meetellen (de teller voor mails wordt niet gewist).
 
 ### Techniekers uitnodigen
 

@@ -40,7 +40,7 @@ de bestanden die naar de browser gaan. Een uitgeschakelde technieker verliest me
 **Wat eerst.**
 
 1. `sslmode=verify-full` (of minstens `require`) in `DATABASE_URL` en "Enforce SSL" aan in Supabase (H1).
-2. Een eigen rate limit op aanmelden en "wachtwoord vergeten" (per IP en per e-mailadres) (H2; gebouwd in BT-21, zie de opvolging bij H2).
+2. Een eigen rate limit op aanmelden en "wachtwoord vergeten" (per IP en per e-mailadres) (H2; gebouwd in BT-21 en BT-22, zie de opvolging bij H2).
 3. Sessiekoekjes `HttpOnly` en `Secure` maken, en een maximale sessieduur instellen (M1, M2).
 4. Security headers in `next.config.ts` (M3).
 5. Een eenvoudig auditlogboek voor aanmelden, beheeracties en exports (M4).
@@ -91,7 +91,7 @@ zonder account rechtstreeks gegevens kan lezen of wijzigen.
 | **T**ampering              | Velden vervalsen in Server Actions, race conditions | Zod, actor uit sessie, `FOR UPDATE` + versie                             | Laag                                               |
 | **R**epudiation            | Ontkennen van uitschakelen, export, correcties      | `*_by`-kolommen op taken                                                 | M4: geen auditlog voor login/beheer/export/klanten |
 | **I**nformation disclosure | IDOR, lekken via logs, onversleutelde DB-verbinding | Filters op `assignee_id`, foutmeldingen zonder data                      | H1, L3                                             |
-| **D**enial of service      | Login-limiet uitputten, mailquota uitputten         | Supabase-limieten                                                        | H2                                                 |
+| **D**enial of service      | Login-limiet uitputten, mailquota uitputten         | Eigen teller met opheffen door backoffice, Supabase-limieten             | H2 (rest)                                          |
 | **E**levation of privilege | Technieker → backoffice, RLS omzeilen               | Rol enkel uit `profiles`, geen rolwissel in de app, RLS zonder policies  | Laag (L2, L4)                                      |
 
 ## 3. Toetsing aan OWASP ASVS 4.0.3 niveau 2
@@ -265,7 +265,7 @@ Geen.
 
 #### H2. Geen eigen bescherming tegen brute force; Supabase-limiet telt per server, niet per aanvaller
 
-> **Opvolging (15 december 2026): grotendeels opgelost in issue #106 (ADR-0005, bouwtaak BT-21).** Aanmelden en
+> **Opvolging (15 december 2026): grotendeels opgelost in issue #106 (ADR-0005, bouwtaken BT-21 en BT-22).** Aanmelden en
 > "wachtwoord vergeten" hebben nu een eigen teller in Postgres (`auth_attempts`, `src/lib/auth/attempt-limiter.ts`): 5
 > mislukte pogingen per account + IP, 20 per account en 30 per IP binnen 15 minuten geven 15 minuten blokkering;
 > "wachtwoord vergeten" mag 3 keer per uur per adres en 10 keer per uur per IP een mail vragen (daarboven stil geen
@@ -275,8 +275,18 @@ Geen.
 > Supabase-project, die per klant nagekeken worden (README, checklist punt 9); (2) het gedrag van `x-forwarded-for` op
 > Vercel en de Supabase-limiet zijn nog niet getest tegen de online omgeving; (3) credential stuffing vanaf zeer veel
 > IP-adressen met één poging per account blijft zichtbaar maar niet volledig te stoppen; (4) minimumlengte 12, controle op
-> gelekte wachtwoorden en MFA uit het voorstel hieronder zijn niet gebouwd; (5) het deblokkeren door de backoffice komt
-> in BT-22. De tekst hieronder is de oorspronkelijke bevinding.
+> gelekte wachtwoorden en MFA uit het voorstel hieronder zijn niet gebouwd. **Deblokkeren (BT-22, gebouwd):** de backoffice
+> ziet op het scherm Techniekers wie voor het moment niet kan aanmelden ("Aanmelden geblokkeerd tot 14:35", ook voor de
+> kantoorcollega's in het blok Kantoor) en kan de blokkering opheffen. Dat is een Server Action die eerst de rol
+> controleert (`requireRole("backoffice")`), enkel het id van een bestaand, actief profiel accepteert (Zod, geen ingetypt
+> adres, dus geen manier om te testen welke adressen bestaan; een onbekend id, een uitgeschakeld account en een openstaande
+> uitnodiging krijgen hetzelfde antwoord) en enkel de mislukte aanmeldpogingen van dat account wist, voor het adres van het
+> profiel én dat van Supabase Auth. De pagina toont enkel het einde van de blokkering, nooit IP-adressen of aantallen;
+> blokkeringen per IP zijn niet op te heffen (ze vervallen na 15 minuten). Het lockout-risico (iemand die een adres kent en
+> het account vastzet) is daarmee beperkt tot hoogstens 15 minuten of tot kantoor ingrijpt. Getest met unit-, actie-,
+> database-, end-to-end- en toegankelijkheidstests en in de autorisatiematrix. **Nog open:** er is geen auditlogboek (#110;
+> het opheffen staat enkel in de serverlog, met id's), en iedere backoffice-gebruiker kan elke blokkering opheffen, ook die
+> van een echte aanval: het dialoogvenster waarschuwt daarvoor. De tekst hieronder is de oorspronkelijke bevinding.
 
 - **Beschrijving.** Aanmelden (`src/app/login/actions.ts:63-64`) en "wachtwoord vergeten"
   (`src/app/forgot-password/actions.ts:63`) roepen Supabase Auth aan **vanaf de server**. Supabase ziet dus

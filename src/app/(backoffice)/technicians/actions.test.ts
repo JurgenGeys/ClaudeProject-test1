@@ -67,6 +67,23 @@ vi.mock("@/lib/supabase/credentials", () => ({
 
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  },
+}));
+
+// The counter has its own database tests; here only what the action asks of it matters.
+const clearFailedLoginsOfAccount = vi.fn();
+vi.mock("@/lib/auth/attempt-limiter", () => ({
+  clearFailedLoginsOfAccount: (...args: unknown[]) => clearFailedLoginsOfAccount(...args),
+}));
+// `auth.users` is read by `readAuthEmails`; `accountEmails` (pure) stays real.
+const readAuthEmails = vi.fn();
+vi.mock("@/lib/technicians/login-blocks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/technicians/login-blocks")>()),
+  readAuthEmails: (...args: unknown[]) => readAuthEmails(...args),
+}));
 
 import { AuthError } from "@/lib/auth/session";
 import { AUTH_BAN_TIMEOUT_MS } from "@/lib/technicians/ban";
@@ -77,6 +94,7 @@ import {
   reactivateTechnician,
   resendInvite,
   revokeInvitation,
+  unblockLogin,
 } from "./actions";
 
 function form(fields: Record<string, string>): FormData {
@@ -104,6 +122,8 @@ beforeEach(() => {
   consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
   requireRole.mockResolvedValue(sofie);
   existingProfiles.mockResolvedValue([]);
+  clearFailedLoginsOfAccount.mockResolvedValue(undefined);
+  readAuthEmails.mockResolvedValue(new Map());
   inviteUserByEmail.mockResolvedValue({ data: { user: { id: authUserId } }, error: null });
   deleteUser.mockResolvedValue({ error: null });
   updateUserById.mockResolvedValue({ error: null });
@@ -1247,5 +1267,187 @@ describe("revokeInvitation", () => {
     }
     expect(updateUserById).toHaveBeenNthCalledWith(2, id, { ban_duration: "none" });
     expect(deleteUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("unblockLogin", () => {
+  const profileId = "22222222-2222-4222-8222-222222222222";
+  const kevin = { email: "kevin@frisair.be", isActive: true, invitePending: false };
+  const notActive = {
+    ok: false,
+    fieldErrors: {},
+    formError: "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
+  };
+  let consoleInfo: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    existingProfiles.mockResolvedValue([kevin]);
+    consoleInfo = vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+
+  /** Runs the action; a success ends in a redirect, which the mock turns into an error. */
+  async function run(fields: Record<string, string> = { profileId }) {
+    try {
+      return { state: await unblockLogin(null, form(fields)) };
+    } catch (error) {
+      return { redirect: (error as Error).message };
+    }
+  }
+
+  describe("who may do it", () => {
+    it("checks the backoffice role first and touches nothing for a technician", async () => {
+      requireRole.mockRejectedValue(new AuthError("forbidden"));
+      const { state } = await run();
+      expect(requireRole).toHaveBeenCalledWith("backoffice");
+      expect(state).toEqual({
+        ok: false,
+        fieldErrors: {},
+        formError: "Je hebt geen toegang om dit te doen.",
+      });
+      expect(existingProfiles).not.toHaveBeenCalled();
+      expect(readAuthEmails).not.toHaveBeenCalled();
+      expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["unauthenticated", "Je bent niet (meer) aangemeld. Meld je opnieuw aan."],
+      ["password-pending", "Je bent niet (meer) aangemeld. Meld je opnieuw aan."],
+      ["inactive", "Je account is uitgeschakeld. Neem contact op met kantoor."],
+    ] as const)("refuses a caller who is %s", async (code, formError) => {
+      requireRole.mockRejectedValue(new AuthError(code));
+      expect((await run()).state).toMatchObject({ ok: false, formError });
+      expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
+    });
+
+    it("does not hide unexpected errors of the role check", async () => {
+      requireRole.mockRejectedValue(new Error("boom"));
+      await expect(unblockLogin(null, form({ profileId }))).rejects.toThrow("boom");
+    });
+  });
+
+  describe("validation of the id (K10: no typed e-mail address)", () => {
+    it.each([
+      ["missing", {}],
+      ["empty", { profileId: "" }],
+      ["not an id", { profileId: "kevin" }],
+      ["an e-mail address", { profileId: "kevin@frisair.be" }],
+      ["an id with extra text", { profileId: `${profileId} ` }],
+      ["an id that is nearly valid", { profileId: "22222222-2222-4222-8222-22222222222" }],
+    ])(
+      "refuses %s with the same answer as an unknown profile, without any lookup",
+      async (_n, fields) => {
+        const { state } = await run(fields);
+        expect(state).toEqual(notActive);
+        expect(existingProfiles).not.toHaveBeenCalled();
+        expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
+      },
+    );
+
+    it("ignores an e-mail address in another field: only profileId is read", async () => {
+      const { state } = await run({ email: "kevin@frisair.be", id: profileId });
+      expect(state).toEqual(notActive);
+      expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("which profiles", () => {
+    it.each([
+      ["does not exist", []],
+      ["is switched off", [{ ...kevin, isActive: false }]],
+      ["has not accepted the invitation", [{ ...kevin, invitePending: true }]],
+    ])("refuses a profile that %s with the same answer, and wipes nothing", async (_n, rows) => {
+      existingProfiles.mockResolvedValue(rows);
+      const { state } = await run();
+      expect(state).toEqual(notActive);
+      expect(readAuthEmails).not.toHaveBeenCalled();
+      expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
+      expect(consoleInfo).not.toHaveBeenCalled();
+      expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("does not reveal anything about the profile in a refusal", async () => {
+      existingProfiles.mockResolvedValue([{ ...kevin, isActive: false }]);
+      const answer = JSON.stringify((await run()).state);
+      expect(answer).not.toContain("kevin@frisair.be");
+      expect(answer).not.toContain(profileId);
+    });
+  });
+
+  describe("lifting the block", () => {
+    it("wipes the attempts of the address of the profile, then refreshes and redirects with the id", async () => {
+      const result = await run();
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledTimes(1);
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["kevin@frisair.be"]);
+      expect(readAuthEmails).toHaveBeenCalledWith(expect.anything(), [profileId]);
+      expect(revalidatePath).toHaveBeenCalledWith("/technicians");
+      expect(result).toEqual({ redirect: `NEXT_REDIRECT:/technicians?unblocked=${profileId}` });
+    });
+
+    it("also wipes the address in Supabase Auth when it differs from the profile (issue #141)", async () => {
+      readAuthEmails.mockResolvedValue(new Map([[profileId, "Kevin.Wouters@frisair.be"]]));
+      await run();
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith([
+        "kevin@frisair.be",
+        "Kevin.Wouters@frisair.be",
+      ]);
+    });
+
+    it("asks for the same address once when Auth only differs in capitals or spaces", async () => {
+      readAuthEmails.mockResolvedValue(new Map([[profileId, " Kevin@FrisAir.be "]]));
+      await run();
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["kevin@frisair.be"]);
+    });
+
+    it("works for an office colleague as well, and for oneself", async () => {
+      existingProfiles.mockResolvedValue([{ ...kevin, email: "sofie@frisair.be" }]);
+      const result = await run();
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["sofie@frisair.be"]);
+      expect(result.redirect).toContain("/technicians?unblocked=");
+    });
+
+    it("gives the same success when there was nothing to lift any more (idempotent)", async () => {
+      clearFailedLoginsOfAccount.mockResolvedValue(undefined);
+      const first = await run();
+      const second = await run();
+      expect(second).toEqual(first);
+    });
+
+    it("logs the id of who lifted it and of the profile, and nothing else", async () => {
+      readAuthEmails.mockResolvedValue(new Map([[profileId, "auth@frisair.be"]]));
+      await run();
+      expect(consoleInfo).toHaveBeenCalledTimes(1);
+      const [, json] = consoleInfo.mock.calls[0] as [string, string];
+      expect(JSON.parse(json)).toEqual({
+        event: "login_unblocked",
+        by: sofie.id,
+        profile: profileId,
+      });
+      expect(JSON.stringify(consoleInfo.mock.calls)).not.toMatch(
+        /frisair\.be|@|\d+\.\d+\.\d+\.\d+/,
+      );
+    });
+  });
+
+  describe("when something fails", () => {
+    it("says it did not work, keeps the dialog's page as it is, and logs without an address", async () => {
+      clearFailedLoginsOfAccount.mockRejectedValue(
+        Object.assign(new Error("connection to kevin@frisair.be failed"), { code: "ECONNRESET" }),
+      );
+      const result = await run();
+      expect(result.state).toEqual({
+        ok: false,
+        fieldErrors: {},
+        formError: "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
+      });
+      expect(revalidatePath).not.toHaveBeenCalled();
+      expect(consoleInfo).not.toHaveBeenCalled();
+      expect(JSON.stringify(consoleError.mock.calls)).not.toContain("kevin@frisair.be");
+    });
+
+    it("says the same when reading the profile fails", async () => {
+      existingProfiles.mockRejectedValue(new Error("database down"));
+      expect((await run()).state).toMatchObject({ ok: false });
+      expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
+    });
   });
 });

@@ -2,10 +2,12 @@
 
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
 import { profiles } from "@/db/schema";
 import { authFailureMessage } from "@/lib/auth/action-errors";
+import { clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole } from "@/lib/auth/session";
 import { SiteUrlError, getInviteRedirectUrl } from "@/lib/site-url";
@@ -28,7 +30,12 @@ import { revokeInvitationProfile, type RevokeOutcome } from "@/lib/technicians/r
 import { TECHNICIAN_ACTION_MESSAGES } from "@/lib/technicians/messages";
 import { reactivateTechnicianProfile, type ReactivateOutcome } from "@/lib/technicians/reactivate";
 import { TECHNICIAN_MESSAGES } from "@/lib/validation/messages";
-import { technicianIdSchema, technicianSchema } from "@/lib/validation/technician";
+import { accountEmails, readAuthEmails } from "@/lib/technicians/login-blocks";
+import {
+  technicianIdSchema,
+  technicianSchema,
+  unblockLoginSchema,
+} from "@/lib/validation/technician";
 
 export type TechnicianFieldErrors = { fullName?: string; email?: string };
 
@@ -629,4 +636,75 @@ export async function revokeInvitation(
       revalidatePath(PATH);
       return { ok: true, message: TECHNICIAN_ACTION_MESSAGES.revoked(outcome.fullName) };
   }
+}
+
+/**
+ * Lifts the block on signing in of one account (design B7, "Blokkering opheffen"; ADR-0005, BT-22).
+ * Order of the steps:
+ * 1. `requireRole("backoffice")`, then Zod: only a `profileId` (K10, never a typed address).
+ * 2. The profile must exist and be active with a password chosen, technician or backoffice
+ *    colleague. An unknown id, a switched-off account and an open invitation all give the same
+ *    answer ("niet (meer) actief"), so the action says nothing about which ids or addresses exist.
+ * 3. The failed sign-in attempts of that account are removed, from every IP address, for the
+ *    address of the profile and the one in Supabase Auth, which can differ (issue #141). It is
+ *    the same function that clears them after a new password (`clearFailedLoginsOfAccount`), so
+ *    the sign-in and this action cannot disagree. Only `kind = login` goes (decision Jurgen,
+ *    15/12/2026): the requests for a "wachtwoord vergeten" mail stay, and so do the rows of other
+ *    accounts. A block per IP address is not lifted as such (K11), but the rows of this account
+ *    on that IP address do go, so when the account had attempts there, that block can end as
+ *    well (follow-up issue #144).
+ * 4. A log line with the id of the user who lifted it and the id of the profile (UUIDs; never an
+ *    e-mail address or an IP address). Once #110 exists this also becomes `login_unblocked`.
+ * 5. `revalidatePath` and a redirect to `/technicians?unblocked=<profileId>`: the page looks up
+ *    the name itself and shows the confirmation. Idempotent: when the block ended by itself in
+ *    the meantime nothing is removed and the answer is the same.
+ */
+export async function unblockLogin(
+  _previous: TechnicianActionState,
+  formData: FormData,
+): Promise<TechnicianActionState> {
+  let actorId: string;
+  try {
+    actorId = (await requireRole("backoffice")).id;
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return refused(authFailureMessage(error));
+    }
+    throw error;
+  }
+
+  const parsed = unblockLoginSchema.safeParse({ profileId: formData.get("profileId") });
+  if (!parsed.success) {
+    return refused(TECHNICIAN_ACTION_MESSAGES.notActive);
+  }
+  const { profileId } = parsed.data;
+
+  try {
+    const db = getDb();
+    const [profile] = await db
+      .select({
+        email: profiles.email,
+        isActive: profiles.isActive,
+        invitePending: profiles.invitePending,
+      })
+      .from(profiles)
+      .where(eq(profiles.id, profileId))
+      .limit(1);
+    if (!profile || !profile.isActive || profile.invitePending) {
+      return refused(TECHNICIAN_ACTION_MESSAGES.notActive);
+    }
+    const authEmails = await readAuthEmails(db, [profileId]);
+    await clearFailedLoginsOfAccount(accountEmails(profile.email, authEmails.get(profileId)));
+  } catch (error) {
+    console.error(`Lifting the sign-in block of ${profileId} failed:`, describeError(error));
+    return refused(LOGIN_MESSAGES.technicalProblem);
+  }
+
+  console.info(
+    "Sign-in block lifted:",
+    JSON.stringify({ event: "login_unblocked", by: actorId, profile: profileId }),
+  );
+  revalidatePath(PATH);
+  // `redirect()` throws, so it is outside the try/catch above.
+  redirect(`${PATH}?unblocked=${profileId}`);
 }

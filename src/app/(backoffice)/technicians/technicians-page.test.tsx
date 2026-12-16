@@ -11,9 +11,19 @@ const {
   deactivateTechnician,
   reactivateTechnician,
   revokeInvitation,
+  unblockLogin,
+  listOfficeUsers,
+  listLoginBlocks,
+  findActiveProfileName,
+  refresh,
 } = vi.hoisted(() => ({
   checkRoleAccess: vi.fn(),
   listTechnicians: vi.fn(),
+  listOfficeUsers: vi.fn(),
+  listLoginBlocks: vi.fn(),
+  findActiveProfileName: vi.fn(),
+  unblockLogin: vi.fn(),
+  refresh: vi.fn(),
   inviteTechnician: vi.fn(),
   resendInvite: vi.fn(),
   deactivateTechnician: vi.fn(),
@@ -21,13 +31,16 @@ const {
   revokeInvitation: vi.fn(),
 }));
 vi.mock("@/lib/auth/role-access", () => ({ checkRoleAccess }));
-vi.mock("@/lib/technicians/queries", () => ({ listTechnicians }));
+vi.mock("@/lib/technicians/queries", () => ({ listTechnicians, findActiveProfileName }));
+vi.mock("@/lib/technicians/login-blocks", () => ({ listOfficeUsers, listLoginBlocks }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./actions", () => ({
   inviteTechnician,
   resendInvite,
   deactivateTechnician,
   reactivateTechnician,
   revokeInvitation,
+  unblockLogin,
 }));
 
 import TechniciansPage from "./page";
@@ -52,20 +65,26 @@ const technicians = [
   },
 ];
 
-async function renderPage() {
-  render(await TechniciansPage());
+async function renderPage(search: Record<string, string | string[] | undefined> = {}) {
+  render(await TechniciansPage({ searchParams: Promise.resolve(search) } as never));
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   checkRoleAccess.mockResolvedValue({ kind: "allowed", user: sofie });
   listTechnicians.mockResolvedValue(technicians);
+  listOfficeUsers.mockResolvedValue([
+    { id: "s1", fullName: "Sofie Peeters", email: "sofie@frisair.be" },
+    { id: "m1", fullName: "Marc Janssens", email: "marc@frisair.be" },
+  ]);
+  listLoginBlocks.mockResolvedValue(new Map());
+  findActiveProfileName.mockResolvedValue(null);
 });
 
 describe("B7 Techniekers: the list", () => {
   it("checks the backoffice role itself and shows nothing for another role", async () => {
     checkRoleAccess.mockResolvedValue({ kind: "wrong-role", user: sofie });
-    expect(await TechniciansPage()).toBeNull();
+    expect(await TechniciansPage({ searchParams: Promise.resolve({}) } as never)).toBeNull();
     expect(checkRoleAccess).toHaveBeenCalledWith("backoffice");
     expect(listTechnicians).not.toHaveBeenCalled();
   });
@@ -73,8 +92,9 @@ describe("B7 Techniekers: the list", () => {
   it("shows name, e-mail address, status and open tasks per technician", async () => {
     await renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Techniekers" })).toBeInTheDocument();
+    const [list] = screen.getAllByRole("table");
     for (const name of ["Naam", "E-mailadres", "Status", "Open taken"]) {
-      expect(screen.getByRole("columnheader", { name })).toBeInTheDocument();
+      expect(within(list).getByRole("columnheader", { name })).toBeInTheDocument();
     }
 
     const kevin = screen.getByRole("row", { name: /Kevin Wouters/ });
@@ -212,7 +232,11 @@ describe("B7 Techniekers: the list", () => {
         "Voeg je eerste technieker toe. Hij krijgt een mail om een wachtwoord te kiezen.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    // Only the table of the office colleagues is left.
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Kantoor" })).toContainElement(
+      screen.getByRole("table"),
+    );
     expect(screen.getAllByRole("button", { name: "Technieker toevoegen" }).length).toBeGreaterThan(
       0,
     );
@@ -450,5 +474,228 @@ describe("B7 Techniekers: Uitschakelen", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Uitschakelen" }));
     expect(await screen.findByRole("dialog", { name: "Bram Claes uitschakelen?" })).toBeVisible();
+  });
+});
+
+describe("B7 Techniekers: aanmelden geblokkeerd (ADR-0005)", () => {
+  // 13:35 UTC is 14:35 in Belgium in winter; the label must use Belgian time.
+  const kevinUntil = new Date("2026-12-15T13:35:00Z");
+  const marcUntil = new Date("2026-12-15T13:41:00Z");
+  const blocked = (...entries: [string, Date][]) =>
+    listLoginBlocks.mockResolvedValue(new Map(entries));
+
+  it("shows no label and no button when nobody is blocked, and no list of blocked accounts", async () => {
+    await renderPage();
+    expect(screen.queryByText(/Aanmelden geblokkeerd/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Blokkering/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Niemand is geblokkeerd/)).not.toBeInTheDocument();
+  });
+
+  it("asks the counter only about active accounts: active technicians and the office", async () => {
+    await renderPage();
+    const asked = listLoginBlocks.mock.calls[0][0] as { id: string }[];
+    expect(asked.map((account) => account.id).sort()).toEqual(["m1", "s1", "t1"]);
+  });
+
+  it("shows the label in Belgian time and the button, for a blocked technician", async () => {
+    blocked(["t1", kevinUntil]);
+    await renderPage();
+    const kevin = screen.getByRole("row", { name: /Kevin Wouters/ });
+    expect(within(kevin).getByText("Aanmelden geblokkeerd tot 14:35")).toBeVisible();
+    expect(within(kevin).getByText("Actief")).toBeVisible();
+    const button = within(kevin).getByRole("button", {
+      name: "Blokkering opheffen: Kevin Wouters",
+    });
+    expect(button).toHaveTextContent("Blokkering opheffen");
+    // The first button of the actions, before "Uitschakelen".
+    expect(within(kevin).getAllByRole("button")[0]).toBe(button);
+    // Nobody else is shown as blocked.
+    expect(screen.getAllByText(/Aanmelden geblokkeerd/)).toHaveLength(1);
+  });
+
+  it("never shows a label or a button for an invited or switched-off account, whatever the counter says", async () => {
+    blocked(["t2", kevinUntil], ["t3", kevinUntil]);
+    await renderPage();
+    expect(screen.queryByText(/Aanmelden geblokkeerd/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Blokkering/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the block Kantoor with the colleagues, '(jij)' for the signed-in user, and the explanation", async () => {
+    await renderPage();
+    const section = screen.getByRole("region", { name: "Kantoor" });
+    expect(
+      within(section).getByText(
+        "Collega's van kantoor. Toevoegen of uitschakelen doet je IT-partner.",
+      ),
+    ).toBeVisible();
+    for (const name of ["Naam", "E-mailadres", "Status"]) {
+      expect(within(section).getByRole("columnheader", { name })).toBeInTheDocument();
+    }
+    const sofieRow = within(section).getByRole("row", { name: /Sofie Peeters/ });
+    expect(sofieRow).toHaveTextContent("Sofie Peeters (jij)");
+    expect(within(sofieRow).getByText("sofie@frisair.be")).toBeVisible();
+    expect(within(sofieRow).getByText("Actief")).toBeVisible();
+    const marc = within(section).getByRole("row", { name: /Marc Janssens/ });
+    expect(marc).not.toHaveTextContent("(jij)");
+    // Read-only: no other action than "Blokkering opheffen".
+    expect(within(section).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows label and button for a blocked colleague, also for oneself", async () => {
+    blocked(["m1", marcUntil], ["s1", kevinUntil]);
+    await renderPage();
+    const section = screen.getByRole("region", { name: "Kantoor" });
+    const marc = within(section).getByRole("row", { name: /Marc Janssens/ });
+    expect(within(marc).getByText("Aanmelden geblokkeerd tot 14:41")).toBeVisible();
+    expect(
+      within(marc).getByRole("button", { name: "Blokkering opheffen: Marc Janssens" }),
+    ).toBeVisible();
+    const own = within(section).getByRole("row", { name: /Sofie Peeters/ });
+    expect(
+      within(own).getByRole("button", { name: "Blokkering opheffen: Sofie Peeters" }),
+    ).toBeVisible();
+  });
+
+  it("shows the fixed help sentence under both tables, also without technicians", async () => {
+    const sentence =
+      'Kan iemand zich niet aanmelden en staat er hierboven geen blokkering? Laat hem "Wachtwoord vergeten?" gebruiken, of probeer het over een kwartier opnieuw.';
+    await renderPage();
+    expect(screen.getByText(sentence)).toBeVisible();
+
+    listTechnicians.mockResolvedValue([]);
+    document.body.innerHTML = "";
+    await renderPage();
+    expect(screen.getByText(sentence)).toBeVisible();
+    expect(screen.getByRole("region", { name: "Kantoor" })).toBeVisible();
+  });
+
+  it("gives the page nothing to show about IP addresses or numbers of attempts", async () => {
+    blocked(["t1", kevinUntil]);
+    await renderPage();
+    expect(document.body).not.toHaveTextContent(/\bIP\b|pogingen|\d+\.\d+\.\d+\.\d+/i);
+  });
+
+  describe("the dialog", () => {
+    async function openDialog() {
+      blocked(["t1", kevinUntil]);
+      await renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "Blokkering opheffen: Kevin Wouters" }));
+      return screen.findByRole("dialog", { name: "Blokkering van Kevin Wouters opheffen?" });
+    }
+
+    it("explains what is going on, has no corner cross and starts on Annuleren", async () => {
+      const dialog = await openDialog();
+      expect(dialog).toHaveTextContent(
+        "Er werd te vaak een verkeerd wachtwoord ingegeven voor kevin@frisair.be. Daarom kan dit account zich tot 14:35 niet aanmelden. Hef de blokkering enkel op als je zeker weet dat Kevin het zelf was, bijvoorbeeld omdat hij je net belde. Was hij het niet, laat de blokkering dan staan en verwittig je IT-partner.",
+      );
+      expect(within(dialog).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+      expect(
+        within(dialog)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual(["Annuleren", "Blokkering opheffen"]);
+      await waitFor(() =>
+        expect(within(dialog).getByRole("button", { name: "Annuleren" })).toHaveFocus(),
+      );
+    });
+
+    it("closes on Annuleren without doing anything", async () => {
+      const dialog = await openDialog();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Annuleren" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(unblockLogin).not.toHaveBeenCalled();
+    });
+
+    it("sends only the id of the profile", async () => {
+      unblockLogin.mockResolvedValue(null);
+      const dialog = await openDialog();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Blokkering opheffen" }));
+      await waitFor(() => expect(unblockLogin).toHaveBeenCalledTimes(1));
+      const data = unblockLogin.mock.calls[0][1] as FormData;
+      expect([...data.keys()]).toEqual(["profileId"]);
+      expect(data.get("profileId")).toBe("t1");
+    });
+
+    it("shows 'Bezig met opheffen…' while the answer is on its way", async () => {
+      let answer: (value: unknown) => void = () => {};
+      unblockLogin.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      const dialog = await openDialog();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Blokkering opheffen" }));
+      expect(
+        await within(dialog).findByRole("button", { name: "Bezig met opheffen…" }),
+      ).toBeDisabled();
+      answer(null);
+    });
+
+    it("keeps the dialog open and shows a technical failure, with focus on the message", async () => {
+      unblockLogin.mockResolvedValue({
+        ok: false,
+        fieldErrors: {},
+        formError: "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
+      });
+      const dialog = await openDialog();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Blokkering opheffen" }));
+      const alert = await within(dialog).findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
+      );
+      expect(
+        within(dialog).queryByRole("button", { name: "Pagina herladen" }),
+      ).not.toBeInTheDocument();
+      await waitFor(() => expect(alert).toHaveFocus());
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("offers 'Pagina herladen' when the user is not active any more, and reloads the page", async () => {
+      unblockLogin.mockResolvedValue({
+        ok: false,
+        fieldErrors: {},
+        formError: "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
+      });
+      const dialog = await openDialog();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Blokkering opheffen" }));
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
+      );
+      fireEvent.click(within(dialog).getByRole("button", { name: "Pagina herladen" }));
+      expect(refresh).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+  });
+});
+
+describe("B7 Techniekers: bevestiging na het opheffen", () => {
+  it("shows the confirmation in a status, with the name the server looked up", async () => {
+    findActiveProfileName.mockResolvedValue("Kevin Wouters");
+    await renderPage({ unblocked: "11111111-1111-4111-8111-111111111111" });
+    expect(findActiveProfileName).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111");
+    // (The live region of the other messages is in the page as well, empty and hidden by CSS.)
+    expect(
+      screen
+        .getAllByRole("status")
+        .map((status) => status.textContent)
+        .filter(Boolean),
+    ).toEqual([
+      "De blokkering van Kevin Wouters is opgeheven. Hij kan zich meteen opnieuw aanmelden.",
+    ]);
+  });
+
+  it("shows nothing for an id that does not exist or is not a valid id", async () => {
+    findActiveProfileName.mockResolvedValue(null);
+    await renderPage({ unblocked: "geen-id" });
+    expect(screen.queryByText(/is opgeheven/)).not.toBeInTheDocument();
+  });
+
+  it("ignores a repeated parameter (a list), without a lookup by a made-up value", async () => {
+    await renderPage({ unblocked: ["a", "b"] });
+    expect(findActiveProfileName).toHaveBeenCalledWith(undefined);
+    expect(screen.queryByText(/is opgeheven/)).not.toBeInTheDocument();
+  });
+
+  it("removes the parameter from the address once it is shown", async () => {
+    findActiveProfileName.mockResolvedValue("Kevin Wouters");
+    window.history.replaceState(null, "", "/technicians?unblocked=abc");
+    await renderPage({ unblocked: "abc" });
+    await waitFor(() => expect(window.location.search).toBe(""));
   });
 });

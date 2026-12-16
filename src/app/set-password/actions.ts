@@ -95,7 +95,9 @@ export async function setPassword(
   let destination: string;
   try {
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+    const { data: passwordUpdate, error } = await supabase.auth.updateUser({
+      password: parsed.data.password,
+    });
     if (error?.code === "same_password" && state.status === "reset-pending") {
       // A reset must change the password (decision Jurgen, 25/11/2026). An invitation has no
       // earlier password, so there `same_password` can only be this session's own retry.
@@ -150,13 +152,17 @@ export async function setPassword(
       await db.delete(recoverySessions).where(eq(recoverySessions.userId, state.user.id));
       // Whoever just proved to own the mailbox need not wait for a block on signing in any more
       // (ADR-0005, K12): the failed sign-in attempts of this account go, not those per IP address
-      // of other accounts. Best effort: the password is changed, and a row that stays expires.
-      await clearFailedLoginsOfAccount(state.user.email).catch((error: unknown) => {
-        console.error(
-          "Clearing sign-in attempts failed:",
-          error instanceof Error ? error.name : typeof error,
-        );
-      });
+      // of other accounts. Both addresses count: the one of the profile and the one that Auth
+      // returned, which can differ (issue #141). Best effort: the password is changed, and a row
+      // that stays expires.
+      await clearFailedLoginsOfAccount([state.user.email, passwordUpdate?.user?.email]).catch(
+        (error: unknown) => {
+          console.error(
+            "Clearing sign-in attempts failed:",
+            error instanceof Error ? error.name : typeof error,
+          );
+        },
+      );
       destination = homePathForRole(state.user.role);
     } else {
       const [updated] = await db
