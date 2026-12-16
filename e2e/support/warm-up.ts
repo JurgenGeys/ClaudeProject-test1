@@ -16,6 +16,9 @@ import { BACKOFFICE } from "./test-users";
 export async function warmUpApplication(baseURL: string): Promise<void> {
   const browser = await chromium.launch();
   try {
+    // Global setup runs outside any test, so there is no `browser` or `page` fixture with a default
+    // context to use: this context has to be made by hand. The ESLint rule of PR #154 that forbids
+    // `browser.newContext` in e2e must therefore leave this file (and `global-setup.ts`) out.
     const context = await browser.newContext({ baseURL });
     const page = await context.newPage();
     // A cold start can take longer than the default of a test action; this is not a test.
