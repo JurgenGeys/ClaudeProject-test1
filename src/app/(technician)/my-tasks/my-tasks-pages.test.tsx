@@ -190,6 +190,10 @@ describe("Mijn taken (T1) after finishing a task", () => {
     getMyTasks.mockResolvedValue({ tab: "todo", tasks: [] });
     const { unmount } = render(await listPage({ completed: "1" }));
     expect(screen.getByRole("status")).toHaveTextContent("Taak afgemeld. Bedankt!");
+    // Spacing from the design (t-mijn-taken): notice 16px below the header, title 20px below it.
+    expect(screen.getByRole("status")).toHaveClass("mt-4", "mb-0");
+    expect(screen.getByRole("status")).not.toHaveClass("mb-4");
+    expect(screen.getByRole("heading", { name: "Mijn taken" })).toHaveClass("mt-5");
     unmount();
     render(await listPage({}));
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
