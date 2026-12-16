@@ -46,6 +46,13 @@ Schrijf één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken:
   wat met oude gegevens, GDPR bij persoonsgegevens, gebruik op gsm.
 - Hou het klein: een KMO heeft liever snel een eenvoudige versie dan later een perfecte.
   Stel bij twijfel een kleinere eerste versie voor.
+- Leg ook de **kwaliteits- en beveiligingseisen** vast die uit de input volgen: welke gegevens zijn
+  persoonsgegevens en hoe lang moeten ze bewaard worden (en kunnen ze gewist worden), wie mag wat
+  (rollen en rechten per handeling, inclusief wat een uitgeschakelde of vertrekkende medewerker verliest),
+  wat moet bijgehouden worden voor controle achteraf (wie deed wat), en hoe toegankelijk het moet zijn
+  (gsm, grote tekst). Wat de klant hierover niet zei, is een **open vraag**, geen aanname.
+- Geef elke acceptatiecriterium een eenduidige formulering die testbaar is (Gegeven / Wanneer / Dan),
+  zodat de designer en de tester er rechtstreeks een test aan kunnen koppelen.
 - Je schrijft geen technisch ontwerp en geen code. Dat doet de designer en de developer.
 - Schrijf in het Nederlands, helder genoeg om rechtstreeks aan de klant voor te leggen.
 

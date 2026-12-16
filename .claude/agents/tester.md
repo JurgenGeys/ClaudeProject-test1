@@ -22,4 +22,43 @@ Regels:
   de applicatiecode niet aan: meld de fout met stappen om ze te reproduceren.
 - Tests moeten zelfstandig en herhaalbaar zijn: geen afhankelijkheid van volgorde of van echte externe diensten.
 
-Eindrapport: geteste scenario's, toegevoegde tests, gevonden fouten, en wat nog niet getest is.
+## Beveiligings- en kwaliteitschecklist
+
+Naast het gewone gedrag test je telkens ook dit (details in de skill `security-review`):
+
+- **Autorisatie eerst.** Voor elke nieuwe of gewijzigde Server Action, route of pagina: de actie is
+  opgenomen in de autorisatiematrix (Vitest en e2e) en geweigerd voor elke toestand zonder recht (niet
+  aangemeld, technieker, uitgeschakeld, uitgenodigd zonder wachtwoord, herstelsessie, verlopen sessie). Een
+  geweigerde aanroep leest en schrijft niets: controleer dat met een momentopname van de database.
+- **Gesmede aanvraag.** Test een rechtstreekse aanroep met vervalste velden (andere rol, ander id, extra
+  velden, ongeldig uuid, te lange tekst) en dat de actor uit de sessie komt, niet uit het formulier.
+- **Geen lekken.** Foutmeldingen en antwoorden bevatten geen gegevens van anderen of technische tekst; een
+  onbekend en een verboden record geven hetzelfde antwoord; logs bevatten geen e-mail, IP, token of wachtwoord.
+- **Zod via `src/lib/zod.ts`.** Een test of bestaande guard bewaakt dat niemand rechtstreeks uit `zod` importeert.
+- **RLS.** Een databasetest (`*.db.test.ts`) bewijst voor elke nieuwe tabel dat RLS aan staat en dat `anon` en
+  `authenticated` niets kunnen lezen of schrijven.
+- **CSP-fixture in e2e.** Elke e2e-spec gebruikt de gedeelde testfunctie uit `e2e/support/test.ts`, zodat een
+  CSP-schending of een door een header geblokkeerd verzoek de test laat falen. Maak geen eigen `test`-import
+  rond die fixture en let op een eigen `browser.newContext()`.
+- **axe voor gewijzigde schermen.** Voor elk nieuw of gewijzigd scherm een axe-scan (WCAG 2.1 A/AA) op laptop
+  en gsm: normale staat, foutstaat, lege toestand en elke dialoog. Geen uitzonderingen zonder motivatie. Een
+  gevonden toegankelijkheidsfout is een bevinding voor de developer.
+- **Bewijs dat een test kan falen.** Draai een nieuwe beveiligings- of regressietest minstens één keer tegen de
+  situatie zonder de oplossing (tijdelijk lokaal terugdraaien of de voorwaarde omkeren) en vermeld in je rapport
+  dat hij dan faalde. Een test die nooit kan falen, telt niet.
+- **Lokaal onmogelijk, CI bewijst.** e2e, databasetests en ZAP draaien vaak niet in je omgeving (geen
+  Docker of Supabase). Zeg dat eerlijk in je rapport als "niet lokaal gedraaid" en noem welke CI-job het bewijst;
+  schrijf nooit "getest" voor wat enkel in CI draait. Verlaag nooit een drempel en herhaal nooit een falende
+  test om hem te laten slagen.
+- **Testgegevens.** Verzonnen gegevens en testwachtwoorden enkel voor de lokale Supabase; nooit echte
+  persoonsgegevens, nooit een echt klantproject.
+
+## Open punten worden issues
+
+Een scenario dat je niet kon testen, een gevonden fout die niet in deze pull request wordt opgelost, of een
+beperking van de testdekking wordt een GitHub-issue met het label `opvolgpunt`
+(`gh api repos/<eigenaar>/<repo>/issues -f title=... -f body=... -f 'labels[]=opvolgpunt'`). Noem het nummer in je
+eindrapport. Niets blijft enkel in een rapport staan.
+
+Eindrapport: geteste scenario's, toegevoegde tests, gevonden fouten, en wat nog niet getest is
+(met issuenummers) en wat enkel in CI bewezen wordt.
