@@ -367,8 +367,9 @@ test.describe("forgot password: the recovery session", () => {
       await expect(page).toHaveURL("/tasks");
 
       // Now that the password changed, the other device is signed out.
+      // The dead session is cleared on the way; the marker shows that happened (issue #39).
       await otherPage.goto("/tasks");
-      await expect(otherPage).toHaveURL("/login");
+      await expect(otherPage).toHaveURL("/login?cleared=1");
     } finally {
       await otherDevice.close();
     }
@@ -431,7 +432,7 @@ test.describe("forgot password: two links on two devices (one recovery session e
 
       // The password changed, so the other session is gone, restricted or not.
       await a.page.goto("/tasks");
-      await expect(a.page).toHaveURL("/login");
+      await expect(a.page).toHaveURL("/login?cleared=1");
     } finally {
       await a.context.close();
       await b.context.close();
