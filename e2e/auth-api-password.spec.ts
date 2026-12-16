@@ -4,7 +4,7 @@ import { assertLocalSupabase } from "../src/lib/supabase/local-only";
 
 import { expect, test } from "./support/test";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
-import { mailSubjects, waitForVerifyLink } from "./support/mailbox";
+import { mailSubjects, waitForNewestConfirmLink, waitForVerifyLink } from "./support/mailbox";
 import {
   ageAuthSessions,
   authUserIdOf,
@@ -168,16 +168,42 @@ test.describe("e-mail change through the Auth API", () => {
           }
         }
 
-        // What the local Auth server does today (CLI defaults: "Confirm email" off, "Secure
-        // email change" on): the address does not change at once, both addresses get a
-        // confirmation mail, and the link in the mail to the new address alone is not enough.
-        expect({ ...observed, afterNewAddressConfirms }).toEqual({
+        // Can the new address now get a session by a recovery mail ("wachtwoord vergeten") and
+        // set a password, without any code from the old address? Only tried when it changed.
+        let takeover: boolean | undefined;
+        if (afterNewAddressConfirms === "address changed") {
+          const attacker = authClient();
+          const asked = await attacker.auth.resetPasswordForEmail(newEmail, {
+            redirectTo: new URL("/auth/confirm", testInfo.project.use.baseURL).href,
+          });
+          expect(asked.error).toBeNull();
+          const link = await waitForNewestConfirmLink(newEmail, 2);
+          const tokenHash = link ? new URL(link).searchParams.get("token_hash") : null;
+          if (tokenHash) {
+            const verified = await attacker.auth.verifyOtp({
+              type: "recovery",
+              token_hash: tokenHash,
+            });
+            const result = verified.error
+              ? verified.error
+              : (await attacker.auth.updateUser({ password: "Een-nieuw-wachtwoord-2026" })).error;
+            takeover = result === null;
+          } else {
+            takeover = false;
+          }
+        }
+
+        // What the local Auth server does today (CLI defaults: "Confirm email" off); the first
+        // run showed the real values in the diff. The address does not change at once and both
+        // addresses get a mail, but the link in the mail to the NEW address alone changes it.
+        expect({ ...observed, afterNewAddressConfirms, takeover }).toEqual({
           error: null,
           authAddress: "old",
           pendingAddress: "new",
           mailsToOld: ["Confirm your new email address"],
           mailsToNew: ["Confirm your new email address"],
-          afterNewAddressConfirms: "still pending",
+          afterNewAddressConfirms: "address changed",
+          takeover: true,
         });
       });
     });
