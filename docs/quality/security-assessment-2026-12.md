@@ -39,7 +39,7 @@ de bestanden die naar de browser gaan. Een uitgeschakelde technieker verliest me
 
 **Wat eerst.**
 
-1. `sslmode=verify-full` (of minstens `require`) in `DATABASE_URL` en "Enforce SSL" aan in Supabase (H1).
+1. Certificaatcontrole (`verify-full`, gebouwd in #112) en "Enforce SSL" aan in Supabase (H1; het dashboard-deel is nog open).
 2. Een eigen rate limit op aanmelden en "wachtwoord vergeten" (per IP en per e-mailadres) (H2; gebouwd in BT-21 en BT-22, zie de opvolging bij H2).
 3. Sessiekoekjes `HttpOnly` en `Secure` maken, en een maximale sessieduur instellen (M1, M2).
 4. Security headers in `next.config.ts` (M3).
@@ -188,11 +188,11 @@ zonder dashboard/omgeving. "Test" betekent: een geautomatiseerde test dwingt het
 
 ### V9 Communicatie
 
-| Eis                                              | Status | Bewijs                                                                                                 |
-| ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------ |
-| 9.1.1 TLS naar de gebruiker                      | ?      | Vercel; HSTS niet in `next.config.ts`, niet nagegaan op de omgeving                                    |
-| 9.2.2 Versleutelde verbinding naar backends (DB) | **N**  | `postgres(url, { prepare: false })` zonder TLS-optie (`src/db/client.ts:36`); proef: `ssl: false` (H1) |
-| 9.2.1 Certificaat van de backend gecontroleerd   | N      | Ook `sslmode=require` controleert het certificaat niet in postgres.js (`rejectUnauthorized: false`)    |
+| Eis                                              | Status | Bewijs                                                                                                                                                  |
+| ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 9.1.1 TLS naar de gebruiker                      | ?      | Vercel; HSTS niet in `next.config.ts`, niet nagegaan op de omgeving                                                                                     |
+| 9.2.2 Versleutelde verbinding naar backends (DB) | V      | Sinds #105 afgedwongen voor niet-lokale databases (`src/db/database-ssl.ts`); oorspronkelijk: `postgres(url, { prepare: false })` zonder TLS-optie (H1) |
+| 9.2.1 Certificaat van de backend gecontroleerd   | V      | Sinds #112: ingebouwde Supabase-CA, `rejectUnauthorized: true`, servernaam (`src/db/database-ssl.ts`, ADR-0006); poolers na de merge te bevestigen      |
 
 ### V10 Kwaadaardige code
 
@@ -242,6 +242,14 @@ Geen.
 ### Hoog
 
 #### H1. Databaseverbinding zonder TLS (en zonder certificaatcontrole)
+
+> **Opvolging (16 december 2026): deels opgelost in #105 en #112 (ADR-0006, voorgesteld).** TLS wordt nu in de code
+> afgedwongen voor elke niet-lokale database (#105), en het certificaat wordt gecontroleerd tegen de ingebouwde
+> Supabase-root-CA, inclusief servernaam (`verify-full`, #112; unit tests met vingerafdruk en een echte
+> handshaketest). **Blijft open:** (1) "Enforce SSL" aanzetten in het Supabase-dashboard (README, checklist punt 8);
+> (2) de session pooler (5432) en transaction pooler (6543) zijn niet vanuit de ontwikkelomgeving beproefd; dat
+> gebeurt met de workflow **Deploy database** en de app na de merge; (3) de CA verloopt op 26 april 2031, opvolging
+> staat in ADR-0006.
 
 - **Beschrijving.** `getDb()` maakt de verbinding met `postgres(url, { prepare: false })` (`src/db/client.ts:36`),
   `drizzle.config.ts:26` gebruikt dezelfde URL. De driver postgres.js 4.1.1 heeft als standaard `ssl: false`
