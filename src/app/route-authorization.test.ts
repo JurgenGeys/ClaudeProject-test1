@@ -41,9 +41,9 @@ describe("authorization per page and route handler", () => {
 
 /**
  * The same for Server Actions: they are public endpoints that anybody can post to, so every
- * exported function of an `actions.ts` must start with an authorization check of its own.
+ * exported function of a "use server" file (any name) must start with an authorization check of its own.
  * - In the two role-bound route groups that is `requireRole`.
- * - Outside them, every `actions.ts` is listed here with the check it uses and why, so a new
+ * - Outside them, every such file is listed here with the check it uses and why, so a new
  *   file cannot be added without somebody deciding what protects it.
  */
 const SRC_DIR = join(process.cwd(), "src");
@@ -71,8 +71,11 @@ const OTHER_ACTIONS: Record<string, { check: RegExp; why: string }> = {
   },
 };
 
+// Every non-test source file with the "use server" directive, whatever its name: a file such as
+// `cancel-actions.ts` is just as public as `actions.ts` (audit finding L1, issue #111).
 const actionFiles = filesIn(APP_DIR)
-  .filter((file) => /(^|[\\/])actions\.ts$/.test(file))
+  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+  .filter((file) => /^["']use server["'];?\s*$/m.test(readFileSync(file, "utf8")))
   .map((file) => ({ file, name: relative(SRC_DIR, file).replaceAll("\\", "/") }));
 
 /** The exported functions of a "use server" file with their bodies (up to the next export). */
@@ -106,6 +109,9 @@ describe("authorization per Server Action", () => {
     expect(names).toContain("app/set-password/actions.ts");
     expect(names).toContain("app/auth/confirm/actions.ts");
     expect(names).toContain("app/forgot-password/actions.ts");
+    // Files that do not end in plain `actions.ts` must be found too (audit finding L1).
+    expect(names).toContain("app/(backoffice)/tasks/cancel-actions.ts");
+    expect(names).toContain("app/(backoffice)/tasks/invoice-actions.ts");
   });
 
   it.each(actionFiles.map(({ file, name }) => [name, file]))(
