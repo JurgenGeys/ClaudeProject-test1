@@ -10,7 +10,7 @@ import { authFailureMessage } from "@/lib/auth/action-errors";
 import { clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole } from "@/lib/auth/session";
-import { SiteUrlError, getInviteRedirectUrl } from "@/lib/site-url";
+import { getInviteRedirectUrl } from "@/lib/site-url";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
 import {
