@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { profiles, recoverySessions } from "@/db/schema";
 import { clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
 import { endLocalSession } from "@/lib/auth/login-redirect";
+import { deleteEndedRecoveryRows, readDatabaseTime } from "@/lib/auth/recovery-rows";
 import {
   LOGIN_MESSAGES,
   RESET_PASSWORD_MESSAGES,
@@ -36,7 +37,7 @@ function refused(formError: string): SetPasswordState {
  * - `reset-pending`: somebody who followed a "wachtwoord vergeten" link (BT-06b). After the
  *   password: every other session of this user is ended (`signOut` scope `others`; the person
  *   who forgot the password may not be the only one who is signed in), and all recovery rows of
- *   the user are deleted, and the failed sign-in attempts of the account are cleared (ADR-0005,
+ *   the user that were confirmed before the sign-out are deleted, and the failed sign-in attempts of the account are cleared (ADR-0005,
  *   K12). The new password must differ from the old one.
  * Anyone else (no session, or a normal session) is refused, so the action cannot be used to
  * change somebody's password without knowing the old one. The same is enforced by Supabase Auth
@@ -94,6 +95,11 @@ export async function setPassword(
   // `redirect()` throws, so it must stay outside the try/catch below.
   let destination: string;
   try {
+    // The moment before anything changes, on the database clock: the sessions that exist now
+    // are the ones that `signOut(others)` below ends (issue #40). Read first, so a failure here
+    // leaves the password untouched.
+    const signedOutAfter =
+      state.status === "reset-pending" ? await readDatabaseTime(getDb()) : undefined;
     const supabase = await createSupabaseServerClient();
     const { data: passwordUpdate, error } = await supabase.auth.updateUser({
       password: parsed.data.password,
@@ -133,7 +139,7 @@ export async function setPassword(
     }
 
     const db = getDb();
-    if (state.status === "reset-pending") {
+    if (state.status === "reset-pending" && signedOutAfter) {
       // The password is new, so every other session of this user must go. A failure here is
       // not swallowed: the user stays restricted and tries again.
       const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });
@@ -147,9 +153,13 @@ export async function setPassword(
         }
         return refused(LOGIN_MESSAGES.technicalProblem);
       }
-      // All recovery rows of this user: every other recovery session was just ended with the
-      // others, and this one is done. Only a session that is itself in `reset-pending` gets here.
-      await db.delete(recoverySessions).where(eq(recoverySessions.userId, state.user.id));
+      // The row of this session (done) and the rows confirmed before the sign-out (ended with the
+      // others). A link confirmed in between has a living session: its row stays (issue #40).
+      await deleteEndedRecoveryRows(db, {
+        userId: state.user.id,
+        ownSessionId: state.sessionId,
+        signedOutAfter,
+      });
       // Whoever just proved to own the mailbox need not wait for a block on signing in any more
       // (ADR-0005, K12): the failed sign-in attempts of this account go, not those per IP address
       // of other accounts. Both addresses count: the one of the profile and the one that Auth
@@ -192,8 +202,9 @@ export async function setPassword(
 /**
  * "Annuleren" on G2 in mode reset: leaves the screen without choosing a password and ends the
  * temporary recovery session (decision Jurgen, 25/11/2026, for G2). Like `signOut`, it must
- * always work, so every failure is swallowed: the session cookies are removed in any case, and
- * a row that stays behind is harmless because no session carries its id any more. It reads the
+ * always work, so every failure is swallowed: the session cookies are removed in any case. The row
+ * goes only when Auth confirmed the sign-out; otherwise it stays (issue #41) until the session is
+ * gone (`deleteRecoveryRowsOfEndedSessions`). It reads the
  * state with `getAuthState` first, only to delete the row of this session; a caller in any other
  * state deletes nothing.
  */
@@ -211,10 +222,12 @@ export async function cancelPasswordReset(): Promise<void> {
       error instanceof Error ? error.name : typeof error,
     );
   }
-  await endLocalSession(supabase);
-  if (sessionId) {
+  const endedAtAuth = await endLocalSession(supabase);
+  if (sessionId && endedAtAuth) {
     // After the session has ended, and only the row of this session: another recovery session
-    // of the user stays restricted.
+    // of the user stays restricted. When Auth did not confirm the sign-out the session may still
+    // be alive, so its row stays: without it the session would become a normal one (issue #41).
+    // `confirmLink` removes the row later, once the session is gone.
     try {
       await getDb().delete(recoverySessions).where(eq(recoverySessions.sessionId, sessionId));
     } catch (error) {

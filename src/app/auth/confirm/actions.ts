@@ -7,6 +7,7 @@ import { z } from "@/lib/zod";
 import { getDb } from "@/db/client";
 import { profiles, recoverySessions } from "@/db/schema";
 import { endLocalSession } from "@/lib/auth/login-redirect";
+import { deleteRecoveryRowsOfEndedSessions } from "@/lib/auth/recovery-rows";
 import {
   SET_PASSWORD_ERROR_LINK,
   SET_PASSWORD_ERROR_UNAVAILABLE,
@@ -121,6 +122,14 @@ export async function confirmLink(formData: FormData): Promise<void> {
             target: recoverySessions.sessionId,
             set: { verifiedAt: sql`now()` },
           });
+        // Upkeep: rows of sessions that no longer exist (screen closed, failed sign-out). Best
+        // effort; the new session is restricted whatever happens here (issue #42).
+        await deleteRecoveryRowsOfEndedSessions(db).catch((cleanupError: unknown) => {
+          console.error(
+            "Cleaning up recovery sessions failed:",
+            cleanupError instanceof Error ? cleanupError.name : typeof cleanupError,
+          );
+        });
         destination = SET_PASSWORD_RESET_PATH;
       } else {
         // An invitation link for somebody who already has a password, or a token without a

@@ -12,10 +12,12 @@ import { profiles } from "./profiles";
  * session can lift the restriction of another. Other sessions of the same user (a phone that is
  * signed in already) have no row and keep working until the password is chosen.
  *
- * Rows go away when the password is chosen (all rows of that user, together with the end of the
- * other sessions), when a reset is cancelled (the row of that session only) and when an expired
- * session is ended. An expired row is deliberately kept until its session is ended: deleting it
- * would turn the session into a normal one.
+ * Rows go away when the password is chosen (the row of that session and the rows confirmed before
+ * the other sessions were ended), when a reset is cancelled (the row of that session only) and
+ * when an expired session is ended; the last two only when Auth confirmed the sign-out. Every
+ * confirmation of a link also removes the rows whose Auth session no longer exists (see
+ * `lib/auth/recovery-rows.ts`). An expired row is deliberately kept until its session is ended:
+ * deleting it would turn the session into a normal one.
  */
 export const recoverySessions = pgTable(
   "recovery_sessions",
