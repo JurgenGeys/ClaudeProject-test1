@@ -42,7 +42,7 @@ import { authUsers } from "drizzle-orm/supabase";
 import postgres from "postgres";
 import { z } from "zod";
 
-import { resolveDatabaseConnection } from "../src/db/database-ssl.ts";
+import { explainDatabaseTlsError, resolveDatabaseConnection } from "../src/db/database-ssl.ts";
 import { profiles, type UserRole } from "../src/db/schema/profiles.ts";
 
 /**
@@ -338,10 +338,11 @@ export function createDatabaseDeps(db: Db): Omit<SeedDeps, "createAuthUser" | "s
             'The table "profiles" does not exist. Run `pnpm db:migrate` first.',
           );
         }
+        const tlsHint = explainDatabaseTlsError(error);
         throw new ScriptError(
           `The database is not reachable (check DATABASE_URL, and that Supabase is running): ${
             (cause as Error).message ?? "unknown error"
-          }`,
+          }${tlsHint ? `\n${tlsHint}` : ""}`,
         );
       }
     },
@@ -429,7 +430,8 @@ async function main(): Promise<void> {
   const supabase = createClient(env.supabaseUrl, env.secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  // TLS is enforced for every non-local database; throws when the URL disables it.
+  // TLS with full certificate verification is enforced for every non-local database (ADR-0006);
+  // throws when the URL disables it.
   const connection = resolveDatabaseConnection(env.databaseUrl);
   const client = postgres(connection.url, {
     max: 1,

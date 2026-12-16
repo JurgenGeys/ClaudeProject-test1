@@ -224,17 +224,28 @@ Zie `.env.example`; de waarden komen in `.env.local` (nooit committen). Lokaal t
 ### Versleutelde databaseverbinding
 
 Elke verbinding met een database die niet lokaal is (alles behalve `localhost`, `127.0.0.1` en `::1`) wordt altijd
-versleuteld met TLS: in de applicatie, in `pnpm db:migrate` (drizzle-kit) en in het seed-script. Ontbreekt `sslmode`
-in `DATABASE_URL`, dan wordt `require` gebruikt, zodat **de connection strings uit Supabase ongewijzigd blijven**. De
-lokale Supabase en de CI-runner (`127.0.0.1`) werken zonder TLS, zoals eerder.
+versleuteld met TLS **en gecontroleerd** (`verify-full`): in de applicatie, in `pnpm db:migrate` (drizzle-kit) en in het
+seed-script. De driver controleert dan dat het certificaat van de server van Supabase komt (het publieke CA-certificaat
+"Supabase Root 2021 CA" zit ingebouwd in `src/db/supabase-ca.ts`) en dat het bij de servernaam in `DATABASE_URL` past.
+`sslmode` in `DATABASE_URL` mag ontbreken of `require` zijn: dat betekent nu ook volledige controle, zodat **de connection
+strings uit Supabase ongewijzigd blijven** en je in Vercel of GitHub niets hoeft aan te passen. De lokale Supabase en de
+CI-runner (`127.0.0.1`) werken zonder TLS, zoals eerder.
 
 - Een URL die TLS uitzet voor een niet-lokale database (`sslmode=disable`, `allow`, `prefer` of `ssl=false`) wordt
-  geweigerd met een duidelijke fout; er is bewust geen schakelaar om dat toch toe te laten.
-- `require` versleutelt maar controleert het certificaat van de server niet (dat is hoe de `postgres`-driver het
-  doet). Wie ook de identiteit van de server wil controleren, kan `sslmode=verify-full` gebruiken, op voorwaarde dat
-  het certificaat van Supabase door Node wordt vertrouwd; dat is nog niet uitgezocht (zie het opvolgpunt bij de
-  beveiligingsbevinding H1). Test dat eerst lokaal voor je het in Vercel of GitHub instelt.
-- De logica staat in `src/db/database-ssl.ts` (met unit tests in `src/db/database-ssl.test.ts`).
+  geweigerd met een duidelijke fout; er is bewust geen schakelaar om dat toch toe te laten. Ook `sslrootcert` in de URL wordt geweigerd.
+- Mislukt de controle, dan faalt de verbinding; er is geen terugval op een zwakkere controle. De betekenis van de
+  foutcodes:
+
+  | Foutcode                                                                                      | Betekenis                                                                                                              |
+  | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+  | `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, `DEPTH_ZERO_SELF_SIGNED_CERT` | Het certificaat is niet door de ingebouwde Supabase-CA ondertekend. Controleer dat `DATABASE_URL` naar Supabase wijst. |
+  | `ERR_TLS_CERT_ALTNAME_INVALID`                                                                | Het certificaat is niet geldig voor de host in `DATABASE_URL`. Neem de string uit Supabase over.                       |
+  | `CERT_HAS_EXPIRED`                                                                            | Certificaat of systeemklok niet in orde; zie ADR-0006.                                                                 |
+
+- Het ingebouwde certificaat verloopt op **26 april 2031**. Wat er bij een wissel van Supabase moet gebeuren, staat in
+  [ADR-0006](docs/adr/0006-supabase-ca-meeleveren.md).
+- De logica staat in `src/db/database-ssl.ts` (met unit tests in `src/db/database-ssl.test.ts` en een echte
+  TLS-handshaketest in `src/db/database-tls.handshake.test.ts`).
 
 ### Gebruikers en rollen
 
@@ -527,6 +538,11 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    als het plan dat toelaat, en noteer welke van deze instellingen het plan niet laat wijzigen. De precieze waarden worden
    met Jurgen afgesproken zodra duidelijk is wat het dashboard toelaat (ADR-0005, open punt 3). Doe dit samen met hem: de
    applicatie of een agent wijzigt de instellingen van een klantproject niet.
+10. _Databaseverbinding controleren_: de applicatie controleert het certificaat van de database zelf (zie
+    [Versleutelde databaseverbinding](#versleutelde-databaseverbinding)); er is niets in te stellen. Controleer bij een nieuw
+    project dat **Deploy database** slaagt met de **Session pooler**-string en dat de app werkt met de **Transaction pooler**-string.
+    Staat in _Database, Settings, SSL Configuration_ een ander CA-certificaat dan "Supabase Root 2021 CA" (vingerafdruk
+    `80:70:25:AD:…:CA:FA`, zie ADR-0006), meld dat dan: de app weigert de verbinding tot het certificaat is bijgewerkt.
 
 **Opnieuw versturen na openen.** Supabase stuurt geen uitnodiging meer naar een adres dat het al bevestigd heeft (na de
 klik op de knop). Heeft de technieker toen geen wachtwoord gekozen, dan stuurt **Uitnodiging opnieuw versturen** de mail
