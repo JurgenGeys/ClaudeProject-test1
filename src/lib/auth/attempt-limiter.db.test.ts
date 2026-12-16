@@ -279,7 +279,7 @@ describe("getLoginBlocks (for the screen of the backoffice)", () => {
 });
 
 describe("clearFailedLoginsOfAccount (a new password after a reset link, K12)", () => {
-  it("removes the failed sign-in attempts of the account from every IP address, and nothing else", async () => {
+  it("lifts the failed sign-in attempts of the account on every IP address, and nothing else", async () => {
     const email = address();
     const other = address("other");
     await fail(email, IP_A, 3);
@@ -289,10 +289,15 @@ describe("clearFailedLoginsOfAccount (a new password after a reset link, K12)", 
 
     await clearFailedLoginsOfAccount(email.toUpperCase());
 
+    // The rows are marked, not removed (#144): they still count for the rule per IP address.
     const left = await rowsOf(email);
-    expect(left.map((row) => row.kind)).toEqual(["password_reset"]);
-    // The rows of another account on the same IP address stay: they count towards the IP limit.
-    expect(await rowsOf(other)).toHaveLength(2);
+    expect(left).toHaveLength(6);
+    expect(left.filter((row) => row.kind === "login").every((row) => row.clearedAt)).toBe(true);
+    expect(left.find((row) => row.kind === "password_reset")?.clearedAt).toBeNull();
+    // The rows of another account on the same IP address are not touched.
+    const others = await rowsOf(other);
+    expect(others).toHaveLength(2);
+    expect(others.every((row) => row.clearedAt === null)).toBe(true);
   });
 
   it("makes a blocked account free to sign in at once", async () => {
@@ -304,7 +309,7 @@ describe("clearFailedLoginsOfAccount (a new password after a reset link, K12)", 
     expect((await beginLoginAttempt(email, IP_A, at(2))).allowed).toBe(true);
   });
 
-  it("removes the attempts on every address that is passed, normalised, and skips what is no address (issue #141)", async () => {
+  it("lifts the attempts on every address that is passed, normalised, and skips what is no address (issue #141)", async () => {
     const profileEmail = address("profile");
     const authEmail = address("auth");
     const other = address("other");
@@ -320,9 +325,20 @@ describe("clearFailedLoginsOfAccount (a new password after a reset link, K12)", 
       null,
     ]);
 
-    expect(await rowsOf(profileEmail)).toHaveLength(0);
-    expect(await rowsOf(authEmail)).toHaveLength(0);
-    expect(await rowsOf(other)).toHaveLength(1);
+    const lifted = (email: string) =>
+      rowsOf(email).then((rows) => rows.map((row) => !!row.clearedAt));
+    expect(await lifted(profileEmail)).toEqual([true, true]);
+    expect(await lifted(authEmail)).toEqual([true, true, true]);
+    expect(await lifted(other)).toEqual([false]);
+  });
+
+  it("does not change the moment of rows that were lifted before", async () => {
+    const email = address();
+    await fail(email, IP_A, 2);
+    await clearFailedLoginsOfAccount(email);
+    const first = (await rowsOf(email)).map((row) => row.clearedAt?.getTime());
+    await clearFailedLoginsOfAccount(email);
+    expect((await rowsOf(email)).map((row) => row.clearedAt?.getTime())).toEqual(first);
   });
 
   it("does nothing for something that is no address", async () => {

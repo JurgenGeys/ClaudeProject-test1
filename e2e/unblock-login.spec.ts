@@ -212,7 +212,9 @@ test.describe("lifting a block on signing in", () => {
         // The parameter that asked for the message is gone, so a reload does not repeat it.
         await expect(page).toHaveURL(/\/technicians$/);
         await expectNoViolations(page, "B7 after lifting");
-        expect(await countAttemptsOf(technician.email)).toBe(0);
+        // The rows are lifted, not removed (#144): they no longer count for the account.
+        expect(await countAttemptsOf(technician.email, "counting")).toBe(0);
+        expect(await countAttemptsOf(technician.email, "lifted")).toBe(5);
       });
 
       await test.step("a reload shows no message and no block", async () => {
