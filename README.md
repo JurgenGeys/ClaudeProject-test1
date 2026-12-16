@@ -331,6 +331,31 @@ en uren blijven bewaard. Een aangemelde technieker wordt bij zijn volgende verzo
 uitgeschakeld"); aanmelden geeft hem de algemene melding. Een uitgenodigde technieker die nog geen wachtwoord koos kan
 niet uitgeschakeld worden (wel ingetrokken, zie hierboven). Details: ontwerp, hoofdstuk 6.
 
+### Een backoffice-gebruiker uitschakelen (vertrekkende medewerker)
+
+De applicatie heeft hier nog geen scherm voor (auditbevinding L6, issue #111); de knop **Uitschakelen** geldt enkel voor
+techniekers. Vertrekt een kantoormedewerker, dan blokkeer je het account zelf, per klantproject, in deze volgorde:
+
+1. Controleer dat er nog minstens één **andere** actieve backoffice-gebruiker is, anders zit niemand meer in de applicatie.
+2. Open het Supabase-dashboard van het project, _SQL Editor_, en voer uit (vul het adres van de medewerker in):
+
+   ```sql
+   update profiles
+   set is_active = false, deactivated_at = now()
+   where email = 'naam@bedrijf.be' and role = 'backoffice';
+   ```
+
+   Beide kolommen moeten samen gezet worden (de controle `profiles_active_matches_deactivated_at` eist dat). Vanaf het
+   volgende verzoek wordt de medewerker afgemeld ("Je account is uitgeschakeld"); de applicatie leest dit bij elk verzoek.
+   Het resultaat moet `1 row` zijn; `0 rows` betekent dat het adres niet klopt.
+
+3. Blokkeer daarna ook het Auth-account: _Authentication, Users_, de gebruiker kiezen en **Ban user** met een lange duur.
+   Zo kan de medewerker geen nieuwe sessie meer krijgen, ook niet via de Auth-API van Supabase zelf.
+4. Verwijder de medewerker ook uit Vercel, GitHub en Supabase als die daar een account had.
+
+De gegevens van de medewerker (zoals aangemaakte taken) blijven bewaard. Opnieuw activeren kan alleen op dezelfde manier met
+`is_active = true, deactivated_at = null` en het opheffen van de ban in het dashboard.
+
 ### Techniekers opnieuw activeren
 
 Bij een **uitgeschakelde** technieker staat op `/technicians` de knop **Opnieuw activeren** (met bevestigingsdialoog).
