@@ -18,7 +18,7 @@ function mailUrl(): string {
   return base.replace(/\/+$/, "");
 }
 
-type MailpitSearch = { messages?: { ID: string }[] };
+type MailpitSearch = { messages?: { ID: string; Subject?: string }[] };
 type MailpitMessage = { HTML?: string; Text?: string };
 
 async function getJson<T>(url: string): Promise<T> {
@@ -88,4 +88,11 @@ export async function countMails(email: string): Promise<number> {
   const query = encodeURIComponent(`to:"${email}"`);
   const found = await getJson<MailpitSearch>(`${mailUrl()}/api/v1/search?query=${query}`);
   return (found.messages ?? []).length;
+}
+
+/** The subjects of the mails for this address right now (does not wait), to see what Auth sent. */
+export async function mailSubjects(email: string): Promise<string[]> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  const found = await getJson<MailpitSearch>(`${mailUrl()}/api/v1/search?query=${query}`);
+  return (found.messages ?? []).map((message) => message.Subject ?? "").sort();
 }

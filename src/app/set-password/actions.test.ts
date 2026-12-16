@@ -342,6 +342,20 @@ describe("setPassword: after a 'wachtwoord vergeten' link (reset-pending)", () =
     expect(updateUser).not.toHaveBeenCalled();
   });
 
+  it("treats `reauthentication_needed` in a reset like an ended recovery session", async () => {
+    getAuthState.mockResolvedValue(resetting("backoffice"));
+    updateUser.mockResolvedValue({
+      data: { user: null },
+      error: new AuthApiError("reauthentication needed", 400, "reauthentication_needed"),
+    });
+    expect(await setPassword(null, form(good))).toEqual({
+      fieldErrors: {},
+      formError: resetLinkInvalid,
+    });
+    expect(signOut).not.toHaveBeenCalled();
+    expect(deleteRows).not.toHaveBeenCalled();
+  });
+
   it("uses the reset wording when Auth says the recovery session has ended", async () => {
     getAuthState.mockResolvedValue(resetting("backoffice"));
     updateUser.mockResolvedValue({
