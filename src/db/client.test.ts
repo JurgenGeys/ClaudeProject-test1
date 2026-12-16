@@ -38,11 +38,15 @@ describe("getDb", () => {
     expect(getDb()).toBe(first);
   });
 
-  it("enforces TLS for a non-local database", async () => {
+  it("verifies the certificate of a non-local database against the built-in CA", async () => {
     process.env.DATABASE_URL = "postgresql://u:pw@aws-0-eu-central-1.pooler.supabase.com:6543/db";
     const { getDb } = await import("./client");
     // The connection is lazy: nothing is opened, but the options are already fixed.
-    expect(getDb().$client.options.ssl).toBe("require");
+    const { SUPABASE_ROOT_CA_2021 } = await import("./supabase-ca");
+    expect(getDb().$client.options.ssl).toEqual({
+      ca: SUPABASE_ROOT_CA_2021,
+      rejectUnauthorized: true,
+    });
   });
 
   it("does not use TLS for a local database", async () => {
