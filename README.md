@@ -70,7 +70,7 @@ Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN
 De selector is `-`, een regex op de parameter of het adres, of `name=<regex>` / `alertRef=<regex>` om een variant van
 een regel aan te wijzen (ZAP meldt alle varianten van regel 10055 met dezelfde parameter). Een regel-id mag op meer dan
 een lijn staan; wat bij geen enkele selector past, faalt alsnog (het formaat staat bovenaan het bestand). Het bestand wordt bij elke run
-gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is. Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
+gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is, of als ZAP voor de site geen enkele melding geeft (een lege scan is geen schone scan: bv. scanregels die niet laden). Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
 controleert rechtstreeks met `curl` dat de headers op een pagina, een statisch bestand en een onbekend adres staan. Een
 melding die niet aanvaard is, laat de job falen. Op `FAIL` staan de cookie zonder `HttpOnly` (10010, auditbevinding M1,
 issue #107, opgelost) en de regels voor de beveiligingsheaders en `X-Powered-By` (M3, issue #109): verdwijnt een header of
