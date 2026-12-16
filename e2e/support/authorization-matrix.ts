@@ -276,7 +276,7 @@ export const ROUTES: RouteEntry[] = [
     access: "public",
     // Public (it removes stale cookies), but it only acts for somebody who really has no session.
     outcomes: {
-      anonymous: handlerRedirect(LOGIN),
+      anonymous: handlerRedirect(`${LOGIN}?cleared=1`),
       technician: BACK_TO_START,
       backoffice: BACK_TO_START,
       disabled: BACK_TO_START,
