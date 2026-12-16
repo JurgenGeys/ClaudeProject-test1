@@ -56,7 +56,25 @@ export function CustomerPicker({
   // Answers can arrive in another order than the questions: only the latest counts.
   const latest = useRef(0);
 
+  // Which field should get the focus once the state change has been rendered. A timer is not
+  // used for this: on a slow phone it can fire after the user already moved to another field.
+  const [focusRequest, setFocusRequest] = useState<{ field: "search" | "name" } | null>(null);
+
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    if (!focusRequest) {
+      return;
+    }
+    const active = document.activeElement;
+    const typingElsewhere =
+      active instanceof HTMLInputElement ||
+      active instanceof HTMLTextAreaElement ||
+      active instanceof HTMLSelectElement;
+    if (!typingElsewhere) {
+      (focusRequest.field === "search" ? searchRef : nameRef).current?.focus();
+    }
+  }, [focusRequest]);
 
   function changeTerm(value: string) {
     setTerm(value);
@@ -97,19 +115,19 @@ export function CustomerPicker({
   function chooseAnother() {
     setChosen(null);
     changeTerm("");
-    // The search field is shown again by this state change; focus it once it is visible.
-    setTimeout(() => searchRef.current?.focus(), 0);
+    // The search field is shown again by this state change; the effect above focuses it.
+    setFocusRequest({ field: "search" });
   }
 
   function startNew() {
     setIsNew(true);
     setChosen(null);
-    setTimeout(() => nameRef.current?.focus(), 0);
+    setFocusRequest({ field: "name" });
   }
 
   function stopNew() {
     setIsNew(false);
-    setTimeout(() => searchRef.current?.focus(), 0);
+    setFocusRequest({ field: "search" });
   }
 
   const searchVisible = !chosen && !isNew;

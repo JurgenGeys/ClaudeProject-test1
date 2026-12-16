@@ -964,6 +964,27 @@ export async function clearAuthAttemptsOf(email: string): Promise<void> {
   });
 }
 
+/**
+ * How many requests for a "wachtwoord vergeten" mail the counter holds for an address (rows of
+ * `kind` password_reset). Only requests that were allowed are kept, so this is the number of mails
+ * that the application itself let through, whatever Auth does with them afterwards.
+ */
+export async function countPasswordResetRowsOf(email: string): Promise<number> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const [row] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(authAttempts)
+      .where(
+        and(
+          eq(authAttempts.email, email.trim().toLowerCase()),
+          eq(authAttempts.kind, "password_reset"),
+        ),
+      );
+    return row.total;
+  });
+}
+
 /** Empties the whole counter, at the start of a run (global setup). */
 export async function clearAllAuthAttempts(): Promise<void> {
   assertLocalSupabase(process.env);

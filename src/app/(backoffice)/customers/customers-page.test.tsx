@@ -128,8 +128,11 @@ describe("the customers page (B5)", () => {
     const cards = screen.getByRole("list", { name: "Klanten" });
     const card = within(cards).getByRole("link", { name: /Bakkerij De Gouden Korst/ });
     expect(card).toHaveAttribute("href", "/customers/c1");
-    expect(card).toHaveTextContent("5 taken · laatste uitgevoerd ma 23/11/2026");
-    expect(within(cards).getByRole("link", { name: /Fam. Hermans/ })).toHaveTextContent("1 taak");
+    expect(card).toHaveTextContent("5 taken · laatste uitgevoerd: ma 23/11/2026");
+    // Without an executed task the card says the same as the "Laatste taak" column on a laptop.
+    expect(within(cards).getByRole("link", { name: /Fam. Hermans/ })).toHaveTextContent(
+      "1 taak · laatste uitgevoerd: nog geen",
+    );
   });
 
   it("shows the empty state, with one button, when there are no customers at all", async () => {

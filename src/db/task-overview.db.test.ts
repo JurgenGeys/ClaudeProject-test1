@@ -37,12 +37,15 @@ afterAll(async () => {
   await client.end();
 });
 
-async function inRolledBackTransaction(work: (tx: Tx) => Promise<void>): Promise<void> {
+async function inRolledBackTransaction(
+  work: (tx: Tx) => Promise<void>,
+  config?: Parameters<typeof db.transaction>[1],
+): Promise<void> {
   await expect(
     db.transaction(async (tx) => {
       await work(tx);
       throw new Rollback();
-    }),
+    }, config),
   ).rejects.toBeInstanceOf(Rollback);
 }
 
@@ -187,28 +190,34 @@ async function seed(tx: Tx) {
 
 describe("queryTaskOverview", () => {
   it("counts per tab: Actief without Gefactureerd and Geannuleerd, Alle with everything", async () => {
-    await inRolledBackTransaction(async (tx) => {
-      // The database may hold other tasks, so measure before and after the seed.
-      const before = (await queryTaskOverview(tx as unknown as Database, noFilters)).counts;
-      await seed(tx);
-      const after = (await queryTaskOverview(tx as unknown as Database, noFilters)).counts;
-      const added = Object.fromEntries(
-        Object.keys(after).map((tab) => [
-          tab,
-          after[tab as keyof typeof after] - before[tab as keyof typeof before],
-        ]),
-      );
-      expect(added).toEqual({
-        active: 7, // 1 open + 3 assigned + 1 picked up + 2 completed
-        open: 1,
-        assigned: 3,
-        picked_up: 1,
-        completed: 2,
-        invoiced: 1,
-        cancelled: 2,
-        all: 10,
-      });
-    });
+    await inRolledBackTransaction(
+      async (tx) => {
+        // The database may hold other tasks, so measure before and after the seed. The snapshot of
+        // a repeatable read transaction is taken at the first query (this one) and does not change
+        // afterwards, so tasks that a test in another file commits in the meantime (the race tests
+        // do) do not count: the difference is exactly the tasks of this test.
+        const before = (await queryTaskOverview(tx as unknown as Database, noFilters)).counts;
+        await seed(tx);
+        const after = (await queryTaskOverview(tx as unknown as Database, noFilters)).counts;
+        const added = Object.fromEntries(
+          Object.keys(after).map((tab) => [
+            tab,
+            after[tab as keyof typeof after] - before[tab as keyof typeof before],
+          ]),
+        );
+        expect(added).toEqual({
+          active: 7, // 1 open + 3 assigned + 1 picked up + 2 completed
+          open: 1,
+          assigned: 3,
+          picked_up: 1,
+          completed: 2,
+          invoiced: 1,
+          cancelled: 2,
+          all: 10,
+        });
+      },
+      { isolationLevel: "repeatable read" },
+    );
   });
 
   it("shows the tasks of each tab", async () => {

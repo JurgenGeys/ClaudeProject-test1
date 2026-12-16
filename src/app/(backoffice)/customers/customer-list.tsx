@@ -105,7 +105,7 @@ export function CustomerList({ rows }: { rows: CustomerListRow[] }) {
                 {row.phone ? <span className="text-sm">{row.phone}</span> : null}
                 <span className="text-sm text-muted-foreground">
                   {row.taskCount === 1 ? "1 taak" : `${row.taskCount} taken`}
-                  {row.lastTaskDate ? ` · laatste uitgevoerd ${formatDate(row.lastTaskDate)}` : ""}
+                  {` · laatste uitgevoerd: ${row.lastTaskDate ? formatDate(row.lastTaskDate) : "nog geen"}`}
                 </span>
               </Link>
             </li>

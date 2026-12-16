@@ -7,6 +7,7 @@ import { waitForConfirmLinks } from "./support/mailbox";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, TECHNICIAN } from "./support/test-users";
 import { removeUser, setInviteVerifiedAt } from "./support/users";
+import { PROBLEM } from "./support/problem";
 
 const NOT_FOR_YOU = "Deze pagina is niet voor jou bedoeld";
 const LINK_INVALID = "Deze link is niet meer geldig.";
@@ -319,7 +320,7 @@ test.describe("inviting a technician", () => {
 
     await test.step("empty fields", async () => {
       await dialog.getByRole("button", { name: "Uitnodiging versturen" }).click();
-      await expect(dialog.getByRole("alert")).toHaveText("Vul de 2 gemarkeerde velden in.");
+      await expect(dialog.locator(PROBLEM)).toHaveText("Vul de 2 gemarkeerde velden in.");
       await expect(dialog.getByLabel(/^Naam/)).toHaveAccessibleDescription("Vul de naam in.");
       await expect(dialog.getByLabel(/^E-mailadres/)).toHaveAccessibleDescription(
         "Vul een geldig e-mailadres in.",

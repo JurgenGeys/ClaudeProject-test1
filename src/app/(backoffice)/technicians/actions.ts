@@ -10,7 +10,7 @@ import { authFailureMessage } from "@/lib/auth/action-errors";
 import { clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole } from "@/lib/auth/session";
-import { SiteUrlError, getInviteRedirectUrl } from "@/lib/site-url";
+import { getInviteRedirectUrl } from "@/lib/site-url";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
 import {
@@ -36,6 +36,7 @@ import {
   technicianSchema,
   unblockLoginSchema,
 } from "@/lib/validation/technician";
+import { describeError } from "@/lib/describe-error";
 
 export type TechnicianFieldErrors = { fullName?: string; email?: string };
 
@@ -59,18 +60,6 @@ const PATH = "/technicians";
 
 function refused(formError: string, values?: { fullName: string; email: string }) {
   return { ok: false as const, fieldErrors: {}, formError, ...(values ? { values } : {}) };
-}
-
-/** Only the kind of problem: the message of an error can contain an e-mail address. */
-function describeError(error: unknown): string {
-  if (error instanceof SiteUrlError) {
-    return error.message; // Configuration problem, no personal data in it.
-  }
-  if (error && typeof error === "object" && "code" in error) {
-    const { name, code, status } = error as { name?: string; code?: unknown; status?: unknown };
-    return [name, code, status].filter((part) => part !== undefined).join(" ");
-  }
-  return error instanceof Error ? error.name : typeof error;
 }
 
 type InviteFailure = "exists" | "rate-limit" | "invalid-email" | "technical";

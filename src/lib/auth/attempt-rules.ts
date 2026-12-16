@@ -53,24 +53,50 @@ export function normalizeAttemptEmail(input: string): string | null {
 // --- IP address -----------------------------------------------------------------------------
 
 /**
+ * The eight 16-bit groups of an IPv6 address (lower-case hex, no leading zeros), with `::`
+ * expanded. An embedded IPv4 part (`::ffff:1.2.3.4`) becomes its two groups. Only called with an
+ * address that `isIP` accepted.
+ */
+function ipv6Groups(address: string): string[] {
+  const [head = "", tail] = address.split("::");
+  const split = (part: string | undefined) =>
+    part === undefined || part === "" ? [] : part.split(":");
+  const widen = (groups: string[]) =>
+    groups.flatMap((group) => {
+      if (!group.includes(".")) {
+        return [group];
+      }
+      const [a = 0, b = 0, c = 0, d = 0] = group.split(".").map(Number);
+      return [((a << 8) | b).toString(16), ((c << 8) | d).toString(16)];
+    });
+  const head8 = widen(split(head));
+  const tail8 = widen(split(tail));
+  const missing = tail === undefined ? 0 : 8 - head8.length - tail8.length;
+  const groups = [...head8, ...Array<string>(Math.max(missing, 0)).fill("0"), ...tail8];
+  return groups.map((group) => (parseInt(group, 16) || 0).toString(16));
+}
+
+/**
  * The IPv6 `/64` prefix of an address in `2001:db8:0:1::/64` form. Reduced to the prefix because
  * one customer has a whole `/64` (billions of addresses); counting single addresses would let an
  * attacker start every attempt from a new one.
  */
-function ipv6Prefix(address: string): string {
-  const [head = "", tail] = address.split("::");
-  const headGroups = head === "" ? [] : head.split(":");
-  const tailGroups = tail === undefined || tail === "" ? [] : tail.split(":");
-  // An embedded IPv4 part (`::1.2.3.4`) is two groups; it can only sit in the last 32 bits, so
-  // it never reaches the first four groups, but it must be counted when `::` is expanded.
-  const widen = (groups: string[]) =>
-    groups.flatMap((group) => (group.includes(".") ? ["0", "0"] : [group]));
-  const head8 = widen(headGroups);
-  const tail8 = widen(tailGroups);
-  const missing = tail === undefined ? 0 : 8 - head8.length - tail8.length;
-  const groups = [...head8, ...Array<string>(Math.max(missing, 0)).fill("0"), ...tail8];
-  const prefix = groups.slice(0, 4).map((group) => (parseInt(group, 16) || 0).toString(16));
-  return `${prefix.join(":")}::/64`;
+function ipv6Prefix(groups: readonly string[]): string {
+  return `${groups.slice(0, 4).join(":")}::/64`;
+}
+
+/**
+ * The IPv4 address inside an IPv4-mapped IPv6 address (`::ffff:1.2.3.4`, and the same in hex form
+ * `::ffff:102:304`), or `null` for any other address.
+ */
+function mappedIpv4(groups: readonly string[]): string | null {
+  const isMapped = groups.slice(0, 5).every((group) => group === "0") && groups[5] === "ffff";
+  if (!isMapped) {
+    return null;
+  }
+  const high = parseInt(groups[6] ?? "0", 16);
+  const low = parseInt(groups[7] ?? "0", 16);
+  return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
 }
 
 /**
@@ -93,11 +119,8 @@ export function normalizeIp(candidate: string | null | undefined): string {
     return address;
   }
   if (version === 6) {
-    const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address)?.[1];
-    if (mapped && isIP(mapped) === 4) {
-      return mapped;
-    }
-    return ipv6Prefix(address.toLowerCase());
+    const groups = ipv6Groups(address.toLowerCase());
+    return mappedIpv4(groups) ?? ipv6Prefix(groups);
   }
   return UNKNOWN_IP;
 }
@@ -109,7 +132,8 @@ export function normalizeIp(candidate: string | null | undefined): string {
  * address that a visitor sent (ADR-0005, "IP bepalen op Vercel"). Anywhere else (local, CI, a
  * server behind another proxy) a visitor could write any address in the header and so start every
  * attempt with a fresh counter, so the header is ignored and everybody shares one bucket. Only the
- * first address of the list is used.
+ * first address of the list is used. Beware: `vercel env pull` writes `VERCEL=1` into `.env.local`,
+ * which makes this trust the header on a local machine too (see the README, "Aanmeldpogingen beperken").
  */
 export function clientIpFromHeader(
   forwardedFor: string | null | undefined,

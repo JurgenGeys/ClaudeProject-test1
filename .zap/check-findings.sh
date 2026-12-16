@@ -90,6 +90,13 @@ jq -r --arg site "$site" '
   | [.pluginId, (.alertRef | clean), (.risk | clean), (.name | clean), (.param | clean), (.url | clean)] | @tsv
 ' "$alerts_file" > "$instances"
 
+# A scan of this application is never empty: even a clean run reports informational alerts (rules
+# such as 10049 or 10111, see the rules file). Zero alerts means that ZAP did not inspect anything,
+# for instance because its scan rules failed to load after the automatic add-on update, and that
+# must not look like "No findings".
+[ -s "$instances" ] \
+  || fail "ZAP reported no alerts at all for $site: the scan rules probably did not run (an empty list is not a clean scan)"
+
 # --- Per instance: the action of the first rule line whose selector matches ----------------------
 # Group key: rule id, alert reference (a rule such as 10055 has variants) and the resulting action.
 declare -A count names risks params uris seen key_id key_act
@@ -163,7 +170,6 @@ for key in "${keys[@]}"; do
   echo "| ${risks[$key]} | ${names[$key]} ($id) | ${count[$key]} | $act$note | ${params[$key]} | ${uris[$key]} |" >> "$summary"
   echo "$act$note: ${names[$key]} [$id] x ${count[$key]}; param: ${params[$key]}; addresses: ${uris[$key]}"
 done
-[ "${#keys[@]}" -ne 0 ] || echo "No findings."
 
 if [ "$failures" -ne 0 ]; then
   fail "$failures finding instance(s) are not accepted in $rules"

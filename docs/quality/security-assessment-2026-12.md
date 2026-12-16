@@ -382,6 +382,8 @@ nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Polic
 
 #### L1. Autorisatie-guardtest mist `cancel-actions.ts` en `invoice-actions.ts`
 
+> **Opvolging (16 december 2026): opgelost in PR #148 (issue #111).** De guardtest scant nu alle bestanden onder `src/` op `"use server"` (ook ingesprongen of inline in een functie) en weigert re-exports en exportlijsten in zulke bestanden. Bewezen met tijdelijke bestanden in `src/lib` (de test faalt) en met tests op een tijdelijke map.
+
 - **Bewijs.** `src/app/route-authorization.test.ts:72-74` filtert op `/(^|[\\/])actions\.ts$/`; `node -e` met
   die regex geeft `false` voor `tasks/cancel-actions.ts` en `tasks/invoice-actions.ts`. Beide bestanden roepen
   wel `requireRole` aan (`cancel-actions.ts:64`, `invoice-actions.ts:74,155`) en hebben eigen tests
@@ -425,6 +427,8 @@ raw_app_meta_data)`; migraties met een aparte rol.
 
 #### L5. CI/CD-verharding
 
+> **Opvolging (16 december 2026): gedeeltelijk opgelost in PR #148 (issue #111).** `persist-credentials: false` staat nu ook in de Semgrep-workflow. Nog open: het Semgrep-image op een digest vastzetten en `pnpm audit --audit-level moderate` (beslissing van Jurgen).
+
 - `semgrep.yml:149` gebruikt `image: semgrep/semgrep` zonder versie of digest (mutable); dat image leest de code.
 - `ci.yml:21,51,112` gebruikt `actions/checkout` zonder `persist-credentials: false` (token blijft in
   `.git/config`; rechten zijn wel `contents: read`).
@@ -435,6 +439,8 @@ raw_app_meta_data)`; migraties met een aparte rol.
 - **Voorstel.** Image op digest pinnen, `persist-credentials: false` overal, overwegen `--audit-level moderate`.
 
 #### L6. Backoffice-gebruikers niet uit te schakelen in de app
+
+> **Opvolging (16 december 2026): procedure beschreven in PR #148 (issue #111).** De README bevat het stappenplan "Een backoffice-gebruiker uitschakelen". De stappen zijn niet uitgeprobeerd op een Supabase-dashboard; een scherm in de applicatie ontbreekt nog, dus de bevinding blijft open als latere functie.
 
 - **Bewijs.** Uitschakelen bestaat enkel voor techniekers (`src/lib/technicians/deactivate.ts`); een
   vertrekkende kantoormedewerker moet via het Supabase-dashboard geblokkeerd worden.

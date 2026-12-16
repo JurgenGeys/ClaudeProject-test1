@@ -11,7 +11,8 @@ import {
   type RefObject,
 } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FocusAlert } from "@/components/focus-alert";
+import { AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -146,12 +147,7 @@ function UnblockForm({
       </DialogHeader>
 
       {failed ? (
-        <Alert
-          ref={alertRef}
-          tabIndex={-1}
-          variant="destructive"
-          className="border-red-200 bg-red-50 text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-300 *:data-[slot=alert-description]:text-red-900"
-        >
+        <FocusAlert ref={alertRef}>
           <AlertDescription>
             <p>{failed.formError || LOGIN_MESSAGES.technicalProblem}</p>
             {failed.formError === TECHNICIAN_ACTION_MESSAGES.notActive ? (
@@ -168,7 +164,7 @@ function UnblockForm({
               </Button>
             ) : null}
           </AlertDescription>
-        </Alert>
+        </FocusAlert>
       ) : null}
 
       <DialogFooter className="gap-2">

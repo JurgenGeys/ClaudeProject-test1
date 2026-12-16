@@ -59,7 +59,10 @@ const eslintConfig = defineConfig([
   // fixture of that test, never `browser.newContext()` / `browser.newPage()`, which are not watched.
   {
     files: ["e2e/**/*.ts"],
-    ignores: ["e2e/support/test.ts"],
+    // `test.ts` defines the guarded fixture. `global-setup.ts` and `support/warm-up.ts` run outside
+    // any test (before the suite starts, no fixtures available): they have to call
+    // `browser.newContext()` themselves, and they only warm the server up, no test depends on them.
+    ignores: ["e2e/support/test.ts", "e2e/global-setup.ts", "e2e/support/warm-up.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

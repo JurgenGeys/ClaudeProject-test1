@@ -3,7 +3,8 @@
 import { Plus } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FocusAlert } from "@/components/focus-alert";
+import { AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -89,14 +90,9 @@ function AddTechnicianForm({ onInvited }: { onInvited: (message: string) => void
     // `noValidate`: the browser would show its own (English) messages; the server validates.
     <form ref={formRef} action={formAction} noValidate className="space-y-4">
       {message ? (
-        <Alert
-          ref={alertRef}
-          variant="destructive"
-          tabIndex={-1}
-          className="border-red-200 bg-red-50 text-red-900 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 *:data-[slot=alert-description]:text-red-900"
-        >
+        <FocusAlert ref={alertRef}>
           <AlertDescription>{message}</AlertDescription>
-        </Alert>
+        </FocusAlert>
       ) : null}
 
       <div>
