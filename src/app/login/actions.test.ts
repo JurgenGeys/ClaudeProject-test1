@@ -247,6 +247,48 @@ describe("login: success", () => {
     setSession.mockResolvedValue({ error: new Error("nope") });
     const state = await login(null, form(credentials));
     expect(state?.formError).toContain("Dat is niet gelukt.");
+    // The session that was created at the Auth server is ended again (issue #38).
+    expect(verifierSignOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("ends the Auth session when storing it in the cookies throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
+    findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: true });
+    setSession.mockRejectedValue(new Error("cookies unavailable"));
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toContain("Dat is niet gelukt.");
+    expect(verifierSignOut).toHaveBeenCalledWith({ scope: "local" });
+    log.mockRestore();
+  });
+
+  it("ends the Auth session when the profile query fails after a right password", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
+    findProfile.mockRejectedValue(new Error("database down"));
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toContain("Dat is niet gelukt.");
+    expect(verifierSignOut).toHaveBeenCalledTimes(1);
+    expect(verifierSignOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(setSession).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it("still shows the technical message when ending the Auth session fails too", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
+    findProfile.mockRejectedValue(new Error("database down"));
+    verifierSignOut.mockRejectedValue(new Error("auth down"));
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toContain("Dat is niet gelukt.");
+    log.mockRestore();
+  });
+
+  it("never ends the session of a successful login", async () => {
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
+    findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: true });
+    await expect(login(null, form(credentials))).rejects.toThrow("NEXT_REDIRECT");
+    expect(verifierSignOut).not.toHaveBeenCalled();
   });
 
   it("trims the e-mail address before signing in", async () => {
