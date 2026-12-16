@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
+import { visible } from "./support/locators";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
   createCustomer,
@@ -97,8 +98,6 @@ async function signInAndOpenComplete(page: Page, user: TestUser, number: number)
   await expect(page.getByRole("heading", { level: 1, name: "Taak afmelden" })).toBeVisible();
 }
 
-/** Everything is looked up among the visible elements: Next keeps the previous route hidden in the DOM. */
-const visible = (locator: Locator) => locator.filter({ visible: true });
 const more = (page: Page) => visible(page.getByRole("button", { name: "Kwartier meer" }));
 const less = (page: Page) => visible(page.getByRole("button", { name: "Kwartier minder" }));
 const submit = (page: Page) =>

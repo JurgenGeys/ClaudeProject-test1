@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test as base } from "./support/test";
-import { signIn } from "./support/sign-in";
+import { signIn, signInAs } from "./support/sign-in";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
   createCustomer,
@@ -81,15 +81,6 @@ function shortDate(dayKey: string): string {
   const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
   const text = `${weekday} ${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}`;
   return year === Number(brusselsToday().slice(0, 4)) ? text : `${text}/${year}`;
-}
-
-async function signInAs(page: Page, user: TestUser, path = "/my-tasks"): Promise<void> {
-  await signIn(page, user);
-  // `signIn` does not wait for the result: a goto before the redirect can cancel the sign-in.
-  await expect(page).toHaveURL("/my-tasks");
-  if (path !== "/my-tasks") {
-    await page.goto(path);
-  }
 }
 
 /**
