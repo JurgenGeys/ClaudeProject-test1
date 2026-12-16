@@ -1,6 +1,6 @@
-import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 
-import { test as base } from "./support/test";
+import { test as base, type NewContext } from "./support/test";
 import { countMails, waitForConfirmLinks } from "./support/mailbox";
 import { expectSecureSessionCookies } from "./support/session-cookies";
 import { signIn } from "./support/sign-in";
@@ -344,14 +344,14 @@ test.describe("forgot password: the recovery session", () => {
 
   test("other sessions of the user keep working during the reset and end when the password is set", async ({
     page,
-    browser,
+    newContext,
     baseURL,
     makeUser,
   }) => {
     const user = await makeUser("backoffice");
 
     // A second device that is already signed in with the old password.
-    const otherDevice = await browser.newContext({ baseURL });
+    const otherDevice = await newContext({ baseURL });
     const otherPage = await otherDevice.newPage();
     try {
       await signInAndWait(otherPage, user);
@@ -378,18 +378,18 @@ test.describe("forgot password: the recovery session", () => {
 test.describe("forgot password: two links on two devices (one recovery session each)", () => {
   /** A device that has opened its link and stands on the new password form. */
   async function deviceWithLink(
-    browser: Browser,
+    newContext: NewContext,
     baseURL: string | undefined,
     link: string,
   ): Promise<{ context: BrowserContext; page: Page }> {
-    const context = await browser.newContext({ baseURL });
+    const context = await newContext({ baseURL });
     const page = await context.newPage();
     await openLinkAndConfirm(page, link);
     return { context, page };
   }
 
   test("cancelling the second session leaves the first one restricted", async ({
-    browser,
+    newContext,
     baseURL,
     page,
     makeUser,
@@ -397,8 +397,8 @@ test.describe("forgot password: two links on two devices (one recovery session e
     const user = await makeUser("backoffice");
     // Supabase keeps only the newest recovery token: each device confirms its link before the
     // next one is requested.
-    const a = await deviceWithLink(browser, baseURL, await requestNextLink(page, user.email, 0));
-    const b = await deviceWithLink(browser, baseURL, await requestNextLink(page, user.email, 1));
+    const a = await deviceWithLink(newContext, baseURL, await requestNextLink(page, user.email, 0));
+    const b = await deviceWithLink(newContext, baseURL, await requestNextLink(page, user.email, 1));
     try {
       await b.page.getByRole("button", { name: "Annuleren" }).click();
       await expect(b.page).toHaveURL("/login");
@@ -415,7 +415,7 @@ test.describe("forgot password: two links on two devices (one recovery session e
   });
 
   test("using the second session ends the first one", async ({
-    browser,
+    newContext,
     baseURL,
     page,
     makeUser,
@@ -423,8 +423,8 @@ test.describe("forgot password: two links on two devices (one recovery session e
     const user = await makeUser("backoffice");
     // Supabase keeps only the newest recovery token: each device confirms its link before the
     // next one is requested.
-    const a = await deviceWithLink(browser, baseURL, await requestNextLink(page, user.email, 0));
-    const b = await deviceWithLink(browser, baseURL, await requestNextLink(page, user.email, 1));
+    const a = await deviceWithLink(newContext, baseURL, await requestNextLink(page, user.email, 0));
+    const b = await deviceWithLink(newContext, baseURL, await requestNextLink(page, user.email, 1));
     try {
       await choosePassword(b.page, NEW_PASSWORD);
       await expect(b.page).toHaveURL("/tasks");

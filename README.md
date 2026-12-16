@@ -90,7 +90,7 @@ Dat bestand heeft per regel vier kolommen (regel-id, actie `IGNORE`/`INFO`/`WARN
 De selector is `-`, een regex op de parameter of het adres, of `name=<regex>` / `alertRef=<regex>` om een variant van
 een regel aan te wijzen (ZAP meldt alle varianten van regel 10055 met dezelfde parameter). Een regel-id mag op meer dan
 een lijn staan; wat bij geen enkele selector past, faalt alsnog (het formaat staat bovenaan het bestand). Het bestand wordt bij elke run
-gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is, of als ZAP voor de site geen enkele melding geeft (een lege scan is geen schone scan: bv. scanregels die niet laden). Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
+gevalideerd. Het script `.zap/check-findings.sh` doet de controle op de meldingen die rechtstreeks uit de ZAP-API komen (de gegenereerde rapporten tonen maar enkele adressen per regel) en faalt ook als de invoer geen lijst van meldingen is, als ZAP voor de site geen enkele melding geeft (een lege scan is geen schone scan: bv. scanregels die niet laden), en als een selector `name=` of `alertRef=` niet verankerd is (`^…$`). Een controle faalt als de melding "CSP ontbreekt" (10038) op een geopende HTML-pagina staat, en een aparte stap
 controleert rechtstreeks met `curl` dat de headers op een pagina, een statisch bestand en een onbekend adres staan. Een
 melding die niet aanvaard is, laat de job falen. Op `FAIL` staan de cookie zonder `HttpOnly` (10010, auditbevinding M1,
 issue #107, opgelost) en de regels voor de beveiligingsheaders en `X-Powered-By` (M3, issue #109): verdwijnt een header of
@@ -171,12 +171,15 @@ unsafe-inline" en "CSP: style-src unsafe-inline" (regel 10055); precies die twee
 
 _Zod zonder JIT._ Zod test bij het maken van een schema of `eval` mag (`new Function("")`); onder deze CSP meldt de
 browser daar een schending van, ook al wordt de fout opgevangen. Daarom importeert alle productiecode `z` uit
-`src/lib/zod.ts`, dat Zod met `jitless` instelt (alleen een snelheidsoptimalisatie valt weg; een test bewaakt dat niemand
-rechtstreeks uit `zod` importeert). De gedeelde e2e-testfunctie vond dit.
+`src/lib/zod.ts`, dat Zod met `jitless` instelt (alleen een snelheidsoptimalisatie valt weg; een ESLint-regel (`no-restricted-imports`, ook voor
+re-exports en dynamische imports) verbiedt rechtstreeks importeren uit `zod`). De gedeelde e2e-testfunctie vond dit.
 
 _Tests._ Een gedeelde testfunctie (`e2e/support/test.ts`, door elke e2e-spec gebruikt) laat een test falen als de browser
 een CSP-schending meldt (`securitypolicyviolation`) of een verzoek weigert door een antwoordheader
-(`ERR_BLOCKED_BY_RESPONSE`). `e2e/security-headers.spec.ts` controleert de headers per soort adres (pagina, ingelogde
+(`ERR_BLOCKED_BY_RESPONSE`); vlak voor de controle wacht ze kort op de laatste meldingen. Een tweede apparaat is de fixture
+`newContext` van diezelfde testfunctie (ook bewaakt en gecontroleerd bij het einde van de test). ESLint verbiedt in `e2e/`
+het importeren van `test` uit `@playwright/test` en `browser.newContext()` / `browser.newPage()`, zodat de bewaking niet
+ongemerkt kan ontbreken. `e2e/security-headers.spec.ts` controleert de headers per soort adres (pagina, ingelogde
 pagina, statisch bestand, CSV-download, redirect, echte 404, uitnodigingslink) en opent een modale dialoog.
 
 **Dagelijkse scan.** `scheduled-audit.yml` draait elke ochtend `pnpm audit --audit-level high`, en `secrets-scan.yml`
