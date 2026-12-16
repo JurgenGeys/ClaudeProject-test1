@@ -334,10 +334,13 @@ Geen.
 > is gelijk aan de onze (8, geen samenstellingseisen). Een sessie van meer dan 24 uur oud kan het wachtwoord daardoor niet
 > meer rechtstreeks wijzigen (er is een code per mail nodig), en een wachtwoord van minder dan 8 tekens wordt ook op die weg
 > geweigerd. De uitnodigings- en herstelstroom blijven werken: hun tijdelijke sessie is net aangemaakt. **Rest-risico:**
-> een sessie die jonger is dan 24 uur kan het wachtwoord nog wel rechtstreeks wijzigen zonder het oude, en daarbij worden
-> andere sessies niet afgemeld (Supabase doet dat niet zelf; zonder eigen tussenlaag of Auth Hook is dat niet af te dwingen,
-> en dat zou een structurele keuze zijn). Het e-mailadres wijzigen is niet aangepast. De tekst hieronder is de oorspronkelijke
-> bevinding.
+> een sessie die jonger is dan 24 uur kan het wachtwoord nog wel rechtstreeks wijzigen zonder het oude (vastgelegd in een
+> e2e-test). Andere sessies worden daarbij wel beëindigd: hun refresh-token werkt niet meer (e2e-test, lokale Auth-server); een
+> al uitgegeven access token blijft tot het verloopt bruikbaar. **E-mailadres:** op de lokale Auth-server (CLI-standaard,
+> "Secure email change" aan) wijzigt het adres niet meteen: beide adressen krijgen een bevestigingsmail en de link naar het
+> nieuwe adres alleen volstaat niet, ook niet met een verse sessie. Daardoor is "adres wijzigen en dan wachtwoord vergeten"
+> lokaal geen achterdeur. Voor een echt project is dat **niet nagekeken**: het hangt af van "Secure email change" en "Confirm
+> email" in het dashboard (README, stap 4; beslissing via #67). De tekst hieronder is de oorspronkelijke bevinding.
 
 - **Beschrijving.** De README vraagt "Secure password change" **uit** te zetten (README:181-183). Wie een
   geldige sessie heeft, kan dan met de publishable key `PUT /auth/v1/user` aanroepen en het wachtwoord

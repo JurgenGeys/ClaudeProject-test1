@@ -392,7 +392,13 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    (bevinding M2, issue #108). De uitnodiging en "Wachtwoord vergeten" werken er gewoon mee: de tijdelijke sessie
    van zo'n link is net aangemaakt (minder dan 24 uur oud) en de applicatie laat ze toch maar 24 uur gelden. Een
    sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft een
-   rest-risico (zie `docs/quality/security-assessment-2026-12.md`, M2). Zet in dezelfde sectie (_Authentication,
+   rest-risico (zie `docs/quality/security-assessment-2026-12.md`, M2). Andere sessies van die gebruiker kunnen daarna niet
+   meer verversen (Auth trekt hun refresh-token in, vastgesteld in de e2e-test op de lokale Supabase); een al uitgegeven
+   access token blijft tot het verloopt (maximaal een uur) bruikbaar. Controleer ook dat **Secure email change** aan staat
+   (en **Confirm email**): dan vraagt het wijzigen van het e-mailadres via de Auth-API een bevestiging van het oude én het
+   nieuwe adres en is het geen achterdeur om via "wachtwoord vergeten" toch een nieuw wachtwoord te zetten. De lokale
+   Supabase (CLI-standaard: Confirm email uit, Secure email change aan) doet dat aantoonbaar; wat een echt project heeft,
+   is niet nagekeken en wordt in issue #67 beslist. Zet in dezelfde sectie (_Authentication,
    Sign In / Providers, Email_ en _Password Strength_) de **minimale wachtwoordlengte op 8** (gelijk aan
    `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`) en laat de eisen aan de samenstelling (hoofdletters,
    cijfers, symbolen) **uit**, zoals onze eigen regel. Zo volgt ook de rechtstreekse weg onze regels. De lokale

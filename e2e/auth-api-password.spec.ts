@@ -4,7 +4,7 @@ import { assertLocalSupabase } from "../src/lib/supabase/local-only";
 
 import { expect, test } from "./support/test";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
-import { mailSubjects, waitForConfirmLinks } from "./support/mailbox";
+import { mailSubjects, waitForVerifyLink } from "./support/mailbox";
 import {
   ageAuthSessions,
   authUserIdOf,
@@ -89,7 +89,7 @@ test.describe("password change through the Auth API", () => {
     });
   });
 
-  test("a recent session can set a new password directly; another session keeps working (residual risk)", async ({}, testInfo) => {
+  test("a recent session can set a new password directly; other sessions can no longer refresh (residual risk)", async ({}, testInfo) => {
     await withUser(testInfo.project.name, async (user) => {
       const sessionA = await signInDirectly(user);
       const sessionB = await signInDirectly(user);
@@ -105,13 +105,15 @@ test.describe("password change through the Auth API", () => {
       });
       expect(old.error).not.toBeNull();
 
-      // What happens to the other session (B2): Auth does not end it by itself.
+      // What happens to the other session (B2, observed on the local Auth server): Auth itself
+      // revokes the refresh token of every other session when the password changes, so B cannot
+      // be renewed. The access token B already holds keeps working until it expires (an hour).
       const refreshed = await sessionB.auth.refreshSession();
       const stillThere = await sessionB.auth.getUser();
       expect({
         refreshError: refreshed.error?.code ?? null,
         getUserError: stillThere.error?.code ?? null,
-      }).toEqual({ refreshError: null, getUserError: null });
+      }).toEqual({ refreshError: "refresh_token_not_found", getUserError: null });
     });
   });
 });
@@ -149,35 +151,33 @@ test.describe("e-mail change through the Auth API", () => {
           mailsToNew: await mailSubjects(newEmail),
         };
 
-        // Can the new address now get a session by a recovery mail, without any code from the
-        // old address? Only tried when the address changed at once.
-        let takeover: boolean | undefined;
-        if (observed.authAddress === "new") {
-          const attacker = authClient();
-          const asked = await attacker.auth.resetPasswordForEmail(newEmail, {
-            redirectTo: new URL("/auth/confirm", testInfo.project.use.baseURL).href,
-          });
-          expect(asked.error).toBeNull();
-          const [link] = await waitForConfirmLinks(newEmail, 1);
-          const tokenHash = new URL(link).searchParams.get("token_hash")!;
-          const verified = await attacker.auth.verifyOtp({
-            type: "recovery",
-            token_hash: tokenHash,
-          });
-          const changed = verified.error
-            ? verified.error
-            : (await attacker.auth.updateUser({ password: "Een-nieuw-wachtwoord-2026" })).error;
-          takeover = changed === null;
+        // With the address still pending: does the confirmation link in the mail to the NEW
+        // address alone change it? (Only tried when Auth is waiting for a confirmation.)
+        let afterNewAddressConfirms: string | undefined;
+        if (observed.pendingAddress === "new") {
+          const link = await waitForVerifyLink(newEmail);
+          if (link) {
+            await fetch(link, { redirect: "manual" });
+            const after = await readAuthEmails(id);
+            afterNewAddressConfirms =
+              after.email === newEmail
+                ? "address changed"
+                : after.pendingEmail
+                  ? "still pending"
+                  : "?";
+          }
         }
 
-        // Pins today's local behaviour; the first run shows the real values in the diff.
-        expect({ ...observed, takeover }).toEqual({
+        // What the local Auth server does today (CLI defaults: "Confirm email" off, "Secure
+        // email change" on): the address does not change at once, both addresses get a
+        // confirmation mail, and the link in the mail to the new address alone is not enough.
+        expect({ ...observed, afterNewAddressConfirms }).toEqual({
           error: null,
-          authAddress: "new",
-          pendingAddress: "none",
-          mailsToOld: [],
-          mailsToNew: [],
-          takeover: true,
+          authAddress: "old",
+          pendingAddress: "new",
+          mailsToOld: ["Confirm your new email address"],
+          mailsToNew: ["Confirm your new email address"],
+          afterNewAddressConfirms: "still pending",
         });
       });
     });

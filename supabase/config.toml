@@ -56,6 +56,11 @@ minimum_password_length = 8
 # created in the last 24 hours, like the temporary session that an invitation or "wachtwoord
 # vergeten" link gives (`verifyOtp`), does not need it, so those flows work with this on.
 # Whoever steals an older session can therefore not change the password through the Auth API.
+# A session younger than 24 hours still can, without the old password; Auth then ends the other
+# sessions (their refresh token stops working), see e2e/auth-api-password.spec.ts.
+# "Confirm email" and "Secure email change" are not set here (CLI defaults: off and on): changing
+# the address through the Auth API then needs a confirmation from the old AND the new address, so
+# it is no way around the mailed code. Whether to pin them is part of issue #67.
 secure_password_change = true
 
 # Invitation mail (design B7/G2): the link goes to our own `/auth/confirm` route with the token,

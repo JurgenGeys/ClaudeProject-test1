@@ -96,3 +96,31 @@ export async function mailSubjects(email: string): Promise<string[]> {
   const found = await getJson<MailpitSearch>(`${mailUrl()}/api/v1/search?query=${query}`);
   return (found.messages ?? []).map((message) => message.Subject ?? "").sort();
 }
+
+/**
+ * The first link to Supabase's own `/auth/v1/verify` in the newest mail for this address (the
+ * default "confirm your new email address" mail has one). Waits for the mail. `undefined` when
+ * the mail has no such link.
+ */
+export async function waitForVerifyLink(
+  email: string,
+  timeoutMs = 30_000,
+): Promise<string | undefined> {
+  const base = mailUrl();
+  const query = encodeURIComponent(`to:"${email}"`);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const found = await getJson<MailpitSearch>(`${base}/api/v1/search?query=${query}`);
+    const id = found.messages?.[0]?.ID;
+    if (id) {
+      const message = await getJson<MailpitMessage>(`${base}/api/v1/message/${id}`);
+      const text = `${message.HTML ?? ""} ${message.Text ?? ""}`;
+      const link = /https?:\/\/[^\s"<>\])]*\/auth\/v1\/verify\?[^\s"<>\])]*/.exec(text)?.[0];
+      return link?.replaceAll("&amp;", "&");
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`No mail for ${email} within ${timeoutMs} ms.`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
