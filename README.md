@@ -336,25 +336,57 @@ niet uitgeschakeld worden (wel ingetrokken, zie hierboven). Details: ontwerp, ho
 De applicatie heeft hier nog geen scherm voor (auditbevinding L6, issue #111); de knop **Uitschakelen** geldt enkel voor
 techniekers. Vertrekt een kantoormedewerker, dan blokkeer je het account zelf, per klantproject, in deze volgorde:
 
-1. Controleer dat er nog minstens één **andere** actieve backoffice-gebruiker is, anders zit niemand meer in de applicatie.
-2. Open het Supabase-dashboard van het project, _SQL Editor_, en voer uit (vul het adres van de medewerker in):
+1. Controleer dat er nog minstens één **andere** actieve backoffice-gebruiker is, anders zit niemand meer in de
+   applicatie. Voer in het Supabase-dashboard (_SQL Editor_) uit:
+
+   ```sql
+   select email from profiles where role = 'backoffice' and is_active;
+   ```
+
+   Staat daar enkel het adres van de vertrekkende medewerker, stop dan en maak eerst een andere backoffice-gebruiker aan.
+
+2. Voer in dezelfde _SQL Editor_ uit (vul het adres van de medewerker in):
 
    ```sql
    update profiles
    set is_active = false, deactivated_at = now()
-   where email = 'naam@bedrijf.be' and role = 'backoffice';
+   where lower(email) = lower('naam@bedrijf.be') and role = 'backoffice'
+   returning id, full_name, email;
    ```
 
    Beide kolommen moeten samen gezet worden (de controle `profiles_active_matches_deactivated_at` eist dat). Vanaf het
    volgende verzoek wordt de medewerker afgemeld ("Je account is uitgeschakeld"); de applicatie leest dit bij elk verzoek.
-   Het resultaat moet `1 row` zijn; `0 rows` betekent dat het adres niet klopt.
+   Het resultaat moet precies één rij zijn; geen rij betekent dat het adres niet klopt. **Noteer de `id`**: dat is het
+   UID van het Auth-account voor stap 3.
 
-3. Blokkeer daarna ook het Auth-account: _Authentication, Users_, de gebruiker kiezen en **Ban user** met een lange duur.
-   Zo kan de medewerker geen nieuwe sessie meer krijgen, ook niet via de Auth-API van Supabase zelf.
-4. Verwijder de medewerker ook uit Vercel, GitHub en Supabase als die daar een account had.
+3. Blokkeer daarna ook het Auth-account, **op dat UID** uit stap 2 (niet op het e-mailadres): _Authentication, Users_,
+   de gebruiker met dat UID kiezen en **Ban user** met een lange duur (tien jaar, zoals bij techniekers). Zonder
+   dashboard kan het met de admin-API (server-side, met de geheime sleutel; die komt nooit in de browser of in de
+   repository): `PUT <project-url>/auth/v1/admin/users/<uid>` met header `apikey` en
+   `Authorization: Bearer <geheime sleutel>` en body `{"ban_duration":"87600h"}` (tien jaar). Zo kan de medewerker geen
+   nieuwe sessie meer krijgen, ook niet via de Auth-API van Supabase zelf.
+4. Verwijder de medewerker ook uit Vercel, GitHub en Supabase als die daar een account had, en **roteer de gedeelde
+   geheimen** waar hij of zij toegang toe had: wachtwoorden in de wachtwoordbeheerder, `SUPABASE_SECRET_KEY`,
+   `DATABASE_URL` (het databasewachtwoord) en de toegang tot Vercel en GitHub (tokens, deploy keys). Pas na het
+   roteren van de sleutels in Vercel opnieuw deployen.
 
-De gegevens van de medewerker (zoals aangemaakte taken) blijven bewaard. Opnieuw activeren kan alleen op dezelfde manier met
-`is_active = true, deactivated_at = null` en het opheffen van de ban in het dashboard.
+Wat dit wel en niet doet:
+
+- **Sessies.** Een al uitgegeven access token van Supabase blijft tot een uur geldig, maar dat geeft geen toegang tot de
+  applicatie: `requireRole` leest bij elk verzoek het profiel en weigert alles voor een uitgeschakeld profiel. De ban
+  voorkomt dat er nog een nieuw token komt.
+- **Openstaande uitnodiging of herstellink.** Heeft de medewerker nog een niet gebruikte uitnodigings- of herstelmail,
+  dan blokkeert de ban het verifiëren ervan niet automatisch in alle gevallen; de profielcontrole in de applicatie
+  weigert het account wel. Gaat het om een uitnodiging die niet meer nodig is, trek ze dan in.
+- **Opnieuw activeren.** Zet dan `is_active = true, deactivated_at = null` en heft de ban op in het dashboard (of met
+  `{"ban_duration":"none"}`). De mislukte aanmeldpogingen en de blokkering van dat account staan in het blok **Kantoor**
+  op `/technicians`; heeft de medewerker daar een blokkering, dan kan een collega die opheffen.
+- **Gegevens.** De gegevens van de medewerker (zoals aangemaakte taken) blijven bewaard.
+
+**Niet geverifieerd.** Deze procedure is opgesteld zonder toegang tot een Supabase-dashboard: de exacte namen van de
+knoppen en de keuzes voor de ban-duur in het dashboard, het gedrag van de admin-API bij `ban_duration`, en het gedrag
+van een al verstuurde uitnodigings- of herstellink na een ban zijn niet uitgeprobeerd. Loop de stappen één keer door op
+een testproject voor je ze bij een echte klant gebruikt.
 
 ### Techniekers opnieuw activeren
 
