@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test as base } from "./support/test";
+import { settle } from "./support/settle";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
@@ -380,11 +381,21 @@ test.describe("Taak annuleren (B3)", () => {
       const confirm = dialog.getByRole("button", { name: "Taak annuleren" });
       await expect(confirm, "the confirm button is on screen with a long reason").toBeInViewport();
       await expect(dialog.getByRole("button", { name: "Taak behouden" })).toBeInViewport();
-      // The dialog itself stays inside the window, also sideways.
-      const box = await dialog.boundingBox();
+      // The dialog itself stays inside the window, also sideways. It zooms in when it opens and
+      // the field grows while the reason is typed: a box measured in the middle of that was once
+      // 1 px too wide (issue #129), so measure at rest, and look again until the layout stops moving.
+      await settle(page);
       const viewport = page.viewportSize()!;
-      expect(box!.x).toBeGreaterThanOrEqual(0);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      await expect
+        .poll(
+          async () => {
+            const box = await dialog.boundingBox();
+            // The smallest distance to the left and the right edge of the window.
+            return box ? Math.min(box.x, viewport.width - (box.x + box.width)) : -1;
+          },
+          { message: "the dialog is inside the window, also sideways" },
+        )
+        .toBeGreaterThanOrEqual(0);
 
       await confirm.click({ timeout: 10_000 });
       await expect(page.getByRole("status")).toContainText(`Taak #${number} is geannuleerd.`);
