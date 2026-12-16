@@ -58,6 +58,21 @@ async function repairBlockAfterSignIn(
   }
 }
 
+/**
+ * Ends the session that `signInWithPassword` created at the Auth server but that was never given
+ * to the browser. Best effort: this runs on a failure path that already shows a message, and a
+ * session that stays behind is never in a cookie, so it can only expire.
+ */
+async function discardVerifiedSession(verifier: {
+  auth: { signOut(options: { scope: "local" }): PromiseLike<unknown> };
+}): Promise<void> {
+  try {
+    await verifier.auth.signOut({ scope: "local" });
+  } catch (error) {
+    console.error("Ending an unused sign-in session failed:", errorKind(error));
+  }
+}
+
 function failure(email: string, formError: string): LoginState {
   return { email, fieldErrors: {}, formError };
 }
@@ -76,6 +91,9 @@ function failure(email: string, formError: string): LoginState {
  * 5. The session is written to the cookies and the failed attempts of this account from this IP
  *    address are forgotten.
  * 6. Redirect to the start page of the role.
+ *
+ * On every path after a right password that does not end in a login (inactive profile, a failing
+ * profile query, a session that cannot be stored) the session at the Auth server is ended again.
  *
  * A technical problem or a limit of Supabase itself says nothing about the password, so such an
  * attempt is not counted.
@@ -109,6 +127,11 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   // `redirect()` throws, so it must stay outside the try/catch below.
   let destination: string;
   let attempt: LoginAttempt | undefined;
+  // Set once the password was right and the session of the verifier exists at the Auth server,
+  // cleared once that session has been written to the cookies (it is then the user's session
+  // and must not be ended).
+  let verifier: ReturnType<typeof createSupabaseCredentialsClient> | undefined;
+  let orphanSession = false;
   try {
     const begun = await beginLoginAttempt(counterEmail, await getClientIp());
     if (!begun.allowed) {
@@ -118,8 +141,9 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
 
     // Check the password and the profile with a client that keeps nothing, so a refused
     // login leaves the cookies alone (see `createSupabaseCredentialsClient`).
-    const verifier = createSupabaseCredentialsClient();
+    verifier = createSupabaseCredentialsClient();
     const { data, error } = await verifier.auth.signInWithPassword({ email, password });
+    orphanSession = Boolean(data?.session);
 
     if (error || !data.user || !data.session) {
       // A blocked account (`user_banned`) gets the same message as a wrong password: the login
@@ -158,6 +182,7 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
         // block that `deactivateTechnician` should have left (issue #62).
         await repairBlockAfterSignIn(async () => profile.id, false);
       }
+      orphanSession = false;
       noteFailedLogin();
       return failure(email, LOGIN_MESSAGES.invalidCredentials);
     }
@@ -169,9 +194,12 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       refresh_token: data.session.refresh_token,
     });
     if (sessionError) {
+      await discardVerifiedSession(verifier);
+      orphanSession = false;
       await releaseLoginAttempt(attempt);
       return failure(email, LOGIN_MESSAGES.technicalProblem);
     }
+    orphanSession = false;
     // Best effort: the user is signed in, a row that stays only counts until it expires.
     await clearLoginAttempts(attempt).catch((error: unknown) => {
       console.error("Clearing sign-in attempts failed:", errorKind(error));
@@ -180,6 +208,11 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   } catch (error) {
     // Only the type of the error: the message could contain the e-mail address or password.
     console.error("Login failed unexpectedly:", errorKind(error));
+    // The password was right but something broke before the session reached the cookies (the
+    // profile query, `setSession`): do not leave a session behind at the Auth server (issue #38).
+    if (verifier && orphanSession) {
+      await discardVerifiedSession(verifier);
+    }
     if (attempt) {
       // An unexpected error says nothing about the password: do not count it.
       await releaseLoginAttempt(attempt).catch(() => undefined);

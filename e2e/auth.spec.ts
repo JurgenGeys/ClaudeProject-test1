@@ -10,7 +10,7 @@ import {
   TEST_PASSWORD,
   type TestUser,
 } from "./support/test-users";
-import { ensureUser, setProfileActive } from "./support/users";
+import { ensureUser, isAuthBlocked, setProfileActive } from "./support/users";
 
 // Next.js has its own role="alert" (route announcer); the login message is a status, so look inside the form.
 const formMessage = (page: Page) => page.locator("form").getByRole("status");
@@ -134,13 +134,51 @@ test.describe("sign in", () => {
 });
 
 test.describe("disabled accounts", () => {
-  test("a deactivated profile is refused with the general message", async ({ page }) => {
-    await signIn(page, INACTIVE_TECHNICIAN);
+  test("a deactivated profile is refused with the general message, and Auth is blocked as well", async ({
+    page,
+  }, testInfo) => {
+    // Own user per project: signing in with a switched-off technician sets his block in Auth
+    // when it was missing (issue #62), and the two projects run in parallel.
+    const user: TestUser = {
+      email: `e2e-switched-off-${testInfo.project.name}@example.com`,
+      fullName: INACTIVE_TECHNICIAN.fullName,
+      role: "technician",
+      isActive: false,
+    };
+    await ensureUser(user);
+    expect(await isAuthBlocked(user.email)).toBe(false);
+
+    await signIn(page, user);
     await expect(formMessage(page)).toHaveText(MISMATCH);
     await expect(page).toHaveURL("/login");
     // No session was left behind.
     await page.goto("/my-tasks");
     await expect(page).toHaveURL("/login");
+    // Auth agrees with the profile again.
+    expect(await isAuthBlocked(user.email)).toBe(true);
+  });
+
+  test("an active technician who is still blocked in Auth is let in at the next attempt (issue #62)", async ({
+    page,
+  }, testInfo) => {
+    // The state that a failed compensation can leave: active in the application, blocked in Auth.
+    const user: TestUser = {
+      email: `e2e-leftover-block-${testInfo.project.name}@example.com`,
+      fullName: "Jef Maes",
+      role: "technician",
+      banned: true,
+    };
+    await ensureUser(user);
+    expect(await isAuthBlocked(user.email)).toBe(true);
+
+    // Nothing shows on the screen: the first attempt gets the general message, like any block.
+    await signIn(page, user);
+    await expect(formMessage(page)).toHaveText(MISMATCH);
+    await expect(page).toHaveURL("/login");
+    expect(await isAuthBlocked(user.email)).toBe(false);
+
+    await signIn(page, user);
+    await expect(page).toHaveURL("/my-tasks");
   });
 
   test("a blocked account gets the general message, with a wrong and with the right password", async ({
