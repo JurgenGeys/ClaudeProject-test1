@@ -1052,3 +1052,17 @@ export async function countAttemptsOf(email: string): Promise<number> {
     return row.total;
   });
 }
+
+/** Probe only: the e-mail change bookkeeping of Auth for one user (no secrets: only presence). */
+export async function readEmailChangeState(id: string): Promise<Record<string, unknown>> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute<Record<string, unknown>>(sql`
+      select email_change_confirm_status as status,
+             (email_change_token_current <> '') as has_current,
+             (email_change_token_new <> '') as has_new
+      from auth.users where id = ${id}
+    `);
+    return rows[0] ?? {};
+  });
+}
