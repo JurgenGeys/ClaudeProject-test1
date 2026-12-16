@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const { updateUserById, selectProfile, lockFor } = vi.hoisted(() => ({
+  updateUserById: vi.fn(),
+  selectProfile: vi.fn(),
+  lockFor: vi.fn(),
+}));
+
+import { AUTH_BAN_DURATION } from "./auth-users";
+import { repairAuthBan } from "./ban-repair";
+
+// A transaction whose profile query answers `selectProfile`; `lockFor` records the lock mode.
+const db = {
+  transaction: async (work: (tx: unknown) => Promise<unknown>) =>
+    work({
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            for: (mode: string) => {
+              lockFor(mode);
+              return selectProfile();
+            },
+          }),
+        }),
+      }),
+    }),
+} as unknown as Parameters<typeof repairAuthBan>[0];
+const admin = { auth: { admin: { updateUserById } } } as unknown as Parameters<
+  typeof repairAuthBan
+>[1];
+
+const technician = { role: "technician", isActive: true, invitePending: false };
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  updateUserById.mockResolvedValue({ error: null });
+});
+
+describe("repairAuthBan", () => {
+  it("lifts a block that Auth still has on an active technician", async () => {
+    selectProfile.mockResolvedValue([technician]);
+    expect(await repairAuthBan(db, admin, "u1", true)).toBe("repaired");
+    expect(updateUserById).toHaveBeenCalledWith("u1", { ban_duration: "none" });
+  });
+
+  it("sets the block on a switched-off technician that Auth does not block", async () => {
+    selectProfile.mockResolvedValue([{ ...technician, isActive: false }]);
+    expect(await repairAuthBan(db, admin, "u1", false)).toBe("repaired");
+    expect(updateUserById).toHaveBeenCalledWith("u1", { ban_duration: AUTH_BAN_DURATION });
+  });
+
+  it.each([
+    ["active and not blocked", technician, false],
+    ["switched off and blocked", { ...technician, isActive: false }, true],
+  ])("changes nothing when profile and Auth agree (%s)", async (_name, profile, authBanned) => {
+    selectProfile.mockResolvedValue([profile]);
+    expect(await repairAuthBan(db, admin, "u1", authBanned)).toBe("consistent");
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it("locks the profile row before it decides, like switching on and off", async () => {
+    selectProfile.mockResolvedValue([technician]);
+    await repairAuthBan(db, admin, "u1", true);
+    expect(lockFor).toHaveBeenCalledWith("update");
+  });
+
+  it.each([
+    ["no profile", []],
+    ["an office user", [{ ...technician, role: "backoffice" }]],
+    ["an invited technician", [{ ...technician, invitePending: true }]],
+    [
+      "an invited technician who is not active",
+      [{ ...technician, invitePending: true, isActive: false }],
+    ],
+  ])("leaves %s alone", async (_name, rows) => {
+    selectProfile.mockResolvedValue(rows);
+    expect(await repairAuthBan(db, admin, "u1", true)).toBe("not-applicable");
+    expect(await repairAuthBan(db, admin, "u1", false)).toBe("not-applicable");
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it("throws when Auth refuses, so the transaction ends and the caller can log it", async () => {
+    selectProfile.mockResolvedValue([technician]);
+    updateUserById.mockResolvedValue({ error: new Error("refused") });
+    await expect(repairAuthBan(db, admin, "u1", true)).rejects.toThrow(
+      "Changing the block of the Auth account failed",
+    );
+  });
+});

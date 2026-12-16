@@ -17,8 +17,11 @@ import {
 import { normalizeAttemptEmail } from "@/lib/auth/attempt-rules";
 import { homePathForRole } from "@/lib/auth/routes";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { findAuthUserByEmail } from "@/lib/technicians/auth-users";
+import { repairAuthBan } from "@/lib/technicians/ban-repair";
 import { loginSchema } from "@/lib/validation/login";
 
 export type LoginFieldErrors = { email?: string; password?: string };
@@ -33,6 +36,26 @@ export type LoginState = {
 
 function errorKind(error: unknown): string {
   return error instanceof Error ? error.name : typeof error;
+}
+
+/**
+ * Issue #62: a sign-in is the one moment that Auth's block of a technician and `is_active` meet
+ * without anyone clicking. When they disagree, the database wins and the block is corrected (see
+ * `repairAuthBan`). Best effort: whatever happens here, the visitor gets the same message as
+ * before, and only the kind of error is logged (no address, no id).
+ */
+async function repairBlockAfterSignIn(
+  find: () => Promise<string | undefined>,
+  authBanned: boolean,
+): Promise<void> {
+  try {
+    const userId = await find();
+    if (userId) {
+      await repairAuthBan(getDb(), createSupabaseAdminClient(), userId, authBanned);
+    }
+  } catch (error) {
+    console.error("Repairing the block of an account failed:", errorKind(error));
+  }
 }
 
 function failure(email: string, formError: string): LoginState {
@@ -109,6 +132,14 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
         await releaseLoginAttempt(attempt);
         return failure(email, LOGIN_MESSAGES.technicalProblem);
       }
+      if (error?.code === "user_banned") {
+        // Auth blocks this account while the password was right: if the database says the
+        // technician is active, the block is a leftover and is lifted (issue #62).
+        await repairBlockAfterSignIn(
+          async () => (await findAuthUserByEmail(getDb(), email))?.id,
+          true,
+        );
+      }
       noteFailedLogin();
       return failure(email, LOGIN_MESSAGES.invalidCredentials);
     }
@@ -122,6 +153,11 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       // was just created and give the same message as for a wrong password. "Je account is
       // uitgeschakeld" is only shown to someone who was already signed in (`/auth/inactive`).
       await verifier.auth.signOut({ scope: "local" });
+      if (profile && !profile.isActive) {
+        // Auth accepted a switched-off technician, so Auth does not block the account: set the
+        // block that `deactivateTechnician` should have left (issue #62).
+        await repairBlockAfterSignIn(async () => profile.id, false);
+      }
       noteFailedLogin();
       return failure(email, LOGIN_MESSAGES.invalidCredentials);
     }
