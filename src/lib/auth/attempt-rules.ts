@@ -33,8 +33,16 @@ export const RETENTION_MS = 24 * 60 * MINUTE;
 /** The bucket for a request without a usable IP address, and for every request outside Vercel. */
 export const UNKNOWN_IP = "unknown";
 
-/** A row of `auth_attempts` as far as the rules need it. */
-export type AttemptRow = { email: string; ip: string; attemptedAt: Date };
+/**
+ * A row of `auth_attempts` as far as the rules need it. `clearedAt` is set when the failed
+ * attempts of the account were lifted: such a row no longer counts for the rules per account, but
+ * still counts for the rule per IP address (decision K11, issue #144).
+ */
+export type AttemptRow = { email: string; ip: string; attemptedAt: Date; clearedAt?: Date | null };
+
+/** The rows that still count for the rules per account (not lifted). */
+const notCleared = (rows: readonly AttemptRow[]): AttemptRow[] =>
+  rows.filter((row) => !row.clearedAt);
 
 // --- E-mail address -------------------------------------------------------------------------
 
@@ -187,13 +195,16 @@ export type LoginBlocks = {
   ip: Date | null;
 };
 
-/** Applies the three rules of `LOGIN_RULES` to the failed attempts in `rows`. */
+/**
+ * Applies the three rules of `LOGIN_RULES` to the failed attempts in `rows`. The rules per account
+ * skip lifted rows (`clearedAt`); the rule per IP address counts every row.
+ */
 export function loginBlocksFor(
   rows: readonly AttemptRow[],
   who: { email: string; ip: string },
   now: Date,
 ): LoginBlocks {
-  const forAccount = rows.filter((row) => row.email === who.email);
+  const forAccount = notCleared(rows).filter((row) => row.email === who.email);
   return {
     accountAndIp: blockedUntil(
       forAccount.filter((row) => row.ip === who.ip).map((row) => row.attemptedAt),
@@ -221,15 +232,16 @@ export function isLoginBlocked(blocks: LoginBlocks): boolean {
 /**
  * The end of the blocks that concern the account itself, from any IP address: the rule per
  * account, and the rule per account and IP for every IP address that has failed attempts. The
- * later end wins. `null` when the account is not blocked. The rule per IP is left out on purpose:
- * it is not about the account and cannot be lifted per account (decision K11).
+ * later end wins. `null` when the account is not blocked. Lifted rows do not count. The rule per
+ * IP is left out on purpose: it is not about the account and cannot be lifted per account
+ * (decision K11).
  */
 export function accountBlockedUntil(
   rows: readonly AttemptRow[],
   email: string,
   now: Date,
 ): Date | null {
-  const forAccount = rows.filter((row) => row.email === email);
+  const forAccount = notCleared(rows).filter((row) => row.email === email);
   const ends: Date[] = [];
   const perAccount = blockedUntil(
     forAccount.map((row) => row.attemptedAt),

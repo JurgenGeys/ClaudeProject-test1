@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { and, eq, inArray, ne, notLike, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, notLike, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { authUsers } from "drizzle-orm/supabase";
@@ -1075,14 +1075,30 @@ export async function blockLoginOf(
   });
 }
 
-/** How many rows of the counter an address has, of any kind and from any IP address. */
-export async function countAttemptsOf(email: string): Promise<number> {
+/**
+ * How many rows of the counter an address has, of any kind and from any IP address. `counting`
+ * only the rows that still count for the account, `lifted` only those that were lifted (issue #144:
+ * lifting marks rows with `cleared_at` instead of removing them), `all` (default) both.
+ */
+export async function countAttemptsOf(
+  email: string,
+  which: "all" | "counting" | "lifted" = "all",
+): Promise<number> {
   assertLocalSupabase(process.env);
   return withDb(async (db) => {
     const [row] = await db
       .select({ total: sql<number>`count(*)::int` })
       .from(authAttempts)
-      .where(eq(authAttempts.email, email.trim().toLowerCase()));
+      .where(
+        and(
+          eq(authAttempts.email, email.trim().toLowerCase()),
+          which === "counting"
+            ? isNull(authAttempts.clearedAt)
+            : which === "lifted"
+              ? isNotNull(authAttempts.clearedAt)
+              : undefined,
+        ),
+      );
     return row.total;
   });
 }

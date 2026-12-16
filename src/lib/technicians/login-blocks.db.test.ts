@@ -12,7 +12,11 @@ import type { Database } from "@/db/client";
 import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
 import { authAttempts } from "@/db/schema";
-import { beginLoginAttempt, clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
+import {
+  beginLoginAttempt,
+  clearFailedLoginsOfAccount,
+  getLoginBlocks,
+} from "@/lib/auth/attempt-limiter";
 
 import { queryActiveProfileName } from "./queries";
 import { accountEmails, queryLoginBlocks, queryOfficeUsers, readAuthEmails } from "./login-blocks";
@@ -328,23 +332,40 @@ describe("queryActiveProfileName (the confirmation after lifting)", () => {
   });
 });
 
-describe("lifting a block when the account also counts towards a block per IP address (#144)", () => {
-  // Documents the CURRENT behaviour, not a wish: the rows of the account on an IP address are
-  // part of the 30 that block that address, so removing them can end the block of that IP
-  // address as well, although K11 says IP blocks cannot be lifted. Follow-up: issue #144.
-  it("ends the block of an IP address when the account's own rows made up the 30", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+describe("lifting a block when the account also counts towards a block per IP address (#144, K11)", () => {
+  async function mixedCase() {
     const email = address("mixed");
     for (let index = 0; index < 25; index++) {
       await beginLoginAttempt(address("crowd"), IP_A, at(0));
     }
     await fail(email, IP_A, 5);
+    return email;
+  }
+
+  it("keeps the block of the IP address when the account's own rows made up the 30", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const email = await mixedCase();
     // 25 + 5 = 30 failed attempts from IP_A: the address is blocked for everybody.
     expect((await beginLoginAttempt(address("before"), IP_A, at(1))).allowed).toBe(false);
 
     await clearFailedLoginsOfAccount([email]);
 
-    // 25 are left: below the threshold, so the block of the IP address is over too.
-    expect((await beginLoginAttempt(address("after"), IP_A, at(2))).allowed).toBe(true);
+    // The 5 rows of the account are lifted, not removed: the 30 still count for the IP address.
+    expect((await beginLoginAttempt(address("after"), IP_A, at(2))).allowed).toBe(false);
+    expect(await getLoginBlocks([email], at(2))).toEqual(new Map());
+  });
+
+  it("frees the account itself on that IP address, and counts new attempts from zero", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const email = await mixedCase();
+    await clearFailedLoginsOfAccount([email]);
+
+    // The account is no longer blocked per account and IP ... but its IP address still is (K11),
+    // so the sign-in stays refused there until the 15 minutes of that block are over.
+    expect((await beginLoginAttempt(email, IP_A, at(2))).allowed).toBe(false);
+    // From another IP address the account signs in again, and counts from zero.
+    expect((await beginLoginAttempt(email, IP_B, at(2))).allowed).toBe(true);
+    // After the block of the IP address (15 minutes from the 30th attempt) it works there too.
+    expect((await beginLoginAttempt(email, IP_A, at(16))).allowed).toBe(true);
   });
 });

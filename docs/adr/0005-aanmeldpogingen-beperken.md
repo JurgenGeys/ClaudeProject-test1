@@ -316,7 +316,7 @@ Jurgen volgde deze aanbeveling. De uitvoering is een apart bouwwerk met eigen is
 - Een blokkering vervalt vanzelf na 15 minuten; er is geen blijvende blokkering. Dat is een bewuste keuze: geen
   lockout die enkel een beheerder kan opheffen.
 - **In de eerste versie komt een deblokkeerknop voor backoffice** (beslist door Jurgen): een Server Action met
-  `requireRole` (backoffice), input gevalideerd met Zod (het id van een bestaand profiel, K10), die enkel de mislukte aanmeldpogingen (`kind = login`) van dat account, van alle IP's, uit `auth_attempts` wist (de teller voor "wachtwoord vergeten" blijft; beslist door Jurgen, 15/12/2026, commentaar op PR #143) en een logregel schrijft (wie, welk account, wanneer). Het ontwerp (goedgekeurd door het mergen van PR #138):
+  `requireRole` (backoffice), input gevalideerd met Zod (het id van een bestaand profiel, K10), die enkel de mislukte aanmeldpogingen (`kind = login`) van dat account, van alle IP's, in `auth_attempts` opheft (rijen markeren, niet wissen: zie "Aanvulling bij het ontwerp", #144; de teller voor "wachtwoord vergeten" blijft; beslist door Jurgen, 15/12/2026, commentaar op PR #143) en een logregel schrijft (wie, welk account, wanneer). Het ontwerp (goedgekeurd door het mergen van PR #138):
   `docs/design/taakplanning.md`, BT-21 en BT-22 (PR #138). Blokkeringen per IP zijn niet zichtbaar en niet op te heffen (K11).
 - Is de enige backoffice-gebruiker zelf geblokkeerd, dan wacht die maximaal 15 minuten; een tweede
   backoffice-account is aan te raden. Handmatig rijen verwijderen in het Supabase-dashboard is niet de bedoeling:
@@ -390,12 +390,12 @@ oplevering):
 4. **Drempels** (binnen 15 minuten): **5** mislukte pogingen per account + IP, **20** per account, **30** per IP. Daarna
    **15 minuten** blokkering.
 5. **Melding** bij blokkering: "Te veel pogingen. Probeer het over enkele minuten opnieuw." (zelfde voor elk adres).
-6. **Deblokkeerknop voor backoffice** in de eerste versie. Ze wist enkel de mislukte aanmeldpogingen (`kind = login`) van het account, alle IP's; de teller voor "wachtwoord vergeten" blijft (beslist door Jurgen, 15/12/2026).
+6. **Deblokkeerknop voor backoffice** in de eerste versie. Ze heft enkel de mislukte aanmeldpogingen (`kind = login`) van het account op, alle IP's (rijen markeren met `cleared_at`, #144); de teller voor "wachtwoord vergeten" blijft (beslist door Jurgen, 15/12/2026).
 7. **Geen HMAC-sleutel en geen nieuwe omgevingsvariabele.** Gegevens in de tellertabel minimaal houden en na 24 uur
    verwijderen (zie "GDPR").
 8. **Opheffen** gebeurt op basis van het id van een bestaand profiel (K10); blokkeringen per IP zijn niet zichtbaar en
-   niet op te heffen (K11); opheffen wist enkel `kind = login` (beslist door Jurgen, 15/12/2026). Het ontwerp staat in `docs/design/taakplanning.md` (BT-21 en BT-22, PR #138).
-9. **Een geslaagd nieuw wachtwoord via "Wachtwoord vergeten" wist de mislukte aanmeldpogingen van dat account** (K12; zie
+   niet op te heffen (K11); opheffen raakt enkel `kind = login` (beslist door Jurgen, 15/12/2026) en markeert de rijen (`cleared_at`) in plaats van ze te wissen (#144). Het ontwerp staat in `docs/design/taakplanning.md` (BT-21 en BT-22, PR #138).
+9. **Een geslaagd nieuw wachtwoord via "Wachtwoord vergeten" markeert de mislukte aanmeldpogingen van dat account (`cleared_at`)**: ze tellen niet meer voor de account-regels, wel nog voor de IP-regel (K11, #144) (K12; zie
    onder "Aanvulling bij het ontwerp"), niet de pogingen per IP.
 10. **"Uitnodiging opnieuw versturen"** valt buiten de teller van wachtwoord-vergeten (V-A2; zie onder).
 11. "Wachtwoord vergeten": per account maximaal 3 aanvragen per uur en per IP maximaal 10 per uur; daarboven stil geen
@@ -403,11 +403,11 @@ oplevering):
 
 ## Aanvulling bij het ontwerp (beslissingen Jurgen, 14/12/2026, PR #138)
 
-- **K12, wissen na een nieuw wachtwoord.** Kiest iemand met succes een nieuw wachtwoord na een herstellink
+- **K12, opheffen na een nieuw wachtwoord.** Kiest iemand met succes een nieuw wachtwoord na een herstellink
   (`setPassword` in modus `reset-pending`, nadat `updateUser` slaagde), dan worden de mislukte **aanmeldpogingen** van dat account
-  gewist (`kind = login`, alle IP's van dat adres). Reden: wie zich net via de mail heeft geïdentificeerd, hoeft niet nog
+  opgeheven (`kind = login`, alle IP's van dat adres; rijen markeren, zie K11 en #144). Reden: wie zich net via de mail heeft geïdentificeerd, hoeft niet nog
   15 minuten op een blokkering te wachten. De rijen per IP (andere accounts van hetzelfde IP) blijven staan, en de teller
-  van aanvragen voor wachtwoord-vergeten (`kind = password_reset`) ook. Bij een uitnodiging (`password-pending`) is er niets te wissen
+  van aanvragen voor wachtwoord-vergeten (`kind = password_reset`) ook. Bij een uitnodiging (`password-pending`) is er niets te markeren
   en niets te doen.
 - **V-A2, "Uitnodiging opnieuw versturen".** `resendInvite` (`src/app/(backoffice)/technicians/actions.ts`) wordt door een
   **aangemelde backoffice-gebruiker** uitgevoerd en roept `resetPasswordForEmail` aan. Die aanroep valt buiten de teller van
@@ -419,10 +419,20 @@ oplevering):
   is de enige regel; er is geen "wachten tot de oudste poging uit het venster valt". Het telvenster (laatste 15 minuten)
   bepaalt enkel of de drempel bereikt is; daarna telt de blokkering vanaf dat moment.
 - **K10, opheffen op id van een bestaand profiel.** De deblokkeeractie krijgt het id van een bestaand profiel (uit het
-  scherm), zoekt daarmee het e-mailadres op en wist de rijen van dat account. Een vrij ingetypt e-mailadres wordt niet
+  scherm), zoekt daarmee het e-mailadres op en markeert de rijen van dat account (`cleared_at`): ze tellen niet meer voor de account-regels, wel nog voor de IP-regel (K11, #144). Een vrij ingetypt e-mailadres wordt niet
   aanvaard: zo is de knop geen manier om te testen welke adressen bestaan.
 - **K11, blokkeringen per IP.** Een blokkering per IP is niet zichtbaar in het scherm en niet op te heffen door een
   beheerder (het IP is niet aan een profiel gekoppeld); ze vervalt na 15 minuten.
+- **Opheffen markeert, het wist niet (aanvulling bij K11 en K12, issue #144).** Een blokkering per IP wordt herberekend uit de
+  rijen van dat IP. Zouden we bij opheffen de rijen van het account wissen, dan kon het opheffen van een accountblokkering
+  (backoffice, of een nieuw wachtwoord via K12) ook een IP-blokkering beëindigen waaraan dat account meetelde: 5 pogingen op
+  Kevin en 25 op andere adressen vanaf één IP geven een blokkering van dat IP; Kevin opheffen liet dan 25 rijen over en het IP
+  was weer vrij, in strijd met K11. Daarom krijgen opgeheven rijen een tijdstip in de kolom `cleared_at` (nullable; migratie
+  `0007_auth_attempts_cleared_at`, enkel een kolom bij, niets verwijderd of hernoemd). Rijen met `cleared_at` tellen **niet** meer
+  mee voor de regels per account en per account + IP (en dus ook niet voor het label in het backoffice-scherm), maar **wel** nog
+  voor de regel per IP. Nieuwe mislukte pogingen van het account tellen vanaf nul. De rijen verdwijnen zoals alle andere na
+  24 uur. Een gelukte aanmelding wist de rijen van account + IP zoals voorheen (de aanmelder heeft dan het juiste wachtwoord
+  bewezen).
 - **Ontwerp.** `docs/design/taakplanning.md`, BT-21 en BT-22 (PR #138; de tekst staat pas op `main` na het mergen van die PR).
   K9: ook backoffice-collega's kunnen gedeblokkeerd worden, via het blok "Kantoor".
 
@@ -439,7 +449,7 @@ oplevering):
 - **Bewaartermijn**: rijen ouder dan 24 uur worden verwijderd bij de eerstvolgende poging (aanmelden of wachtwoord vergeten) daarna. In een rustige periode, zonder pogingen, blijven rijen dus langer dan 24 uur staan; er is bewust geen geplande opschoning (een cron-job of externe taak is extra infrastructuur; bij een klant met bezwaar kan die later bijkomen). De blokkering zelf is 15 minuten vanaf de poging die de drempel bereikte;
   de rest is speling.
 - **Toegang**: RLS staat aan op de tabel zonder policies; lezen en schrijven enkel server-side via Drizzle. Niet
-  zichtbaar voor technici of de publieke API. Backoffice ziet de rijen niet; enkel de deblokkeeractie wist ze.
+  zichtbaar voor technici of de publieke API. Backoffice ziet de rijen niet; enkel de deblokkeeractie markeert ze als opgeheven.
 - **Locatie**: in de eigen Supabase-database van de klant, EU-regio Frankfurt (ADR-0002).
 - **Pseudonimisering**: bewust niet toegepast. Een hash zonder geheim voor IP's voegt weinig toe (zie het ontwerp bij optie B),
   en een geheim vraagt een extra omgevingsvariabele per klant, wat Jurgen niet wil. De korte bewaartermijn en de
@@ -463,10 +473,10 @@ Eén of meer aparte pull requests, in deze volgorde (elk met eigen issue, zie CL
    uitgeschakelde accounts), bij succes de rijen van account + IP wissen. De tekst van `tooManyAttempts` aanpassen naar
    "Te veel pogingen. Probeer het over enkele minuten opnieuw." en de bestaande tests meenemen.
 4. **`requestPasswordReset` aanpassen**: de limiet in de `after()`-taak toepassen (dus zonder tijdsverschil in het antwoord);
-   bij overschrijding stil geen mail vragen. Antwoord blijft `{ sent: true }`. `setPassword` (modus reset) wist na een gelukte
-   wijziging de mislukte aanmeldpogingen van dat account (K12). `resendInvite` blijft buiten de teller (V-A2).
+   bij overschrijding stil geen mail vragen. Antwoord blijft `{ sent: true }`. `setPassword` (modus reset) markeert na een gelukte
+   wijziging de mislukte aanmeldpogingen van dat account (`cleared_at`): ze tellen niet meer voor de account-regels, wel voor de IP-regel (K12, K11, #144). `resendInvite` blijft buiten de teller (V-A2).
 5. **Deblokkeeractie en scherm**: eerst een ontwerp (designer, goedkeuring Jurgen); dan een Server Action met `requireRole`
-   backoffice, Zod (id van een bestaand profiel, K10), wissen van de rijen van dat account en een logregel; geen scherm of actie voor IP-blokkeringen (K11); een knop in het backoffice-scherm. Opnemen in
+   backoffice, Zod (id van een bestaand profiel, K10), opheffen (markeren) van de rijen van dat account en een logregel; geen scherm of actie voor IP-blokkeringen (K11); een knop in het backoffice-scherm. Opnemen in
    de autorisatietests (`server-actions-matrix.test.ts`, `route-authorization.test.ts`).
 6. **Logging**: gestructureerde logregels zonder e-mail en IP; later de koppeling met `audit_events` (#110).
 7. **Checklist nieuw klantproject** in de README: de Supabase-Auth-limieten nakijken en strak zetten (waarden na "Te
@@ -475,7 +485,7 @@ Eén of meer aparte pull requests, in deze volgorde (elk met eigen issue, zie CL
    - _unit_ (Vitest): beslisfunctie (drempels, venster, 15 minuten blokkering, geen bijschrijven tijdens blokkering), IP-bepaling,
      e-mailnormalisatie;
    - _action_: `login` roept Supabase niet aan bij blokkering, identiek resultaat voor bestaand en onbestaand adres,
-     wissen bij succes; `requestPasswordReset` antwoordt altijd `{ sent: true }`; `setPassword` (reset) wist de aanmeldpogingen van dat account maar niet die van het IP, en bij een uitnodiging verandert er niets (K12);
+     wissen bij succes; `requestPasswordReset` antwoordt altijd `{ sent: true }`; `setPassword` (reset) heft de aanmeldpogingen van dat account op maar laat ze meetellen voor het IP, en bij een uitnodiging verandert er niets (K12);
    - _database_ (`pnpm test:db`): tellerqueries, opschoning, RLS aan, deblokkeren;
    - _end-to-end_ (Playwright): zes keer fout aanmelden wordt geblokkeerd, ook het juiste wachtwoord wordt dan geweigerd,
      een ander account blijft werken, deblokkeren door backoffice; testen met opzettelijk foute pogingen gebruiken eigen
