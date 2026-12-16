@@ -27,6 +27,9 @@ Werk wordt door gespecialiseerde agents (`.claude/agents/`) in deze volgorde ged
 6. **tester**: test vanuit de gebruiker en vult tests aan
 7. **reviewer**: beoordeelt de pull request; Jurgen merget
 
+Daarnaast is er de **security-auditor**: een onafhankelijke beveiligingsaudit (OWASP ASVS 4.0.3 niveau 2),
+verplicht vóór de eerste klantlevering, na grote wijzigingen en periodiek. Hij lost zelf niets op.
+
 Sla geen stap over. Begint een taak zonder goedgekeurde analyse of ontwerp, meld dat eerst.
 
 ## Wat eerst goedkeuring van Jurgen vraagt
@@ -37,6 +40,24 @@ Sla geen stap over. Begint een taak zonder goedgekeurde analyse of ontwerp, meld
 - CI-configuratie of beveiligingsinstellingen wijzigen.
 - Databasemigraties die data verwijderen of hernoemen.
 - Mergen naar `main` (dat doet Jurgen altijd zelf).
+
+## Kwaliteitspoorten
+
+Vóór een pull request klaar is:
+
+- Lint, typecheck en tests slagen, en de zes verplichte controles op `main` zijn groen: "Lint, typecheck,
+  unit tests, audit", "End-to-end tests", "Security scan (Semgrep)", "Secret scan (gitleaks)",
+  "Database tests" en "OWASP ZAP passive scan" (die slaat zichzelf over bij enkel documentatie).
+- Er is een review door de **reviewer**, met de beveiligingschecklist (skill `security-review`).
+- Elk open punt is een issue met label `opvolgpunt`; geen merge door een agent.
+
+Vóór een eerste klantlevering ook:
+
+- Een **beveiligingsaudit** door de **security-auditor**, met alle Hoge bevindingen opgelost of door Jurgen aanvaard.
+- Een **kwaliteitsrapport** met bewijs per punt (skill `quality-report`).
+- De instellingen van een nieuw project nagelopen (skill `new-project-setup`).
+
+Sjablonen staan in `docs/quality/templates/`; de details staan in de skills onder `.claude/skills/`.
 
 ## Conventies
 
