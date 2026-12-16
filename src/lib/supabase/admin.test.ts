@@ -1,3 +1,4 @@
+import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // `server-only` throws outside a server bundle; stub it for unit tests.
@@ -61,11 +62,40 @@ describe("fetchWithTimeout", () => {
       expect.objectContaining({ method: "PUT", body: "b" }),
     );
   });
+});
 
-  it("builds a client with a time-out without throwing", () => {
+describe("createSupabaseAdminClient with a request time-out (issue #61)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  /** A global `fetch` that never answers and only ends when its signal is aborted. */
+  function stubHangingFetch() {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: unknown, init?: RequestInit) => {
+        signals.push(init?.signal);
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        });
+      }),
+    );
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_test");
-    expect(createSupabaseAdminClient({ requestTimeoutMs: 5_000 })).toBeDefined();
-    vi.unstubAllEnvs();
+    return signals;
+  }
+
+  it("aborts a hanging Auth request and reports an AuthRetryableFetchError", async () => {
+    const signals = stubHangingFetch();
+    const admin = createSupabaseAdminClient({ requestTimeoutMs: 50 });
+    const { error } = await admin.auth.admin.updateUserById(
+      "00000000-0000-4000-8000-000000000001",
+      { ban_duration: "none" },
+    );
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(error).toBeInstanceOf(AuthRetryableFetchError);
   });
 });

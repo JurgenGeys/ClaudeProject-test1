@@ -1,5 +1,5 @@
 import { AuthApiError } from "@supabase/supabase-js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Neither module may load for real in a unit test: `server-only` throws outside a server
 // bundle and the database client needs DATABASE_URL.
@@ -55,9 +55,30 @@ vi.mock("@/db/client", () => ({
 const inviteUserByEmail = vi.fn();
 const deleteUser = vi.fn();
 const updateUserById = vi.fn();
+// The options of the admin client behind every change of a block, and behind every deletion.
+// (The clean-up inside the invite flow deletes through a client without time-out; that is not
+// part of issue #61, so only deletions by the revoke action are checked.)
+type AdminOptions = { requestTimeoutMs?: number } | undefined;
+const optionsOfChangingCalls: AdminOptions[] = [];
+const optionsOfDeletes: AdminOptions[] = [];
 vi.mock("@/lib/supabase/admin", () => ({
-  createSupabaseAdminClient: () => ({
-    auth: { admin: { inviteUserByEmail, deleteUser, updateUserById } },
+  createSupabaseAdminClient: (options?: AdminOptions) => ({
+    auth: {
+      admin: {
+        inviteUserByEmail,
+        deleteUser: (...args: unknown[]) => {
+          optionsOfDeletes.push(options);
+          return deleteUser(...args);
+        },
+        updateUserById: (...args: unknown[]) => {
+          const payload = args[1] as { ban_duration?: string } | undefined;
+          if (payload?.ban_duration !== undefined) {
+            optionsOfChangingCalls.push(options);
+          }
+          return updateUserById(...args);
+        },
+      },
+    },
   }),
 }));
 const resetPasswordForEmail = vi.fn();
@@ -86,7 +107,7 @@ vi.mock("@/lib/technicians/login-blocks", async (importOriginal) => ({
 }));
 
 import { AuthError } from "@/lib/auth/session";
-import { AUTH_BAN_TIMEOUT_MS } from "@/lib/technicians/ban";
+import { AUTH_BAN_CLIENT_OPTIONS, AUTH_BAN_TIMEOUT_MS } from "@/lib/technicians/ban";
 
 import {
   deactivateTechnician,
@@ -116,8 +137,18 @@ const authUserId = "11111111-1111-4111-8111-111111111111";
 
 let consoleError: ReturnType<typeof vi.spyOn>;
 
+// Issue #61: a slow Auth request must really be cancelled. A block, unblock or delete that goes
+// through an admin client without the request time-out would only be abandoned by the race.
+afterEach(() => {
+  for (const options of optionsOfChangingCalls) {
+    expect(options).toEqual(AUTH_BAN_CLIENT_OPTIONS);
+  }
+});
+
 beforeEach(() => {
   vi.resetAllMocks();
+  optionsOfChangingCalls.length = 0;
+  optionsOfDeletes.length = 0;
   vi.stubEnv("SITE_URL", "http://localhost:3000");
   consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
   requireRole.mockResolvedValue(sofie);
@@ -778,6 +809,13 @@ describe("deactivateTechnician", () => {
     expect(JSON.stringify(consoleError.mock.calls)).toContain(id);
   });
 
+  it("changes the block through a client that cancels slow requests (issue #61)", async () => {
+    deactivateTechnicianProfile.mockResolvedValue({ kind: "deactivated", fullName: "Bram Claes" });
+    await deactivateTechnician(null, form({ id }));
+    expect(updateUserById).toHaveBeenCalledTimes(1);
+    expect(optionsOfChangingCalls).toEqual([AUTH_BAN_CLIENT_OPTIONS]);
+  });
+
   it("rolls back and undoes a possibly applied block when Auth does not answer in time", async () => {
     deactivateTechnicianProfile.mockResolvedValue({ kind: "deactivated", fullName: "Bram Claes" });
     vi.useFakeTimers();
@@ -1236,6 +1274,13 @@ describe("revokeInvitation", () => {
     expect(JSON.stringify(consoleError.mock.calls)).toContain(id);
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain("yana");
     expect(revalidatePath).toHaveBeenCalledWith("/technicians");
+  });
+
+  it("deletes the account through a client that cancels slow requests (issue #61)", async () => {
+    revokeInvitationProfile.mockResolvedValue(revoked);
+    await revokeInvitation(null, form({ id }));
+    expect(deleteUser).toHaveBeenCalledTimes(1);
+    expect(optionsOfDeletes).toEqual([AUTH_BAN_CLIENT_OPTIONS]);
   });
 
   it("still reports success when Auth does not answer in time while deleting", async () => {
