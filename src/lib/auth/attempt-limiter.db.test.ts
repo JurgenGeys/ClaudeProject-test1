@@ -183,12 +183,21 @@ describe("signing in: ending an attempt", () => {
     const email = address();
     await beginLoginAttempt(email, "2001:db8:0:1::/64", at(0));
     const [row] = await rowsOf(email);
-    expect(Object.keys(row!).sort()).toEqual(["attemptedAt", "email", "id", "ip", "kind"]);
+    // `clearedAt` is the mark of a lifted block (#144): empty until then, and no personal data.
+    expect(Object.keys(row!).sort()).toEqual([
+      "attemptedAt",
+      "clearedAt",
+      "email",
+      "id",
+      "ip",
+      "kind",
+    ]);
     expect(row).toMatchObject({
       kind: "login",
       email,
       ip: "2001:db8:0:1::/64",
       attemptedAt: at(0),
+      clearedAt: null,
     });
   });
 });
