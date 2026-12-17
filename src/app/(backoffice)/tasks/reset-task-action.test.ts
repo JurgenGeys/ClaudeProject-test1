@@ -2,6 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const requireRole = vi.fn();
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/session")>()),
@@ -100,8 +119,13 @@ const CHANGED = {
 
 describe("resetTask: who may do it", () => {
   it("requires the backoffice role before it reads the form or touches the database", async () => {
-    requireRole.mockRejectedValue(new AuthError("forbidden"));
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
     const { result } = await run();
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), refusal, {
+      operation: "resetTask",
+      requiredRole: "backoffice",
+    });
     expect(requireRole).toHaveBeenCalledWith("backoffice");
     expect(result).toEqual({
       ok: false,
@@ -228,6 +252,39 @@ describe("resetTask: what the transaction refuses", () => {
     const { result } = await run();
     expect(result).toMatchObject({ ok: false, fieldErrors: {} });
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain("secret SQL text");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("resetTask: the audit log (ADR-0007)", () => {
+  it("writes task_reset in the same transaction", async () => {
+    await run();
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(tx, {
+      action: "task_reset",
+      outcome: "success",
+      actorId: "s1",
+      objectId: "t-1",
+      details: { from_status: "picked_up", to_status: "assigned" },
+    });
+  });
+
+  it.each([
+    { kind: "changed" },
+    { kind: "not-found" },
+    { kind: "assignee-not-found" },
+    { kind: "refused", reason: "wrong_role" },
+  ])("writes nothing when the transaction answers %j", async (outcome) => {
+    resetTaskInTransaction.mockResolvedValue(outcome);
+    await run();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("does not reset when the event cannot be written, and shows no confirmation", async () => {
+    audit.record.mockRejectedValue(new Error("audit insert failed"));
+    const { result, redirected } = await run();
+    expect(redirected).toBeNull();
+    expect(result).toMatchObject({ ok: false });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

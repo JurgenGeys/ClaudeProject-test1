@@ -3,6 +3,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const { requireRole, queryExportRows } = vi.hoisted(() => ({
   requireRole: vi.fn(),
   queryExportRows: vi.fn(),
@@ -150,5 +169,60 @@ describe("GET /tasks/export/download", () => {
     expect(response.headers.get("content-disposition")).toBeNull();
     const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
     expect(logged).not.toContain("jan@example.com");
+  });
+});
+
+describe("GET /tasks/export/download: the audit log (ADR-0007)", () => {
+  it("notes a successful export with the period, the kind and the number of rows", async () => {
+    const response = await call(GOOD);
+    expect(response.status).toBe(200);
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), {
+      action: "tasks_exported",
+      outcome: "success",
+      actorId: "u1",
+      details: { from: "2026-11-01", to: "2026-11-30", scope: "completed", row_count: 1 },
+    });
+    // No customer data in the log: the details only hold the period, the kind and a number.
+    expect(JSON.stringify(audit.record.mock.calls)).not.toContain("Bakkerij");
+  });
+
+  it("writes the event before it hands out the file, and gives no file when that fails", async () => {
+    audit.record.mockRejectedValue(new Error("audit down"));
+    const response = await call(GOOD);
+    expect(response.status).toBe(500);
+    expect(response.headers.get("content-type")).toContain("text/plain");
+    expect(await response.text()).not.toContain("Bakkerij");
+  });
+
+  it("notes a failed query as failed, best effort, and gives no file", async () => {
+    queryExportRows.mockRejectedValue(new Error("db down"));
+    const response = await call(GOOD);
+    expect(response.status).toBe(500);
+    expect(audit.tryRecord).toHaveBeenCalledWith(expect.anything(), {
+      action: "tasks_exported",
+      outcome: "failed",
+      actorId: "u1",
+      details: { from: "2026-11-01", to: "2026-11-30", scope: "completed" },
+    });
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("notes nothing for an empty result or an invalid request", async () => {
+    queryExportRows.mockResolvedValue([]);
+    await call(GOOD);
+    await call("");
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("notes a refused role through the access-denied writer, and writes no export", async () => {
+    const denied = new AuthError("forbidden");
+    requireRole.mockRejectedValue(denied);
+    await call(GOOD);
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), denied, {
+      operation: "tasks/export",
+      requiredRole: "backoffice",
+    });
+    expect(audit.record).not.toHaveBeenCalled();
   });
 });

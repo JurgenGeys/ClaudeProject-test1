@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getDb } from "@/db/client";
-import { AuthError, requireRole } from "@/lib/auth/session";
+import { recordAccessDenied, recordAuditEvent, tryRecordAuditEvent } from "@/lib/audit";
+import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
 import { buildCsv, exportFilename } from "@/lib/export/csv";
 import { queryExportRows } from "@/lib/export/query";
 import { exportPageHref, parseExportParams } from "@/lib/validation/export";
@@ -30,12 +31,23 @@ function param(url: URL, key: string): string | string[] | undefined {
  * 4. an invalid or empty request goes back to the export page (a fixed path, only validated
  *    values in the query: there is no open redirect) with `?problem=`; otherwise the file.
  * The file name is built from validated dates only. Nothing personal is logged.
+ *
+ * The export is the one place where a lot of customer data leaves the application at once, so
+ * it is written in the audit log (ADR-0007): who, the period, the kind and the number of rows
+ * (`tasks_exported`). The event is written **before** the file is handed out, and when writing
+ * it fails there is no file (a 500): no export without a trace. A failing query is noted as
+ * `failed`, best effort.
  */
 export async function GET(request: NextRequest) {
+  let actor: CurrentUser;
   try {
-    await requireRole("backoffice");
+    actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "tasks/export",
+        requiredRole: "backoffice",
+      });
       if (error.code === "forbidden") {
         return text(403, "Deze pagina is niet voor jou bedoeld.");
       }
@@ -62,6 +74,12 @@ export async function GET(request: NextRequest) {
     rows = await queryExportRows(getDb(), parsed.params);
   } catch (error) {
     console.error(`Export failed: ${describeError(error)}`);
+    await tryRecordAuditEvent(getDb(), {
+      action: "tasks_exported",
+      outcome: "failed",
+      actorId: actor.id,
+      details: { from: parsed.params.from, to: parsed.params.to, scope: parsed.params.scope },
+    });
     return text(500, EXPORT_MESSAGES.failed);
   }
 
@@ -70,6 +88,24 @@ export async function GET(request: NextRequest) {
       new URL(exportPageHref({ ...parsed.params, problem: "empty" }), request.url),
       303,
     );
+  }
+
+  try {
+    await recordAuditEvent(getDb(), {
+      action: "tasks_exported",
+      outcome: "success",
+      actorId: actor.id,
+      details: {
+        from: parsed.params.from,
+        to: parsed.params.to,
+        scope: parsed.params.scope,
+        row_count: rows.length,
+      },
+    });
+  } catch (error) {
+    // No file without a trace in the log.
+    console.error(`Writing the export to the audit log failed: ${describeError(error)}`);
+    return text(500, EXPORT_MESSAGES.failed);
   }
 
   const filename = exportFilename(parsed.params.from, parsed.params.to);

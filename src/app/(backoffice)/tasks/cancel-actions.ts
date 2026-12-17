@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
+import { recordAccessDenied, recordAuditEvent } from "@/lib/audit";
 import { authFailureMessage } from "@/lib/auth/action-errors";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
@@ -57,6 +58,10 @@ export async function cancelTask(
     actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "cancelTask",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -72,13 +77,23 @@ export async function cancelTask(
 
   let outcome: CancelTaskOutcome;
   try {
-    outcome = await getDb().transaction((tx) =>
-      cancelTaskInTransaction(tx, {
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await cancelTaskInTransaction(tx, {
         // `requireRole` only returns an active user; the transaction does not read his profile again.
         actor: { id: actor.id, role: actor.role, isActive: true },
         data: parsed.data,
-      }),
-    );
+      });
+      if (result.kind === "cancelled") {
+        await recordAuditEvent(tx, {
+          action: "task_cancelled",
+          outcome: "success",
+          actorId: actor.id,
+          objectId: result.id,
+          details: { from_status: result.fromStatus, to_status: "cancelled" },
+        });
+      }
+      return result;
+    });
   } catch (error) {
     console.error("Cancelling a task failed:", describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem);

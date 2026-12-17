@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
+import { recordAccessDenied, recordAuditEvent, recordAuditEvents } from "@/lib/audit";
 import { authFailureMessage } from "@/lib/auth/action-errors";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
@@ -67,6 +68,10 @@ export async function markInvoiced(
     actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "markInvoiced",
+        requiredRole: "backoffice",
+      });
       return { ok: false, kind: "error", message: authFailureMessage(error) };
     }
     throw error;
@@ -85,12 +90,25 @@ export async function markInvoiced(
 
   let outcome: MarkInvoicedOutcome;
   try {
-    outcome = await getDb().transaction((tx) =>
-      markInvoicedInTransaction(tx, {
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await markInvoicedInTransaction(tx, {
         actor: { id: actor.id, role: actor.role, isActive: true },
         tasks: parsed.data.tasks,
-      }),
-    );
+      });
+      if (result.kind === "done") {
+        // One row per task, in one insert (ADR-0007).
+        await recordAuditEvents(
+          tx,
+          result.markedIds.map((id) => ({
+            action: "task_invoiced" as const,
+            outcome: "success" as const,
+            actorId: actor.id,
+            objectId: id,
+          })),
+        );
+      }
+      return result;
+    });
   } catch (error) {
     console.error("Marking tasks as invoiced failed:", describeError(error));
     return { ok: false, kind: "error", message: LOGIN_MESSAGES.technicalProblem };
@@ -148,6 +166,10 @@ export async function unmarkInvoiced(
     actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "unmarkInvoiced",
+        requiredRole: "backoffice",
+      });
       return { ok: false, message: authFailureMessage(error), reload: false };
     }
     throw error;
@@ -161,13 +183,22 @@ export async function unmarkInvoiced(
 
   let outcome: UnmarkInvoicedOutcome;
   try {
-    outcome = await getDb().transaction((tx) =>
-      unmarkInvoicedInTransaction(tx, {
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await unmarkInvoicedInTransaction(tx, {
         actor: { id: actor.id, role: actor.role, isActive: true },
         number,
         version,
-      }),
-    );
+      });
+      if (result.kind === "unmarked") {
+        await recordAuditEvent(tx, {
+          action: "task_invoice_undone",
+          outcome: "success",
+          actorId: actor.id,
+          objectId: result.id,
+        });
+      }
+      return result;
+    });
   } catch (error) {
     console.error("Unmarking a task as invoiced failed:", describeError(error));
     return { ok: false, message: LOGIN_MESSAGES.technicalProblem, reload: false };

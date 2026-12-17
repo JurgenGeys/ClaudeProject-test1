@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
+import { recordAccessDenied, recordAuditEvent } from "@/lib/audit";
 import { authFailureMessage } from "@/lib/auth/action-errors";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
@@ -61,6 +62,10 @@ export async function pickUpTask(
     actor = await requireRole("technician");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "pickUpTask",
+        requiredRole: "technician",
+      });
       return refused("error", authFailureMessage(error));
     }
     throw error;
@@ -152,6 +157,10 @@ export async function completeTask(
     actor = await requireRole("technician");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "completeTask",
+        requiredRole: "technician",
+      });
       return refusedCompletion("error", authFailureMessage(error));
     }
     throw error;
@@ -177,15 +186,26 @@ export async function completeTask(
 
   let outcome: CompleteOutcome;
   try {
-    outcome = await getDb().transaction((tx) =>
-      completeTaskInTransaction(tx, {
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await completeTaskInTransaction(tx, {
         actor: { id: actor.id, role: actor.role, isActive: true },
         number,
         version,
         workedMinutes,
         notes,
-      }),
-    );
+      });
+      // Not for `already-completed`: nothing was written, so nothing happened that needs a trace.
+      if (result.kind === "completed") {
+        await recordAuditEvent(tx, {
+          action: "task_completed",
+          outcome: "success",
+          actorId: actor.id,
+          objectId: result.id,
+          details: { worked_minutes: workedMinutes },
+        });
+      }
+      return result;
+    });
   } catch (error) {
     console.error("Completing a task failed:", describeError(error));
     return refusedCompletion("error", LOGIN_MESSAGES.technicalProblem);

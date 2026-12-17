@@ -9,8 +9,18 @@ vi.mock("@/lib/auth/session", async (importOriginal) => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn() }));
 
-const db = { marker: "db" };
+// `transaction` hands a stand-in transaction to the callback, like Drizzle (and rejects when it throws).
+const tx = { marker: "tx" };
+const db = {
+  marker: "db",
+  transaction: (callback: (tx: unknown) => Promise<unknown>) => callback(tx),
+};
 vi.mock("@/db/client", () => ({ getDb: () => db }));
+const audit = vi.hoisted(() => ({ record: vi.fn(), denied: vi.fn() }));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+}));
 const insertCustomer = vi.fn();
 const updateCustomerFields = vi.fn();
 vi.mock("@/lib/customers/save", () => ({
@@ -53,7 +63,7 @@ beforeEach(() => {
   });
   requireRole.mockResolvedValue(sofie);
   insertCustomer.mockResolvedValue(ID);
-  updateCustomerFields.mockResolvedValue(true);
+  updateCustomerFields.mockResolvedValue(["name", "phone"]);
 });
 
 describe.each([
@@ -61,7 +71,8 @@ describe.each([
   ["updateCustomer", updateCustomer, { id: ID, name: "Fam. Hermans" }],
 ])("%s: access", (_name, action, values) => {
   it("checks the backoffice role first and writes nothing for anyone else", async () => {
-    requireRole.mockRejectedValue(new AuthError("forbidden"));
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
     expect(await action(null, formData(values))).toEqual({
       ok: false,
       fieldErrors: {},
@@ -71,6 +82,12 @@ describe.each([
     expect(insertCustomer).not.toHaveBeenCalled();
     expect(updateCustomerFields).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
+    // The refusal is noted in the audit log, with the name of this action and the role it needs.
+    expect(audit.denied).toHaveBeenCalledWith(db, refusal, {
+      operation: _name,
+      requiredRole: "backoffice",
+    });
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it("does not hide unexpected errors of the role check", async () => {
@@ -91,6 +108,7 @@ describe.each([
     });
     expect(insertCustomer).not.toHaveBeenCalled();
     expect(updateCustomerFields).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
   });
 });
 
@@ -102,7 +120,7 @@ describe("createCustomer", () => {
         formData({ name: " Fam. Hermans ", city: "Vosselaar", createdBy: "forged" }),
       ),
     ).rejects.toThrow(`NEXT_REDIRECT /customers/${ID}?saved=1`);
-    expect(insertCustomer).toHaveBeenCalledWith(db, "s1", {
+    expect(insertCustomer).toHaveBeenCalledWith(tx, "s1", {
       name: "Fam. Hermans",
       street: null,
       postalCode: null,
@@ -112,6 +130,35 @@ describe("createCustomer", () => {
       notes: null,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/customers");
+  });
+
+  it("writes customer_created in the same transaction: the actor, the new customer, no values", async () => {
+    await expect(createCustomer(null, formData({ name: "Fam. Hermans" }))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(tx, {
+      action: "customer_created",
+      outcome: "success",
+      actorId: "s1",
+      objectId: ID,
+    });
+  });
+
+  it("does not save the customer when the event cannot be written (the transaction fails)", async () => {
+    audit.record.mockRejectedValue(new Error("audit insert failed"));
+    expect(await createCustomer(null, formData({ name: "Fam. Hermans" }))).toMatchObject({
+      ok: false,
+      formError: "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
+    });
+    expect(redirect).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("writes no event when saving fails", async () => {
+    insertCustomer.mockRejectedValue(new Error("boom"));
+    await createCustomer(null, formData({ name: "Fam. Hermans" }));
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it("reports a technical problem when saving fails, without logging what was typed", async () => {
@@ -134,11 +181,36 @@ describe("updateCustomer", () => {
       updateCustomer(null, formData({ id: ID, name: "Fam. Hermans", phone: "0472 58 61 14" })),
     ).rejects.toThrow(`NEXT_REDIRECT /customers/${ID}?saved=1`);
     expect(updateCustomerFields).toHaveBeenCalledWith(
-      db,
+      tx,
       ID,
       expect.objectContaining({ name: "Fam. Hermans", phone: "0472 58 61 14", street: null }),
     );
     expect(revalidatePath).toHaveBeenCalledWith("/customers");
+  });
+
+  it("writes customer_updated in the same transaction, with the names of the changed fields only", async () => {
+    await expect(
+      updateCustomer(null, formData({ id: ID, name: "Fam. Hermans", phone: "0472 58 61 14" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(tx, {
+      action: "customer_updated",
+      outcome: "success",
+      actorId: "s1",
+      objectId: ID,
+      details: { changed_fields: ["name", "phone"] },
+    });
+    expect(JSON.stringify(audit.record.mock.calls)).not.toContain("Hermans");
+    expect(JSON.stringify(audit.record.mock.calls)).not.toContain("0472");
+  });
+
+  it("does not save the change when the event cannot be written (the transaction fails)", async () => {
+    audit.record.mockRejectedValue(new Error("audit insert failed"));
+    expect(await updateCustomer(null, formData({ id: ID, name: "X" }))).toMatchObject({
+      ok: false,
+      formError: "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
+    });
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it.each(["", "not-a-uuid"])("refuses the id %j without writing", async (id) => {
@@ -151,13 +223,14 @@ describe("updateCustomer", () => {
   });
 
   it("says so when the customer does not exist any more", async () => {
-    updateCustomerFields.mockResolvedValue(false);
+    updateCustomerFields.mockResolvedValue(null);
     expect(await updateCustomer(null, formData({ id: ID, name: "X" }))).toEqual({
       ok: false,
       fieldErrors: {},
       formError: "Deze klant bestaat niet (meer).",
     });
     expect(redirect).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it("reports a technical problem when saving fails", async () => {

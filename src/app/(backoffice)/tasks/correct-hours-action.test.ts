@@ -2,6 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const requireRole = vi.fn();
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/session")>()),
@@ -73,6 +92,7 @@ beforeEach(() => {
     id: "t-1",
     number: 1043,
     correctedMinutes: 90,
+    fromMinutes: 120,
   });
 });
 
@@ -100,8 +120,13 @@ const CHANGED = {
 
 describe("correctHours: who may do it", () => {
   it("requires the backoffice role before it reads the form or touches the database", async () => {
-    requireRole.mockRejectedValue(new AuthError("forbidden"));
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
     const { result } = await run();
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), refusal, {
+      operation: "correctHours",
+      requiredRole: "backoffice",
+    });
     expect(requireRole).toHaveBeenCalledWith("backoffice");
     expect(result).toEqual({
       ok: false,
@@ -214,6 +239,44 @@ describe("correctHours: what the transaction refuses", () => {
     const { result } = await run();
     expect(result).toMatchObject({ ok: false, fieldErrors: {} });
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain("secret SQL text");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("correctHours: the audit log (ADR-0007)", () => {
+  it("writes hours_corrected in the same transaction, with the minutes before and after", async () => {
+    await run();
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(tx, {
+      action: "hours_corrected",
+      outcome: "success",
+      actorId: "s1",
+      objectId: "t-1",
+      details: { from_minutes: 120, to_minutes: 90 },
+    });
+  });
+
+  it("does not write the reason of the correction (free text; it is saved with the hours already)", async () => {
+    await run({ reason: "Technieker vergat de middagpauze af te trekken" });
+    expect(JSON.stringify(audit.record.mock.calls)).not.toContain("middagpauze");
+  });
+
+  it.each([
+    { kind: "changed" },
+    { kind: "invoiced" },
+    { kind: "not-found" },
+    { kind: "refused", reason: "wrong_role" },
+  ])("writes nothing when the transaction answers %j", async (outcome) => {
+    correctHoursInTransaction.mockResolvedValue(outcome);
+    await run();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("does not correct when the event cannot be written, and shows no confirmation", async () => {
+    audit.record.mockRejectedValue(new Error("audit insert failed"));
+    const { result, redirected } = await run();
+    expect(redirected).toBeNull();
+    expect(result).toMatchObject({ ok: false });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

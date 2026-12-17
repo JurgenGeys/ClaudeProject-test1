@@ -2,6 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const requireRole = vi.fn();
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/session")>()),
@@ -80,6 +99,9 @@ beforeEach(() => {
     id: "t-1",
     number: 1043,
     status: "assigned",
+    customerId,
+    customerCreated: false,
+    changedFields: ["instructions", "assignee"],
   });
 });
 
@@ -97,8 +119,13 @@ async function run(overrides: Record<string, string> = {}) {
 
 describe("updateTask: who may do it", () => {
   it("requires the backoffice role before it reads the form or touches the database", async () => {
-    requireRole.mockRejectedValue(new AuthError("forbidden"));
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
     const { result } = await run();
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), refusal, {
+      operation: "updateTask",
+      requiredRole: "backoffice",
+    });
     expect(requireRole).toHaveBeenCalledWith("backoffice");
     expect(result).toEqual({
       ok: false,
@@ -284,5 +311,60 @@ describe("updateTask: what the transaction refuses", () => {
       formError: expect.stringContaining("Dat is niet gelukt"),
     });
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain("secret form data");
+  });
+});
+
+describe("updateTask: the audit log (ADR-0007)", () => {
+  it("writes task_updated in the same transaction, with the names of the changed fields and no values", async () => {
+    await run();
+    expect(audit.records).toHaveBeenCalledTimes(1);
+    expect(audit.records).toHaveBeenCalledWith(tx, [
+      {
+        action: "task_updated",
+        outcome: "success",
+        actorId: "s1",
+        objectId: "t-1",
+        details: { changed_fields: ["instructions", "assignee"] },
+      },
+    ]);
+  });
+
+  it("also notes the customer that the save created", async () => {
+    updateTaskInTransaction.mockResolvedValue({
+      kind: "updated",
+      id: "t-1",
+      number: 1043,
+      status: "assigned",
+      customerId: "c-new",
+      customerCreated: true,
+      changedFields: ["customer"],
+    });
+    await run();
+    expect(audit.records).toHaveBeenCalledWith(tx, [
+      { action: "customer_created", outcome: "success", actorId: "s1", objectId: "c-new" },
+      expect.objectContaining({
+        action: "task_updated",
+        details: { changed_fields: ["customer"] },
+      }),
+    ]);
+  });
+
+  it.each([
+    { kind: "changed" },
+    { kind: "not-found" },
+    { kind: "not-editable", status: "completed" },
+    { kind: "assignee-locked" },
+  ])("writes nothing when the transaction answers %j", async (outcome) => {
+    updateTaskInTransaction.mockResolvedValue(outcome);
+    await run();
+    expect(audit.records).not.toHaveBeenCalled();
+  });
+
+  it("does not save when the events cannot be written, and shows no confirmation", async () => {
+    audit.records.mockRejectedValue(new Error("audit insert failed"));
+    const { result, redirected } = await run();
+    expect(redirected).toBeNull();
+    expect(result).toMatchObject({ ok: false });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
