@@ -54,6 +54,7 @@ describe("Row Level Security", () => {
         "task_completions",
         "recovery_sessions",
         "auth_attempts",
+        "audit_events",
       ]),
     );
   });

@@ -1,0 +1,270 @@
+import { userRoles } from "@/lib/auth/roles";
+import { taskStatuses } from "@/lib/tasks/types";
+import { z } from "@/lib/zod";
+
+/**
+ * The events of the audit log (ADR-0007): one fixed list, the single source of truth. Every event
+ * has a name, the results it can have, the kind of object it is about and a Zod schema for
+ * `details`. Nothing else can be written: `recordAuditEvent` refuses an unknown name, a result
+ * that the event does not have, an object that does not belong, and every key that is not in the
+ * schema (`.strictObject`).
+ *
+ * Privacy (ADR-0007, "Velden en privacy"): ids and fixed words only. Never an e-mail address, a
+ * name, a phone number, free text, an IP address, a secret, or the old and new value of a field
+ * (only the names of the fields that changed). `events.test.ts` proves that no schema accepts a
+ * key such as `email`, `password`, `token`, `name`, `phone`, `note` or `ip`.
+ */
+
+export const AUDIT_OUTCOMES = ["success", "refused", "failed"] as const;
+/** `success`: it worked. `refused`: a rule said no. `failed`: a technical failure the user saw. */
+export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];
+
+export const AUDIT_OBJECT_TYPES = ["task", "customer", "profile"] as const;
+export type AuditObjectType = (typeof AUDIT_OBJECT_TYPES)[number];
+
+/** The fields of a task whose names go in `changed_fields` (never their values). */
+export const TASK_CHANGED_FIELDS = [
+  "customer",
+  "location_street",
+  "location_postal_code",
+  "location_city",
+  "work_type",
+  "instructions",
+  "scheduled_date",
+  "start_time",
+  "estimated_minutes",
+  "assignee",
+] as const;
+export type TaskChangedField = (typeof TASK_CHANGED_FIELDS)[number];
+
+/** The fields of a customer whose names go in `changed_fields` (never their values). */
+export const CUSTOMER_CHANGED_FIELDS = [
+  "name",
+  "street",
+  "postal_code",
+  "city",
+  "phone",
+  "email",
+  "notes",
+] as const;
+export type CustomerChangedField = (typeof CUSTOMER_CHANGED_FIELDS)[number];
+
+/** Which rule of the sign-in limiter blocked (ADR-0005). */
+export const LOGIN_BLOCK_RULES = ["account_ip", "account", "ip"] as const;
+export type LoginBlockRule = (typeof LOGIN_BLOCK_RULES)[number];
+
+/** Which rule of the "wachtwoord vergeten" limiter refused (ADR-0005). */
+export const PASSWORD_RESET_RULES_REFUSING = ["account", "ip"] as const;
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const minutes = z.number().int().min(0).max(1_000);
+const none = z.strictObject({});
+
+type EventDefinition = {
+  outcomes: readonly AuditOutcome[];
+  /** The kind of object that `objectId` points at, or `null` when the event has no object. */
+  objectType: AuditObjectType | null;
+  details: z.ZodType;
+};
+
+/** The events of ADR-0007, in the order of its table. */
+export const AUDIT_EVENTS = {
+  login_succeeded: {
+    outcomes: ["success"],
+    objectType: "profile",
+    details: z.strictObject({ role: z.enum(userRoles) }),
+  },
+  login_failed: {
+    outcomes: ["refused"],
+    objectType: null,
+    details: z.strictObject({ reason: z.literal("invalid_credentials") }),
+  },
+  login_refused_inactive: { outcomes: ["refused"], objectType: "profile", details: none },
+  login_blocked: {
+    outcomes: ["refused"],
+    objectType: null,
+    details: z.strictObject({ rule: z.enum(LOGIN_BLOCK_RULES) }),
+  },
+  login_unblocked: { outcomes: ["success"], objectType: "profile", details: none },
+  password_reset_requested: {
+    outcomes: ["success", "refused"],
+    objectType: "profile",
+    details: z.strictObject({ rule: z.enum(PASSWORD_RESET_RULES_REFUSING).optional() }),
+  },
+  link_verified: {
+    outcomes: ["success", "refused"],
+    objectType: "profile",
+    details: z.strictObject({ kind: z.enum(["invite", "recovery"]) }),
+  },
+  password_set: {
+    outcomes: ["success"],
+    objectType: "profile",
+    details: z.strictObject({ mode: z.enum(["invite", "reset"]) }),
+  },
+  technician_invited: { outcomes: ["success"], objectType: "profile", details: none },
+  invitation_resent: { outcomes: ["success"], objectType: "profile", details: none },
+  invitation_revoked: { outcomes: ["success"], objectType: "profile", details: none },
+  technician_deactivated: { outcomes: ["success"], objectType: "profile", details: none },
+  technician_reactivated: { outcomes: ["success"], objectType: "profile", details: none },
+  task_created: {
+    outcomes: ["success"],
+    objectType: "task",
+    details: z.strictObject({ customer_created: z.boolean() }),
+  },
+  task_updated: {
+    outcomes: ["success"],
+    objectType: "task",
+    details: z.strictObject({ changed_fields: z.array(z.enum(TASK_CHANGED_FIELDS)).max(20) }),
+  },
+  task_cancelled: {
+    outcomes: ["success"],
+    objectType: "task",
+    details: z.strictObject({ from_status: z.enum(taskStatuses), to_status: z.enum(taskStatuses) }),
+  },
+  task_reset: {
+    outcomes: ["success"],
+    objectType: "task",
+    details: z.strictObject({ from_status: z.enum(taskStatuses), to_status: z.enum(taskStatuses) }),
+  },
+  task_completed: {
+    outcomes: ["success"],
+    objectType: "task",
+    details: z.strictObject({ worked_minutes: minutes }),
+  },
+  hours_corrected: {
+    outcomes: ["success"],
+    objectType: "task",
+    details: z.strictObject({ from_minutes: minutes, to_minutes: minutes }),
+  },
+  task_invoiced: { outcomes: ["success"], objectType: "task", details: none },
+  task_invoice_undone: { outcomes: ["success"], objectType: "task", details: none },
+  customer_created: { outcomes: ["success"], objectType: "customer", details: none },
+  customer_updated: {
+    outcomes: ["success"],
+    objectType: "customer",
+    details: z.strictObject({ changed_fields: z.array(z.enum(CUSTOMER_CHANGED_FIELDS)).max(10) }),
+  },
+  tasks_exported: {
+    outcomes: ["success", "failed"],
+    objectType: null,
+    details: z.strictObject({
+      from: day,
+      to: day,
+      scope: z.enum(["completed", "all"]),
+      row_count: z.number().int().min(0).max(1_000_000).optional(),
+    }),
+  },
+  access_denied: {
+    outcomes: ["refused"],
+    objectType: null,
+    details: z.strictObject({
+      required_role: z.enum(userRoles),
+      // The name of the action or the route, chosen in code, never taken from the request.
+      operation: z
+        .string()
+        .min(1)
+        .max(64)
+        .regex(/^[A-Za-z][A-Za-z0-9_./-]*$/),
+    }),
+  },
+} as const satisfies Record<string, EventDefinition>;
+
+export type AuditAction = keyof typeof AUDIT_EVENTS;
+export const AUDIT_ACTIONS = Object.keys(AUDIT_EVENTS) as AuditAction[];
+
+/** An object without any key: assignable to `details` only when none of its keys is required. */
+type NoKeys = Record<never, never>;
+
+type DetailsInput<A extends AuditAction> = z.input<(typeof AUDIT_EVENTS)[A]["details"]>;
+
+/**
+ * An event as the code hands it to `recordAuditEvent`. The type follows the table above: the
+ * results, and the keys of `details`, are those of the named event. `details` can be left out
+ * when the event has no required key. There is no time (the database clock sets it) and no IP
+ * address (there is none in the log).
+ */
+export type AuditEvent = {
+  [A in AuditAction]: {
+    action: A;
+    outcome: (typeof AUDIT_EVENTS)[A]["outcomes"][number];
+    /** `null` or left out when the actor is unknown (a failed sign-in). */
+    actorId?: string | null;
+    /** The object the event is about; only for an event that has an object type. */
+    objectId?: string | null;
+  } & (NoKeys extends DetailsInput<A>
+    ? { details?: DetailsInput<A> }
+    : { details: DetailsInput<A> });
+}[AuditAction];
+
+/** A checked event, as the columns of `audit_events`. */
+export type AuditRowValues = {
+  actorId: string | null;
+  action: AuditAction;
+  outcome: AuditOutcome;
+  objectType: AuditObjectType | null;
+  objectId: string | null;
+  details: Record<string, unknown> | null;
+};
+
+/** Thrown for an event that does not follow the list. Says what is wrong, never a value. */
+export class AuditEventError extends Error {
+  constructor(action: string, problem: string) {
+    super(`Invalid audit event ${action}: ${problem}`);
+    this.name = "AuditEventError";
+  }
+}
+
+const idSchema = z.uuid();
+
+function isAuditAction(action: string): action is AuditAction {
+  return Object.hasOwn(AUDIT_EVENTS, action);
+}
+
+/**
+ * Checks one event against the list and returns the values to store. Throws `AuditEventError` for
+ * an unknown event, a result or an object that does not belong, an id that is no UUID and any
+ * key in `details` that the event does not allow. The error names the problem, never a value.
+ */
+export function checkAuditEvent(event: AuditEvent): AuditRowValues {
+  const action: string = event.action;
+  if (!isAuditAction(action)) {
+    throw new AuditEventError("(unknown)", "the event is not in the list");
+  }
+  const definition: EventDefinition = AUDIT_EVENTS[action];
+  if (!definition.outcomes.includes(event.outcome)) {
+    throw new AuditEventError(action, "this result is not allowed for the event");
+  }
+  const actorId = event.actorId ?? null;
+  if (actorId !== null && !idSchema.safeParse(actorId).success) {
+    throw new AuditEventError(action, "the actor is not a UUID");
+  }
+  const objectId = event.objectId ?? null;
+  if (objectId !== null) {
+    if (definition.objectType === null) {
+      throw new AuditEventError(action, "the event has no object");
+    }
+    if (!idSchema.safeParse(objectId).success) {
+      throw new AuditEventError(action, "the object is not a UUID");
+    }
+  }
+  const details = definition.details.safeParse(
+    "details" in event && event.details !== undefined ? event.details : {},
+  );
+  if (!details.success) {
+    // Paths and codes only: an issue message can name a value.
+    const where = details.error.issues
+      .map((issue) => `${issue.code} at ${issue.path.join(".") || "(root)"}`)
+      .join("; ");
+    throw new AuditEventError(action, `details: ${where}`);
+  }
+  const data = details.data as Record<string, unknown>;
+  return {
+    actorId,
+    action,
+    outcome: event.outcome,
+    // No object, no type: a row never points at "a profile" without saying which.
+    objectType: objectId === null ? null : definition.objectType,
+    objectId,
+    details: Object.keys(data).length > 0 ? data : null,
+  };
+}

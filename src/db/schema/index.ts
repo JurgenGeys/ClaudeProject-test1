@@ -6,3 +6,4 @@ export * from "./customers";
 export * from "./tasks";
 export * from "./recovery-sessions";
 export * from "./auth-attempts";
+export * from "./audit-events";

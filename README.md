@@ -327,8 +327,9 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   poging verwijderd (aanmelden of wachtwoord vergeten); er is geen cron-job. In een rustige periode blijft een rij dus langer
   dan 24 uur staan, tot de eerstvolgende poging. Neem dit op in de privacy-documentatie van de klant (#88): doel, gegevens,
   bewaartermijn ("verwijderd bij de eerstvolgende poging na 24 uur").
-- **Logboek.** Een blokkering of mislukte poging schrijft een regel met enkel de soort gebeurtenis en de regel die gold,
-  zonder e-mailadres, IP of wachtwoord.
+- **Logboek.** Een blokkering of mislukte poging schrijft een regel in de serverlog met enkel de soort gebeurtenis en de
+  regel die gold, zonder e-mailadres, IP of wachtwoord. Daarnaast staat het in het auditlogboek (zie
+  [Het auditlogboek raadplegen](#het-auditlogboek-raadplegen)), ook zonder e-mailadres en IP.
 - **Niet beschermd.** De rechtstreekse weg naar de Auth-API van Supabase (de publishable key is publiek) loopt niet via de
   applicatie. Daar gelden enkel de limieten van het Supabase-project: zie punt 9 van de checklist bij
   [Techniekers uitnodigen](#techniekers-uitnodigen).
@@ -341,10 +342,132 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
   opheffen** (met bevestigingsdialoog), zolang er voor dat account een blokkering loopt (de regel per account, of per
   account + IP). Het uur komt uit dezelfde functie als het aanmelden (`getLoginBlocks`). De actie `unblockLogin` krijgt enkel
   het id van een bestaand, actief profiel (nooit een ingetypt adres), heft de mislukte aanmeldpogingen van dat account
-  op, van elk IP (de rijen worden gemarkeerd met `cleared_at`, niet gewist: ze tellen nog mee voor de regel per IP, #144) en voor beide adressen (dat van het profiel en dat in Supabase Auth, die kunnen verschillen) en schrijft een
-  logregel met alleen id's. Blokkeringen per IP zijn niet zichtbaar en niet op te heffen: ze vervallen na 15 minuten,
+  op, van elk IP (de rijen worden gemarkeerd met `cleared_at`, niet gewist: ze tellen nog mee voor de regel per IP, #144) en voor beide adressen (dat van het profiel en dat in Supabase Auth, die kunnen verschillen) en schrijft de
+  gebeurtenis `login_unblocked` in het auditlogboek (enkel id's) in dezelfde transactie. Blokkeringen per IP zijn niet zichtbaar en niet op te heffen: ze vervallen na 15 minuten,
   net als alle andere blokkeringen. Geen IP-adressen of aantallen op het scherm.
   Een aanvraag voor "wachtwoord vergeten" blijft ook na het opheffen meetellen (de teller voor mails wordt niet gewist).
+
+### Het auditlogboek raadplegen
+
+De toepassing legt beveiligingsrelevante gebeurtenissen vast in de tabel `audit_events` (ADR-0007, issue #110): wie deed wat,
+wanneer en met welk resultaat. Het is een logboek, geen boekhouding: enkel id's, vaste woorden en tijdstippen, nooit een
+e-mailadres, naam, telefoonnummer, vrije tekst, wachtwoord, token of **IP-adres** (zie hieronder). Er is nog geen scherm:
+Elmija leest het logboek als verwerker met SQL (het SQL-editor-scherm van het Supabase-project, of een databaseclient).
+Een leesscherm voor backoffice komt later, na analyse en ontwerp.
+
+| Gebeurtenis (`action`)                                                                              | Wanneer                                                                            | Resultaat (`outcome`)         |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------- |
+| `login_succeeded`                                                                                   | aangemeld                                                                          | `success`                     |
+| `login_failed`                                                                                      | mislukte aanmelding (geen account, geen e-mailadres, geen IP in het logboek)       | `refused`                     |
+| `login_refused_inactive`                                                                            | juist wachtwoord, maar het account is uitgeschakeld                                | `refused`                     |
+| `login_blocked`                                                                                     | aanmelden geblokkeerd door de limiet (eenmaal per blokkering, met de `rule`)       | `refused`                     |
+| `login_unblocked`                                                                                   | kantoor heft een blokkering op                                                     | `success`                     |
+| `password_reset_requested`                                                                          | "wachtwoord vergeten" gevraagd (ook voor een onbekend adres; zelfde antwoord)      | `success`, `refused` (limiet) |
+| `link_verified`                                                                                     | link uit een mail (uitnodiging of herstel) gebruikt                                | `success`, `refused`          |
+| `password_set`                                                                                      | wachtwoord gekozen (uitnodiging of herstel)                                        | `success`                     |
+| `technician_invited`, `invitation_resent`, `invitation_revoked`                                     | uitnodigen, opnieuw versturen, intrekken                                           | `success`                     |
+| `technician_deactivated`, `technician_reactivated`                                                  | uitschakelen, opnieuw activeren                                                    | `success`                     |
+| `task_created`, `task_updated`, `task_cancelled`, `task_reset`, `task_completed`, `hours_corrected` | wijzigingen aan taken (bij `task_updated` enkel de namen van de gewijzigde velden) | `success`                     |
+| `task_invoiced`, `task_invoice_undone`                                                              | gefactureerd, of die markering weggehaald (één rij per taak)                       | `success`                     |
+| `customer_created`, `customer_updated`                                                              | klant aangemaakt of gewijzigd (enkel veldnamen, geen waarden)                      | `success`                     |
+| `tasks_exported`                                                                                    | CSV-export (periode, soort en aantal rijen)                                        | `success`, `failed`           |
+| `access_denied`                                                                                     | een aangemelde gebruiker met de verkeerde rol probeerde een actie of route         | `refused`                     |
+
+**Niet vastgelegd** (bewust, met motivatie in `src/lib/audit/audit-guard.test.ts`): klanten zoeken (`searchCustomers`),
+afmelden, een herstel annuleren, een taak oppikken (dat staat al in `tasks.picked_up_at`), geblokkeerde pogingen na de
+eerste van een blokkering, en toegangsweigeringen op pagina's (geen actie). Wie niet aangemeld is of een uitgeschakelde of
+verlopen sessie heeft, krijgt geen `access_denied`: dat kan iedereen op het internet veroorzaken en zegt niet wie het deed.
+
+**Vaste queries.** Kopieer ze in de SQL-editor. In de queries met een id staat `00000000-0000-0000-0000-000000000000`:
+vervang dat door het id van het profiel of de taak. Een databasetest (`src/db/audit-events.db.test.ts`) voert elke query
+hieronder uit tegen het schema, zodat ze niet verouderen. Tijdstippen zijn UTC (de klok van de database).
+
+Laatste aanmeldingen en blokkeringen van de laatste 7 dagen:
+
+```sql
+select occurred_at, action, outcome, actor_id, details
+from audit_events
+where action in ('login_succeeded', 'login_failed', 'login_refused_inactive', 'login_blocked', 'login_unblocked')
+  and occurred_at > now() - interval '7 days'
+order by occurred_at desc
+limit 100;
+```
+
+Alles wat een profiel deed of wat met een profiel gebeurde (ook de inzage van een medewerker, GDPR art. 15):
+
+```sql
+select occurred_at, action, outcome, actor_id, object_id, details
+from audit_events
+where actor_id = '00000000-0000-0000-0000-000000000000'
+   or (object_type = 'profile' and object_id = '00000000-0000-0000-0000-000000000000')
+order by occurred_at desc
+limit 200;
+```
+
+Het id van een taak opzoeken aan de hand van het taaknummer (kan leeg zijn):
+
+```sql
+-- kan leeg zijn
+select id, number from tasks where number = 1042;
+```
+
+De geschiedenis van een taak (vul het id van hierboven in):
+
+```sql
+select occurred_at, action, outcome, actor_id, details
+from audit_events
+where object_type = 'task' and object_id = '00000000-0000-0000-0000-000000000000'
+order by occurred_at;
+```
+
+Exports van de laatste maand:
+
+```sql
+select occurred_at, actor_id, outcome,
+       details ->> 'from' as van, details ->> 'to' as tot,
+       details ->> 'scope' as soort, details ->> 'row_count' as aantal_rijen
+from audit_events
+where action = 'tasks_exported' and occurred_at > now() - interval '1 month'
+order by occurred_at desc;
+```
+
+Aantal mislukte aanmeldingen per uur in de laatste 24 uur (een piek wijst op een aanval):
+
+```sql
+select date_trunc('hour', occurred_at) as uur, count(*) as aantal
+from audit_events
+where action = 'login_failed' and occurred_at > now() - interval '24 hours'
+group by 1
+order by 1 desc;
+```
+
+Geweigerde toegang van de laatste 30 dagen:
+
+```sql
+select occurred_at, actor_id, details ->> 'operation' as actie, details ->> 'required_role' as vereiste_rol
+from audit_events
+where action = 'access_denied' and occurred_at > now() - interval '30 days'
+order by occurred_at desc;
+```
+
+- **Geen IP-adres** (beslist door Jurgen, 16/12/2026). De tabel heeft geen kolom daarvoor. Het IP-adres en het e-mailadres van
+  een mislukte poging staan 24 uur in `auth_attempts` (zie [Aanmeldpogingen beperken](#aanmeldpogingen-beperken)); het
+  logboek toont het patroon (veel `login_failed`, een `login_blocked` met de regel, een `login_unblocked`), niet van waar het
+  kwam. Na 24 uur is dat niet meer te achterhalen: een bewuste afweging ten gunste van de privacy.
+- **Bewaartermijn: 12 maanden** (`src/lib/audit/retention.ts`). Er is geen cron-job: bij het schrijven van een gebeurtenis
+  worden rijen ouder dan 12 maanden verwijderd, hoogstens eenmaal per uur per serverproces. In een rustige periode blijven
+  rijen dus langer staan. Zet de termijn, de gegevens (profiel-id's, tijdstippen, resultaten; geen IP-adressen) en het doel
+  in de privacy-documentatie van de klant (#88).
+- **Enkel aanvullen.** Een trigger weigert elke `UPDATE` en `TRUNCATE`, en elke `DELETE` van een rij jonger dan 90 dagen,
+  ook voor de eigenaar van de tabel. Zo kan een fout in de applicatie het logboek niet wijzigen of leegmaken. De trigger
+  beschermt niet tegen iemand met het databasewachtwoord of toegang tot het Supabase-dashboard: die kan de trigger
+  uitschakelen of de tabel laten vallen (ADR-0007, "Beperking"). Row Level Security staat aan zonder policies en `anon` en
+  `authenticated` hebben geen enkel recht: de publieke API van Supabase kan niets met de tabel.
+- **Ook niet vastgelegd:** wijzigingen die buiten de toepassing om gebeuren (SQL-editor, het Supabase-dashboard).
+- **Een nieuwe Server Action of route handler?** Die moet een gebeurtenis schrijven (`recordAuditEvent`, in dezelfde
+  transactie als de wijziging) of op de uitzonderingenlijst van `src/lib/audit/audit-guard.test.ts` staan, met motivatie en
+  na goedkeuring van Jurgen. De test faalt anders. Een nieuwe gebeurtenis voeg je toe aan `src/lib/audit/events.ts`, aan
+  de tabel hierboven en aan ADR-0007.
 
 ### Techniekers uitnodigen
 
