@@ -459,10 +459,12 @@ order by occurred_at desc;
   rijen dus langer staan. Zet de termijn, de gegevens (profiel-id's, tijdstippen, resultaten; geen IP-adressen) en het doel
   in de privacy-documentatie van de klant (#88).
 - **Enkel aanvullen.** Een trigger weigert elke `UPDATE` en `TRUNCATE`, en elke `DELETE` van een rij jonger dan 90 dagen,
-  ook voor de eigenaar van de tabel. Zo kan een fout in de applicatie het logboek niet wijzigen of leegmaken. De trigger
-  beschermt niet tegen iemand met het databasewachtwoord of toegang tot het Supabase-dashboard: die kan de trigger
-  uitschakelen of de tabel laten vallen (ADR-0007, "Beperking"). Row Level Security staat aan zonder policies en `anon` en
-  `authenticated` hebben geen enkel recht: de publieke API van Supabase kan niets met de tabel.
+  ook voor de eigenaar van de tabel. Dat beschermt tegen de gewone update- en deletepaden in de code: een fout in de
+  applicatie kan het logboek niet per ongeluk wijzigen of leegmaken. Het is geen bescherming tegen opzet: de applicatie
+  verbindt als eigenaar van de tabel, dus willekeurige SQL (door een bug met SQL-injectie, of door iemand met het
+  databasewachtwoord of toegang tot het Supabase-dashboard) kan de trigger uitschakelen of de tabel laten vallen
+  (ADR-0007, "Beperking"). Row Level Security staat aan zonder policies en `anon`, `authenticated` en `service_role`
+  hebben geen enkel recht: de Supabase-API kan niets met de tabel.
 - **Ook niet vastgelegd:** wijzigingen die buiten de toepassing om gebeuren (SQL-editor, het Supabase-dashboard).
 - **Een nieuwe Server Action of route handler?** Die moet een gebeurtenis schrijven (`recordAuditEvent`, in dezelfde
   transactie als de wijziging) of op de uitzonderingenlijst van `src/lib/audit/audit-guard.test.ts` staan, met motivatie en

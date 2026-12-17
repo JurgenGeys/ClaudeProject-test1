@@ -23,7 +23,12 @@ import {
 // trigger refuses), so these tests only look at rows since their own start, found by actor and
 // object because desktop and mobile run side by side.
 
-const test = base.extend<{ technician: TestUser; token: string; since: Date }>({
+const test = base.extend<{
+  technician: TestUser;
+  token: string;
+  since: Date;
+  inviteeEmail: string;
+}>({
   technician: async ({}, run, testInfo) => {
     const random = Math.random().toString(36).slice(2, 8);
     const user: TestUser = {
@@ -40,6 +45,11 @@ const test = base.extend<{ technician: TestUser; token: string; since: Date }>({
     const token = `Zqxaud${testInfo.project.name}${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
     await run(token);
     await removeCustomersNamed(token);
+  },
+  inviteeEmail: async ({}, run, testInfo) => {
+    const email = `e2e-audit-invitee-${testInfo.project.name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+    await run(email);
+    await removeUser(email);
   },
   since: async ({}, run) => {
     await run(await readDatabaseNow());
@@ -229,5 +239,101 @@ test.describe("the audit log", () => {
       details: { from: day, to: day, scope: "completed", row_count: 1 },
     });
     await expectNoPersonalData(since, [token, "Gasthuisstraat", technician.email]);
+  });
+
+  test("notes an invitation, with the new profile and no name or address", async ({
+    page,
+    inviteeEmail,
+    since,
+  }) => {
+    const officeId = await readProfileId(BACKOFFICE.email);
+    await signInAsBackoffice(page);
+    await page.goto("/technicians");
+    const dialog = page.getByRole("dialog", { name: "Technieker toevoegen" });
+    const trigger = page.getByRole("button", { name: "Technieker toevoegen" });
+    await expect(async () => {
+      if (!(await dialog.isVisible())) {
+        await trigger.click();
+      }
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    await dialog.locator('form[data-hydrated="true"]:visible').waitFor();
+    await dialog.getByLabel(/^Naam/).fill("Yana Audit");
+    await dialog.getByLabel(/^E-mailadres/).fill(inviteeEmail);
+    await dialog.getByRole("button", { name: "Uitnodiging versturen" }).click();
+    await expect(page.getByRole("status")).toContainText(`Uitnodiging verstuurd naar`);
+
+    const inviteeId = await readProfileId(inviteeEmail);
+    const invited = await findEvent(
+      since,
+      (row) => row.action === "technician_invited" && row.object_id === inviteeId,
+      "technician_invited",
+    );
+    expect(invited).toMatchObject({
+      outcome: "success",
+      actor_id: officeId,
+      object_type: "profile",
+    });
+    await expectNoPersonalData(since, [
+      inviteeEmail,
+      inviteeEmail.split("@")[0]!,
+      "Yana Audit",
+      BACKOFFICE.email,
+    ]);
+  });
+
+  test("notes a change of a customer by the names of the fields, never the values", async ({
+    page,
+    token,
+    since,
+  }) => {
+    const customerId = await createCustomer(`${token} Bakkerij`, BACKOFFICE.email, {
+      street: "Gasthuisstraat 23",
+      postalCode: "2300",
+      city: "Turnhout",
+      phone: "014 41 22 87",
+    });
+    const officeId = await readProfileId(BACKOFFICE.email);
+    await signInAsBackoffice(page);
+    await page.goto(`/customers/${customerId}`);
+    await expect(page.getByRole("heading", { level: 1, name: `${token} Bakkerij` })).toBeVisible();
+    await page.locator('form[data-hydrated="true"]:visible').waitFor();
+    await page.getByLabel("Gemeente").fill("Retie");
+    await page.getByRole("button", { name: "Klant bewaren" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Klant bewaard." })).toBeVisible();
+
+    const updated = await findEvent(
+      since,
+      (row) => row.action === "customer_updated" && row.object_id === customerId,
+      "customer_updated",
+    );
+    expect(updated).toMatchObject({
+      outcome: "success",
+      actor_id: officeId,
+      object_type: "customer",
+      details: { changed_fields: ["city"] },
+    });
+    await expectNoPersonalData(since, [token, "Retie", "Gasthuisstraat", "014 41 22 87"]);
+  });
+
+  test("notes a request for a new password with the profile only, and nothing that names the address", async ({
+    page,
+    technician,
+    since,
+  }) => {
+    const technicianId = await readProfileId(technician.email);
+    await page.goto("/forgot-password");
+    await page.locator('form[data-hydrated="true"]:visible').waitFor();
+    await page.getByLabel("E-mailadres").fill(technician.email);
+    await page.getByRole("button", { name: "Stuur mij een link" }).click();
+    await expect(page.getByRole("status")).toContainText("Als dit e-mailadres bij ons gekend is");
+
+    const requested = await findEvent(
+      since,
+      (row) => row.action === "password_reset_requested" && row.object_id === technicianId,
+      "password_reset_requested",
+    );
+    expect(requested).toMatchObject({ outcome: "success", actor_id: null, object_type: "profile" });
+    await expectNoPersonalData(since, [technician.email, technician.email.split("@")[0]!]);
   });
 });

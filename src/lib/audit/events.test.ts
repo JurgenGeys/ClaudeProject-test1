@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MAX_CORRECTED_MINUTES, MAX_WORKED_MINUTES } from "@/lib/tasks/limits";
 import {
   AUDIT_ACTIONS,
   AUDIT_EVENTS,
@@ -242,5 +243,41 @@ describe("checkAuditEvent", () => {
         details: { changed_fields: tooMany },
       }),
     ).toThrow(AuditEventError);
+  });
+});
+
+describe("the hours in the log follow the limits of the application", () => {
+  const completed = (worked: number) =>
+    ({
+      action: "task_completed",
+      outcome: "success",
+      actorId: actor,
+      objectId: object,
+      details: { worked_minutes: worked },
+    }) as AuditEvent;
+  const corrected = (from: number, to: number) =>
+    ({
+      action: "hours_corrected",
+      outcome: "success",
+      actorId: actor,
+      objectId: object,
+      details: { from_minutes: from, to_minutes: to },
+    }) as AuditEvent;
+
+  it("accepts the hours of a technician up to MAX_WORKED_MINUTES, and no more", () => {
+    expect(() => checkAuditEvent(completed(MAX_WORKED_MINUTES))).not.toThrow();
+    expect(() => checkAuditEvent(completed(MAX_WORKED_MINUTES + 1))).toThrow(AuditEventError);
+    expect(() => checkAuditEvent(completed(0))).toThrow(AuditEventError);
+  });
+
+  it("accepts a corrected total up to MAX_CORRECTED_MINUTES, and no more", () => {
+    expect(() => checkAuditEvent(corrected(60, MAX_CORRECTED_MINUTES))).not.toThrow();
+    expect(() => checkAuditEvent(corrected(60, MAX_CORRECTED_MINUTES + 1))).toThrow(
+      AuditEventError,
+    );
+  });
+
+  it("puts no upper limit on the previous hours: they can be older than a lowered limit", () => {
+    expect(() => checkAuditEvent(corrected(MAX_CORRECTED_MINUTES * 10, 60))).not.toThrow();
   });
 });

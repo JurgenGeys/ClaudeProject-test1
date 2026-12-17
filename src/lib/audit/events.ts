@@ -1,4 +1,5 @@
 import { userRoles } from "@/lib/auth/roles";
+import { MAX_CORRECTED_MINUTES, MAX_WORKED_MINUTES } from "@/lib/tasks/limits";
 import { taskStatuses } from "@/lib/tasks/types";
 import { z } from "@/lib/zod";
 
@@ -57,7 +58,15 @@ export type LoginBlockRule = (typeof LOGIN_BLOCK_RULES)[number];
 export const PASSWORD_RESET_RULES_REFUSING = ["account", "ip"] as const;
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const minutes = z.number().int().min(0).max(1_000);
+/**
+ * The limits come from `src/lib/tasks/limits.ts`, the same constants as the forms, so a changed
+ * limit cannot make the log refuse an hours entry that the application accepts (an action would
+ * then fail because of its own log). The previous hours (`from_minutes`) have no upper limit: they
+ * can be data from before a limit was lowered.
+ */
+const workedMinutes = z.number().int().min(1).max(MAX_WORKED_MINUTES);
+const correctedMinutes = z.number().int().min(1).max(MAX_CORRECTED_MINUTES);
+const previousMinutes = z.number().int().min(1);
 const none = z.strictObject({});
 
 type EventDefinition = {
@@ -129,12 +138,12 @@ export const AUDIT_EVENTS = {
   task_completed: {
     outcomes: ["success"],
     objectType: "task",
-    details: z.strictObject({ worked_minutes: minutes }),
+    details: z.strictObject({ worked_minutes: workedMinutes }),
   },
   hours_corrected: {
     outcomes: ["success"],
     objectType: "task",
-    details: z.strictObject({ from_minutes: minutes, to_minutes: minutes }),
+    details: z.strictObject({ from_minutes: previousMinutes, to_minutes: correctedMinutes }),
   },
   task_invoiced: { outcomes: ["success"], objectType: "task", details: none },
   task_invoice_undone: { outcomes: ["success"], objectType: "task", details: none },

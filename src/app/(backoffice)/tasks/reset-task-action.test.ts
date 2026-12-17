@@ -95,6 +95,8 @@ beforeEach(() => {
     assigneeName: "Kevin Wouters",
     scheduledDate: "2026-12-01",
     startTime: "08:00:00",
+    fromStatus: "picked_up",
+    toStatus: "assigned",
   });
 });
 
@@ -267,6 +269,24 @@ describe("resetTask: the audit log (ADR-0007)", () => {
       objectId: "t-1",
       details: { from_status: "picked_up", to_status: "assigned" },
     });
+  });
+
+  it("takes the statuses from the outcome of the transaction, not from a fixed pair", async () => {
+    resetTaskInTransaction.mockResolvedValue({
+      kind: "reset",
+      id: "t-1",
+      number: 1043,
+      assigneeName: "Kevin Wouters",
+      scheduledDate: "2026-12-01",
+      startTime: "08:00:00",
+      fromStatus: "completed",
+      toStatus: "open",
+    });
+    await run();
+    expect(audit.record).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({ details: { from_status: "completed", to_status: "open" } }),
+    );
   });
 
   it.each([

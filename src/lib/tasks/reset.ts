@@ -5,6 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { tasks } from "@/db/schema";
 import type { ResetTaskData } from "@/lib/validation/reset-task";
+import type { TaskStatus } from "./types";
 
 import { assigneeProblemOf, lockAssignee, type AssigneeProblem } from "./assignee";
 import { checkTransition, type TaskUser } from "./transitions";
@@ -19,6 +20,9 @@ export type ResetTaskOutcome =
       /** `2026-11-24` and `08:00:00`, as saved. */
       scheduledDate: string;
       startTime: string;
+      /** The status before and after, as the database had and has it (for the audit log). */
+      fromStatus: TaskStatus;
+      toStatus: TaskStatus;
     }
   /** No task with this number. */
   | { kind: "not-found" }
@@ -119,6 +123,7 @@ export async function resetTaskInTransaction(
       number: tasks.number,
       scheduledDate: tasks.scheduledDate,
       startTime: tasks.startTime,
+      status: tasks.status,
     });
   const row = updated[0];
   if (!row) {
@@ -133,5 +138,7 @@ export async function resetTaskInTransaction(
     assigneeName: locked.fullName,
     scheduledDate: row.scheduledDate,
     startTime: row.startTime,
+    fromStatus: current.status,
+    toStatus: row.status,
   };
 }

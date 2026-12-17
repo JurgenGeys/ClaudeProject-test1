@@ -310,8 +310,7 @@ export async function resetTask(
           outcome: "success",
           actorId: actor.id,
           objectId: result.id,
-          // Only an Opgepikt task can be reset, and it becomes Toegewezen.
-          details: { from_status: "picked_up", to_status: "assigned" },
+          details: { from_status: result.fromStatus, to_status: result.toStatus },
         });
       }
       return result;
