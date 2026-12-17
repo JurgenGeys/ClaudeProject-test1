@@ -36,11 +36,16 @@ export const INACTIVE_TECHNICIAN: TestUser = {
   isActive: false,
 };
 
-/** Blocked in Supabase Auth, profile still active. */
+/**
+ * Switched off the way the application does it: blocked in Supabase Auth and inactive in the
+ * profile. A technician who is blocked while still active is corrected at sign-in (issue #62), so
+ * a test that needs that state makes its own user.
+ */
 export const BANNED_TECHNICIAN: TestUser = {
   email: "e2e-banned@example.com",
   fullName: "Tom Hendrickx",
   role: "technician",
+  isActive: false,
   banned: true,
 };
 

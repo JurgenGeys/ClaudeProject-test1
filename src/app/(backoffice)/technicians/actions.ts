@@ -372,6 +372,8 @@ async function tryChangeBan(technicianId: string, banDuration: string, what: str
  * When the technician is already switched off (for example after an ambiguous commit), the block is
  * set again in step 2's place, also inside the transaction while the lock is held; a failure is only
  * logged.
+ * Should the block and `is_active` still end up apart (a failed compensation), the next sign-in
+ * of that technician corrects the block (`repairAuthBan`, issue #62).
  * Existing sessions: `requireRole` reads `is_active` at every request, so a signed-in technician
  * is refused at once and sent to `/auth/inactive`; the block stops the session from being
  * refreshed afterwards. Tokens cannot be revoked by user id with the admin API, only by the

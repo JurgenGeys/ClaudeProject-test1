@@ -21,6 +21,16 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/db/client", () => ({
   getDb: () => ({ query: { profiles: { findFirst: findProfile } } }),
 }));
+// Correcting the block of an account (issue #62) has its own tests (`ban-repair.test.ts`); here
+// only when the sign-in asks for it, and that it never changes what the visitor sees.
+const repairAuthBan = vi.fn();
+const findAuthUserByEmail = vi.fn();
+vi.mock("@/lib/technicians/ban-repair", () => ({
+  repairAuthBan: (...args: unknown[]) => repairAuthBan(...args),
+}));
+vi.mock("@/lib/technicians/auth-users", () => ({
+  findAuthUserByEmail: (...args: unknown[]) => findAuthUserByEmail(...args),
+}));
 // The counter of ADR-0005 is tested on its own (`attempt-limiter.db.test.ts`, `attempt-rules.test.ts`);
 // here only what the action does with its answers.
 const beginLoginAttempt = vi.fn();
@@ -35,6 +45,19 @@ vi.mock("@/lib/auth/attempt-limiter", () => ({
   noteFailedLogin: (...args: unknown[]) => noteFailedLogin(...args),
   getClientIp: (...args: unknown[]) => getClientIp(...args),
 }));
+// `after` callbacks are collected, not run: a test runs them with `runAfterResponse()`, so it can
+// tell what happened before the answer and what only after it.
+const afterCallbacks: Array<() => unknown> = [];
+vi.mock("next/server", () => ({
+  after: (callback: () => unknown) => {
+    afterCallbacks.push(callback);
+  },
+}));
+async function runAfterResponse(): Promise<void> {
+  for (const callback of afterCallbacks.splice(0)) {
+    await callback();
+  }
+}
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
@@ -42,6 +65,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
+
+import { AuthTimeoutError } from "@/lib/technicians/ban";
 
 import { login } from "./actions";
 
@@ -62,12 +87,15 @@ const TOO_MANY = "Te veel pogingen. Probeer het over enkele minuten opnieuw.";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  afterCallbacks.length = 0;
   verifierSignOut.mockResolvedValue({ error: null });
   setSession.mockResolvedValue({ error: null });
   getClientIp.mockResolvedValue(IP);
   beginLoginAttempt.mockResolvedValue({ allowed: true, attempt });
   clearLoginAttempts.mockResolvedValue(undefined);
   releaseLoginAttempt.mockResolvedValue(undefined);
+  repairAuthBan.mockResolvedValue("consistent");
+  findAuthUserByEmail.mockResolvedValue({ id: "u1", invitedByApp: true });
 });
 
 describe("login: validation", () => {
@@ -106,6 +134,134 @@ describe("login: validation", () => {
       email: "Vul je e-mailadres in.",
       password: "Vul je wachtwoord in.",
     });
+  });
+});
+
+describe("login: correcting a block of Auth that disagrees with the database (issue #62)", () => {
+  const mismatch = "Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw.";
+  const banned = {
+    data: { user: null, session: null },
+    error: new AuthApiError("User is banned", 400, "user_banned"),
+  };
+
+  it("checks an account that Auth blocks against the database only after the response, and shows the general message", async () => {
+    signInWithPassword.mockResolvedValue(banned);
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    expect(noteFailedLogin).toHaveBeenCalledTimes(1);
+    // Nothing happened inside the request: the answer cannot be slower for this account.
+    expect(findAuthUserByEmail).not.toHaveBeenCalled();
+    expect(repairAuthBan).not.toHaveBeenCalled();
+
+    await runAfterResponse();
+    expect(findAuthUserByEmail).toHaveBeenCalledWith(expect.anything(), credentials.email);
+    expect(repairAuthBan).toHaveBeenCalledWith(expect.anything(), "u1", true);
+  });
+
+  it("gives a blocked account the same answer with a wrong and with the right password", async () => {
+    // Auth says `user_banned` before it looks at the password, so both look the same here.
+    signInWithPassword.mockResolvedValue(banned);
+    const wrong = await login(null, form({ ...credentials, password: "een-verkeerd-wachtwoord" }));
+    const right = await login(null, form(credentials));
+    expect(wrong).toEqual({ ...right, email: wrong?.email });
+    expect(wrong?.formError).toBe(mismatch);
+    expect(repairAuthBan).not.toHaveBeenCalled();
+  });
+
+  it("checks a switched-off technician that Auth let in after the response, and shows the general message", async () => {
+    signInWithPassword.mockResolvedValue({
+      data: { user: { id: "u1" }, session },
+      error: null,
+    });
+    findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: false });
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    expect(repairAuthBan).not.toHaveBeenCalled();
+    expect(setSession).not.toHaveBeenCalled();
+
+    await runAfterResponse();
+    expect(repairAuthBan).toHaveBeenCalledWith(expect.anything(), "u1", false);
+  });
+
+  it.each([
+    ["invalid credentials", { code: "invalid_credentials", status: 400 }],
+    ["a rate limit of Auth", { code: "over_request_rate_limit", status: 429 }],
+  ])("does not look at the block when Auth answers %s", async (_name, { code, status }) => {
+    signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthApiError("no", status, code),
+    });
+    await login(null, form(credentials));
+    await runAfterResponse();
+    expect(findAuthUserByEmail).not.toHaveBeenCalled();
+    expect(repairAuthBan).not.toHaveBeenCalled();
+  });
+
+  it("does not touch the block of an active technician who signs in normally", async () => {
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
+    findProfile.mockResolvedValue({
+      id: "u1",
+      role: "technician",
+      isActive: true,
+      invitePending: false,
+    });
+    await expect(login(null, form(credentials))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
+    await runAfterResponse();
+    expect(repairAuthBan).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for an unknown profile or an unknown Auth account", async () => {
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
+    findProfile.mockResolvedValue(undefined);
+    await login(null, form(credentials));
+    signInWithPassword.mockResolvedValue(banned);
+    findAuthUserByEmail.mockResolvedValue(null);
+    await login(null, form(credentials));
+    await runAfterResponse();
+    expect(repairAuthBan).not.toHaveBeenCalled();
+  });
+
+  it("gives the same message, and logs only the kind of error, when looking up the account fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue(banned);
+    findAuthUserByEmail.mockRejectedValue(new Error(`database down for ${credentials.email}`));
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    await runAfterResponse();
+    expect(repairAuthBan).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      "Repairing the block of an account failed:",
+      "Error",
+    );
+    expect(releaseLoginAttempt).not.toHaveBeenCalled();
+  });
+
+  it("fails safe and logs only the error type when the repair ends in an AuthTimeoutError", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue(banned);
+    repairAuthBan.mockRejectedValue(
+      new AuthTimeoutError(new Error(`request for ${credentials.email} timed out`)),
+    );
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    await runAfterResponse();
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      "Repairing the block of an account failed:",
+      "AuthTimeoutError",
+    );
+    expect(releaseLoginAttempt).not.toHaveBeenCalled();
+  });
+
+  it("gives the same message, and logs only the kind of error, when the repair fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue(banned);
+    repairAuthBan.mockRejectedValue(new Error(`Auth down for ${credentials.email}`));
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    await runAfterResponse();
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain(credentials.email);
+    expect(releaseLoginAttempt).not.toHaveBeenCalled();
   });
 });
 
