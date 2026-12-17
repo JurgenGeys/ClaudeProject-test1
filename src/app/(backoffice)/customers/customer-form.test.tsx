@@ -7,6 +7,7 @@ const { createCustomer, updateCustomer } = vi.hoisted(() => ({
 }));
 vi.mock("./actions", () => ({ createCustomer, updateCustomer }));
 
+import { findProblem, getProblem } from "@/components/focus-alert-test-helpers";
 import { CustomerForm } from "./customer-form";
 
 const existing = {
@@ -121,11 +122,14 @@ describe("CustomerForm: refusals", () => {
     fireEvent.change(field("E-mail"), { target: { value: "geen-mail" } });
     await submit();
 
-    const summary = await screen.findByRole("alert");
+    const summary = await findProblem(document.body);
     expect(summary).toHaveTextContent(
       "De klant is niet bewaard. Verbeter de 2 gemarkeerde velden.",
     );
     expect(summary).toHaveFocus();
+    // The focus makes a screen reader read it; `role="alert"` would read it twice.
+    expect(summary).not.toHaveAttribute("role");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(field("Naam")).toHaveAttribute("aria-invalid", "true");
     expect(field("Naam")).toHaveAccessibleDescription("Vul de naam van de klant in.");
     expect(field("E-mail")).toHaveAccessibleDescription(
@@ -143,7 +147,7 @@ describe("CustomerForm: refusals", () => {
     });
     render(<CustomerForm />);
     await submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect(await findProblem(document.body)).toHaveTextContent(
       "De klant is niet bewaard. Verbeter het gemarkeerde veld.",
     );
   });
@@ -156,8 +160,8 @@ describe("CustomerForm: refusals", () => {
     });
     render(<CustomerForm customer={existing} />);
     await submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Deze klant bestaat niet (meer).");
-    expect(screen.getByRole("alert")).not.toHaveTextContent("niet bewaard");
+    expect(await findProblem(document.body)).toHaveTextContent("Deze klant bestaat niet (meer).");
+    expect(getProblem(document.body)).not.toHaveTextContent("niet bewaard");
   });
 
   it("keeps the remarks hint described next to an error", async () => {
@@ -167,7 +171,7 @@ describe("CustomerForm: refusals", () => {
     });
     render(<CustomerForm />);
     await submit();
-    await screen.findByRole("alert");
+    await findProblem(document.body);
     expect(field("Opmerkingen")).toHaveAccessibleDescription(
       "De technieker ziet deze opmerking bij elke taak voor deze klant. Deze tekst is te lang. Maak hem korter.",
     );

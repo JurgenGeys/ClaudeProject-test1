@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { PROBLEM } from "./support/problem";
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, TECHNICIAN, type TestUser } from "./support/test-users";
@@ -342,7 +343,7 @@ test.describe("editing a task (B2, edit mode)", () => {
     await page.getByLabel("Instructies").fill("Nog te bewaren tekst");
     await page.getByRole("button", { name: "Wijzigingen bewaren" }).click();
 
-    const summary = page.getByRole("alert").filter({ hasText: "De taak is niet bewaard" });
+    const summary = page.locator(PROBLEM).filter({ hasText: "De taak is niet bewaard" });
     await expect(summary).toHaveText("De taak is niet bewaard. Vul het gemarkeerde veld in.");
     await expect(summary).toBeFocused();
     await expect(page.getByLabel("Straat en nummer")).toHaveAttribute("aria-invalid", "true");
@@ -371,7 +372,7 @@ test.describe("editing a task (B2, edit mode)", () => {
     await page.getByLabel("Instructies").fill("Mijn wijziging");
     await page.getByRole("button", { name: "Wijzigingen bewaren" }).click();
 
-    const alert = page.getByRole("alert").filter({ hasText: "intussen gewijzigd" });
+    const alert = page.locator(PROBLEM).filter({ hasText: "intussen gewijzigd" });
     await expect(alert).toHaveText(/Deze taak is intussen gewijzigd\. Bekijk de taak opnieuw\./);
     await expect(alert).toBeFocused();
     await expect(page).toHaveURL(`/tasks/${number}/edit`);
@@ -381,9 +382,7 @@ test.describe("editing a task (B2, edit mode)", () => {
       await alert.getByRole("button", { name: "Pagina herladen" }).click();
       await page.locator('form[data-hydrated="true"]:visible').waitFor();
       await expect(page.getByLabel("Instructies")).toHaveValue("Van een collega");
-      await expect(page.getByRole("alert").filter({ hasText: "intussen gewijzigd" })).toHaveCount(
-        0,
-      );
+      await expect(page.locator(PROBLEM).filter({ hasText: "intussen gewijzigd" })).toHaveCount(0);
     });
 
     await test.step("and the reloaded form can be saved", async () => {

@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { PROBLEM } from "./support/problem";
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, TECHNICIAN, type TestUser } from "./support/test-users";
@@ -160,7 +161,7 @@ test.describe("a customer (B6)", () => {
       await page.getByLabel("E-mail").fill("geen-mailadres");
       await page.getByRole("button", { name: "Klant bewaren" }).click();
 
-      const summary = page.getByRole("alert").filter({ hasText: "De klant is niet bewaard" });
+      const summary = page.locator(PROBLEM).filter({ hasText: "De klant is niet bewaard" });
       await expect(summary).toHaveText(
         "De klant is niet bewaard. Verbeter de 3 gemarkeerde velden.",
       );

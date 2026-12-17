@@ -11,7 +11,8 @@ import {
 } from "react";
 
 import { FieldError } from "@/components/field-error";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FocusAlert } from "@/components/focus-alert";
+import { AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,14 +98,9 @@ export function CustomerForm({ customer }: { customer?: CustomerFormEdit }) {
       className="mt-6 rounded-lg border border-border bg-card p-5"
     >
       {summary ? (
-        <Alert
-          ref={alertRef}
-          variant="destructive"
-          tabIndex={-1}
-          className="mb-4 border-red-200 bg-red-50 text-red-900 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 *:data-[slot=alert-description]:text-red-900"
-        >
+        <FocusAlert ref={alertRef} className="mb-4">
           <AlertDescription>{summary}</AlertDescription>
-        </Alert>
+        </FocusAlert>
       ) : null}
 
       {customer ? <input type="hidden" name="id" value={customer.id} /> : null}

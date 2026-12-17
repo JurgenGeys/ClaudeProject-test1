@@ -10,6 +10,7 @@ const { createTask, searchCustomers } = vi.hoisted(() => ({
 vi.mock("./actions", () => ({ createTask }));
 vi.mock("../customers/actions", () => ({ searchCustomers }));
 
+import { findProblem } from "@/components/focus-alert-test-helpers";
 import { TaskForm } from "./task-form";
 
 const technicians = [
@@ -228,9 +229,12 @@ describe("TaskForm: refused", () => {
     render(<TaskForm technicians={technicians} />);
     await submit();
 
-    const summary = await screen.findByRole("alert");
+    const summary = await findProblem(document.body);
     expect(summary).toHaveTextContent("De taak is niet bewaard. Vul de 5 gemarkeerde velden in.");
     expect(summary).toHaveFocus();
+    // The focus makes a screen reader read it; `role="alert"` would read it twice.
+    expect(summary).not.toHaveAttribute("role");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     expect(screen.getByText(fieldErrors.customerId)).toBeInTheDocument();
     const street = field("Straat en nummer");
@@ -255,7 +259,7 @@ describe("TaskForm: refused", () => {
     createTask.mockResolvedValue({ ok: false, fieldErrors: { startTime: "Kies een startuur." } });
     render(<TaskForm technicians={technicians} />);
     await submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect(await findProblem(document.body)).toHaveTextContent(
       "De taak is niet bewaard. Vul het gemarkeerde veld in.",
     );
   });
@@ -274,7 +278,7 @@ describe("TaskForm: refused", () => {
     type("Geschatte duur", "120");
     type("Technieker", "t2");
     await submit();
-    await screen.findByRole("alert");
+    await findProblem(document.body);
 
     expect(field("Straat en nummer")).toHaveValue("Kerkstraat 1");
     expect(field("Instructies")).toHaveValue("Jaarlijks onderhoud");
@@ -295,7 +299,7 @@ describe("TaskForm: refused", () => {
     });
     render(<TaskForm technicians={technicians} />);
     await submit();
-    const summary = await screen.findByRole("alert");
+    const summary = await findProblem(document.body);
     expect(summary).toHaveTextContent(
       "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
     );
@@ -480,7 +484,7 @@ describe("TaskForm: customer", () => {
     render(<TaskForm technicians={technicians} />);
     fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe klant" }));
     await submit();
-    await screen.findByRole("alert");
+    await findProblem(document.body);
     expect(field("Naam")).toHaveAttribute("aria-invalid", "true");
     expect(field("Naam")).toHaveAccessibleDescription("Vul de naam van de klant in.");
     expect(field("E-mail")).toHaveAttribute("aria-invalid", "true");

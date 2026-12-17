@@ -11,6 +11,7 @@ const { createTask, updateTask, searchCustomers } = vi.hoisted(() => ({
 vi.mock("./actions", () => ({ createTask, updateTask }));
 vi.mock("../customers/actions", () => ({ searchCustomers }));
 
+import { findProblem } from "@/components/focus-alert-test-helpers";
 import { TaskForm, type TaskFormEdit } from "./task-form";
 
 const technicians = [
@@ -180,7 +181,7 @@ describe("TaskForm in edit mode", () => {
       fireEvent.change(field("Instructies"), { target: { value: "Mijn wijziging" } });
       await submit();
 
-      const alert = await screen.findByRole("alert");
+      const alert = await findProblem(document.body);
       expect(alert).toHaveTextContent("Deze taak is intussen gewijzigd. Bekijk de taak opnieuw.");
       expect(alert).toHaveFocus();
       expect(field("Instructies")).toHaveValue("Mijn wijziging");
@@ -197,7 +198,7 @@ describe("TaskForm in edit mode", () => {
       });
       render(<TaskForm technicians={technicians} edit={edit} />);
       await submit();
-      expect(await screen.findByRole("alert")).toHaveTextContent("Dat is niet gelukt.");
+      expect(await findProblem(document.body)).toHaveTextContent("Dat is niet gelukt.");
       expect(screen.queryByRole("button", { name: "Pagina herladen" })).not.toBeInTheDocument();
     });
   });
@@ -209,7 +210,7 @@ describe("TaskForm in edit mode", () => {
     });
     render(<TaskForm technicians={technicians} edit={edit} />);
     await submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect(await findProblem(document.body)).toHaveTextContent(
       "De taak is niet bewaard. Vul het gemarkeerde veld in.",
     );
     expect(field("Technieker")).toHaveAttribute("aria-invalid", "true");

@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 
+import { PROBLEM } from "./problem";
 import { signIn } from "./sign-in";
 import { BACKOFFICE } from "./test-users";
 
@@ -30,7 +31,7 @@ export async function warmUpApplication(baseURL: string): Promise<void> {
     await page.goto("/tasks/new");
     await page.locator('form[data-hydrated="true"]:visible').waitFor();
     await page.getByRole("button", { name: "Taak bewaren" }).click();
-    await page.getByRole("alert").filter({ hasText: "De taak is niet bewaard" }).waitFor();
+    await page.locator(PROBLEM).filter({ hasText: "De taak is niet bewaard" }).waitFor();
   } finally {
     await browser.close();
   }
