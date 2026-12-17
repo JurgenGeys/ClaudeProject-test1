@@ -1,22 +1,27 @@
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
+import { DrizzleQueryError } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { verifyOtp, signOut, findProfile, set, insertRow, cookieStore } = vi.hoisted(() => ({
-  cookieStore: { getAll: vi.fn(), delete: vi.fn() },
-  verifyOtp: vi.fn(),
-  signOut: vi.fn(),
-  findProfile: vi.fn(),
-  set: vi.fn(),
-  insertRow: vi.fn(),
-}));
+const { verifyOtp, signOut, findProfile, set, insertRow, deleteRows, cookieStore } = vi.hoisted(
+  () => ({
+    deleteRows: vi.fn(),
+    cookieStore: { getAll: vi.fn(), delete: vi.fn() },
+    verifyOtp: vi.fn(),
+    signOut: vi.fn(),
+    findProfile: vi.fn(),
+    set: vi.fn(),
+    insertRow: vi.fn(),
+  }),
+);
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { verifyOtp, signOut } }),
 }));
 vi.mock("@/db/client", () => ({
   getDb: () => ({
     query: { profiles: { findFirst: findProfile } },
+    delete: () => ({ where: deleteRows }),
     insert: () => ({
       values: (...args: unknown[]) => {
         insertRow(...args);
@@ -81,6 +86,7 @@ beforeEach(() => {
   cookieStore.getAll.mockReturnValue([{ name: "sb-local-auth-token", value: "a" }]);
   verifyOtp.mockResolvedValue(verified);
   findProfile.mockResolvedValue(pendingTechnician);
+  deleteRows.mockResolvedValue(undefined);
 });
 
 describe("confirmLink: a good invitation link", () => {
@@ -195,6 +201,50 @@ describe("confirmLink: a recovery link of somebody who has a password (wachtwoor
       expect(insertRow).toHaveBeenCalledWith({ sessionId: SESSION_ID, userId: "u1" });
       expect(set).not.toHaveBeenCalled();
       expect(signOut).not.toHaveBeenCalled();
+    },
+  );
+
+  it("cleans up the rows of ended sessions after it stored the new one (issue #42)", async () => {
+    findProfile.mockResolvedValue(activeBackoffice);
+    await expect(recover()).rejects.toThrow("NEXT_REDIRECT:/set-password?mode=reset");
+    expect(deleteRows).toHaveBeenCalledTimes(1);
+    // The new row first: the clean-up must never be able to leave the new session unrestricted.
+    expect(insertRow.mock.invocationCallOrder[0]).toBeLessThan(
+      deleteRows.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("still sends the visitor on when the clean-up fails, and logs no details", async () => {
+    findProfile.mockResolvedValue(activeBackoffice);
+    deleteRows.mockRejectedValue(new Error("permission denied for table sessions"));
+    await expect(recover()).rejects.toThrow("NEXT_REDIRECT:/set-password?mode=reset");
+    expect(insertRow).toHaveBeenCalledTimes(1);
+    expect(signOut).not.toHaveBeenCalled();
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("permission denied");
+  });
+
+  it("logs the SQLSTATE of a failed clean-up, without message or personal data", async () => {
+    findProfile.mockResolvedValue(activeBackoffice);
+    const driverError = Object.assign(new Error("permission denied for table sessions"), {
+      code: "42501",
+    });
+    deleteRows.mockRejectedValue(
+      new DrizzleQueryError("delete from ... sofie@frisair.be", [], driverError),
+    );
+    await expect(recover()).rejects.toThrow("NEXT_REDIRECT:/set-password?mode=reset");
+    const logged = JSON.stringify(consoleError.mock.calls);
+    expect(logged).toContain("42501");
+    expect(logged).not.toContain("permission denied");
+    expect(logged).not.toContain("sofie@frisair.be");
+  });
+
+  it.each(["invite", "recovery"] as const)(
+    "does not clean up rows for an invitation session (%s)",
+    async (type) => {
+      await expect(press({ token_hash: TOKEN, type })).rejects.toThrow(
+        "NEXT_REDIRECT:/set-password?mode=invite",
+      );
+      expect(deleteRows).not.toHaveBeenCalled();
     },
   );
 

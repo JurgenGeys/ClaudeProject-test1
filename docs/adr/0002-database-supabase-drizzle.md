@@ -43,7 +43,13 @@ Randvoorwaarden:
   - kosten per klantproject (Pro-plan plus compute per project), door te rekenen in de prijs;
   - Supabase stelt tabellen standaard open via een publieke API: Row Level Security is
     verplicht op elke tabel (zie regels hieronder);
-  - gratis projecten worden gepauzeerd bij inactiviteit: enkel geschikt om te oefenen.
+  - gratis projecten worden gepauzeerd bij inactiviteit: enkel geschikt om te oefenen;
+  - de applicatie leest enkele interne tabellen van Supabase Auth rechtstreeks, in dezelfde
+    database: `auth.users` (foreign key van `profiles.id`) en `auth.sessions` (opruimen van
+    `recovery_sessions`, issue #42). Dat schema is niet publiek gegarandeerd en kan bij een
+    Supabase-update wijzigen. Daarom is elk gebruik klein en defensief (de opruiming wist niets
+    als `auth.sessions` onzichtbaar lijkt), en testen de databasetests in CI het tegen de
+    echte lokale Supabase. Geen nieuwe beslissing, enkel een feitelijke aanvulling.
 
 ## Regels voor agents
 
