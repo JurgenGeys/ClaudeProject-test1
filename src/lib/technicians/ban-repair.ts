@@ -4,12 +4,9 @@ import { eq } from "drizzle-orm";
 
 import type { Database } from "@/db/client";
 import { profiles } from "@/db/schema";
-import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 import { AUTH_BAN_DURATION } from "./auth-users";
 import { changeAuthBan } from "./ban";
-
-type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
 
 /** What `repairAuthBan` found. */
 export type BanRepairOutcome =
@@ -34,11 +31,12 @@ export type BanRepairOutcome =
  * call. Only when the locked profile and Auth still disagree is the block changed.
  *
  * Only for technicians who chose their password: an invited technician has no block, and office
- * users are never switched off. Throws what `changeAuthBan` throws; callers treat it as best effort.
+ * users are never switched off. `changeAuthBan` makes its own admin client with a time-out, so a
+ * slow Auth server cannot hold the transaction (and its row lock) open. Throws what `changeAuthBan`
+ * throws (`BanFailedError`, `AuthTimeoutError`); callers treat it as best effort.
  */
 export async function repairAuthBan(
   db: Pick<Database, "transaction">,
-  admin: AdminClient,
   userId: string,
   authBanned: boolean,
 ): Promise<BanRepairOutcome> {
@@ -59,7 +57,7 @@ export async function repairAuthBan(
     if (shouldBeBanned === authBanned) {
       return "consistent";
     }
-    await changeAuthBan(admin, userId, shouldBeBanned ? AUTH_BAN_DURATION : "none");
+    await changeAuthBan(userId, shouldBeBanned ? AUTH_BAN_DURATION : "none");
     // Only the technician's id (a UUID), like `unblockLogin`: never a name or an address.
     console.info(
       "Block of a technician corrected:",

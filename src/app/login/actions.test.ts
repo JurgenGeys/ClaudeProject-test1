@@ -31,7 +31,6 @@ vi.mock("@/lib/technicians/ban-repair", () => ({
 vi.mock("@/lib/technicians/auth-users", () => ({
   findAuthUserByEmail: (...args: unknown[]) => findAuthUserByEmail(...args),
 }));
-vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient: () => ({ admin: true }) }));
 // The counter of ADR-0005 is tested on its own (`attempt-limiter.db.test.ts`, `attempt-rules.test.ts`);
 // here only what the action does with its answers.
 const beginLoginAttempt = vi.fn();
@@ -66,6 +65,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
+
+import { AuthTimeoutError } from "@/lib/technicians/ban";
 
 import { login } from "./actions";
 
@@ -154,7 +155,7 @@ describe("login: correcting a block of Auth that disagrees with the database (is
 
     await runAfterResponse();
     expect(findAuthUserByEmail).toHaveBeenCalledWith(expect.anything(), credentials.email);
-    expect(repairAuthBan).toHaveBeenCalledWith(expect.anything(), { admin: true }, "u1", true);
+    expect(repairAuthBan).toHaveBeenCalledWith(expect.anything(), "u1", true);
   });
 
   it("gives a blocked account the same answer with a wrong and with the right password", async () => {
@@ -179,7 +180,7 @@ describe("login: correcting a block of Auth that disagrees with the database (is
     expect(setSession).not.toHaveBeenCalled();
 
     await runAfterResponse();
-    expect(repairAuthBan).toHaveBeenCalledWith(expect.anything(), { admin: true }, "u1", false);
+    expect(repairAuthBan).toHaveBeenCalledWith(expect.anything(), "u1", false);
   });
 
   it.each([
@@ -218,6 +219,22 @@ describe("login: correcting a block of Auth that disagrees with the database (is
     await login(null, form(credentials));
     await runAfterResponse();
     expect(repairAuthBan).not.toHaveBeenCalled();
+  });
+
+  it("fails safe and logs only the error type when the repair ends in an AuthTimeoutError", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue(banned);
+    repairAuthBan.mockRejectedValue(
+      new AuthTimeoutError(new Error(`request for ${credentials.email} timed out`)),
+    );
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    await runAfterResponse();
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      "Repairing the block of an account failed:",
+      "AuthTimeoutError",
+    );
+    expect(releaseLoginAttempt).not.toHaveBeenCalled();
   });
 
   it("gives the same message, and logs only the kind of error, when the repair fails", async () => {

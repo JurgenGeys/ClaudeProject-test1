@@ -18,7 +18,6 @@ import {
 import { normalizeAttemptEmail } from "@/lib/auth/attempt-rules";
 import { homePathForRole } from "@/lib/auth/routes";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findAuthUserByEmail } from "@/lib/technicians/auth-users";
@@ -62,7 +61,7 @@ function repairBlockAfterSignIn(
     try {
       const userId = await find();
       if (userId) {
-        await repairAuthBan(getDb(), createSupabaseAdminClient(), userId, authBanned);
+        await repairAuthBan(getDb(), userId, authBanned);
       }
     } catch (error) {
       console.error("Repairing the block of an account failed:", errorKind(error));
