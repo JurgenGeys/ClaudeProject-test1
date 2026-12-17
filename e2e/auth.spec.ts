@@ -154,8 +154,8 @@ test.describe("disabled accounts", () => {
     // No session was left behind.
     await page.goto("/my-tasks");
     await expect(page).toHaveURL("/login");
-    // Auth agrees with the profile again.
-    expect(await isAuthBlocked(user.email)).toBe(true);
+    // Auth agrees with the profile again (the repair runs after the answer, so poll).
+    await expect.poll(() => isAuthBlocked(user.email)).toBe(true);
   });
 
   test("an active technician who is still blocked in Auth is let in at the next attempt (issue #62)", async ({
@@ -175,7 +175,8 @@ test.describe("disabled accounts", () => {
     await signIn(page, user);
     await expect(formMessage(page)).toHaveText(MISMATCH);
     await expect(page).toHaveURL("/login");
-    expect(await isAuthBlocked(user.email)).toBe(false);
+    // The repair runs after the answer, so poll.
+    await expect.poll(() => isAuthBlocked(user.email)).toBe(false);
 
     await signIn(page, user);
     await expect(page).toHaveURL("/my-tasks");

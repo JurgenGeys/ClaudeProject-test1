@@ -221,6 +221,21 @@ describe("login: correcting a block of Auth that disagrees with the database (is
     expect(repairAuthBan).not.toHaveBeenCalled();
   });
 
+  it("gives the same message, and logs only the kind of error, when looking up the account fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue(banned);
+    findAuthUserByEmail.mockRejectedValue(new Error(`database down for ${credentials.email}`));
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(mismatch);
+    await runAfterResponse();
+    expect(repairAuthBan).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      "Repairing the block of an account failed:",
+      "Error",
+    );
+    expect(releaseLoginAttempt).not.toHaveBeenCalled();
+  });
+
   it("fails safe and logs only the error type when the repair ends in an AuthTimeoutError", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     signInWithPassword.mockResolvedValue(banned);
