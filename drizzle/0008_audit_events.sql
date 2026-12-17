@@ -18,5 +18,6 @@ CREATE INDEX "audit_events_occurred_at_idx" ON "audit_events" USING btree ("occu
 CREATE INDEX "audit_events_actor_occurred_at_idx" ON "audit_events" USING btree ("actor_id","occurred_at");--> statement-breakpoint
 CREATE INDEX "audit_events_object_occurred_at_idx" ON "audit_events" USING btree ("object_type","object_id","occurred_at");--> statement-breakpoint
 -- ADR-0007: only the server (Drizzle, as the owner) touches this table. RLS is on without policies; on top of
--- that the public Supabase API roles lose every privilege, so they get a refusal instead of an empty answer.
-REVOKE ALL ON TABLE "audit_events" FROM "anon", "authenticated";
+-- that the Supabase API roles lose every privilege, so they get a refusal instead of an empty answer. This
+-- includes `service_role`: the application never uses it for this table (Drizzle connects as the owner).
+REVOKE ALL ON TABLE "audit_events" FROM "anon", "authenticated", "service_role";

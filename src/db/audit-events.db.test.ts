@@ -22,6 +22,19 @@ import { AUDIT_RETENTION_MONTHS } from "@/lib/audit/retention";
 // not an audit row: every test that writes events runs in a transaction that is rolled back.
 vi.mock("server-only", () => ({}));
 
+// The clean-up runs after the response (`after()`) on its own connection (`getDb()`). Here `after`
+// collects the work, and `getDb` hands out a connection of this test.
+const cleanup = vi.hoisted(() => ({
+  tasks: [] as (() => Promise<void> | void)[],
+  db: undefined as unknown,
+}));
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void> | void) => {
+    cleanup.tasks.push(task);
+  },
+}));
+vi.mock("@/db/client", () => ({ getDb: () => cleanup.db }));
+
 const url = process.env.DATABASE_URL;
 if (!url) {
   throw new Error(
@@ -44,6 +57,7 @@ beforeAll(() => {
   observerClient = postgres(url!, { max: 1, prepare: false });
   db = drizzle(client, { schema });
   observer = drizzle(observerClient, { schema });
+  cleanup.db = observer;
 });
 afterAll(async () => {
   await client.end();
@@ -171,8 +185,8 @@ describe("the table audit_events", () => {
   });
 });
 
-describe("the public API roles", () => {
-  it.each(["anon", "authenticated"])(
+describe("the Supabase API roles", () => {
+  it.each(["anon", "authenticated", "service_role"])(
     "%s has no privilege at all on audit_events, and is refused (rolled back afterwards)",
     async (role) => {
       const privileges = await db.execute<{ privilege: string; allowed: boolean }>(sql`
@@ -187,7 +201,9 @@ describe("the public API roles", () => {
         // Two literal statements: a role name cannot be a parameter, and nothing is built from text.
         await (role === "anon"
           ? tx.execute(sql`set local role anon`)
-          : tx.execute(sql`set local role authenticated`));
+          : role === "authenticated"
+            ? tx.execute(sql`set local role authenticated`)
+            : tx.execute(sql`set local role service_role`));
         result.select = await codeOf(tx, (inner) =>
           inner.execute(sql`select * from public.audit_events`),
         );
@@ -290,31 +306,39 @@ describe("the trigger: the log can only be added to", () => {
 });
 
 describe("the clean-up after the retention period (recordAuditEvent)", () => {
-  it("removes rows older than 12 months and keeps younger ones, in the same transaction as the write", async () => {
+  it("removes rows older than 12 months after the write, on its own connection, and keeps younger ones", async () => {
     expect(AUDIT_RETENTION_MONTHS).toBe(12);
-    await inRolledBackTransaction(async (tx) => {
-      const expired = await insertRow(tx, { occurredAgo: "13 months" });
-      const justExpired = await insertRow(tx, { occurredAgo: "12 months 1 day" });
-      const keptOld = await insertRow(tx, { occurredAgo: "11 months" });
-      const kept = await insertRow(tx, { occurredAgo: "3 days" });
-
-      await recordAuditEvent(tx as unknown as AuditDb, {
-        action: "login_unblocked",
-        outcome: "success",
-        actorId: actor,
-        objectId: object,
+    // Committed on purpose: the clean-up runs outside the transaction of the action, so it sees only
+    // committed rows. Rows older than 90 days can be removed again by the test itself.
+    const expired = await insertRow(observer, { occurredAgo: "13 months" });
+    const justExpired = await insertRow(observer, { occurredAgo: "12 months 1 day" });
+    const keptOld = await insertRow(observer, { occurredAgo: "11 months" });
+    cleanup.tasks.length = 0;
+    try {
+      await inRolledBackTransaction(async (tx) => {
+        await recordAuditEvent(tx as unknown as AuditDb, {
+          action: "login_unblocked",
+          outcome: "success",
+          actorId: actor,
+          objectId: object,
+        });
+        // Planned, not done: inside the transaction of the action nothing is deleted.
+        expect(cleanup.tasks).toHaveLength(1);
+        const during = await observer.execute<{ id: string }>(
+          sql`select id from public.audit_events where id in (${expired}, ${justExpired})`,
+        );
+        expect(during).toHaveLength(2);
       });
-
-      const left = await tx.execute<{ id: string }>(sql`
-        select id from public.audit_events
-        where id in (${expired}, ${justExpired}, ${keptOld}, ${kept})
+      for (const task of cleanup.tasks.splice(0)) {
+        await task();
+      }
+      const left = await observer.execute<{ id: string }>(sql`
+        select id from public.audit_events where id in (${expired}, ${justExpired}, ${keptOld})
       `);
-      expect(left.map((row) => row.id).sort()).toEqual([keptOld, kept].sort());
-      const written = await tx.execute(
-        sql`select 1 from public.audit_events where action = 'login_unblocked' and object_id = ${object}`,
-      );
-      expect(written).toHaveLength(1);
-    });
+      expect(left.map((row) => row.id)).toEqual([keptOld]);
+    } finally {
+      await observer.execute(sql`delete from public.audit_events where id = ${keptOld}`);
+    }
   });
 
   it("writes the event through the real function: values, object type and details as stored", async () => {

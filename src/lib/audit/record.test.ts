@@ -2,6 +2,35 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// `after()` plans work for after the response: here it only collects the work, so a test can see
+// that nothing runs inside the transaction of the action, and then run it.
+const planned = vi.hoisted(() => ({
+  tasks: [] as (() => Promise<void> | void)[],
+  outsideRequest: false,
+  deletes: 0,
+  deleteError: undefined as Error | undefined,
+}));
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void> | void) => {
+    if (planned.outsideRequest) {
+      throw new Error("`after` was called outside a request scope");
+    }
+    planned.tasks.push(task);
+  },
+}));
+vi.mock("@/db/client", () => ({
+  getDb: () => ({
+    delete: () => ({
+      where: async () => {
+        planned.deletes += 1;
+        if (planned.deleteError) {
+          throw planned.deleteError;
+        }
+      },
+    }),
+  }),
+}));
+
 import { AUDIT_CLEANUP_INTERVAL_MS } from "./retention";
 import {
   recordAuditEvent,
@@ -124,15 +153,32 @@ describe("recordAuditEvents", () => {
 
 describe("the clean-up after the retention period", () => {
   const start = new Date("2026-12-17T10:00:00Z");
+  const runPlanned = async () => {
+    for (const task of planned.tasks.splice(0)) {
+      await task();
+    }
+  };
 
-  it("runs on the first write of a process, in a transaction of its own (a savepoint inside the caller's)", async () => {
-    const { db, state } = fakeDb();
-    await recordAuditEvent(db, taskCancelled, start);
-    expect(state).toEqual({ deletes: 1, transactions: 1 });
+  beforeEach(() => {
+    planned.tasks.length = 0;
+    planned.outsideRequest = false;
+    planned.deletes = 0;
+    planned.deleteError = undefined;
   });
 
-  it("runs at most once per hour", async () => {
+  it("is planned for after the response, and does nothing inside the write (so not in the caller's transaction)", async () => {
     const { db, state } = fakeDb();
+    await recordAuditEvent(db, taskCancelled, start);
+    expect(planned.tasks).toHaveLength(1);
+    expect(planned.deletes).toBe(0);
+    // Not through the database that was handed in (that may be a transaction of the action).
+    expect(state).toEqual({ deletes: 0, transactions: 0 });
+    await runPlanned();
+    expect(planned.deletes).toBe(1);
+  });
+
+  it("is planned at most once per hour", async () => {
+    const { db } = fakeDb();
     await recordAuditEvent(db, taskCancelled, start);
     await recordAuditEvent(db, taskCancelled, new Date(start.getTime() + 60_000));
     await recordAuditEvent(
@@ -140,27 +186,41 @@ describe("the clean-up after the retention period", () => {
       taskCancelled,
       new Date(start.getTime() + AUDIT_CLEANUP_INTERVAL_MS - 1),
     );
-    expect(state.deletes).toBe(1);
+    expect(planned.tasks).toHaveLength(1);
     await recordAuditEvent(
       db,
       taskCancelled,
       new Date(start.getTime() + AUDIT_CLEANUP_INTERVAL_MS),
     );
-    expect(state.deletes).toBe(2);
+    expect(planned.tasks).toHaveLength(2);
   });
 
-  it("does not fail the write when the delete fails, and logs only the kind of error", async () => {
-    const { db, inserts } = fakeDb({ deleteError: new Error("secret@example.com") });
+  it("does not fail anything when the delete fails, and logs only the kind of error", async () => {
+    const { db, inserts } = fakeDb();
+    planned.deleteError = new Error("secret@example.com");
     await expect(recordAuditEvent(db, taskCancelled, start)).resolves.toBeUndefined();
+    await expect(runPlanned()).resolves.toBeUndefined();
     expect(inserts).toHaveLength(1);
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("secret@example.com");
     expect(console.error).toHaveBeenCalled();
   });
 
-  it("does not run when the write itself failed", async () => {
-    const { db, state } = fakeDb({ insertError: new Error("no") });
+  it("is not planned when the write itself failed", async () => {
+    const { db } = fakeDb({ insertError: new Error("no") });
     await expect(recordAuditEvent(db, taskCancelled, start)).rejects.toThrow("no");
-    expect(state.deletes).toBe(0);
+    expect(planned.tasks).toEqual([]);
+  });
+
+  it("is left to the next request when there is no request (a script): the write still works", async () => {
+    const { db, inserts } = fakeDb();
+    planned.outsideRequest = true;
+    await expect(recordAuditEvent(db, taskCancelled, start)).resolves.toBeUndefined();
+    expect(inserts).toHaveLength(1);
+    expect(planned.tasks).toEqual([]);
+    // Not marked as done: the first write inside a request plans it.
+    planned.outsideRequest = false;
+    await recordAuditEvent(db, taskCancelled, start);
+    expect(planned.tasks).toHaveLength(1);
   });
 });
 

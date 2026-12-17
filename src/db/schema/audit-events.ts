@@ -17,7 +17,7 @@ import { check, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm
  * remove their own users.
  *
  * Only the server (Drizzle) touches this table. Row Level Security is on and there are no
- * policies, and the migration revokes every privilege of `anon` and `authenticated`.
+ * policies, and the migration revokes every privilege of `anon`, `authenticated` and `service_role`.
  */
 export const auditEvents = pgTable(
   "audit_events",

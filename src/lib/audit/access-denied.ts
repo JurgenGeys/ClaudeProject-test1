@@ -1,10 +1,9 @@
 import "server-only";
 
-import type { Database } from "@/db/client";
 import { AuthError } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/roles";
 
-import { tryRecordAuditEvent } from "./record";
+import { tryRecordAuditEvent, type AuditDb } from "./record";
 
 /**
  * Notes `access_denied` (ADR-0007) when `requireRole` refused a signed-in user because of their
@@ -17,7 +16,7 @@ import { tryRecordAuditEvent } from "./record";
  * without telling who did it. Never throws: a refusal stays a refusal.
  */
 export async function recordAccessDenied(
-  db: Pick<Database, "insert" | "delete" | "transaction">,
+  db: AuditDb,
   error: unknown,
   input: { operation: string; requiredRole: UserRole },
 ): Promise<void> {

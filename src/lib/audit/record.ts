@@ -1,8 +1,9 @@
 import "server-only";
 
 import { lt, sql } from "drizzle-orm";
+import { after } from "next/server";
 
-import type { Database } from "@/db/client";
+import { getDb, type Database } from "@/db/client";
 import { auditEvents } from "@/db/schema";
 import { describeError } from "@/lib/describe-error";
 
@@ -13,7 +14,7 @@ import { AUDIT_RETENTION_MONTHS, isCleanupDue } from "./retention";
  * What the audit log needs from the database: the plain database or a transaction. With a
  * transaction the event is part of the change it describes: both are saved, or neither.
  */
-export type AuditDb = Pick<Database, "insert" | "delete" | "transaction">;
+export type AuditDb = Pick<Database, "insert">;
 
 function valuesOf(row: AuditRowValues) {
   return {
@@ -35,31 +36,41 @@ export function resetAuditCleanup(): void {
 }
 
 /**
- * Removes the rows past the retention period, at most once per hour per server process
- * (ADR-0007). It runs in a transaction of its own, which inside a transaction of the caller is a
- * savepoint: when the delete fails, only the delete is undone, and the event that was just
- * written stays. A failure is logged and never thrown. The database refuses to delete a row
- * younger than 90 days, so a wrong constant cannot wipe the recent log.
+ * Removes the rows past the retention period (ADR-0007). A plain delete on its own connection,
+ * never inside the transaction of an action: a slow or failing delete must not hold that
+ * transaction open or undo its change. A failure is logged and never thrown. The database
+ * refuses to delete a row younger than 90 days, so a wrong constant cannot wipe the recent log.
  */
-async function cleanUpExpired(db: AuditDb, nowMs: number): Promise<void> {
-  if (!isCleanupDue(lastCleanupMs, nowMs)) {
-    return;
-  }
-  lastCleanupMs = nowMs;
+export async function cleanUpExpiredAuditEvents(db: Pick<Database, "delete">): Promise<void> {
   try {
-    await db.transaction(async (inner) => {
-      await inner
-        .delete(auditEvents)
-        .where(
-          lt(
-            auditEvents.occurredAt,
-            sql`now() - interval '${sql.raw(String(AUDIT_RETENTION_MONTHS))} months'`,
-          ),
-        );
-    });
+    await db
+      .delete(auditEvents)
+      .where(
+        lt(
+          auditEvents.occurredAt,
+          sql`now() - interval '${sql.raw(String(AUDIT_RETENTION_MONTHS))} months'`,
+        ),
+      );
   } catch (error) {
     console.error("Cleaning up the audit log failed:", describeError(error));
   }
+}
+
+/**
+ * Plans the clean-up for after the response (`after()`), at most once per hour per server
+ * process. By then the transaction of the action has ended, whatever it did. Outside a request
+ * (a script) `after()` is not available: nothing is planned, and the next request does it.
+ */
+function scheduleCleanup(nowMs: number): void {
+  if (!isCleanupDue(lastCleanupMs, nowMs)) {
+    return;
+  }
+  try {
+    after(() => cleanUpExpiredAuditEvents(getDb()));
+  } catch {
+    return;
+  }
+  lastCleanupMs = nowMs;
 }
 
 /**
@@ -79,7 +90,7 @@ export async function recordAuditEvents(
   // Check all of them before the first write, so a wrong event writes nothing.
   const rows = events.map((event) => valuesOf(checkAuditEvent(event)));
   await db.insert(auditEvents).values(rows);
-  await cleanUpExpired(db, now.getTime());
+  scheduleCleanup(now.getTime());
 }
 
 /** Writes one event; see `recordAuditEvents`. This is the one function every action calls. */
