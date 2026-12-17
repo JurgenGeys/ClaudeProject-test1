@@ -159,6 +159,16 @@ describe("readEnv", () => {
     ).toThrow(/percent-encoded/);
   });
 
+  it("explains a user name with a broken percent sequence instead of a URIError", () => {
+    const run = () =>
+      assertSameTarget(
+        "https://abcdefgh.supabase.co",
+        "postgresql://postgres.abcdefgh%zz:pw@db.abcdefgh.supabase.co:5432/postgres",
+      );
+    expect(run).toThrow(ScriptError);
+    expect(run).toThrow(/user name in DATABASE_URL is not valid/);
+  });
+
   it("rejects an invalid URL", () => {
     expect(() => readEnv({ ...complete, NEXT_PUBLIC_SUPABASE_URL: "nope" })).toThrow(
       /not a valid URL/,
@@ -466,6 +476,48 @@ describe("seedBackoffice --reset-password", () => {
     });
     await expect(seedBackoffice(deps, reset, { password })).rejects.toThrow(/Setting the password/);
     expect(deps.completeInvite).not.toHaveBeenCalled();
+  });
+
+  it("reports a deactivated invited technician as deactivated, also without the flag", async () => {
+    const deps = fakeDeps({ findAuthUser: own, ensureProfile: pending(false) });
+    const error = await seedBackoffice(deps, technician, { password }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ScriptError);
+    expect((error as Error).message).toMatch(/deactivated/);
+    expect((error as Error).message).not.toMatch(/Run again with --reset-password/);
+    expect(deps.setAuthPassword).not.toHaveBeenCalled();
+  });
+
+  it("fails clearly when --reset-password is combined with the backoffice role", async () => {
+    const deps = fakeDeps();
+    await expect(
+      seedBackoffice(deps, { ...input, resetPassword: true }, { password }),
+    ).rejects.toThrow(/only applies to a technician/);
+    expect(deps.checkDatabase).not.toHaveBeenCalled();
+    expect(deps.createAuthUser).not.toHaveBeenCalled();
+  });
+
+  it("can be run again when ending the invitation failed after the password was set", async () => {
+    const setAuthPassword = vi.fn().mockResolvedValue(undefined);
+    const completeInvite = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("connection lost"))
+      .mockResolvedValue(undefined);
+    const deps = fakeDeps({
+      findAuthUser: own,
+      ensureProfile: pending(),
+      setAuthPassword,
+      completeInvite,
+    });
+
+    await expect(seedBackoffice(deps, reset, { password })).rejects.toThrow(/connection lost/);
+    expect(setAuthPassword).toHaveBeenCalledTimes(1);
+
+    // The profile is still pending, so the second run repeats both steps and finishes.
+    const result = await seedBackoffice(deps, reset, { password });
+    expect(result.passwordReset).toBe(true);
+    expect(setAuthPassword).toHaveBeenCalledTimes(2);
+    expect(setAuthPassword).toHaveBeenLastCalledWith("existing-id", password);
+    expect(completeInvite).toHaveBeenCalledTimes(2);
   });
 
   it("never reactivates: a deactivated invited technician is refused", async () => {

@@ -858,15 +858,20 @@ techniekers uit via de app.
    wachtwoord is meteen ingesteld.
 4. Opnieuw starten is veilig: bestaat de technieker al en heeft hij al een wachtwoord, dan meldt het script dat en
    wijzigt het niets (ook het wachtwoord niet). Een bestaand account dat niet door de applicatie is aangemaakt, wordt
-   geweigerd.
+   geweigerd. Na een eigen onderbroken run (het account bestaat, het profiel nog niet) maakt het script enkel het
+   ontbrekende profiel aan, als openstaande uitnodiging, en meldt dat de technieker nog geen wachtwoord heeft; start
+   dan opnieuw met **reset_password** (stap 5).
 5. **Heeft iemand al op "Technieker toevoegen" geklikt?** Dan bestaat die technieker al, zonder wachtwoord: de
    uitnodigingsmail komt niet aan, dus hij kan niet inloggen, en stap 2 weigert met de melding dat hij nog geen
    wachtwoord heeft (er verandert niets). Start de workflow dan opnieuw met dezelfde naam en hetzelfde e-mailadres en
    vink ook **reset_password** aan. Het script zet dan het wachtwoord uit `SEED_TECHNICIAN_PASSWORD`, beëindigt de
    openstaande uitnodiging en heft een eventuele blokkade op. Dit gebeurt enkel op uitdrukkelijke vraag, enkel voor een
    technieker die nog nooit een wachtwoord koos, en enkel als zijn profiel actief is (een gedeactiveerde technieker
-   activeer je eerst in de app). Het wachtwoord van een technieker die zelf een wachtwoord koos, wordt nooit
-   overschreven. Lokaal: `pnpm seed:technician "Jan Janssens" jan@example.be --reset-password`.
+   activeer je eerst in de app). Het wachtwoord van een technieker die zelf een wachtwoord koos en zijn uitnodiging
+   afsloot, wordt nooit overschreven. (Mislukte het afsluiten van de uitnodiging nadat hij zelf een wachtwoord zette, dan
+   staat zijn profiel nog als openstaand en kan **reset_password** dat wachtwoord overschrijven: gebruik de optie dus
+   enkel voor een technieker die niet kan inloggen.) **reset_password** bij `user_role=backoffice` laat de workflow
+   mislukken. Lokaal: `pnpm seed:technician "Jan Janssens" jan@example.be --reset-password`.
 6. Verwijder de secret `SEED_TECHNICIAN_PASSWORD` als je klaar bent en laat de technieker het wachtwoord liefst wijzigen.
 
 Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan Janssens" jan@example.be`.

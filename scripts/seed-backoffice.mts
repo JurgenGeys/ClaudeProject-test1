@@ -21,7 +21,8 @@
  * `--reset-password` the script refuses and explains; with it (technician only) it sets the
  * password from SEED_TECHNICIAN_PASSWORD, ends the pending invitation and lifts a ban. The
  * password of a technician who already chose one is never touched, and a deactivated profile is
- * never reactivated.
+ * never reactivated. (If setting the password worked but ending the invitation failed, the profile
+ * is still pending, so a new run with the flag sets the same password again.)
  *
  * The target is checked: for a hosted Supabase project (`https://<ref>.supabase.co`) the
  * database connection must belong to the same project, so the Auth side and the database side
@@ -142,9 +143,16 @@ export function assertSameTarget(supabaseUrl: string, databaseUrl: string): void
     return;
   }
   // Pooler: user `postgres.<ref>`. Direct connection: host `db.<ref>.supabase.co`.
-  const matches =
-    decodeURIComponent(database.username).endsWith(`.${ref}`) ||
-    database.hostname === `db.${ref}.supabase.co`;
+  let username: string;
+  try {
+    username = decodeURIComponent(database.username);
+  } catch {
+    throw new ScriptError(
+      "The user name in DATABASE_URL is not valid: it contains a % that is not part of a " +
+        "percent-encoded character. Percent-encode special characters (% as %25).",
+    );
+  }
+  const matches = username.endsWith(`.${ref}`) || database.hostname === `db.${ref}.supabase.co`;
   if (!matches) {
     throw new ScriptError(
       `NEXT_PUBLIC_SUPABASE_URL points at the project "${ref}" but DATABASE_URL belongs to another ` +
@@ -237,6 +245,9 @@ export async function seedBackoffice(
   if (options.password !== undefined && options.password.length < 12) {
     throw new ScriptError(`${passwordName} must be at least 12 characters.`);
   }
+  if (input.resetPassword && input.role !== "technician") {
+    throw new ScriptError("--reset-password only applies to a technician. Nothing was changed.");
+  }
   await deps.checkDatabase();
 
   const warnings: string[] = [];
@@ -290,6 +301,14 @@ export async function seedBackoffice(
     if (profile.invitePending) {
       // Invited through the app (or recovered above): no password yet, so the person cannot sign
       // in, and without SMTP there is no mail to fix that. Setting one is only done on request.
+      // A deactivated profile is reported first: --reset-password would not help until it is
+      // reactivated in the app.
+      if (!profile.isActive) {
+        throw new ScriptError(
+          `The technician profile of ${input.email} is deactivated. Reactivate it in the app first; ` +
+            "nothing was changed.",
+        );
+      }
       if (!input.resetPassword) {
         throw new ScriptError(
           `${input.email} was invited (through the app or an earlier run) and has no password yet, so ` +
@@ -297,12 +316,6 @@ export async function seedBackoffice(
             (profile.created ? " (a pending profile was created)" : "") +
             ". Nothing else was changed. Run again with --reset-password (workflow: reset_password) " +
             `to set the password from ${passwordEnvName("technician")}.`,
-        );
-      }
-      if (!profile.isActive) {
-        throw new ScriptError(
-          `The technician profile of ${input.email} is deactivated. Reactivate it in the app first; ` +
-            "nothing was changed.",
         );
       }
       // Password first: when completing the invitation fails, the profile stays pending and a
