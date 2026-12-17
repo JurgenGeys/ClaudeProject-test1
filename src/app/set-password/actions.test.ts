@@ -3,6 +3,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const { getAuthState, updateUser, signOut, returning, findProfile, cookieStore } = vi.hoisted(
   () => ({
     getAuthState: vi.fn(),
@@ -21,8 +40,11 @@ vi.mock("@/lib/supabase/server", () => ({
 const set = vi.fn();
 const deleteRows = vi.fn();
 const execute = vi.fn();
-vi.mock("@/db/client", () => ({
-  getDb: () => ({
+const fakeDb = vi.hoisted(() => ({ current: undefined as unknown }));
+vi.mock("@/db/client", () => ({ getDb: () => fakeDb.current }));
+fakeDb.current = (() => {
+  const db: Record<string, unknown> = {
+    transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback(db),
     execute,
     delete: () => ({ where: (condition: unknown) => deleteRows(condition) }),
     update: () => ({
@@ -32,8 +54,9 @@ vi.mock("@/db/client", () => ({
       },
     }),
     query: { profiles: { findFirst: findProfile } },
-  }),
-}));
+  };
+  return db;
+})();
 // The rows of the counter (ADR-0005) are tested in `attempt-limiter.db.test.ts`; here only that the
 // action asks for them to be cleared, for the right account, in the right situation.
 const clearFailedLoginsOfAccount = vi.fn();
@@ -540,5 +563,52 @@ describe("cancelPasswordReset", () => {
 
     getAuthState.mockRejectedValue(new Error("db down"));
     await expect(cancelPasswordReset()).rejects.toThrow("NEXT_REDIRECT:/login");
+  });
+});
+
+describe("setPassword: the audit log (ADR-0007)", () => {
+  it("notes an invitation password inside the transaction of the profile change", async () => {
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
+    expect(audit.record).toHaveBeenCalledWith(fakeDb.current, {
+      action: "password_set",
+      outcome: "success",
+      actorId: "u1",
+      objectId: "u1",
+      details: { mode: "invite" },
+    });
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("does not report success when the audit write of an invitation fails", async () => {
+    audit.record.mockRejectedValue(new Error("audit down"));
+    expect(await setPassword(null, form(good))).toEqual({ fieldErrors: {}, formError: technical });
+  });
+
+  it("notes a reset password after the rows are cleaned, best effort", async () => {
+    getAuthState.mockResolvedValue({
+      status: "reset-pending",
+      sessionId: "s1",
+      user: { id: "u1", email: "sofie@frisair.be", fullName: "Sofie", role: "backoffice" },
+    });
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/tasks");
+    expect(audit.tryRecord).toHaveBeenCalledWith(fakeDb.current, {
+      action: "password_set",
+      outcome: "success",
+      actorId: "u1",
+      objectId: "u1",
+      details: { mode: "reset" },
+    });
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(JSON.stringify(audit.tryRecord.mock.calls)).not.toContain("een-goed-wachtwoord");
+  });
+
+  it("notes nothing when the password was not changed", async () => {
+    updateUser.mockResolvedValue({
+      data: { user: null },
+      error: new AuthApiError("weak", 422, "weak_password"),
+    });
+    await setPassword(null, form(good));
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
   });
 });

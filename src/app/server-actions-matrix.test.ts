@@ -43,6 +43,8 @@ const h = vi.hoisted(() => {
     resetAllowed: true,
     adminCreated: vi.fn(),
     afterTasks: [] as (() => Promise<void>)[],
+    /** The codes of the refusals that were offered to the audit log (see the mock below). */
+    denied: [] as string[],
   };
   return mock;
 });
@@ -94,6 +96,19 @@ vi.mock("@/db/client", () => ({
       throw new Error("fake db: transaction");
     },
   }),
+}));
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`). Here it only
+// notes that a refusal was offered to it, so `h.calls` keeps showing what the actions do to the
+// data of the application itself, and the writes of the log do not count as "touching" data.
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: async () => undefined,
+  recordAuditEvents: async () => undefined,
+  tryRecordAuditEvent: async () => undefined,
+  tryRecordLoginBlocked: async () => undefined,
+  tryRecordPasswordResetRefused: async () => undefined,
+  recordAccessDenied: async (_db: unknown, error: { code: string }) => {
+    h.denied.push(error.code);
+  },
 }));
 // The counter of ADR-0005 has its own tests (`attempt-limiter.db.test.ts`). Here it only answers, so
 // `h.calls` keeps showing what the actions do to the data of the application itself.
@@ -278,6 +293,7 @@ const scenarios: Scenario[] = [
 
 beforeEach(() => {
   h.calls.length = 0;
+  h.denied.length = 0;
   h.afterTasks.length = 0;
   h.loginAllowed = true;
   h.resetAllowed = true;
@@ -430,6 +446,11 @@ describe.each(roleBound.map((entry) => [entry.key, entry] as const))("%s", (_key
       expect(answer).toContain(expected);
       // Nothing was read or written, no admin client was made.
       expect(touched()).toEqual([]);
+      // A signed-in user of the wrong role is offered to the audit log as `forbidden` (ADR-0007);
+      // the writer itself keeps every other kind of refusal out (tested in `access-denied.test.ts`).
+      expect(h.denied.filter((code) => code === "forbidden")).toEqual(
+        scenario.role ? ["forbidden"] : [],
+      );
       // Nothing about the caller or about the forged form comes back.
       expect(answer).not.toContain(PROFILE_NAME);
       expect(answer).not.toContain(PROFILE_EMAIL);

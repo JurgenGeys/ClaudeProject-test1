@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
 import { profiles } from "@/db/schema";
+import { tryRecordAuditEvent, tryRecordLoginBlocked } from "@/lib/audit";
 import {
   beginLoginAttempt,
   clearLoginAttempts,
@@ -112,6 +113,8 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   try {
     const begun = await beginLoginAttempt(counterEmail, await getClientIp());
     if (!begun.allowed) {
+      // Once per block, never throws, and not a word about the address (ADR-0007).
+      await tryRecordLoginBlocked(getDb(), begun.blocks);
       return failure(email, LOGIN_MESSAGES.tooManyAttempts);
     }
     attempt = begun.attempt;
@@ -134,6 +137,13 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
         return failure(email, LOGIN_MESSAGES.technicalProblem);
       }
       noteFailedLogin();
+      // No profile is looked up for the log: that would be one more query for an address that
+      // exists, and so a difference in time (ADR-0007). No address, no IP address either.
+      await tryRecordAuditEvent(getDb(), {
+        action: "login_failed",
+        outcome: "refused",
+        details: { reason: "invalid_credentials" },
+      });
       return failure(email, LOGIN_MESSAGES.invalidCredentials);
     }
 
@@ -148,6 +158,22 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       await verifier.auth.signOut({ scope: "local" });
       orphanSession = false;
       noteFailedLogin();
+      // The log tells a disabled account (right password) from a wrong password; the visitor does not see it.
+      await tryRecordAuditEvent(
+        getDb(),
+        profile && !profile.isActive
+          ? {
+              action: "login_refused_inactive",
+              outcome: "refused",
+              actorId: profile.id,
+              objectId: profile.id,
+            }
+          : {
+              action: "login_failed",
+              outcome: "refused",
+              details: { reason: "invalid_credentials" },
+            },
+      );
       return failure(email, LOGIN_MESSAGES.invalidCredentials);
     }
 
@@ -167,6 +193,13 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
     // Best effort: the user is signed in, a row that stays only counts until it expires.
     await clearLoginAttempts(attempt).catch((error: unknown) => {
       console.error("Clearing sign-in attempts failed:", errorKind(error));
+    });
+    await tryRecordAuditEvent(getDb(), {
+      action: "login_succeeded",
+      outcome: "success",
+      actorId: profile.id,
+      objectId: profile.id,
+      details: { role: profile.role },
     });
     destination = homePathForRole(profile.role);
   } catch (error) {

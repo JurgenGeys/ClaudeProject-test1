@@ -6,6 +6,7 @@ import { z } from "@/lib/zod";
 
 import { getDb } from "@/db/client";
 import { profiles, recoverySessions } from "@/db/schema";
+import { recordAuditEvent, tryRecordAuditEvent } from "@/lib/audit";
 import { endLocalSession } from "@/lib/auth/login-redirect";
 import { deleteRecoveryRowsOfEndedSessions } from "@/lib/auth/recovery-rows";
 import {
@@ -57,6 +58,12 @@ function invalidLinkPath(mode: string, error: string): string {
  * for somebody who already has a password) is signed out again and treated as an invalid link,
  * so a disabled user gets the same general message as a link that does not exist.
  *
+ * The audit log (ADR-0007) notes `link_verified`: a success in the same transaction as the change
+ * to our own tables (so a failing log fails the link: the catch below ends the session), and a
+ * refusal of a link whose token was valid but whose owner may not use it (no profile, disabled,
+ * wrong kind). A token that is not valid is not noted: anybody on the internet can send those,
+ * and the log would fill with nothing to learn from.
+ *
  * The token and the Auth error messages are never logged or put in a redirect: every failure
  * ends on G2 with a fixed message. All redirects are relative, so they stay on the host that
  * received the request and the session cookies that were just set apply to it.
@@ -95,34 +102,63 @@ export async function confirmLink(formData: FormData): Promise<void> {
       });
       const sessionId = sessionIdFromAccessToken(data.session?.access_token);
 
+      // The valid token belongs to this user, also when we refuse him below.
+      const refusal = {
+        action: "link_verified",
+        outcome: "refused",
+        actorId: data.user.id,
+        objectId: data.user.id,
+        details: { kind: type },
+      } as const;
+
       if (!profile || !profile.isActive) {
         // A refused user must not keep the session that verifying just created, also not when
         // Auth cannot be reached for the sign-out.
         await endLocalSession(supabase);
+        await tryRecordAuditEvent(db, refusal);
         destination = invalidLinkPath(mode, SET_PASSWORD_ERROR_LINK);
       } else if (profile.invitePending) {
         if (profile.role !== "technician") {
           await endLocalSession(supabase);
+          await tryRecordAuditEvent(db, refusal);
           destination = invalidLinkPath(mode, SET_PASSWORD_ERROR_LINK);
         } else {
           // Database time, so the 24 hours run on a clock that the visitor cannot touch.
-          await db
-            .update(profiles)
-            .set({ inviteVerifiedAt: sql`now()` })
-            .where(eq(profiles.id, profile.id));
+          await db.transaction(async (tx) => {
+            await tx
+              .update(profiles)
+              .set({ inviteVerifiedAt: sql`now()` })
+              .where(eq(profiles.id, profile.id));
+            await recordAuditEvent(tx, {
+              action: "link_verified",
+              outcome: "success",
+              actorId: profile.id,
+              objectId: profile.id,
+              details: { kind: type },
+            });
+          });
           destination = SET_PASSWORD_INVITE_PATH;
         }
       } else if (type === "recovery" && sessionId) {
         // A row of its own for this session only: a recovery session that exists already (a
         // second link on another device) stays restricted, and cannot be freed by this one.
         // The moment comes from the database clock (column default).
-        await db
-          .insert(recoverySessions)
-          .values({ sessionId, userId: profile.id })
-          .onConflictDoUpdate({
-            target: recoverySessions.sessionId,
-            set: { verifiedAt: sql`now()` },
+        await db.transaction(async (tx) => {
+          await tx
+            .insert(recoverySessions)
+            .values({ sessionId, userId: profile.id })
+            .onConflictDoUpdate({
+              target: recoverySessions.sessionId,
+              set: { verifiedAt: sql`now()` },
+            });
+          await recordAuditEvent(tx, {
+            action: "link_verified",
+            outcome: "success",
+            actorId: profile.id,
+            objectId: profile.id,
+            details: { kind: type },
           });
+        });
         // Upkeep: rows of sessions that no longer exist (screen closed, failed sign-out). Best
         // effort; the new session is restricted whatever happens here (issue #42).
         await deleteRecoveryRowsOfEndedSessions(db, { currentSessionId: sessionId }).catch(
@@ -142,6 +178,7 @@ export async function confirmLink(formData: FormData): Promise<void> {
         // An invitation link for somebody who already has a password, or a token without a
         // session id (cannot be tied to a session, so it cannot be restricted).
         await endLocalSession(supabase);
+        await tryRecordAuditEvent(db, refusal);
         destination = invalidLinkPath(mode, SET_PASSWORD_ERROR_LINK);
       }
     }
