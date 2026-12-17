@@ -17,6 +17,16 @@ export const INACTIVE_PATH = "/auth/inactive";
 /** Query parameter on `/login` that explains why the user was sent back. */
 export const LOGIN_REASON_DISABLED = "disabled";
 
+/**
+ * Query marker that `/auth/clear-session` puts on its redirect to the login page: "the session
+ * cookies were just removed once". The login page then never sends the visitor back to
+ * `/auth/clear-session`, so the two cannot send each other round in circles when a cookie
+ * survives the removal (issue #39: `cookies().delete(name)` only removes a cookie without a
+ * different `domain`, and the Supabase cookies have none today, see `sessionCookieOptions`).
+ */
+export const LOGIN_CLEARED_PARAM = "cleared";
+export const LOGIN_AFTER_CLEARING_PATH = `${LOGIN_PATH}?${LOGIN_CLEARED_PARAM}=1`;
+
 export const CLEAR_SESSION_PATH = "/auth/clear-session";
 
 /**

@@ -4,6 +4,7 @@ import { pathForSignedOutVisitor } from "@/lib/auth/login-redirect";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import {
   INACTIVE_PATH,
+  LOGIN_CLEARED_PARAM,
   LOGIN_PATH,
   INVITE_EXPIRED_PATH,
   LOGIN_REASON_DISABLED,
@@ -25,7 +26,7 @@ export async function LoginContent({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { reason } = await searchParams;
+  const { reason, [LOGIN_CLEARED_PARAM]: cleared } = await searchParams;
   const state = await getAuthState();
 
   if (state.status === "authenticated") {
@@ -48,10 +49,14 @@ export async function LoginContent({
   }
   if (state.status === "unauthenticated") {
     // Leftover cookies of a session that no longer exists are removed first. After that
-    // there are none, so this cannot repeat.
-    const next = await pathForSignedOutVisitor();
-    if (next !== LOGIN_PATH) {
-      redirect(next);
+    // there are none, so this cannot repeat. Should one survive anyway (a cookie with its own
+    // domain or path that `delete` does not reach), the marker of `/auth/clear-session` stops the
+    // round trip: the form is shown, and a new sign-in overwrites the cookies (issue #39).
+    if (!cleared) {
+      const next = await pathForSignedOutVisitor();
+      if (next !== LOGIN_PATH) {
+        redirect(next);
+      }
     }
   }
 
