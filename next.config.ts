@@ -6,8 +6,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   // No `X-Powered-By: Next.js` header (audit finding M3).
   poweredByHeader: false,
-  cacheComponents: true,
-  partialPrefetching: true,
+  // SPIKE option A: cacheComponents (and partialPrefetching, which needs it) switched off.
   async headers() {
     return [
       {

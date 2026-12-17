@@ -15,7 +15,7 @@ function directives(policy: string): Map<string, string[]> {
   );
 }
 
-const production = { isDevelopment: false };
+const production = { isDevelopment: false, nonce: "dGVzdC1ub25jZQ==" };
 
 describe("contentSecurityPolicy", () => {
   const policy = directives(contentSecurityPolicy(production));
@@ -39,7 +39,8 @@ describe("contentSecurityPolicy", () => {
 
   it("allows no eval and no script from another site in production", () => {
     const scripts = policy.get("script-src") ?? [];
-    expect(scripts).toEqual(["'self'", "'unsafe-inline'"]);
+    expect(scripts).toEqual(["'self'", "'nonce-dGVzdC1ub25jZQ=='", "'strict-dynamic'"]);
+    expect(scripts).not.toContain("'unsafe-inline'");
     expect(scripts).not.toContain("'unsafe-eval'");
     expect(scripts.some((value) => value.startsWith("http") || value === "*")).toBe(false);
   });

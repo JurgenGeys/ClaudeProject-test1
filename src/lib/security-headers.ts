@@ -62,6 +62,8 @@ export const staticSecurityHeaders: Header[] = [
 ];
 
 export type ContentSecurityPolicyOptions = {
+  /** Random value of this request; Next.js puts it on its own scripts (SPIKE, see ADR-0008). */
+  nonce: string;
   /** `next dev` needs `'unsafe-eval'` for React's error stacks; a production build does not. */
   isDevelopment: boolean;
 };
@@ -89,10 +91,10 @@ export type ContentSecurityPolicyOptions = {
  * - No plugins, no frames of others, no `<base>`, forms only to the app itself.
  */
 export function contentSecurityPolicy(options: ContentSecurityPolicyOptions): string {
-  const { isDevelopment } = options;
+  const { isDevelopment, nonce } = options;
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
