@@ -176,6 +176,7 @@ describe("correctHoursInTransaction", () => {
         id: task.id,
         number: task.number,
         correctedMinutes: 90,
+        fromMinutes: 120, // What counted before: the technician's hours.
       });
       const completion = await readCompletion(tx, task.id);
       expect(completion).toMatchObject({

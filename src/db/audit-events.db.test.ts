@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import * as schema from "@/db/schema";
 import { insertCustomer } from "@/lib/customers/save";
 import { resetAuditCleanup, recordAuditEvent, type AuditDb } from "@/lib/audit/record";
+import { tryRecordLoginBlocked, tryRecordPasswordResetRefused } from "@/lib/audit/refused-once";
 import { AUDIT_RETENTION_MONTHS } from "@/lib/audit/retention";
 
 // The audit log (ADR-0007, issue #110) against the real database (local Supabase in CI): the table
@@ -443,6 +444,55 @@ describe("an event and the change it belongs to stand or fall together", () => {
       (await observer.select().from(schema.customers).where(eq(schema.customers.id, customerId)))
         .length,
     ).toBe(0);
+  });
+});
+
+describe("refusals by a limit are written once (tryRecordLoginBlocked, tryRecordPasswordResetRefused)", () => {
+  // Rows that other tests committed (an end-to-end run on the same database) may exist already, so
+  // these tests compare counts before and after instead of expecting an empty log.
+  const countOf = async (tx: Tx, action: string, rule: string) => {
+    const [row] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.auditEvents)
+      .where(
+        sql`${schema.auditEvents.action} = ${action} and ${schema.auditEvents.details} ->> 'rule' = ${rule}`,
+      );
+    return row.n;
+  };
+
+  it("writes login_blocked once while a block lasts, and again for another rule", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const until = new Date(Date.now() + 10 * 60_000);
+      const blocks = { accountAndIp: null, account: null, ip: until };
+      const before = await countOf(tx, "login_blocked", "ip");
+      await tryRecordLoginBlocked(tx as unknown as AuditDb & Pick<Db, "select">, blocks);
+      const afterFirst = await countOf(tx, "login_blocked", "ip");
+      await tryRecordLoginBlocked(tx as unknown as AuditDb & Pick<Db, "select">, blocks);
+      await tryRecordLoginBlocked(tx as unknown as AuditDb & Pick<Db, "select">, blocks);
+      expect(afterFirst).toBeGreaterThan(0);
+      expect(afterFirst - before).toBeLessThanOrEqual(1);
+      expect(await countOf(tx, "login_blocked", "ip")).toBe(afterFirst);
+
+      const accountBefore = await countOf(tx, "login_blocked", "account");
+      await tryRecordLoginBlocked(tx as unknown as AuditDb & Pick<Db, "select">, {
+        accountAndIp: null,
+        account: until,
+        ip: null,
+      });
+      expect(await countOf(tx, "login_blocked", "account")).toBeGreaterThan(0);
+      expect(await countOf(tx, "login_blocked", "account")).toBeLessThanOrEqual(accountBefore + 1);
+    });
+  });
+
+  it("writes a refused password reset request once per hour per rule", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const typed = tx as unknown as AuditDb & Pick<Db, "select">;
+      await tryRecordPasswordResetRefused(typed, "ip");
+      const afterFirst = await countOf(tx, "password_reset_requested", "ip");
+      await tryRecordPasswordResetRefused(typed, "ip");
+      expect(afterFirst).toBeGreaterThan(0);
+      expect(await countOf(tx, "password_reset_requested", "ip")).toBe(afterFirst);
+    });
   });
 });
 

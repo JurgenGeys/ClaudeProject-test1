@@ -181,6 +181,8 @@ describe("markInvoicedInTransaction", () => {
       expect(outcome).toEqual({
         kind: "done",
         marked: [a.number, b.number].sort((x, y) => x - y),
+        // The ids in the same order, for the audit log.
+        markedIds: [a, b].sort((x, y) => x.number - y.number).map((t) => t.id),
         alreadyInvoiced: [],
         changed: [],
       });
@@ -249,6 +251,7 @@ describe("markInvoicedInTransaction", () => {
       expect(again).toEqual({
         kind: "done",
         marked: [],
+        markedIds: [],
         alreadyInvoiced: [task.number],
         changed: [],
       });
@@ -269,6 +272,7 @@ describe("markInvoicedInTransaction", () => {
       expect(outcome).toEqual({
         kind: "done",
         marked: [],
+        markedIds: [],
         alreadyInvoiced: [],
         changed: [task.number],
       });
@@ -366,7 +370,7 @@ describe("unmarkInvoicedInTransaction", () => {
         number: task.number,
         version: invoiced.version,
       });
-      expect(outcome).toEqual({ kind: "unmarked", number: task.number });
+      expect(outcome).toEqual({ kind: "unmarked", id: task.id, number: task.number });
       expect(await readTask(tx, task.id)).toMatchObject({
         status: "completed",
         invoicedAt: null,
@@ -688,7 +692,7 @@ describe("markInvoicedInTransaction: other people act at the same moment", () =>
       expect(mark.isFinished()).toBe(false);
 
       unmark.release();
-      expect(await unmark.result).toEqual({ kind: "unmarked", number: task.number });
+      expect(await unmark.result).toEqual({ kind: "unmarked", id: task.id, number: task.number });
       expect(await mark.outcome).toMatchObject({ marked: [], changed: [task.number] });
       expect(await readTask(db, task.id)).toMatchObject({
         status: "completed",

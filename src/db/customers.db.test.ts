@@ -414,7 +414,7 @@ describe("saving customers", () => {
           id,
           customerData({ name: `${TOKEN} Nieuw`, city: "Retie", street: "Kerkstraat 9" }),
         ),
-      ).toBe(true);
+      ).toEqual(["name", "street", "city"]);
 
       const [row] = await tx.execute<Record<string, unknown>>(
         sql`select name, city, street, created_by, created_at, updated_at from public.customers where id = ${id}`,
@@ -441,7 +441,7 @@ describe("saving customers", () => {
     await inRolledBackTransaction(async (tx) => {
       const office = await createProfile(tx, "Sofie Peeters");
       const id = await insertCustomer(tx, office, customerData({ phone: "014 41 22 87" }));
-      await updateCustomerFields(tx, id, customerData({ phone: null }));
+      expect(await updateCustomerFields(tx, id, customerData({ phone: null }))).toEqual(["phone"]);
       const [row] = await tx.execute<{ phone: string | null }>(
         sql`select phone from public.customers where id = ${id}`,
       );
@@ -449,11 +449,11 @@ describe("saving customers", () => {
     });
   });
 
-  it("returns false for a customer that does not exist, and changes nothing", async () => {
+  it("returns null for a customer that does not exist, and changes nothing", async () => {
     await inRolledBackTransaction(async (tx) => {
       expect(
         await updateCustomerFields(tx, "00000000-0000-4000-8000-000000000000", customerData()),
-      ).toBe(false);
+      ).toBeNull();
     });
   });
 

@@ -6,7 +6,10 @@ import type { Database } from "@/db/client";
 import { tasks } from "@/db/schema";
 import type { UpdateTaskData } from "@/lib/validation/update-task";
 
+import type { TaskChangedField } from "@/lib/audit/events";
+
 import { assigneeProblemOf, lockAssignee, type AssigneeProblem } from "./assignee";
+import { changedTaskFields } from "./changed-fields";
 import { customerExists, resolveCustomerId } from "./customer";
 import { canEditTask, checkTransition, type TaskUser } from "./transitions";
 import type { TaskStatus } from "./types";
@@ -18,6 +21,11 @@ export type UpdateTaskOutcome =
       id: string;
       number: number;
       status: Extract<TaskStatus, "open" | "assigned" | "picked_up">;
+      /** The customer of the task, and whether this save created it (the audit log notes both). */
+      customerId: string;
+      customerCreated: boolean;
+      /** The names (never the values) of the fields that this save changed. */
+      changedFields: TaskChangedField[];
     }
   /** No task with this number. */
   | { kind: "not-found" }
@@ -65,6 +73,16 @@ export async function updateTaskInTransaction(
       id: tasks.id,
       status: tasks.status,
       assigneeId: tasks.assigneeId,
+      // What the audit log needs to say which fields changed (`changedTaskFields`).
+      customerId: tasks.customerId,
+      locationStreet: tasks.locationStreet,
+      locationPostalCode: tasks.locationPostalCode,
+      locationCity: tasks.locationCity,
+      workType: tasks.workType,
+      instructions: tasks.instructions,
+      scheduledDate: tasks.scheduledDate,
+      startTime: tasks.startTime,
+      estimatedMinutes: tasks.estimatedMinutes,
       versionMatches: sql<boolean>`${tasks.updatedAt} = ${data.version}::timestamptz`,
     })
     .from(tasks)
@@ -170,5 +188,24 @@ export async function updateTaskInTransaction(
     throw new Error("updateTask: the locked task was not updated");
   }
 
-  return { kind: "updated", id: updated[0].id, number: updated[0].number, status };
+  return {
+    kind: "updated",
+    id: updated[0].id,
+    number: updated[0].number,
+    status,
+    customerId,
+    customerCreated: data.customer.kind === "new",
+    changedFields: changedTaskFields(current, {
+      customerId,
+      locationStreet: data.location.locationStreet,
+      locationPostalCode: data.location.locationPostalCode,
+      locationCity: data.location.locationCity,
+      workType: data.workType,
+      instructions: data.instructions,
+      scheduledDate: data.scheduledDate,
+      startTime: data.startTime,
+      estimatedMinutes: data.estimatedMinutes,
+      assigneeId,
+    }),
+  };
 }

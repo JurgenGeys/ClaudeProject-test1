@@ -18,6 +18,8 @@ export type MarkInvoicedOutcome =
       kind: "done";
       /** Afgewerkt, version as shown: now Gefactureerd. */
       marked: number[];
+      /** The ids of the same tasks, in the same order (the audit log points at ids). */
+      markedIds: string[];
       /** Gefactureerd already (by this user in another window, or a colleague): nothing is written. */
       alreadyInvoiced: number[];
       /**
@@ -135,6 +137,7 @@ export async function markInvoicedInTransaction(
   return {
     kind: "done",
     marked: eligible.map((row) => row.number),
+    markedIds: eligible.map((row) => row.id),
     alreadyInvoiced,
     changed,
   };
@@ -142,7 +145,7 @@ export async function markInvoicedInTransaction(
 
 /** What `unmarkInvoicedInTransaction` did, or why it refused. */
 export type UnmarkInvoicedOutcome =
-  | { kind: "unmarked"; number: number }
+  | { kind: "unmarked"; id: string; number: number }
   | { kind: "not-found" }
   /** Not Gefactureerd (any more), or changed after the page was opened (the version differs). */
   | { kind: "changed" }
@@ -196,11 +199,11 @@ export async function unmarkInvoicedInTransaction(
     .update(tasks)
     .set({ status: "completed", invoicedAt: null, invoicedBy: null, updatedBy: actor.id })
     .where(and(eq(tasks.id, current.id), eq(tasks.status, "invoiced")))
-    .returning({ number: tasks.number });
+    .returning({ id: tasks.id, number: tasks.number });
   const row = updated[0];
   if (!row) {
     // Not possible under the lock. Throwing rolls the transaction back.
     throw new Error("unmarkInvoiced: the locked task was not updated");
   }
-  return { kind: "unmarked", number: row.number };
+  return { kind: "unmarked", id: row.id, number: row.number };
 }
