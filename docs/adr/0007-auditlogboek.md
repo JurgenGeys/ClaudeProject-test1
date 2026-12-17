@@ -461,6 +461,34 @@ De overige voorstellen uit dit document zijn als aanbevolen aanvaard:
 
 Nog niet beslist: wie de privacydocumentatie per klant (#88) schrijft (zie "Open punten").
 
+## Aanvulling bij de bouw
+
+Bij het bouwen (issue #110) bleek een aantal punten dat de tekst hierboven niet regelt. Ze zijn zo klein mogelijk ingevuld en
+wachten op de goedkeuring van Jurgen in de pull request.
+
+1. **Geen foreign key op `actor_id` en `object_id`** (afwijking van de tabel onder "Velden en privacy", waar `on delete restrict` stond).
+   Een uitnodiging intrekken verwijdert het openstaande profiel, en de end-to-end-tests verwijderen hun eigen gebruikers. Met een
+   foreign key zou het logboek die handelingen blokkeren. Zonder foreign key blijft het logboek bestaan na het verwijderen van
+   de rij waarover het gaat, en dat is voor een logboek ook de bedoeling. De waarden zijn nog steeds enkel id's.
+2. **`login_blocked` eenmaal per blokkade.** Een blokkade kan door iedereen onbeperk vaak uitgelokt worden. Er wordt enkel een
+   rij geschreven als er sinds het begin van deze blokkade geen `login_blocked` met dezelfde regel (`account_ip`, `account`, `ip`)
+   bestaat. Omdat het logboek geen e-mailadres of IP-adres bevat, tellen twee gelijktijdige blokkades met dezelfde regel als een.
+3. **Geweigerde "wachtwoord vergeten"-aanvragen** (`password_reset_requested`, `refused`) worden eenmaal per uur per regel
+   geschreven, om dezelfde reden.
+4. **`access_denied` enkel voor `forbidden`**, dus voor een aangemelde gebruiker met de verkeerde rol. Niet aangemeld, uitgeschakeld,
+   verlopen of Auth onbereikbaar komt van iedereen op het internet of van een storing en heeft geen actor. Het wordt ook geschreven
+   voor `searchCustomers` en `pickUpTask`, die voor het succes zijn uitgezonderd.
+5. **`link_verified` enkel voor een geldig token.** Een ongeldig of verlopen token kan iedereen insturen en wordt niet gelogd. Een geldig
+   token van iemand die de link niet mag gebruiken (geen profiel, uitgeschakeld, verkeerd soort) krijgt `refused`.
+6. **De export schrijft zijn gebeurtenis vóór het bestand wordt meegegeven.** Faalt het schrijven, dan is er geen bestand (HTTP 500):
+   geen export zonder spoor. Een mislukte query schrijft `tasks_exported` met `failed` (best effort). Een lege export schrijft niets.
+7. **Vier extra uitzonderingen in de guardtest**: de routes `src/app/auth/inactive`, `clear-session`, `reset-expired` en
+   `invite-expired`. Ze beëindigen enkel een sessie en sturen door; iedereen kan ze aanroepen. De uitzonderingenlijst staat in
+   `src/lib/audit/audit-guard.test.ts`, elk met een motivatie.
+8. **Opschoning**: een gewone `DELETE` door de app, hoogstens een keer per uur per serverproces, in dezelfde verbinding als het schrijven.
+   De trigger staat een `DELETE` enkel toe voor rijen ouder dan 90 dagen; de app kiest zelf de 12 maanden. De trigger beschermt dus
+   rijen jonger dan 90 dagen, de app houdt de termijn van 12 maanden aan.
+
 ## Implementatie
 
 Een developer kan met deze stappen starten. Elke stap is een eigen kleine pull request, zonder extra dependency, met tests.

@@ -1102,3 +1102,41 @@ export async function countAttemptsOf(
     return row.total;
   });
 }
+
+/** The clock of the database, to mark the start of a test (audit events carry the database time). */
+export async function readDatabaseNow(): Promise<Date> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute<{ now: Date }>(sql`select clock_timestamp() as now`);
+    return new Date(rows[0]!.now);
+  });
+}
+
+export type AuditRow = {
+  id: string;
+  occurred_at: Date;
+  actor_id: string | null;
+  action: string;
+  outcome: string;
+  object_type: string | null;
+  object_id: string | null;
+  details: Record<string, unknown> | null;
+};
+
+/**
+ * Every row of the audit log (ADR-0007) since a moment, whoever wrote it: parallel tests write
+ * too, so a test looks for its own rows by actor and object. The log cannot be emptied (a
+ * trigger refuses), which is why no helper removes rows.
+ */
+export async function readAuditEventsSince(since: Date): Promise<AuditRow[]> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute<AuditRow>(
+      sql`select id, occurred_at, actor_id, action, outcome, object_type, object_id, details
+          from audit_events
+          where occurred_at >= ${since.toISOString()}::timestamptz
+          order by occurred_at`,
+    );
+    return [...rows];
+  });
+}
