@@ -16,6 +16,9 @@ export type CreateTaskOutcome =
       id: string;
       number: number;
       status: Extract<TaskStatus, "open" | "assigned">;
+      /** The customer of the task, and whether this save created it (the audit log notes both). */
+      customerId: string;
+      customerCreated: boolean;
     }
   /** The chosen existing customer is gone (nothing is deleted, so this is a forged id). */
   | { kind: "customer-not-found" }
@@ -98,5 +101,12 @@ export async function createTaskInTransaction(
     })
     .returning({ id: tasks.id, number: tasks.number });
 
-  return { kind: "created", id: task.id, number: task.number, status };
+  return {
+    kind: "created",
+    id: task.id,
+    number: task.number,
+    status,
+    customerId,
+    customerCreated: data.customer.kind === "new",
+  };
 }

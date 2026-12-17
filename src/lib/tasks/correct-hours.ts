@@ -10,7 +10,14 @@ import { checkTransition, type TaskUser, type TransitionDenial } from "./transit
 
 /** What `correctHoursInTransaction` did, or why it refused. */
 export type CorrectHoursOutcome =
-  | { kind: "corrected"; id: string; number: number; correctedMinutes: number }
+  | {
+      kind: "corrected";
+      id: string;
+      number: number;
+      correctedMinutes: number;
+      /** The hours that counted before this correction (an earlier correction, or the technician's). */
+      fromMinutes: number;
+    }
   /** No task with this number. */
   | { kind: "not-found" }
   /** The task is Gefactureerd: the hours are locked until the mark is taken off (design B3). */
@@ -105,6 +112,19 @@ export async function correctHoursInTransaction(
     throw new Error("correctHours: the locked task was not updated");
   }
 
+  // The hours that count now, for the audit log (still under the lock of the task).
+  const [before] = await tx
+    .select({
+      workedMinutes: taskCompletions.workedMinutes,
+      correctedMinutes: taskCompletions.correctedMinutes,
+    })
+    .from(taskCompletions)
+    .where(eq(taskCompletions.taskId, row.id));
+  if (!before) {
+    // An Afgewerkt task without its completion: the data is wrong. Rolls the transaction back.
+    throw new Error("correctHours: the task has no completion to correct");
+  }
+
   const corrected = await tx
     .update(taskCompletions)
     .set({
@@ -125,5 +145,6 @@ export async function correctHoursInTransaction(
     id: row.id,
     number: row.number,
     correctedMinutes: data.correctedMinutes,
+    fromMinutes: before.correctedMinutes ?? before.workedMinutes,
   };
 }

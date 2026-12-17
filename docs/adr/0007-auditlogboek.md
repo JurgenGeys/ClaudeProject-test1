@@ -196,16 +196,16 @@ waarden `success` (gelukt), `refused` (geweigerd door een regel, bv. toegang, bl
 
 Voorgestelde tabel `audit_events` (naam uit het auditrapport):
 
-| Kolom         | Type en regel                                                                            | Opmerking                                                                                |
-| ------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `id`          | `uuid`, primaire sleutel, `gen_random_uuid()`                                            |                                                                                          |
-| `occurred_at` | `timestamptz not null default now()`                                                     | Klok van de database (ASVS 7.3.4); de app levert geen tijdstip aan                       |
-| `actor_id`    | `uuid null`, verwijst naar `profiles(id)` `on delete restrict`                           | Leeg als de actor onbekend is (mislukte aanmelding). Profielen worden nooit verwijderd   |
-| `action`      | `text not null` met `check` op lengte; de toegelaten waarden staan in de TypeScript-unie | Geen pg-enum: een nieuwe gebeurtenis zou dan een migratie van het type vragen            |
-| `outcome`     | `text not null` met `check (outcome in ('success','refused','failed'))`                  |                                                                                          |
-| `object_type` | `text null` met `check` op lengte                                                        | `task`, `customer` of `profile`                                                          |
-| `object_id`   | `uuid null`                                                                              | Geen foreign key: het logboek moet blijven bestaan, ook zonder het object                |
-| `details`     | `jsonb null`, `check (pg_column_size(details) <= 2000)`                                  | Per gebeurtenis een vast Zod-schema met `.strict()`; onbekende sleutels worden geweigerd |
+| Kolom         | Type en regel                                                                            | Opmerking                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | `uuid`, primaire sleutel, `gen_random_uuid()`                                            |                                                                                                                                  |
+| `occurred_at` | `timestamptz not null default now()`                                                     | Klok van de database (ASVS 7.3.4); de app levert geen tijdstip aan                                                               |
+| `actor_id`    | `uuid null`, geen foreign key (zie "Aanvulling bij de bouw")                             | Leeg als de actor onbekend is (mislukte aanmelding). Een ingetrokken uitnodiging verwijdert het profiel; daarom geen foreign key |
+| `action`      | `text not null` met `check` op lengte; de toegelaten waarden staan in de TypeScript-unie | Geen pg-enum: een nieuwe gebeurtenis zou dan een migratie van het type vragen                                                    |
+| `outcome`     | `text not null` met `check (outcome in ('success','refused','failed'))`                  |                                                                                                                                  |
+| `object_type` | `text null` met `check` op lengte                                                        | `task`, `customer` of `profile`                                                                                                  |
+| `object_id`   | `uuid null`                                                                              | Geen foreign key: het logboek moet blijven bestaan, ook zonder het object                                                        |
+| `details`     | `jsonb null`, `check (pg_column_size(details) <= 2000)`                                  | Per gebeurtenis een vast Zod-schema met `.strict()`; onbekende sleutels worden geweigerd                                         |
 
 - **Niet bewaard**: IP-adressen, wachtwoorden, tokens, `token_hash`, sessie-id's, e-mailadressen, namen, telefoonnummers, adressen,
   notities, redenen in vrije tekst, de oude en nieuwe waarde van velden, user agents, volledige headers.
@@ -230,7 +230,7 @@ Voorgestelde tabel `audit_events` (naam uit het auditrapport):
   gebeurtenis staan. Een unit test controleert dat geen enkel schema sleutels met de namen `email`, `password`,
   `token`, `name`, `phone` of `note` toelaat.
 - **Wie raakt de tabel aan.** Enkel server-code via Drizzle. RLS staat aan zonder policies (ADR-0002, regel 2) en de
-  migratie doet `revoke all` voor `anon` en `authenticated`, zodat de Supabase-API niet tegen de tabel praat.
+  migratie doet `revoke all` voor `anon`, `authenticated` en `service_role`, zodat de Supabase-API niet tegen de tabel praat.
 
 ## Opties
 
@@ -259,13 +259,14 @@ goedkeuring voor de migratie zelf), en `recordAuditEvent` op de plaatsen uit de 
 **Integriteit.**
 
 - Een `BEFORE UPDATE OR DELETE`-trigger (rij) en een `BEFORE TRUNCATE`-trigger (statement) gooien een fout, behalve
-  voor `DELETE` van rijen die ouder zijn dan een ondergrens (90 dagen, zie "Bewaartermijn"). Zo kan zelfs de rol
-  die de tabel bezit (en RLS omzeilt) niets wijzigen, en blijft opschonen mogelijk. De trigger staat in een
+  voor `DELETE` van rijen die ouder zijn dan een ondergrens (90 dagen, zie "Bewaartermijn"). De trigger geldt ook voor de rol
+  die de tabel bezit (en RLS omzeilt) en beschermt tegen de gewone update- en deletepaden in de code, en laat opschonen toe. De trigger staat in een
   handgeschreven migratie, zoals `0005` voor `updated_at` (ADR-0003), omdat drizzle-kit geen triggers genereert.
 - **Beperking, eerlijk gezegd**: de app verbindt met de rol `postgres` (README: `DATABASE_URL`, ook via de pooler). Een
   `revoke update, delete` heeft op die rol geen effect, en wie het databasewachtwoord of het Supabase-dashboard heeft,
-  kan de trigger uitschakelen of de tabel laten vallen. De trigger beschermt dus tegen **fouten en misbruik via de
-  app**, niet tegen een beheerder of een aanvaller met databasetoegang. Daar helpt enkel een logdienst buiten de
+  kan de trigger uitschakelen of de tabel laten vallen. De trigger beschermt dus tegen **fouten in de gewone update- en deletepaden van de
+  code**, niet tegen opzet: willekeurige SQL (door een bug met SQL-injectie) kan de trigger uitschakelen, want de app
+  verbindt als eigenaar. Ook een beheerder of aanvaller met databasetoegang wordt niet tegengehouden. Daar helpt enkel een logdienst buiten de
   database (optie D) of een aparte databaserol voor de app met enkel `insert` en `select` op deze tabel. Die rol is
   een extra geheim per klant en daarom niet gekozen (beslist: de trigger volstaat).
 - Een hashketen of ondertekening per rij is overkill voor deze schaal en wordt niet voorgesteld.
@@ -411,8 +412,8 @@ hieronder.
   - De opschoningsregel en de constante voor de bewaartermijn.
   - De guardtest zelf (zie boven).
 - **Database (`pnpm test:db`, `*.db.test.ts`)**:
-  - De bestaande RLS-test (`rls.db.test.ts`) bewijst al dat `audit_events` RLS aan heeft; een extra test bewijst dat `anon` en
-    `authenticated` geen rechten hebben.
+  - De bestaande RLS-test (`rls.db.test.ts`) bewijst al dat `audit_events` RLS aan heeft; een extra test bewijst dat `anon`,
+    `authenticated` en `service_role` geen rechten hebben.
   - `UPDATE`, `DELETE` van een jonge rij en `TRUNCATE` worden geweigerd, ook door de eigenaarrol; `DELETE` van een rij
     ouder dan de ondergrens slaagt.
   - Atomiciteit: als de logregel faalt (bv. door een bewust ongeldige waarde in een testtransactie), is de domeinwijziging
@@ -461,6 +462,49 @@ De overige voorstellen uit dit document zijn als aanbevolen aanvaard:
 
 Nog niet beslist: wie de privacydocumentatie per klant (#88) schrijft (zie "Open punten").
 
+## Aanvulling bij de bouw
+
+Bij het bouwen (issue #110) bleek een aantal punten dat de tekst hierboven niet regelt. Ze zijn zo klein mogelijk ingevuld en
+wachten op de goedkeuring van Jurgen in de pull request.
+
+1. **Geen foreign key op `actor_id` en `object_id`** (afwijking van de tabel onder "Velden en privacy", waar `on delete restrict` stond).
+   Een uitnodiging intrekken verwijdert het openstaande profiel, en de end-to-end-tests verwijderen hun eigen gebruikers. Met een
+   foreign key zou het logboek die handelingen blokkeren. Zonder foreign key blijft het logboek bestaan na het verwijderen van
+   de rij waarover het gaat, en dat is voor een logboek ook de bedoeling. De waarden zijn nog steeds enkel id's.
+2. **`login_blocked` eenmaal per blokkade.** Een blokkade kan door iedereen onbeperk vaak uitgelokt worden. Er wordt enkel een
+   rij geschreven als er sinds het begin van deze blokkade geen `login_blocked` met dezelfde regel (`account_ip`, `account`, `ip`)
+   bestaat. Omdat het logboek geen e-mailadres of IP-adres bevat, tellen twee gelijktijdige blokkades met dezelfde regel als een.
+3. **Geweigerde "wachtwoord vergeten"-aanvragen** (`password_reset_requested`, `refused`) worden eenmaal per uur per regel
+   geschreven, om dezelfde reden.
+4. **`access_denied` enkel voor `forbidden`**, dus voor een aangemelde gebruiker met de verkeerde rol. Niet aangemeld, uitgeschakeld,
+   verlopen of Auth onbereikbaar komt van iedereen op het internet of van een storing en heeft geen actor. Het wordt ook geschreven
+   voor `searchCustomers` en `pickUpTask`, die voor het succes zijn uitgezonderd.
+5. **`link_verified` enkel voor een geldig token.** Een ongeldig of verlopen token kan iedereen insturen en wordt niet gelogd. Een geldig
+   token van iemand die de link niet mag gebruiken (geen profiel, uitgeschakeld, verkeerd soort) krijgt `refused`.
+6. **De export schrijft zijn gebeurtenis vóór het bestand wordt meegegeven.** Faalt het schrijven, dan is er geen bestand (HTTP 500):
+   geen export zonder spoor. Een mislukte query schrijft `tasks_exported` met `failed` (best effort). Een lege export schrijft niets.
+7. **Vier extra uitzonderingen in de guardtest**: de routes `src/app/auth/inactive`, `clear-session`, `reset-expired` en
+   `invite-expired`. Ze beëindigen enkel een sessie en sturen door; iedereen kan ze aanroepen. De uitzonderingenlijst staat in
+   `src/lib/audit/audit-guard.test.ts`, elk met een motivatie.
+8. **Opschoning**: een gewone `DELETE` door de app, hoogstens een keer per uur per serverproces, **na het antwoord** (`after()`) en op een
+   eigen verbinding, nooit in de transactie van een actie: een trage of falende opschoning houdt die transactie niet open en
+   draait haar niet terug. Buiten een request (een script) wordt niets ingepland; het volgende request doet het. De trigger staat een
+   `DELETE` enkel toe voor rijen ouder dan 90 dagen; de app kiest zelf de 12 maanden. De trigger beschermt dus rijen jonger dan 90
+   dagen, de app houdt de termijn van 12 maanden aan.
+9. **Technieker uitschakelen, heractiveren en uitnodiging intrekken** schrijven hun gebeurtenis **in de transactie**, **vóór** de wijziging
+   van de blokkade bij Supabase Auth. Faalt het schrijven, dan faalt de transactie en wordt Auth nooit aangeraakt; faalt de
+   blokkade, dan draait de transactie en dus ook de gebeurtenis mee terug: geen wijziging zonder spoor. Enkel wat niet terug te draaien is blijft best effort: uitnodigen en opnieuw uitnodigen
+   (de mail is dan al verstuurd; faalt enkel het schrijven, dan wordt dat in de serverlog gezet).
+10. **Een falende logregel bij het openen van een link** (`link_verified`): de actie faalt, de sessie wordt beëindigd en de bezoeker
+    ziet de technische melding. Maar Supabase heeft het eenmalige token dan al verbruikt (`verifyOtp`): de techniekers hebben een
+    nieuwe uitnodiging nodig ("Uitnodiging opnieuw versturen"), bij "wachtwoord vergeten" een nieuwe link. Dat is bewust: een
+    link zonder spoor in het logboek werkt niet.
+11. **Ook `service_role` heeft geen enkel recht** op `audit_events` (de migratie neemt de rechten af van `anon`, `authenticated` en
+    `service_role`). De applicatie gebruikt die rol niet voor deze tabel; Drizzle verbindt als eigenaar.
+12. **Grenzen van `minutes`**: de uren in `task_completed` en `hours_corrected` volgen de constanten in `src/lib/tasks/limits.ts`
+    (16 uur voor de technieker en voor de correctie); `from_minutes` heeft geen bovengrens, want dat kan oudere data zijn.
+13. **`task_reset`** neemt `from_status` en `to_status` uit de uitkomst van de transactie.
+
 ## Implementatie
 
 Een developer kan met deze stappen starten. Elke stap is een eigen kleine pull request, zonder extra dependency, met tests.
@@ -468,8 +512,8 @@ De migratie maakt een nieuwe tabel aan en verwijdert of hernoemt niets; ze raakt
 
 1. **Migratie, schema en trigger** (`drizzle/`, `src/db/schema.ts`)
    - Tabel `audit_events` met de kolommen uit "Velden en privacy" (geen `ip`) en de drie indexen uit "Prestaties".
-   - In dezelfde migratie: `alter table ... enable row level security` zonder policies en `revoke all` voor `anon` en
-     `authenticated`.
+   - In dezelfde migratie: `alter table ... enable row level security` zonder policies en `revoke all` voor `anon`,
+     `authenticated` en `service_role`.
    - Handgeschreven triggermigratie (zoals `0005`, ADR-0003): `BEFORE UPDATE OR DELETE` per rij en `BEFORE TRUNCATE` per
      statement; `DELETE` enkel toegestaan voor rijen ouder dan 90 dagen.
 2. **Module `src/lib/audit/`**
@@ -490,7 +534,7 @@ De migratie maakt een nieuwe tabel aan en verwijdert of hernoemt niets; ze raakt
 5. **README-sectie "Het auditlogboek raadplegen"** met vaste queries (laatste aanmeldingen en blokkeringen, acties van een
    profiel, geschiedenis van een taak, exports van de laatste maand, aantal `login_failed` per uur) en een databasetest
    (`*.db.test.ts`) die elke query tegen het schema uitvoert.
-6. **Databasetests** (`pnpm test:db`): geen rechten voor `anon` en `authenticated`, `UPDATE`/`DELETE` van een jonge rij en
+6. **Databasetests** (`pnpm test:db`): geen rechten voor `anon`, `authenticated` en `service_role`, `UPDATE`/`DELETE` van een jonge rij en
    `TRUNCATE` geweigerd, `DELETE` van een oude rij toegestaan, atomiciteit met de domeinwijziging, geen kolom `ip`.
 7. **End-to-end en privacytest** (Playwright): taak maken, technieker uitschakelen, exporteren en een mislukte aanmelding;
    daarna de verwachte rijen en geen `@`-teken, IP-adres of geheim in het logboek.

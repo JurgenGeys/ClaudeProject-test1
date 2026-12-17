@@ -270,15 +270,27 @@ export function roundUpToMinute(date: Date): Date {
 }
 
 /**
- * Is a request for a "wachtwoord vergeten" mail over the limit? `rows` are the earlier allowed
- * requests inside the last hour (not the request itself). Over the limit means: this request
- * would be the 4th for the address, or the 11th for the IP address.
+ * Which limit is a request for a "wachtwoord vergeten" mail over, if any? `rows` are the earlier
+ * allowed requests inside the last hour (not the request itself). Over the limit means: this
+ * request would be the 4th for the address (`account`), or the 11th for the IP address (`ip`). The
+ * address is named first when both apply. `null` when the request is allowed.
  */
+export function passwordResetLimitHit(
+  rows: readonly AttemptRow[],
+  who: { email: string; ip: string },
+): "account" | "ip" | null {
+  const perAccount = rows.filter((row) => row.email === who.email).length;
+  const perIp = rows.filter((row) => row.ip === who.ip).length;
+  if (perAccount >= PASSWORD_RESET_RULES.perAccount) {
+    return "account";
+  }
+  return perIp >= PASSWORD_RESET_RULES.perIp ? "ip" : null;
+}
+
+/** Is a request for a "wachtwoord vergeten" mail over the limit? See `passwordResetLimitHit`. */
 export function isPasswordResetOverLimit(
   rows: readonly AttemptRow[],
   who: { email: string; ip: string },
 ): boolean {
-  const perAccount = rows.filter((row) => row.email === who.email).length;
-  const perIp = rows.filter((row) => row.ip === who.ip).length;
-  return perAccount >= PASSWORD_RESET_RULES.perAccount || perIp >= PASSWORD_RESET_RULES.perIp;
+  return passwordResetLimitHit(rows, who) !== null;
 }

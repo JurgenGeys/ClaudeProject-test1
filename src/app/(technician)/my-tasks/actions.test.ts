@@ -2,6 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const requireRole = vi.fn();
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/session")>()),
@@ -92,6 +111,25 @@ describe("pickUpTask: access", () => {
   it("does not swallow an error that is not an AuthError", async () => {
     requireRole.mockRejectedValue(new Error("boom"));
     await expect(pickUpTask(null, valid())).rejects.toThrow("boom");
+  });
+});
+
+describe("pickUpTask: the audit log (ADR-0007)", () => {
+  it("writes nothing for a pick-up (a motivated exception: `tasks.picked_up_at` has it already)", async () => {
+    await pickUpTask(null, valid());
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.records).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("notes a refusal because of the role, with the name of the action", async () => {
+    const refusal = new AuthError("forbidden", "o1");
+    requireRole.mockRejectedValue(refusal);
+    await pickUpTask(null, valid());
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), refusal, {
+      operation: "pickUpTask",
+      requiredRole: "technician",
+    });
   });
 });
 

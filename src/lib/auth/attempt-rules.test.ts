@@ -9,6 +9,7 @@ import {
   clientIpFromHeader,
   isLoginBlocked,
   isPasswordResetOverLimit,
+  passwordResetLimitHit,
   loginBlocksFor,
   normalizeAttemptEmail,
   normalizeIp,
@@ -302,6 +303,32 @@ describe("isPasswordResetOverLimit", () => {
 
   it("does not count other addresses or other IP addresses", () => {
     expect(isPasswordResetOverLimit(rows("ander@frisair.be", "198.51.100.1", 5), who)).toBe(false);
+  });
+});
+
+describe("passwordResetLimitHit (which limit the audit log notes)", () => {
+  const who = { email: EMAIL, ip: IP };
+  const rows = (email: string, ip: string, count: number): AttemptRow[] =>
+    attempts(count, 1).map((attemptedAt) => ({ email, ip, attemptedAt }));
+
+  it("is null for a request that is allowed", () => {
+    expect(passwordResetLimitHit(rows(EMAIL, "198.51.100.1", 2), who)).toBeNull();
+  });
+
+  it("names the address when the fourth request for it is refused", () => {
+    expect(passwordResetLimitHit(rows(EMAIL, "198.51.100.1", 3), who)).toBe("account");
+  });
+
+  it("names the IP address when the eleventh request from it is refused", () => {
+    const earlier = Array.from({ length: 10 }, (_, index) =>
+      rows(`a${index}@frisair.be`, IP, 1),
+    ).flat();
+    expect(passwordResetLimitHit(earlier, who)).toBe("ip");
+  });
+
+  it("names the address first when both limits are hit", () => {
+    const both = [...rows(EMAIL, IP, 3), ...rows("z@frisair.be", IP, 8)];
+    expect(passwordResetLimitHit(both, who)).toBe("account");
   });
 });
 

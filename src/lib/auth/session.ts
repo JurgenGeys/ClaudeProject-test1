@@ -78,11 +78,17 @@ export type AuthErrorCode =
  */
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
+  /**
+   * The id of the signed-in user, set only for `forbidden` (the user is known but has the wrong
+   * role). The audit log needs it for `access_denied` (ADR-0007); it is an id, never an address.
+   */
+  readonly userId: string | undefined;
 
-  constructor(code: AuthErrorCode) {
+  constructor(code: AuthErrorCode, userId?: string) {
     super(`Access refused: ${code}`);
     this.name = "AuthError";
     this.code = code;
+    this.userId = userId;
   }
 }
 
@@ -180,7 +186,7 @@ export async function requireRole(role: UserRole, ...more: UserRole[]): Promise<
     throw new AuthError(state.status);
   }
   if (!roles.includes(state.user.role)) {
-    throw new AuthError("forbidden");
+    throw new AuthError("forbidden", state.user.id);
   }
   return state.user;
 }

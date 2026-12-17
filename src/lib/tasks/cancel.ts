@@ -10,7 +10,7 @@ import { checkTransition, type TaskUser, type TransitionDenial } from "./transit
 
 /** What `cancelTaskInTransaction` did, or why it refused. */
 export type CancelTaskOutcome =
-  | { kind: "cancelled"; id: string; number: number }
+  | { kind: "cancelled"; id: string; number: number; fromStatus: "open" | "assigned" }
   /** No task with this number. */
   | { kind: "not-found" }
   /**
@@ -121,5 +121,5 @@ export async function cancelTaskInTransaction(
     throw new Error("cancelTask: the locked task was not updated");
   }
 
-  return { kind: "cancelled", id: row.id, number: row.number };
+  return { kind: "cancelled", id: row.id, number: row.number, fromStatus: current.status };
 }

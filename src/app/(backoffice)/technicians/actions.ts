@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
 import { profiles } from "@/db/schema";
+import { recordAccessDenied, recordAuditEvent, tryRecordAuditEvent } from "@/lib/audit";
 import { authFailureMessage } from "@/lib/auth/action-errors";
 import { clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
@@ -103,10 +104,15 @@ export async function inviteTechnician(
   _previous: TechnicianActionState,
   formData: FormData,
 ): Promise<TechnicianActionState> {
+  let actorId: string;
   try {
-    await requireRole("backoffice");
+    actorId = (await requireRole("backoffice")).id;
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "inviteTechnician",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -224,6 +230,14 @@ export async function inviteTechnician(
       // Someone else added the same address a moment ago. Their profile stays; nothing is removed.
       return duplicate;
     }
+    // The invitation lives at Supabase Auth and has been sent: the event follows it, and a failure
+    // of the log only goes to the server log (ADR-0007), the user is not told the invitation failed.
+    await tryRecordAuditEvent(db, {
+      action: "technician_invited",
+      outcome: "success",
+      actorId,
+      objectId: userId,
+    });
   } catch (error) {
     console.error("Inviting a technician failed unexpectedly:", describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem, values);
@@ -242,10 +256,15 @@ export async function resendInvite(
   _previous: TechnicianActionState,
   formData: FormData,
 ): Promise<TechnicianActionState> {
+  let actorId: string;
   try {
-    await requireRole("backoffice");
+    actorId = (await requireRole("backoffice")).id;
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "resendInvite",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -310,6 +329,12 @@ export async function resendInvite(
       }
     }
 
+    await tryRecordAuditEvent(getDb(), {
+      action: "invitation_resent",
+      outcome: "success",
+      actorId,
+      objectId: profile.id,
+    });
     revalidatePath(PATH);
     return { ok: true, message: TECHNICIAN_ACTION_MESSAGES.resent(profile.email) };
   } catch (error) {
@@ -383,10 +408,15 @@ export async function deactivateTechnician(
   _previous: TechnicianActionState,
   formData: FormData,
 ): Promise<TechnicianActionState> {
+  let actorId: string;
   try {
-    await requireRole("backoffice");
+    actorId = (await requireRole("backoffice")).id;
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "deactivateTechnician",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -403,6 +433,16 @@ export async function deactivateTechnician(
     outcome = await getDb().transaction(async (tx) => {
       const result = await deactivateTechnicianProfile(tx, id.data);
       if (result.kind === "deactivated") {
+        // In the same transaction, before the block: when the event cannot be written, the
+        // transaction fails and Auth is never touched. When the block fails, the transaction
+        // (and so the event) is rolled back (ADR-0007: a change in our own database and its
+        // event stand or fall together).
+        await recordAuditEvent(tx, {
+          action: "technician_deactivated",
+          outcome: "success",
+          actorId,
+          objectId: id.data,
+        });
         await changeAuthBan(id.data, AUTH_BAN_DURATION);
         banned = true;
       } else if (result.kind === "already-disabled") {
@@ -469,10 +509,15 @@ export async function reactivateTechnician(
   _previous: TechnicianActionState,
   formData: FormData,
 ): Promise<TechnicianActionState> {
+  let actorId: string;
   try {
-    await requireRole("backoffice");
+    actorId = (await requireRole("backoffice")).id;
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "reactivateTechnician",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -489,6 +534,14 @@ export async function reactivateTechnician(
     outcome = await getDb().transaction(async (tx) => {
       const result = await reactivateTechnicianProfile(tx, id.data);
       if (result.kind === "reactivated") {
+        // In the same transaction, before the block is lifted (see `deactivateTechnician`): a
+        // failing event rolls the switch-on back without touching Auth.
+        await recordAuditEvent(tx, {
+          action: "technician_reactivated",
+          outcome: "success",
+          actorId,
+          objectId: id.data,
+        });
         await changeAuthBan(id.data, "none");
         unbanned = true;
       } else if (result.kind === "already-active") {
@@ -566,10 +619,15 @@ export async function revokeInvitation(
   _previous: TechnicianActionState,
   formData: FormData,
 ): Promise<TechnicianActionState> {
+  let actorId: string;
   try {
-    await requireRole("backoffice");
+    actorId = (await requireRole("backoffice")).id;
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "revokeInvitation",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -588,6 +646,15 @@ export async function revokeInvitation(
       const result = await revokeInvitationProfile(tx, id.data);
       if (result.kind === "revoked") {
         revokedName = result.fullName;
+        // In the same transaction as the removal of the profile, before the block: a committed
+        // revoke always has its event (also after an ambiguous commit), a rolled-back one has
+        // none, and a failing event never touches Auth.
+        await recordAuditEvent(tx, {
+          action: "invitation_revoked",
+          outcome: "success",
+          actorId,
+          objectId: id.data,
+        });
         await changeAuthBan(id.data, AUTH_BAN_DURATION);
         banned = true;
       }
@@ -661,8 +728,8 @@ export async function revokeInvitation(
  *    accounts. A block per IP address is not lifted as such (K11), but the rows of this account
  *    on that IP address do go, so when the account had attempts there, that block can end as
  *    well (follow-up issue #144).
- * 4. A log line with the id of the user who lifted it and the id of the profile (UUIDs; never an
- *    e-mail address or an IP address). Once #110 exists this also becomes `login_unblocked`.
+ * 4. The audit event `login_unblocked` with the id of the user who lifted it and the id of the
+ *    profile (UUIDs; never an e-mail address or an IP address), in the same transaction as step 3.
  * 5. `revalidatePath` and a redirect to `/technicians?unblocked=<profileId>`: the page looks up
  *    the name itself and shows the confirmation. Idempotent: when the block ended by itself in
  *    the meantime nothing is removed and the answer is the same.
@@ -676,6 +743,10 @@ export async function unblockLogin(
     actorId = (await requireRole("backoffice")).id;
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "unblockLogin",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -702,16 +773,21 @@ export async function unblockLogin(
       return refused(TECHNICIAN_ACTION_MESSAGES.notActive);
     }
     const authEmails = await readAuthEmails(db, [profileId]);
-    await clearFailedLoginsOfAccount(accountEmails(profile.email, authEmails.get(profileId)));
+    // The change and its event are saved together (ADR-0007): no block lifted without a trace.
+    await db.transaction(async (tx) => {
+      await clearFailedLoginsOfAccount(accountEmails(profile.email, authEmails.get(profileId)), tx);
+      await recordAuditEvent(tx, {
+        action: "login_unblocked",
+        outcome: "success",
+        actorId,
+        objectId: profileId,
+      });
+    });
   } catch (error) {
     console.error(`Lifting the sign-in block of ${profileId} failed:`, describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem);
   }
 
-  console.info(
-    "Sign-in block lifted:",
-    JSON.stringify({ event: "login_unblocked", by: actorId, profile: profileId }),
-  );
   revalidatePath(PATH);
   // `redirect()` throws, so it is outside the try/catch above.
   redirect(`${PATH}?unblocked=${profileId}`);

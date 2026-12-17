@@ -11,6 +11,11 @@ vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn() })
 
 const db = { marker: "db" };
 vi.mock("@/db/client", () => ({ getDb: () => db }));
+const audit = vi.hoisted(() => ({ denied: vi.fn() }));
+vi.mock("@/lib/audit", () => ({
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  recordAuditEvent: vi.fn(),
+}));
 const findCustomers = vi.fn();
 vi.mock("@/lib/customers/search", () => ({
   findCustomers: (...args: unknown[]) => findCustomers(...args),
@@ -44,13 +49,19 @@ beforeEach(() => {
 
 describe("searchCustomers", () => {
   it("requires the backoffice role and searches nothing for anyone else", async () => {
-    requireRole.mockRejectedValue(new AuthError("forbidden"));
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
     expect(await searchCustomers("bak")).toEqual({
       ok: false,
       message: "Je hebt geen toegang om dit te doen.",
     });
     expect(requireRole).toHaveBeenCalledWith("backoffice");
     expect(findCustomers).not.toHaveBeenCalled();
+    // Searching itself is not logged (ADR-0007), a refusal is.
+    expect(audit.denied).toHaveBeenCalledWith(db, refusal, {
+      operation: "searchCustomers",
+      requiredRole: "backoffice",
+    });
   });
 
   it("does not hide unexpected errors of the role check", async () => {

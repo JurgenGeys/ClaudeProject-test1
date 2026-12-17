@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
+import {
+  recordAccessDenied,
+  recordAuditEvent,
+  recordAuditEvents,
+  type AuditEvent,
+} from "@/lib/audit";
 import { authFailureMessage } from "@/lib/auth/action-errors";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
@@ -77,6 +83,10 @@ export async function createTask(
     actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "createTask",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -89,12 +99,33 @@ export async function createTask(
 
   let outcome: CreateTaskOutcome;
   try {
-    outcome = await getDb().transaction((tx) =>
-      createTaskInTransaction(tx, {
+    // The events are written in the same transaction as the task: no saved task without them.
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await createTaskInTransaction(tx, {
         actor: { id: actor.id, role: actor.role, isActive: true },
         data: parsed.data,
-      }),
-    );
+      });
+      if (result.kind === "created") {
+        const events: AuditEvent[] = [];
+        if (result.customerCreated) {
+          events.push({
+            action: "customer_created",
+            outcome: "success",
+            actorId: actor.id,
+            objectId: result.customerId,
+          });
+        }
+        events.push({
+          action: "task_created",
+          outcome: "success",
+          actorId: actor.id,
+          objectId: result.id,
+          details: { customer_created: result.customerCreated },
+        });
+        await recordAuditEvents(tx, events);
+      }
+      return result;
+    });
   } catch (error) {
     console.error("Saving a task failed:", describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem);
@@ -134,6 +165,10 @@ export async function updateTask(
     actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "updateTask",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -149,12 +184,32 @@ export async function updateTask(
 
   let outcome: UpdateTaskOutcome;
   try {
-    outcome = await getDb().transaction((tx) =>
-      updateTaskInTransaction(tx, {
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await updateTaskInTransaction(tx, {
         actor: { id: actor.id, role: actor.role, isActive: true },
         data: parsed.data,
-      }),
-    );
+      });
+      if (result.kind === "updated") {
+        const events: AuditEvent[] = [];
+        if (result.customerCreated) {
+          events.push({
+            action: "customer_created",
+            outcome: "success",
+            actorId: actor.id,
+            objectId: result.customerId,
+          });
+        }
+        events.push({
+          action: "task_updated",
+          outcome: "success",
+          actorId: actor.id,
+          objectId: result.id,
+          details: { changed_fields: result.changedFields },
+        });
+        await recordAuditEvents(tx, events);
+      }
+      return result;
+    });
   } catch (error) {
     console.error("Saving a task failed:", describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem);
@@ -224,6 +279,10 @@ export async function resetTask(
     actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "resetTask",
+        requiredRole: "backoffice",
+      });
       return { ok: false, fieldErrors: {}, formError: authFailureMessage(error) };
     }
     throw error;
@@ -239,13 +298,23 @@ export async function resetTask(
 
   let outcome: ResetTaskOutcome;
   try {
-    outcome = await getDb().transaction((tx) =>
-      resetTaskInTransaction(tx, {
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await resetTaskInTransaction(tx, {
         // `requireRole` only returns an active user; the transaction does not read his profile again.
         actor: { id: actor.id, role: actor.role, isActive: true },
         data: parsed.data,
-      }),
-    );
+      });
+      if (result.kind === "reset") {
+        await recordAuditEvent(tx, {
+          action: "task_reset",
+          outcome: "success",
+          actorId: actor.id,
+          objectId: result.id,
+          details: { from_status: result.fromStatus, to_status: result.toStatus },
+        });
+      }
+      return result;
+    });
   } catch (error) {
     console.error("Resetting a task failed:", describeError(error));
     return { ok: false, fieldErrors: {}, formError: LOGIN_MESSAGES.technicalProblem };
@@ -317,6 +386,10 @@ export async function correctHours(
     actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "correctHours",
+        requiredRole: "backoffice",
+      });
       return { ok: false, fieldErrors: {}, formError: authFailureMessage(error) };
     }
     throw error;
@@ -332,12 +405,22 @@ export async function correctHours(
 
   let outcome: CorrectHoursOutcome;
   try {
-    outcome = await getDb().transaction((tx) =>
-      correctHoursInTransaction(tx, {
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await correctHoursInTransaction(tx, {
         actor: { id: actor.id, role: actor.role, isActive: true },
         data: parsed.data,
-      }),
-    );
+      });
+      if (result.kind === "corrected") {
+        await recordAuditEvent(tx, {
+          action: "hours_corrected",
+          outcome: "success",
+          actorId: actor.id,
+          objectId: result.id,
+          details: { from_minutes: result.fromMinutes, to_minutes: result.correctedMinutes },
+        });
+      }
+      return result;
+    });
   } catch (error) {
     console.error("Correcting hours failed:", describeError(error));
     return { ok: false, fieldErrors: {}, formError: LOGIN_MESSAGES.technicalProblem };

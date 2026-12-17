@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "@/lib/zod";
 
 import { getDb } from "@/db/client";
+import { recordAccessDenied, recordAuditEvent } from "@/lib/audit";
 import { authFailureMessage } from "@/lib/auth/action-errors";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
@@ -36,6 +37,10 @@ export async function searchCustomers(text: string): Promise<SearchCustomersResu
     await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "searchCustomers",
+        requiredRole: "backoffice",
+      });
       return { ok: false, message: authFailureMessage(error) };
     }
     throw error;
@@ -87,6 +92,10 @@ export async function createCustomer(
     actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "createCustomer",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -99,7 +108,17 @@ export async function createCustomer(
 
   let id: string;
   try {
-    id = await insertCustomer(getDb(), actor.id, parsed.data);
+    // The event is written in the same transaction as the customer.
+    id = await getDb().transaction(async (tx) => {
+      const created = await insertCustomer(tx, actor.id, parsed.data);
+      await recordAuditEvent(tx, {
+        action: "customer_created",
+        outcome: "success",
+        actorId: actor.id,
+        objectId: created,
+      });
+      return created;
+    });
   } catch (error) {
     console.error("Saving a customer failed:", describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem);
@@ -119,10 +138,15 @@ export async function updateCustomer(
   _previous: CustomerFormState,
   formData: FormData,
 ): Promise<CustomerFormState> {
+  let actor: CurrentUser;
   try {
-    await requireRole("backoffice");
+    actor = await requireRole("backoffice");
   } catch (error) {
     if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "updateCustomer",
+        requiredRole: "backoffice",
+      });
       return refused(authFailureMessage(error));
     }
     throw error;
@@ -140,7 +164,20 @@ export async function updateCustomer(
 
   let found: boolean;
   try {
-    found = await updateCustomerFields(getDb(), id, parsed.data);
+    found = await getDb().transaction(async (tx) => {
+      const changedFields = await updateCustomerFields(tx, id, parsed.data);
+      if (changedFields === null) {
+        return false;
+      }
+      await recordAuditEvent(tx, {
+        action: "customer_updated",
+        outcome: "success",
+        actorId: actor.id,
+        objectId: id,
+        details: { changed_fields: changedFields },
+      });
+      return true;
+    });
   } catch (error) {
     console.error("Saving a customer failed:", describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem);

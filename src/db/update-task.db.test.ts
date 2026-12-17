@@ -169,6 +169,20 @@ describe("updateTaskInTransaction: saving", () => {
         id: task.id,
         number: task.number,
         status: "assigned",
+        customerId,
+        customerCreated: false,
+        // Everything the form changed, by name, in the order of the form; the customer stayed.
+        changedFields: [
+          "location_street",
+          "location_postal_code",
+          "location_city",
+          "work_type",
+          "instructions",
+          "scheduled_date",
+          "start_time",
+          "estimated_minutes",
+          "assignee",
+        ],
       });
 
       const after = await readTask(tx, task.id);

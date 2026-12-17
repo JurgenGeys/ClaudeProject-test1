@@ -372,6 +372,7 @@ describe("wachtwoord vergeten", () => {
     }
     expect(await reservePasswordResetRequest(email, "192.0.2.50", at(10))).toEqual({
       allowed: false,
+      rule: "account",
     });
     expect(await rowsOf(email)).toHaveLength(3);
     // An hour after the first request there is room again.
@@ -389,6 +390,7 @@ describe("wachtwoord vergeten", () => {
     }
     expect(await reservePasswordResetRequest(address("r-extra"), IP_B, at(2))).toEqual({
       allowed: false,
+      rule: "ip",
     });
     expect(await reservePasswordResetRequest(address("r-extra"), IP_A, at(2))).toEqual({
       allowed: true,

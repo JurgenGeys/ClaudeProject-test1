@@ -4,6 +4,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // bundle and the database client needs DATABASE_URL.
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const requireRole = vi.fn();
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
   // Keep the real AuthError class: the actions recognize it with `instanceof`.
@@ -80,6 +99,8 @@ beforeEach(() => {
     id: "t-1",
     number: 1051,
     status: "open",
+    customerId,
+    customerCreated: false,
   });
 });
 
@@ -98,9 +119,15 @@ async function run(fields: Record<string, string>) {
 
 describe("createTask: who may do it", () => {
   it("requires the backoffice role before it reads the form or touches the database", async () => {
-    requireRole.mockRejectedValue(new AuthError("forbidden"));
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
     const { result } = await run(existingCustomer);
     expect(requireRole).toHaveBeenCalledWith("backoffice");
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), refusal, {
+      operation: "createTask",
+      requiredRole: "backoffice",
+    });
+    expect(audit.records).not.toHaveBeenCalled();
     expect(result).toEqual({
       ok: false,
       fieldErrors: {},
@@ -196,6 +223,8 @@ describe("createTask: saving", () => {
       id: "t-2",
       number: 1052,
       status: "assigned",
+      customerId,
+      customerCreated: false,
     });
     const { redirected } = await run({
       ...existingCustomer,
@@ -230,6 +259,64 @@ describe("createTask: saving", () => {
         city: "Rijkevorsel",
       },
     });
+  });
+});
+
+describe("createTask: the audit log (ADR-0007)", () => {
+  it("writes task_created in the same transaction as the task: the actor, the task, no values", async () => {
+    await run(existingCustomer);
+    expect(audit.records).toHaveBeenCalledTimes(1);
+    expect(audit.records).toHaveBeenCalledWith(tx, [
+      {
+        action: "task_created",
+        outcome: "success",
+        actorId: "s1",
+        objectId: "t-1",
+        details: { customer_created: false },
+      },
+    ]);
+  });
+
+  it("also notes the customer that the task created", async () => {
+    createTaskInTransaction.mockResolvedValue({
+      kind: "created",
+      id: "t-1",
+      number: 1051,
+      status: "open",
+      customerId: "c-new",
+      customerCreated: true,
+    });
+    await run({
+      ...existingCustomer,
+      customerMode: "new",
+      customerId: "",
+      newCustomerName: "Bakkerij De Gouden Korst",
+    });
+    expect(audit.records).toHaveBeenCalledWith(tx, [
+      { action: "customer_created", outcome: "success", actorId: "s1", objectId: "c-new" },
+      {
+        action: "task_created",
+        outcome: "success",
+        actorId: "s1",
+        objectId: "t-1",
+        details: { customer_created: true },
+      },
+    ]);
+    expect(JSON.stringify(audit.records.mock.calls)).not.toContain("Gouden Korst");
+  });
+
+  it("writes nothing when the transaction refuses the task", async () => {
+    createTaskInTransaction.mockResolvedValue({ kind: "customer-not-found" });
+    await run(existingCustomer);
+    expect(audit.records).not.toHaveBeenCalled();
+  });
+
+  it("does not save the task when the events cannot be written (the transaction fails, nothing is shown as saved)", async () => {
+    audit.records.mockRejectedValue(new Error("audit insert failed"));
+    const { result, redirected } = await run(existingCustomer);
+    expect(redirected).toBeNull();
+    expect(result).toMatchObject({ ok: false });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
 

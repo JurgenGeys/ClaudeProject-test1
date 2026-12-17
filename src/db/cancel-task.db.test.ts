@@ -183,7 +183,12 @@ describe("cancelTaskInTransaction", () => {
       });
       const after = await databaseNow(tx);
 
-      expect(outcome).toEqual({ kind: "cancelled", id: task.id, number: task.number });
+      expect(outcome).toEqual({
+        kind: "cancelled",
+        id: task.id,
+        number: task.number,
+        fromStatus: "assigned",
+      });
       const saved = await readTask(tx, task.id);
       expect(saved).toMatchObject({
         status: "cancelled",

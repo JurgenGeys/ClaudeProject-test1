@@ -73,6 +73,7 @@ describe("markInvoicedInTransaction", () => {
     expect(outcome).toEqual({
       kind: "done",
       marked: [1001, 1002],
+      markedIds: ["id-1001", "id-1002"],
       alreadyInvoiced: [],
       changed: [],
     });
@@ -92,7 +93,13 @@ describe("markInvoicedInTransaction", () => {
         { number: 1002, version: V1 },
       ],
     });
-    expect(outcome).toEqual({ kind: "done", marked: [1002], alreadyInvoiced: [1001], changed: [] });
+    expect(outcome).toEqual({
+      kind: "done",
+      marked: [1002],
+      markedIds: ["id-1002"],
+      alreadyInvoiced: [1001],
+      changed: [],
+    });
     expect(set).toHaveBeenCalledTimes(1);
   });
 
@@ -102,7 +109,13 @@ describe("markInvoicedInTransaction", () => {
       actor: office,
       tasks: [{ number: 1001, version: V1 }],
     });
-    expect(outcome).toEqual({ kind: "done", marked: [], alreadyInvoiced: [], changed: [1001] });
+    expect(outcome).toEqual({
+      kind: "done",
+      marked: [],
+      markedIds: [],
+      alreadyInvoiced: [],
+      changed: [1001],
+    });
     expect(calls.updates).toBe(0);
   });
 
@@ -168,6 +181,7 @@ describe("unmarkInvoicedInTransaction", () => {
     const { tx, set } = fakeTx([row(1001, "invoiced")]);
     expect(await unmarkInvoicedInTransaction(tx, input)).toEqual({
       kind: "unmarked",
+      id: "id-1001",
       number: 1001,
     });
     expect(set).toHaveBeenCalledWith({

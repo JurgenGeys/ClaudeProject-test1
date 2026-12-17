@@ -5,6 +5,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // bundle and the database client needs DATABASE_URL.
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const requireRole = vi.fn();
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
   // Keep the real AuthError class: the actions recognize it with `instanceof`.
@@ -1377,6 +1396,8 @@ describe("unblockLogin", () => {
   beforeEach(() => {
     existingProfiles.mockResolvedValue([kevin]);
     consoleInfo = vi.spyOn(console, "info").mockImplementation(() => {});
+    // Like Drizzle: run the callback with a stand-in transaction, and reject when it throws.
+    transaction.mockImplementation((callback: (tx: unknown) => Promise<unknown>) => callback(tx));
   });
 
   /** Runs the action; a success ends in a redirect, which the mock turns into an error. */
@@ -1390,8 +1411,14 @@ describe("unblockLogin", () => {
 
   describe("who may do it", () => {
     it("checks the backoffice role first and touches nothing for a technician", async () => {
-      requireRole.mockRejectedValue(new AuthError("forbidden"));
+      const refusal = new AuthError("forbidden", "t1");
+      requireRole.mockRejectedValue(refusal);
       const { state } = await run();
+      expect(audit.denied).toHaveBeenCalledWith(expect.anything(), refusal, {
+        operation: "unblockLogin",
+        requiredRole: "backoffice",
+      });
+      expect(audit.record).not.toHaveBeenCalled();
       expect(requireRole).toHaveBeenCalledWith("backoffice");
       expect(state).toEqual({
         ok: false,
@@ -1471,7 +1498,7 @@ describe("unblockLogin", () => {
     it("wipes the attempts of the address of the profile, then refreshes and redirects with the id", async () => {
       const result = await run();
       expect(clearFailedLoginsOfAccount).toHaveBeenCalledTimes(1);
-      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["kevin@frisair.be"]);
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["kevin@frisair.be"], tx);
       expect(readAuthEmails).toHaveBeenCalledWith(expect.anything(), [profileId]);
       expect(revalidatePath).toHaveBeenCalledWith("/technicians");
       expect(result).toEqual({ redirect: `NEXT_REDIRECT:/technicians?unblocked=${profileId}` });
@@ -1480,22 +1507,22 @@ describe("unblockLogin", () => {
     it("also wipes the address in Supabase Auth when it differs from the profile (issue #141)", async () => {
       readAuthEmails.mockResolvedValue(new Map([[profileId, "Kevin.Wouters@frisair.be"]]));
       await run();
-      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith([
-        "kevin@frisair.be",
-        "Kevin.Wouters@frisair.be",
-      ]);
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(
+        ["kevin@frisair.be", "Kevin.Wouters@frisair.be"],
+        tx,
+      );
     });
 
     it("asks for the same address once when Auth only differs in capitals or spaces", async () => {
       readAuthEmails.mockResolvedValue(new Map([[profileId, " Kevin@FrisAir.be "]]));
       await run();
-      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["kevin@frisair.be"]);
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["kevin@frisair.be"], tx);
     });
 
     it("works for an office colleague as well, and for oneself", async () => {
       existingProfiles.mockResolvedValue([{ ...kevin, email: "sofie@frisair.be" }]);
       const result = await run();
-      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["sofie@frisair.be"]);
+      expect(clearFailedLoginsOfAccount).toHaveBeenCalledWith(["sofie@frisair.be"], tx);
       expect(result.redirect).toContain("/technicians?unblocked=");
     });
 
@@ -1506,19 +1533,40 @@ describe("unblockLogin", () => {
       expect(second).toEqual(first);
     });
 
-    it("logs the id of who lifted it and of the profile, and nothing else", async () => {
+    it("writes login_unblocked in the same transaction as the lifting: who and which profile, nothing else", async () => {
       readAuthEmails.mockResolvedValue(new Map([[profileId, "auth@frisair.be"]]));
       await run();
-      expect(consoleInfo).toHaveBeenCalledTimes(1);
-      const [, json] = consoleInfo.mock.calls[0] as [string, string];
-      expect(JSON.parse(json)).toEqual({
-        event: "login_unblocked",
-        by: sofie.id,
-        profile: profileId,
+      expect(audit.record).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith(tx, {
+        action: "login_unblocked",
+        outcome: "success",
+        actorId: sofie.id,
+        objectId: profileId,
       });
-      expect(JSON.stringify(consoleInfo.mock.calls)).not.toMatch(
+      // The event and the lifting are in the one transaction that `db.transaction` opened.
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(clearFailedLoginsOfAccount.mock.calls[0]?.[1]).toBe(audit.record.mock.calls[0]?.[0]);
+      expect(JSON.stringify(audit.record.mock.calls)).not.toMatch(
         /frisair\.be|@|\d+\.\d+\.\d+\.\d+/,
       );
+      // The old line in the server log is gone: the audit log has it now.
+      expect(consoleInfo).not.toHaveBeenCalled();
+    });
+
+    it("lifts nothing for good when the event cannot be written (the transaction fails)", async () => {
+      audit.record.mockRejectedValue(new Error("audit insert failed"));
+      const result = await run();
+      expect(result.state).toMatchObject({
+        ok: false,
+        formError: "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
+      });
+      expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("writes no event for a refused profile", async () => {
+      existingProfiles.mockResolvedValue([{ ...kevin, isActive: false }]);
+      await run();
+      expect(audit.record).not.toHaveBeenCalled();
     });
   });
 
@@ -1543,5 +1591,264 @@ describe("unblockLogin", () => {
       expect((await run()).state).toMatchObject({ ok: false });
       expect(clearFailedLoginsOfAccount).not.toHaveBeenCalled();
     });
+  });
+});
+
+// ADR-0007: what the technician actions write to the audit log. The effect of these actions lies at
+// Supabase Auth, so the event comes after the change and a failing log never fails the action
+// (`tryRecordAuditEvent`); only `unblockLogin` (our own table) writes in its transaction, tested above.
+describe("the audit log (ADR-0007)", () => {
+  const id = authUserId;
+  const pending = {
+    id,
+    email: "yana@frisair.be",
+    fullName: "Yana Willems",
+    role: "technician",
+    isActive: true,
+    invitePending: true,
+  };
+
+  it("notes technician_invited with who invited and the new profile, no name and no address", async () => {
+    await inviteTechnician(null, form(valid));
+    expect(audit.tryRecord).toHaveBeenCalledTimes(1);
+    expect(audit.tryRecord).toHaveBeenCalledWith(expect.anything(), {
+      action: "technician_invited",
+      outcome: "success",
+      actorId: "s1",
+      objectId: authUserId,
+    });
+    expect(JSON.stringify(audit.tryRecord.mock.calls)).not.toMatch(/kevin|frisair|@/i);
+  });
+
+  it.each([
+    ["a profile with this address exists", () => existingProfiles.mockResolvedValue([{ id: "x" }])],
+    [
+      "Auth refuses the address",
+      () =>
+        inviteUserByEmail.mockResolvedValue({
+          data: { user: null },
+          error: new AuthApiError("nope", 500, "unexpected_failure"),
+        }),
+    ],
+    ["a lost race", () => returning.mockResolvedValue([])],
+  ])("notes no invitation when %s", async (_name, arrange) => {
+    arrange();
+    await inviteTechnician(null, form(valid));
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("notes invitation_resent after the mail went out", async () => {
+    findFirst.mockResolvedValue(pending);
+    await resendInvite(null, form({ id }));
+    expect(audit.tryRecord).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      action: "invitation_resent",
+      outcome: "success",
+      actorId: "s1",
+      objectId: id,
+    });
+  });
+
+  it("notes nothing when the invitation could not be resent", async () => {
+    findFirst.mockResolvedValue(pending);
+    inviteUserByEmail.mockResolvedValue({
+      data: { user: null },
+      error: new AuthApiError("nope", 500, "unexpected_failure"),
+    });
+    await resendInvite(null, form({ id }));
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  /** The calls in the order they happened, to see that the event comes before the block and inside the transaction. */
+  function trackOrder() {
+    const order: string[] = [];
+    let inside = false;
+    transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
+      inside = true;
+      try {
+        return await callback(tx);
+      } finally {
+        inside = false;
+        order.push("transaction ended");
+      }
+    });
+    updateUserById.mockImplementation(async (_id: string, attributes: { ban_duration: string }) => {
+      order.push(`ban ${attributes.ban_duration}${inside ? " (inside)" : ""}`);
+      return { error: null };
+    });
+    audit.record.mockImplementation(async (db: unknown, event: { action: string }) => {
+      order.push(`event ${event.action}${db === tx && inside ? " (inside, with tx)" : ""}`);
+    });
+    return order;
+  }
+
+  it("writes technician_deactivated inside the transaction, before the block of the Auth account", async () => {
+    deactivateTechnicianProfile.mockResolvedValue({ kind: "deactivated", fullName: "Bram Claes" });
+    const order = trackOrder();
+    await deactivateTechnician(null, form({ id }));
+    expect(order).toEqual([
+      "event technician_deactivated (inside, with tx)",
+      "ban 87600h (inside)",
+      "transaction ended",
+    ]);
+    expect(audit.record).toHaveBeenCalledExactlyOnceWith(tx, {
+      action: "technician_deactivated",
+      outcome: "success",
+      actorId: "s1",
+      objectId: id,
+    });
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("does not switch the technician off when the event cannot be written: Auth is never touched", async () => {
+    deactivateTechnicianProfile.mockResolvedValue({ kind: "deactivated", fullName: "Bram Claes" });
+    audit.record.mockRejectedValue(new Error("audit down"));
+    const state = await deactivateTechnician(null, form({ id }));
+    expect(state?.ok).toBe(false);
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("rolls the event back with the transaction when the block fails: nothing is lifted afterwards", async () => {
+    deactivateTechnicianProfile.mockResolvedValue({ kind: "deactivated", fullName: "Bram Claes" });
+    const order = trackOrder();
+    updateUserById.mockImplementation(async () => {
+      order.push("ban failed (inside)");
+      return { error: new AuthApiError("nope", 500, "unexpected_failure") };
+    });
+    const state = await deactivateTechnician(null, form({ id }));
+    expect(state?.ok).toBe(false);
+    expect(order).toEqual([
+      "event technician_deactivated (inside, with tx)",
+      "ban failed (inside)",
+      "transaction ended",
+    ]);
+    expect(updateUserById).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes nothing when the technician was switched off already", async () => {
+    deactivateTechnicianProfile.mockResolvedValue({ kind: "already-disabled", fullName: "Bram" });
+    await deactivateTechnician(null, form({ id }));
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("writes technician_reactivated inside the transaction, before the block is lifted", async () => {
+    reactivateTechnicianProfile.mockResolvedValue({ kind: "reactivated", fullName: "Tom" });
+    const order = trackOrder();
+    await reactivateTechnician(null, form({ id }));
+    expect(order).toEqual([
+      "event technician_reactivated (inside, with tx)",
+      "ban none (inside)",
+      "transaction ended",
+    ]);
+    expect(audit.record).toHaveBeenCalledExactlyOnceWith(tx, {
+      action: "technician_reactivated",
+      outcome: "success",
+      actorId: "s1",
+      objectId: id,
+    });
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("does not switch the technician on when the event cannot be written: Auth is never touched", async () => {
+    reactivateTechnicianProfile.mockResolvedValue({ kind: "reactivated", fullName: "Tom" });
+    audit.record.mockRejectedValue(new Error("audit down"));
+    const state = await reactivateTechnician(null, form({ id }));
+    expect(state?.ok).toBe(false);
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it("rolls the event back with the transaction when lifting the block fails", async () => {
+    reactivateTechnicianProfile.mockResolvedValue({ kind: "reactivated", fullName: "Tom" });
+    const order = trackOrder();
+    updateUserById.mockImplementation(async () => {
+      order.push("ban failed (inside)");
+      return { error: new AuthApiError("nope", 500, "unexpected_failure") };
+    });
+    const state = await reactivateTechnician(null, form({ id }));
+    expect(state?.ok).toBe(false);
+    expect(order).toEqual([
+      "event technician_reactivated (inside, with tx)",
+      "ban failed (inside)",
+      "transaction ended",
+    ]);
+    expect(updateUserById).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes nothing when the technician was active already", async () => {
+    reactivateTechnicianProfile.mockResolvedValue({ kind: "already-active", fullName: "Tom" });
+    await reactivateTechnician(null, form({ id }));
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("writes invitation_revoked inside the transaction of the revoke, before the block", async () => {
+    revokeInvitationProfile.mockResolvedValue({ kind: "revoked", fullName: "Yana Willems" });
+    const order = trackOrder();
+    await revokeInvitation(null, form({ id }));
+    expect(order).toEqual([
+      "event invitation_revoked (inside, with tx)",
+      "ban 87600h (inside)",
+      "transaction ended",
+    ]);
+    expect(audit.record).toHaveBeenCalledExactlyOnceWith(tx, {
+      action: "invitation_revoked",
+      outcome: "success",
+      actorId: "s1",
+      objectId: id,
+    });
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("keeps the invitation when the event cannot be written: Auth is never touched", async () => {
+    revokeInvitationProfile.mockResolvedValue({ kind: "revoked", fullName: "Yana Willems" });
+    audit.record.mockRejectedValue(new Error("audit down"));
+    findFirst.mockResolvedValue({ id });
+    const state = await revokeInvitation(null, form({ id }));
+    expect(state?.ok).toBe(false);
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("writes no second event when the commit seemed to fail but the profile is gone: the event was in that transaction", async () => {
+    revokeInvitationProfile.mockResolvedValue({ kind: "revoked", fullName: "Yana Willems" });
+    transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
+      await callback(tx);
+      throw new Error("commit failed");
+    });
+    findFirst.mockResolvedValue(undefined);
+    const state = await revokeInvitation(null, form({ id }));
+    expect(state?.ok).toBe(true);
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("keeps the invitation when the commit failed and the profile is still there", async () => {
+    revokeInvitationProfile.mockResolvedValue({ kind: "revoked", fullName: "Yana Willems" });
+    transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
+      await callback(tx);
+      throw new Error("commit failed");
+    });
+    findFirst.mockResolvedValue({ id });
+    await revokeInvitation(null, form({ id }));
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+    expect(updateUserById).toHaveBeenLastCalledWith(id, { ban_duration: "none" });
+  });
+
+  it.each([
+    ["inviteTechnician", () => inviteTechnician(null, form(valid))],
+    ["resendInvite", () => resendInvite(null, form({ id }))],
+    ["deactivateTechnician", () => deactivateTechnician(null, form({ id }))],
+    ["reactivateTechnician", () => reactivateTechnician(null, form({ id }))],
+    ["revokeInvitation", () => revokeInvitation(null, form({ id }))],
+  ])("%s notes access_denied for a signed-in user with the wrong role", async (name, call) => {
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
+    await call();
+    expect(audit.denied).toHaveBeenCalledExactlyOnceWith(expect.anything(), refusal, {
+      operation: name,
+      requiredRole: "backoffice",
+    });
+    expect(audit.tryRecord).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const { verifyOtp, signOut, findProfile, set, insertRow, deleteRows, cookieStore } = vi.hoisted(
   () => ({
     deleteRows: vi.fn(),
@@ -18,8 +37,13 @@ const { verifyOtp, signOut, findProfile, set, insertRow, deleteRows, cookieStore
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { verifyOtp, signOut } }),
 }));
+const fakeDb = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock("@/db/client", () => ({
-  getDb: () => ({
+  getDb: () => fakeDb.current,
+}));
+fakeDb.current = (() => {
+  const db: Record<string, unknown> = {
+    transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback(db),
     query: { profiles: { findFirst: findProfile } },
     delete: () => ({ where: deleteRows }),
     insert: () => ({
@@ -34,8 +58,9 @@ vi.mock("@/db/client", () => ({
         return { where: () => Promise.resolve() };
       },
     }),
-  }),
-}));
+  };
+  return db;
+})();
 vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -308,5 +333,67 @@ describe("confirmLink: a recovery link of somebody who has a password (wachtwoor
   it("uses the reset wording for a recovery link without a token", async () => {
     await expect(press({ type: "recovery" })).rejects.toThrow(RESET_INVALID);
     expect(verifyOtp).not.toHaveBeenCalled();
+  });
+});
+
+describe("confirmLink: the audit log (ADR-0007)", () => {
+  it.each(["invite", "recovery"] as const)(
+    "notes a verified %s link of a pending technician inside the transaction",
+    async (type) => {
+      await expect(press({ token_hash: TOKEN, type })).rejects.toThrow("NEXT_REDIRECT");
+      expect(audit.record).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith(fakeDb.current, {
+        action: "link_verified",
+        outcome: "success",
+        actorId: "u1",
+        objectId: "u1",
+        details: { kind: type },
+      });
+      expect(audit.tryRecord).not.toHaveBeenCalled();
+    },
+  );
+
+  it("notes a verified reset link of somebody with a password", async () => {
+    findProfile.mockResolvedValue(activeBackoffice);
+    await expect(press({ token_hash: TOKEN, type: "recovery" })).rejects.toThrow("NEXT_REDIRECT");
+    expect(audit.record).toHaveBeenCalledWith(
+      fakeDb.current,
+      expect.objectContaining({ action: "link_verified", outcome: "success" }),
+    );
+  });
+
+  it("sends the visitor away when the audit write fails: no link without a trace", async () => {
+    audit.record.mockRejectedValue(new Error("audit down"));
+    await expect(press()).rejects.toThrow(UNAVAILABLE);
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it.each([
+    ["no profile", undefined],
+    ["a deactivated profile", { ...pendingTechnician, isActive: false }],
+    ["a pending profile that is not a technician", { ...pendingTechnician, role: "backoffice" }],
+    ["a profile that already has a password", { ...pendingTechnician, invitePending: false }],
+  ])("notes a refused link of a valid token for %s", async (_name, profile) => {
+    findProfile.mockResolvedValue(profile);
+    await expect(press()).rejects.toThrow(INVALID);
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).toHaveBeenCalledWith(fakeDb.current, {
+      action: "link_verified",
+      outcome: "refused",
+      actorId: "u1",
+      objectId: "u1",
+      details: { kind: "invite" },
+    });
+  });
+
+  it("notes nothing for a token that is not valid (anybody can send those)", async () => {
+    verifyOtp.mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthApiError("expired", 403, "otp_expired"),
+    });
+    await expect(press()).rejects.toThrow(INVALID);
+    await expect(press({})).rejects.toThrow(INVALID);
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, gt, inArray, isNull, lt, ne, or } from "drizzle-orm";
 import { headers } from "next/headers";
 
-import { getDb } from "@/db/client";
+import { getDb, type Database } from "@/db/client";
 import { authAttempts } from "@/db/schema";
 
 import type { AuthAttemptKind } from "./attempt-kinds";
@@ -14,7 +14,7 @@ import {
   accountBlockedUntil,
   clientIpFromHeader,
   isLoginBlocked,
-  isPasswordResetOverLimit,
+  passwordResetLimitHit,
   loginBlocksFor,
   normalizeAttemptEmail,
   roundUpToMinute,
@@ -183,6 +183,8 @@ export function noteFailedLogin(): void {
  */
 export async function clearFailedLoginsOfAccount(
   emails: string | readonly (string | null | undefined)[],
+  /** The database or a transaction; `unblockLogin` passes its transaction, so the event is part of it. */
+  db: Pick<Database, "update"> = getDb(),
 ): Promise<void> {
   const keys = new Set<string>();
   for (const email of typeof emails === "string" ? [emails] : emails) {
@@ -194,7 +196,7 @@ export async function clearFailedLoginsOfAccount(
   if (keys.size === 0) {
     return;
   }
-  await getDb()
+  await db
     .update(authAttempts)
     .set({ clearedAt: new Date() })
     .where(
@@ -266,7 +268,10 @@ export async function reservePasswordResetRequest(
   email: string,
   ip: string,
   now: Date = new Date(),
-): Promise<{ allowed: boolean }> {
+): Promise<{
+  allowed: boolean;
+  /** The limit that was hit, when not allowed (for the audit log). */ rule?: "account" | "ip";
+}> {
   const db = getDb();
   await deleteExpiredAttempts(db, now);
   const id = await writeDown(db, "password_reset", { email, ip }, now);
@@ -287,10 +292,11 @@ export async function reservePasswordResetRequest(
       ),
     );
 
-  if (isPasswordResetOverLimit(rows, { email, ip })) {
+  const rule = passwordResetLimitHit(rows, { email, ip });
+  if (rule) {
     await removeRow(db, id);
     logEvent("warn", "password_reset_limited");
-    return { allowed: false };
+    return { allowed: false, rule };
   }
   return { allowed: true };
 }

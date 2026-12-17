@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getDb } from "@/db/client";
 import { profiles, recoverySessions } from "@/db/schema";
+import { recordAuditEvent, tryRecordAuditEvent } from "@/lib/audit";
 import { clearFailedLoginsOfAccount } from "@/lib/auth/attempt-limiter";
 import { endLocalSession } from "@/lib/auth/login-redirect";
 import { deleteEndedRecoveryRows, readDatabaseTime } from "@/lib/auth/recovery-rows";
@@ -178,13 +179,34 @@ export async function setPassword(
           );
         },
       );
+      // The password lives at Supabase Auth and has changed already: the event is written after it,
+      // and a failure only goes to the server log (ADR-0007), so the user is not asked to start over.
+      await tryRecordAuditEvent(db, {
+        action: "password_set",
+        outcome: "success",
+        actorId: state.user.id,
+        objectId: state.user.id,
+        details: { mode: "reset" },
+      });
       destination = homePathForRole(state.user.role);
     } else {
-      const [updated] = await db
-        .update(profiles)
-        .set({ invitePending: false, inviteVerifiedAt: null })
-        .where(and(eq(profiles.id, state.user.id), eq(profiles.invitePending, true)))
-        .returning({ role: profiles.role });
+      // The part in our own `profiles` table and its event are saved together (ADR-0007).
+      const updated = await db.transaction(async (tx) => {
+        const [changed] = await tx
+          .update(profiles)
+          .set({ invitePending: false, inviteVerifiedAt: null })
+          .where(and(eq(profiles.id, state.user.id), eq(profiles.invitePending, true)))
+          .returning({ role: profiles.role });
+        // Also when a second submit got there first: this request did set the password.
+        await recordAuditEvent(tx, {
+          action: "password_set",
+          outcome: "success",
+          actorId: state.user.id,
+          objectId: state.user.id,
+          details: { mode: "invite" },
+        });
+        return changed;
+      });
       // No row: a second submit got there first. The password is set either way.
       const role =
         updated?.role ??

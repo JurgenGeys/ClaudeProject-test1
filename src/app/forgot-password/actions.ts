@@ -5,6 +5,7 @@ import { after } from "next/server";
 
 import { getDb } from "@/db/client";
 import { profiles } from "@/db/schema";
+import { tryRecordAuditEvent, tryRecordPasswordResetRefused } from "@/lib/audit";
 import { getClientIp, reservePasswordResetRequest } from "@/lib/auth/attempt-limiter";
 import { getInviteRedirectUrl } from "@/lib/site-url";
 import { createSupabaseCredentialsClient } from "@/lib/supabase/credentials";
@@ -52,12 +53,21 @@ export async function requestPasswordReset(
 
   after(async () => {
     try {
-      const { allowed } = await reservePasswordResetRequest(email, ip);
+      const { allowed, rule } = await reservePasswordResetRequest(email, ip);
       if (!allowed) {
+        // Once per hour per rule: a refusal can be provoked as often as somebody likes.
+        await tryRecordPasswordResetRefused(getDb(), rule);
         return;
       }
       const profile = await getDb().query.profiles.findFirst({
         where: eq(sql`lower(${profiles.email})`, email),
+      });
+      // Written for every request that passes the limit, whether the address exists or not, and
+      // inside the same `after()` as the mail, so the answer to the visitor shows no difference.
+      await tryRecordAuditEvent(getDb(), {
+        action: "password_reset_requested",
+        outcome: "success",
+        objectId: profile?.id ?? null,
       });
       if (!profile || !profile.isActive) {
         return;

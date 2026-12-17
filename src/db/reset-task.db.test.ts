@@ -163,6 +163,8 @@ describe("resetTaskInTransaction", () => {
         assigneeName: "Kevin Wouters",
         scheduledDate: "2030-04-02",
         startTime: "08:00:00",
+        fromStatus: "picked_up",
+        toStatus: "assigned",
       });
       expect(await readTask(tx, task.id)).toMatchObject({
         status: "assigned",

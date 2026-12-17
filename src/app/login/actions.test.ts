@@ -4,6 +4,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // bundle and the database client needs DATABASE_URL.
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 // `verifier` checks the password without cookies; `server` writes the session to the cookies.
 const signInWithPassword = vi.fn();
 const verifierSignOut = vi.fn();
@@ -578,5 +597,85 @@ describe("login: limit on attempts (ADR-0005)", () => {
     expect(state?.formError).toBe(mismatch);
     expect(beginLoginAttempt).not.toHaveBeenCalled();
     expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+});
+
+describe("login: the audit log (ADR-0007)", () => {
+  const wrongPassword = {
+    data: { user: null, session: null },
+    error: new AuthApiError("Invalid login credentials", 400, "invalid_credentials"),
+  };
+  const right = { data: { user: { id: "u1" }, session }, error: null };
+
+  it("notes a failed login without address, IP address or password", async () => {
+    signInWithPassword.mockResolvedValue(wrongPassword);
+    await login(null, form(credentials));
+    expect(audit.tryRecord).toHaveBeenCalledTimes(1);
+    expect(audit.tryRecord).toHaveBeenCalledWith(expect.anything(), {
+      action: "login_failed",
+      outcome: "refused",
+      details: { reason: "invalid_credentials" },
+    });
+    const noted = JSON.stringify(audit.tryRecord.mock.calls);
+    expect(noted).not.toContain(credentials.email);
+    expect(noted).not.toContain(credentials.password);
+    expect(noted).not.toContain(IP);
+  });
+
+  it("notes a right password on a deactivated profile as login_refused_inactive", async () => {
+    signInWithPassword.mockResolvedValue(right);
+    findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: false });
+    await login(null, form(credentials));
+    expect(audit.tryRecord).toHaveBeenCalledWith(expect.anything(), {
+      action: "login_refused_inactive",
+      outcome: "refused",
+      actorId: "u1",
+      objectId: "u1",
+    });
+  });
+
+  it.each([
+    ["no profile", undefined],
+    ["a pending invitation", { id: "u1", role: "technician", isActive: true, invitePending: true }],
+  ])("notes %s as an ordinary failed login", async (_name, profile) => {
+    signInWithPassword.mockResolvedValue(right);
+    findProfile.mockResolvedValue(profile);
+    await login(null, form(credentials));
+    expect(audit.tryRecord).toHaveBeenCalledWith(expect.anything(), {
+      action: "login_failed",
+      outcome: "refused",
+      details: { reason: "invalid_credentials" },
+    });
+  });
+
+  it("notes a successful login with the role only, after the session is stored", async () => {
+    signInWithPassword.mockResolvedValue(right);
+    findProfile.mockResolvedValue({ id: "u1", role: "backoffice", isActive: true });
+    await expect(login(null, form(credentials))).rejects.toThrow("NEXT_REDIRECT:/tasks");
+    expect(audit.tryRecord).toHaveBeenCalledWith(expect.anything(), {
+      action: "login_succeeded",
+      outcome: "success",
+      actorId: "u1",
+      objectId: "u1",
+      details: { role: "backoffice" },
+    });
+    expect(setSession.mock.invocationCallOrder[0]).toBeLessThan(
+      audit.tryRecord.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("notes a block through the once-per-block writer, and nothing else", async () => {
+    const blocks = { ...noBlocks, account: new Date("2026-01-01T10:00:00Z") };
+    beginLoginAttempt.mockResolvedValue({ allowed: false, blocks });
+    const state = await login(null, form(credentials));
+    expect(state?.formError).toBe(TOO_MANY);
+    expect(audit.blocked).toHaveBeenCalledWith(expect.anything(), blocks);
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("notes nothing for a form that fails validation", async () => {
+    await login(null, form({ email: "", password: "" }));
+    expect(audit.tryRecord).not.toHaveBeenCalled();
   });
 });

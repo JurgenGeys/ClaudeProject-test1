@@ -3,6 +3,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const { resetPasswordForEmail, findProfile, after, afterTasks } = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
   findProfile: vi.fn(),
@@ -215,5 +234,49 @@ describe("requestPasswordReset: limit per address and per IP address (ADR-0005)"
     const answer = await request("geen-adres");
     expect(answer).toMatchObject({ sent: false });
     expect(reservePasswordResetRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe("requestPasswordReset: the audit log (ADR-0007)", () => {
+  it("notes a request of a known address with the profile as object, and no address", async () => {
+    await request(EMAIL);
+    expect(audit.tryRecord).toHaveBeenCalledTimes(1);
+    expect(audit.tryRecord).toHaveBeenCalledWith(expect.anything(), {
+      action: "password_reset_requested",
+      outcome: "success",
+      objectId: "u1",
+    });
+    expect(JSON.stringify(audit.tryRecord.mock.calls)).not.toContain(EMAIL);
+    expect(JSON.stringify(audit.tryRecord.mock.calls)).not.toContain("203.0.113.7");
+  });
+
+  it.each([
+    ["an address without a profile", undefined],
+    ["a deactivated user", { ...activeProfile, isActive: false }],
+  ])("notes a request for %s as well, so the log shows no difference", async (_name, profile) => {
+    findProfile.mockResolvedValue(profile);
+    await request(EMAIL);
+    expect(audit.tryRecord).toHaveBeenCalledWith(expect.anything(), {
+      action: "password_reset_requested",
+      outcome: "success",
+      objectId: profile?.id ?? null,
+    });
+  });
+
+  it.each(["account", "ip"] as const)(
+    "notes a refusal by the %s rule through the once-per-hour writer",
+    async (rule) => {
+      reservePasswordResetRequest.mockResolvedValue({ allowed: false, rule });
+      await request(EMAIL);
+      expect(audit.resetRefused).toHaveBeenCalledWith(expect.anything(), rule);
+      expect(audit.tryRecord).not.toHaveBeenCalled();
+      expect(JSON.stringify(audit.resetRefused.mock.calls)).not.toContain(EMAIL);
+    },
+  );
+
+  it("notes nothing for a malformed address", async () => {
+    await request("geen-adres");
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+    expect(audit.resetRefused).not.toHaveBeenCalled();
   });
 });

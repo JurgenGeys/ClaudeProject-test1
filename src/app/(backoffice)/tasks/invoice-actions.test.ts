@@ -4,6 +4,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // bundle and the database client needs DATABASE_URL.
 vi.mock("server-only", () => ({}));
 
+// The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`); here the
+// writer only records what the action asks of it.
+const audit = vi.hoisted(() => ({
+  record: vi.fn(),
+  records: vi.fn(),
+  tryRecord: vi.fn(),
+  denied: vi.fn(),
+  blocked: vi.fn(),
+  resetRefused: vi.fn(),
+}));
+vi.mock("@/lib/audit", () => ({
+  recordAuditEvent: (...args: unknown[]) => audit.record(...args),
+  recordAuditEvents: (...args: unknown[]) => audit.records(...args),
+  tryRecordAuditEvent: (...args: unknown[]) => audit.tryRecord(...args),
+  recordAccessDenied: (...args: unknown[]) => audit.denied(...args),
+  tryRecordLoginBlocked: (...args: unknown[]) => audit.blocked(...args),
+  tryRecordPasswordResetRefused: (...args: unknown[]) => audit.resetRefused(...args),
+}));
+
 const requireRole = vi.fn();
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
   // Keep the real AuthError class: the actions recognize it with `instanceof`.
@@ -82,16 +101,22 @@ beforeEach(() => {
   markInvoicedInTransaction.mockResolvedValue({
     kind: "done",
     marked: [1001],
+    markedIds: ["t-1001"],
     alreadyInvoiced: [],
     changed: [],
   });
-  unmarkInvoicedInTransaction.mockResolvedValue({ kind: "unmarked", number: 1001 });
+  unmarkInvoicedInTransaction.mockResolvedValue({ kind: "unmarked", id: "t-1001", number: 1001 });
 });
 
 describe("markInvoiced: who may do it", () => {
   it("requires the backoffice role before it reads the form or touches the database", async () => {
-    requireRole.mockRejectedValue(new AuthError("forbidden"));
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
     const { result } = await run(() => markInvoiced(null, markForm("list", 1001)));
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), refusal, {
+      operation: "markInvoiced",
+      requiredRole: "backoffice",
+    });
     expect(requireRole).toHaveBeenCalledWith("backoffice");
     expect(result).toEqual({
       ok: false,
@@ -147,6 +172,7 @@ describe("markInvoiced: the form", () => {
     markInvoicedInTransaction.mockResolvedValue({
       kind: "done",
       marked: [1001, 1002],
+      markedIds: ["t-1001", "t-1002"],
       alreadyInvoiced: [],
       changed: [],
     });
@@ -166,6 +192,7 @@ describe("markInvoiced: the result", () => {
     markInvoicedInTransaction.mockResolvedValue({
       kind: "done",
       marked: [1001, 1002, 1003],
+      markedIds: ["t-1001", "t-1002", "t-1003"],
       alreadyInvoiced: [],
       changed: [],
     });
@@ -183,6 +210,7 @@ describe("markInvoiced: the result", () => {
     markInvoicedInTransaction.mockResolvedValue({
       kind: "done",
       marked: [1001],
+      markedIds: ["t-1001"],
       alreadyInvoiced: [1002, 1003],
       changed: [1004],
     });
@@ -203,6 +231,7 @@ describe("markInvoiced: the result", () => {
     markInvoicedInTransaction.mockResolvedValue({
       kind: "done",
       marked: [],
+      markedIds: [],
       alreadyInvoiced: [1001],
       changed: [],
     });
@@ -227,6 +256,7 @@ describe("markInvoiced: the result", () => {
     markInvoicedInTransaction.mockResolvedValue({
       kind: "done",
       marked: [],
+      markedIds: [],
       alreadyInvoiced: [1001],
       changed: [],
     });
@@ -250,7 +280,12 @@ describe("markInvoiced: the result", () => {
   ])(
     "from the page of one task, a task that is %s gives its message and a reload button",
     async (_name, lists, message) => {
-      markInvoicedInTransaction.mockResolvedValue({ kind: "done", marked: [], ...lists });
+      markInvoicedInTransaction.mockResolvedValue({
+        kind: "done",
+        marked: [],
+        markedIds: [],
+        ...lists,
+      });
       const { result, redirected } = await run(() => markInvoiced(null, markForm("task", 1001)));
       expect(redirected).toBeNull();
       expect(result).toEqual({ ok: false, kind: "nothing", problems: [message], reload: true });
@@ -335,5 +370,75 @@ describe("unmarkInvoiced", () => {
     const { result } = await run(() => unmarkInvoiced(null, data()));
     expect(result).toMatchObject({ ok: false, reload: false });
     expect(consoleError).toHaveBeenCalled();
+  });
+});
+
+describe("markInvoiced and unmarkInvoiced: the audit log (ADR-0007)", () => {
+  it("writes one task_invoiced per marked task, in one call and the same transaction", async () => {
+    markInvoicedInTransaction.mockResolvedValue({
+      kind: "done",
+      marked: [1001, 1002],
+      markedIds: ["t-1001", "t-1002"],
+      alreadyInvoiced: [1003],
+      changed: [],
+    });
+    await run(() => markInvoiced(null, markForm("list", 1001, 1002, 1003)));
+    expect(audit.records).toHaveBeenCalledTimes(1);
+    expect(audit.records).toHaveBeenCalledWith(tx, [
+      { action: "task_invoiced", outcome: "success", actorId: "s1", objectId: "t-1001" },
+      { action: "task_invoiced", outcome: "success", actorId: "s1", objectId: "t-1002" },
+    ]);
+  });
+
+  it("notes nothing for a task that was left out (already invoiced or changed)", async () => {
+    markInvoicedInTransaction.mockResolvedValue({
+      kind: "done",
+      marked: [],
+      markedIds: [],
+      alreadyInvoiced: [1001],
+      changed: [1002],
+    });
+    await run(() => markInvoiced(null, markForm("list", 1001, 1002)));
+    expect(audit.records).toHaveBeenCalledWith(tx, []);
+  });
+
+  it("writes nothing when the transaction refuses the user", async () => {
+    markInvoicedInTransaction.mockResolvedValue({ kind: "refused", reason: "wrong_role" });
+    await run(() => markInvoiced(null, markForm("list", 1001)));
+    expect(audit.records).not.toHaveBeenCalled();
+  });
+
+  it("marks nothing when the events cannot be written (the transaction fails)", async () => {
+    audit.records.mockRejectedValue(new Error("audit insert failed"));
+    const { result } = await run(() => markInvoiced(null, markForm("list", 1001)));
+    expect(result).toMatchObject({ ok: false, kind: "error" });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("writes task_invoice_undone when the mark is taken off", async () => {
+    await run(() => unmarkInvoiced(null, form([["task", `1001@${V}`]])));
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(tx, {
+      action: "task_invoice_undone",
+      outcome: "success",
+      actorId: "s1",
+      objectId: "t-1001",
+    });
+  });
+
+  it("writes nothing when taking the mark off was refused", async () => {
+    unmarkInvoicedInTransaction.mockResolvedValue({ kind: "changed" });
+    await run(() => unmarkInvoiced(null, form([["task", `1001@${V}`]])));
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("denies unmarkInvoiced to the wrong role and notes it", async () => {
+    const refusal = new AuthError("forbidden", "t1");
+    requireRole.mockRejectedValue(refusal);
+    await run(() => unmarkInvoiced(null, form([])));
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), refusal, {
+      operation: "unmarkInvoiced",
+      requiredRole: "backoffice",
+    });
   });
 });
