@@ -2,8 +2,10 @@
 -- of a row younger than 90 days, also for the owner of the table (which bypasses Row Level Security and
 -- the revoke). Only rows older than the floor can be deleted: that is the clean-up after the retention
 -- period of 12 months (`src/lib/audit/retention.ts`), and the floor means that a bug in the application
--- cannot wipe the recent log. It protects against mistakes and misuse through the application, not
--- against somebody with the database password, who can drop the trigger (ADR-0007, "Beperking").
+-- cannot wipe the recent log. It protects against the ordinary update and delete paths in the code
+-- (mistakes), not against intent: the application connects as the owner of the table, so arbitrary SQL
+-- (through an SQL injection bug, or somebody with the database password) can drop the trigger
+-- (ADR-0007, "Beperking").
 -- Adds two functions and two triggers; removes and renames nothing. Like 0005 it is written by hand:
 -- drizzle-kit generates no triggers.
 CREATE FUNCTION "public"."audit_events_guard_row"() RETURNS trigger

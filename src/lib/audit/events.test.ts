@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MAX_CORRECTED_MINUTES, MAX_WORKED_MINUTES } from "@/lib/tasks/limits";
 import {
@@ -264,6 +264,11 @@ describe("the hours in the log follow the limits of the application", () => {
       details: { from_minutes: from, to_minutes: to },
     }) as AuditEvent;
 
+  afterEach(() => {
+    vi.doUnmock("@/lib/tasks/limits");
+    vi.resetModules();
+  });
+
   it("accepts the hours of a technician up to MAX_WORKED_MINUTES, and no more", () => {
     expect(() => checkAuditEvent(completed(MAX_WORKED_MINUTES))).not.toThrow();
     expect(() => checkAuditEvent(completed(MAX_WORKED_MINUTES + 1))).toThrow(AuditEventError);
@@ -279,5 +284,19 @@ describe("the hours in the log follow the limits of the application", () => {
 
   it("puts no upper limit on the previous hours: they can be older than a lowered limit", () => {
     expect(() => checkAuditEvent(corrected(MAX_CORRECTED_MINUTES * 10, 60))).not.toThrow();
+  });
+
+  it("follows a changed limit in src/lib/tasks/limits.ts (no copied number)", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/tasks/limits", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@/lib/tasks/limits")>()),
+      MAX_WORKED_MINUTES: 600,
+      MAX_CORRECTED_MINUTES: 1200,
+    }));
+    const changed = await import("./events");
+    expect(() => changed.checkAuditEvent(completed(600))).not.toThrow();
+    expect(() => changed.checkAuditEvent(completed(601))).toThrow(changed.AuditEventError);
+    expect(() => changed.checkAuditEvent(corrected(60, 1200))).not.toThrow();
+    expect(() => changed.checkAuditEvent(corrected(60, 1201))).toThrow(changed.AuditEventError);
   });
 });

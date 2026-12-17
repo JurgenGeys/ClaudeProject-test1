@@ -161,6 +161,13 @@ function constBody(code: string, name: string): Span | null {
   if (arrow === -1) {
     return null;
   }
+  // Only an arrow function that is the initializer itself: `async`, a parameter list or one name, and
+  // optionally a return type. Anything else (`realWipe;`, `wrap(async function () {...})`) is not
+  // followed, so a later arrow in the file cannot stand in for it.
+  const head = code.slice(from, arrow);
+  if (!/^(?:async\s+)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*(?::\s*[^=;{}]+)?\s*$/.test(head)) {
+    return null;
+  }
   let index = arrow + 2;
   while (/\s/.test(code[index] ?? "")) index++;
   if (code[index] === "{") {
@@ -468,6 +475,23 @@ describe("the scan itself", () => {
       expect(findUnloggedEntryPoints(ACTION_FILE, expression, noExceptions)).toHaveLength(2);
       const fixed = `"use server";\nexport const a = async function () { ${logged} };\nexport const b = async () => recordAuditEvent(db, {});\n`;
       expect(findUnloggedEntryPoints(ACTION_FILE, fixed, noExceptions)).toEqual([]);
+    });
+
+    it("an alias or a wrapped function is not mistaken for a later logged arrow function", () => {
+      const later = `export const other = async () => {\n  ${logged}\n};\n`;
+      const alias = `"use server";\nexport const wipe = realWipe;\n${later}`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, alias, noExceptions)).toEqual([
+        `${ACTION_FILE}: cannot find the body of wipe()`,
+      ]);
+      const wrapped = `"use server";\nexport const wipe = wrap(async function () {\n  await x();\n});\n${later}`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, wrapped, noExceptions)).toEqual([
+        `${ACTION_FILE}: cannot find the body of wipe()`,
+      ]);
+    });
+
+    it("an arrow with a typed parameter list, a single parameter or a return type is still followed", () => {
+      const typed = `"use server";\nexport const a = async (id: string): Promise<void> => {\n  await x();\n};\nexport const b = async id => x(id);\nexport const c = (): number => 1;\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, typed, noExceptions)).toHaveLength(3);
     });
 
     it("`export { wipe }` and `export { wipe as other }` after the declaration", () => {

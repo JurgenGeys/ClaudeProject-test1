@@ -259,13 +259,14 @@ goedkeuring voor de migratie zelf), en `recordAuditEvent` op de plaatsen uit de 
 **Integriteit.**
 
 - Een `BEFORE UPDATE OR DELETE`-trigger (rij) en een `BEFORE TRUNCATE`-trigger (statement) gooien een fout, behalve
-  voor `DELETE` van rijen die ouder zijn dan een ondergrens (90 dagen, zie "Bewaartermijn"). Zo kan zelfs de rol
-  die de tabel bezit (en RLS omzeilt) niets wijzigen, en blijft opschonen mogelijk. De trigger staat in een
+  voor `DELETE` van rijen die ouder zijn dan een ondergrens (90 dagen, zie "Bewaartermijn"). De trigger geldt ook voor de rol
+  die de tabel bezit (en RLS omzeilt) en beschermt tegen de gewone update- en deletepaden in de code, en laat opschonen toe. De trigger staat in een
   handgeschreven migratie, zoals `0005` voor `updated_at` (ADR-0003), omdat drizzle-kit geen triggers genereert.
 - **Beperking, eerlijk gezegd**: de app verbindt met de rol `postgres` (README: `DATABASE_URL`, ook via de pooler). Een
   `revoke update, delete` heeft op die rol geen effect, en wie het databasewachtwoord of het Supabase-dashboard heeft,
-  kan de trigger uitschakelen of de tabel laten vallen. De trigger beschermt dus tegen **fouten en misbruik via de
-  app**, niet tegen een beheerder of een aanvaller met databasetoegang. Daar helpt enkel een logdienst buiten de
+  kan de trigger uitschakelen of de tabel laten vallen. De trigger beschermt dus tegen **fouten in de gewone update- en deletepaden van de
+  code**, niet tegen opzet: willekeurige SQL (door een bug met SQL-injectie) kan de trigger uitschakelen, want de app
+  verbindt als eigenaar. Ook een beheerder of aanvaller met databasetoegang wordt niet tegengehouden. Daar helpt enkel een logdienst buiten de
   database (optie D) of een aparte databaserol voor de app met enkel `insert` en `select` op deze tabel. Die rol is
   een extra geheim per klant en daarom niet gekozen (beslist: de trigger volstaat).
 - Een hashketen of ondertekening per rij is overkill voor deze schaal en wordt niet voorgesteld.
@@ -490,9 +491,9 @@ wachten op de goedkeuring van Jurgen in de pull request.
    draait haar niet terug. Buiten een request (een script) wordt niets ingepland; het volgende request doet het. De trigger staat een
    `DELETE` enkel toe voor rijen ouder dan 90 dagen; de app kiest zelf de 12 maanden. De trigger beschermt dus rijen jonger dan 90
    dagen, de app houdt de termijn van 12 maanden aan.
-9. **Technieker uitschakelen, heractiveren en uitnodiging intrekken** schrijven hun gebeurtenis **in de transactie**, na de wijziging
-   van de blokkade bij Supabase Auth. Faalt het schrijven, dan faalt de transactie en draait de bestaande compensatie de blokkade
-   terug: geen wijziging zonder spoor. Enkel wat niet terug te draaien is blijft best effort: uitnodigen en opnieuw uitnodigen
+9. **Technieker uitschakelen, heractiveren en uitnodiging intrekken** schrijven hun gebeurtenis **in de transactie**, **vóór** de wijziging
+   van de blokkade bij Supabase Auth. Faalt het schrijven, dan faalt de transactie en wordt Auth nooit aangeraakt; faalt de
+   blokkade, dan draait de transactie en dus ook de gebeurtenis mee terug: geen wijziging zonder spoor. Enkel wat niet terug te draaien is blijft best effort: uitnodigen en opnieuw uitnodigen
    (de mail is dan al verstuurd; faalt enkel het schrijven, dan wordt dat in de serverlog gezet).
 10. **Een falende logregel bij het openen van een link** (`link_verified`): de actie faalt, de sessie wordt beëindigd en de bezoeker
     ziet de technische melding. Maar Supabase heeft het eenmalige token dan al verbruikt (`verifyOtp`): de techniekers hebben een

@@ -431,17 +431,18 @@ export async function deactivateTechnician(
     outcome = await getDb().transaction(async (tx) => {
       const result = await deactivateTechnicianProfile(tx, id.data);
       if (result.kind === "deactivated") {
-        await changeAuthBan(id.data, AUTH_BAN_DURATION);
-        banned = true;
-        // In the same transaction, after the block: when the event cannot be written, the
-        // transaction fails and the catch below lifts the block again (ADR-0007: a change in our
-        // own database and its event stand or fall together).
+        // In the same transaction, before the block: when the event cannot be written, the
+        // transaction fails and Auth is never touched. When the block fails, the transaction
+        // (and so the event) is rolled back (ADR-0007: a change in our own database and its
+        // event stand or fall together).
         await recordAuditEvent(tx, {
           action: "technician_deactivated",
           outcome: "success",
           actorId,
           objectId: id.data,
         });
+        await changeAuthBan(id.data, AUTH_BAN_DURATION);
+        banned = true;
       } else if (result.kind === "already-disabled") {
         // Also repairs an ambiguous commit: the database says switched off, so make sure Auth
         // agrees. Inside the transaction, so the row lock is still held and a concurrent switch-on
@@ -531,16 +532,16 @@ export async function reactivateTechnician(
     outcome = await getDb().transaction(async (tx) => {
       const result = await reactivateTechnicianProfile(tx, id.data);
       if (result.kind === "reactivated") {
-        await changeAuthBan(id.data, "none");
-        unbanned = true;
-        // In the same transaction, after the block (see `deactivateTechnician`): a failing event
-        // rolls the switch-on back and the catch below sets the block again.
+        // In the same transaction, before the block is lifted (see `deactivateTechnician`): a
+        // failing event rolls the switch-on back without touching Auth.
         await recordAuditEvent(tx, {
           action: "technician_reactivated",
           outcome: "success",
           actorId,
           objectId: id.data,
         });
+        await changeAuthBan(id.data, "none");
+        unbanned = true;
       } else if (result.kind === "already-active") {
         // Also repairs an ambiguous commit: the database says active, so make sure Auth agrees.
         // Inside the transaction (row lock still held); a failure is only logged.
@@ -643,16 +644,17 @@ export async function revokeInvitation(
       const result = await revokeInvitationProfile(tx, id.data);
       if (result.kind === "revoked") {
         revokedName = result.fullName;
-        await changeAuthBan(id.data, AUTH_BAN_DURATION);
-        banned = true;
-        // In the same transaction as the removal of the profile: a committed revoke always has its
-        // event (also after an ambiguous commit), and a rolled-back one has none.
+        // In the same transaction as the removal of the profile, before the block: a committed
+        // revoke always has its event (also after an ambiguous commit), a rolled-back one has
+        // none, and a failing event never touches Auth.
         await recordAuditEvent(tx, {
           action: "invitation_revoked",
           outcome: "success",
           actorId,
           objectId: id.data,
         });
+        await changeAuthBan(id.data, AUTH_BAN_DURATION);
+        banned = true;
       }
       return result;
     });
