@@ -1658,64 +1658,140 @@ describe("the audit log (ADR-0007)", () => {
     expect(audit.tryRecord).not.toHaveBeenCalled();
   });
 
-  it("notes technician_deactivated, and nothing when the technician was switched off already", async () => {
+  /** The calls in the order they happened, to see that the event comes after the block and inside the transaction. */
+  function trackOrder() {
+    const order: string[] = [];
+    let inside = false;
+    transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
+      inside = true;
+      try {
+        return await callback(tx);
+      } finally {
+        inside = false;
+        order.push("transaction ended");
+      }
+    });
+    updateUserById.mockImplementation(async (_id: string, attributes: { ban_duration: string }) => {
+      order.push(`ban ${attributes.ban_duration}${inside ? " (inside)" : ""}`);
+      return { error: null };
+    });
+    audit.record.mockImplementation(async (db: unknown, event: { action: string }) => {
+      order.push(`event ${event.action}${db === tx && inside ? " (inside, with tx)" : ""}`);
+    });
+    return order;
+  }
+
+  it("writes technician_deactivated inside the transaction, after the block of the Auth account", async () => {
     deactivateTechnicianProfile.mockResolvedValue({ kind: "deactivated", fullName: "Bram Claes" });
+    const order = trackOrder();
     await deactivateTechnician(null, form({ id }));
-    expect(audit.tryRecord).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+    expect(order).toEqual([
+      "ban 87600h (inside)",
+      "event technician_deactivated (inside, with tx)",
+      "transaction ended",
+    ]);
+    expect(audit.record).toHaveBeenCalledExactlyOnceWith(tx, {
       action: "technician_deactivated",
       outcome: "success",
       actorId: "s1",
       objectId: id,
     });
-
-    audit.tryRecord.mockClear();
-    deactivateTechnicianProfile.mockResolvedValue({ kind: "already-disabled", fullName: "Bram" });
-    await deactivateTechnician(null, form({ id }));
     expect(audit.tryRecord).not.toHaveBeenCalled();
   });
 
-  it("notes technician_reactivated, and nothing when the technician was active already", async () => {
+  it("does not switch the technician off when the event cannot be written: the block is lifted again", async () => {
+    deactivateTechnicianProfile.mockResolvedValue({ kind: "deactivated", fullName: "Bram Claes" });
+    audit.record.mockRejectedValue(new Error("audit down"));
+    const state = await deactivateTechnician(null, form({ id }));
+    expect(state?.ok).toBe(false);
+    expect(updateUserById).toHaveBeenNthCalledWith(1, id, { ban_duration: "87600h" });
+    expect(updateUserById).toHaveBeenNthCalledWith(2, id, { ban_duration: "none" });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when the technician was switched off already", async () => {
+    deactivateTechnicianProfile.mockResolvedValue({ kind: "already-disabled", fullName: "Bram" });
+    await deactivateTechnician(null, form({ id }));
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("writes technician_reactivated inside the transaction, after the block was lifted", async () => {
     reactivateTechnicianProfile.mockResolvedValue({ kind: "reactivated", fullName: "Tom" });
+    const order = trackOrder();
     await reactivateTechnician(null, form({ id }));
-    expect(audit.tryRecord).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+    expect(order).toEqual([
+      "ban none (inside)",
+      "event technician_reactivated (inside, with tx)",
+      "transaction ended",
+    ]);
+    expect(audit.record).toHaveBeenCalledExactlyOnceWith(tx, {
       action: "technician_reactivated",
       outcome: "success",
       actorId: "s1",
       objectId: id,
     });
-
-    audit.tryRecord.mockClear();
-    reactivateTechnicianProfile.mockResolvedValue({ kind: "already-active", fullName: "Tom" });
-    await reactivateTechnician(null, form({ id }));
     expect(audit.tryRecord).not.toHaveBeenCalled();
   });
 
-  it("notes invitation_revoked, also when the commit seemed to fail but the profile is gone", async () => {
+  it("does not switch the technician on when the event cannot be written: the block is set again", async () => {
+    reactivateTechnicianProfile.mockResolvedValue({ kind: "reactivated", fullName: "Tom" });
+    audit.record.mockRejectedValue(new Error("audit down"));
+    const state = await reactivateTechnician(null, form({ id }));
+    expect(state?.ok).toBe(false);
+    expect(updateUserById).toHaveBeenNthCalledWith(1, id, { ban_duration: "none" });
+    expect(updateUserById).toHaveBeenNthCalledWith(2, id, { ban_duration: "87600h" });
+  });
+
+  it("writes nothing when the technician was active already", async () => {
+    reactivateTechnicianProfile.mockResolvedValue({ kind: "already-active", fullName: "Tom" });
+    await reactivateTechnician(null, form({ id }));
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("writes invitation_revoked inside the transaction of the revoke, after the block", async () => {
     revokeInvitationProfile.mockResolvedValue({ kind: "revoked", fullName: "Yana Willems" });
+    const order = trackOrder();
     await revokeInvitation(null, form({ id }));
-    expect(audit.tryRecord).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+    expect(order).toEqual([
+      "ban 87600h (inside)",
+      "event invitation_revoked (inside, with tx)",
+      "transaction ended",
+    ]);
+    expect(audit.record).toHaveBeenCalledExactlyOnceWith(tx, {
       action: "invitation_revoked",
       outcome: "success",
       actorId: "s1",
       objectId: id,
     });
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
 
-    audit.tryRecord.mockClear();
+  it("keeps the invitation when the event cannot be written: nothing is revoked and the block is lifted", async () => {
+    revokeInvitationProfile.mockResolvedValue({ kind: "revoked", fullName: "Yana Willems" });
+    audit.record.mockRejectedValue(new Error("audit down"));
+    findFirst.mockResolvedValue({ id });
+    const state = await revokeInvitation(null, form({ id }));
+    expect(state?.ok).toBe(false);
+    expect(updateUserById).toHaveBeenNthCalledWith(2, id, { ban_duration: "none" });
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("writes no second event when the commit seemed to fail but the profile is gone: the event was in that transaction", async () => {
+    revokeInvitationProfile.mockResolvedValue({ kind: "revoked", fullName: "Yana Willems" });
     transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
       await callback(tx);
       throw new Error("commit failed");
     });
     findFirst.mockResolvedValue(undefined);
-    await revokeInvitation(null, form({ id }));
-    expect(audit.tryRecord).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
-      action: "invitation_revoked",
-      outcome: "success",
-      actorId: "s1",
-      objectId: id,
-    });
+    const state = await revokeInvitation(null, form({ id }));
+    expect(state?.ok).toBe(true);
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.tryRecord).not.toHaveBeenCalled();
   });
 
-  it("notes no revoke when the profile is still there after a failed commit", async () => {
+  it("keeps the invitation when the commit failed and the profile is still there", async () => {
     revokeInvitationProfile.mockResolvedValue({ kind: "revoked", fullName: "Yana Willems" });
     transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
       await callback(tx);
@@ -1724,6 +1800,7 @@ describe("the audit log (ADR-0007)", () => {
     findFirst.mockResolvedValue({ id });
     await revokeInvitation(null, form({ id }));
     expect(audit.tryRecord).not.toHaveBeenCalled();
+    expect(updateUserById).toHaveBeenLastCalledWith(id, { ban_duration: "none" });
   });
 
   it.each([

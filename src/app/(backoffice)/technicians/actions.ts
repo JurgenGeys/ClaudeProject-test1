@@ -433,6 +433,15 @@ export async function deactivateTechnician(
       if (result.kind === "deactivated") {
         await changeAuthBan(id.data, AUTH_BAN_DURATION);
         banned = true;
+        // In the same transaction, after the block: when the event cannot be written, the
+        // transaction fails and the catch below lifts the block again (ADR-0007: a change in our
+        // own database and its event stand or fall together).
+        await recordAuditEvent(tx, {
+          action: "technician_deactivated",
+          outcome: "success",
+          actorId,
+          objectId: id.data,
+        });
       } else if (result.kind === "already-disabled") {
         // Also repairs an ambiguous commit: the database says switched off, so make sure Auth
         // agrees. Inside the transaction, so the row lock is still held and a concurrent switch-on
@@ -473,12 +482,6 @@ export async function deactivateTechnician(
         openTasks: outcome.openTasks,
       };
     case "deactivated":
-      await tryRecordAuditEvent(getDb(), {
-        action: "technician_deactivated",
-        outcome: "success",
-        actorId,
-        objectId: id.data,
-      });
       revalidatePath(PATH);
       return { ok: true, message: TECHNICIAN_ACTION_MESSAGES.deactivated(outcome.fullName) };
   }
@@ -530,6 +533,14 @@ export async function reactivateTechnician(
       if (result.kind === "reactivated") {
         await changeAuthBan(id.data, "none");
         unbanned = true;
+        // In the same transaction, after the block (see `deactivateTechnician`): a failing event
+        // rolls the switch-on back and the catch below sets the block again.
+        await recordAuditEvent(tx, {
+          action: "technician_reactivated",
+          outcome: "success",
+          actorId,
+          objectId: id.data,
+        });
       } else if (result.kind === "already-active") {
         // Also repairs an ambiguous commit: the database says active, so make sure Auth agrees.
         // Inside the transaction (row lock still held); a failure is only logged.
@@ -562,12 +573,6 @@ export async function reactivateTechnician(
     case "invited":
       return refused(TECHNICIAN_ACTION_MESSAGES.notDisabled(outcome.fullName));
     case "reactivated":
-      await tryRecordAuditEvent(getDb(), {
-        action: "technician_reactivated",
-        outcome: "success",
-        actorId,
-        objectId: id.data,
-      });
       revalidatePath(PATH);
       return { ok: true, message: TECHNICIAN_ACTION_MESSAGES.reactivated(outcome.fullName) };
   }
@@ -640,6 +645,14 @@ export async function revokeInvitation(
         revokedName = result.fullName;
         await changeAuthBan(id.data, AUTH_BAN_DURATION);
         banned = true;
+        // In the same transaction as the removal of the profile: a committed revoke always has its
+        // event (also after an ambiguous commit), and a rolled-back one has none.
+        await recordAuditEvent(tx, {
+          action: "invitation_revoked",
+          outcome: "success",
+          actorId,
+          objectId: id.data,
+        });
       }
       return result;
     });
@@ -673,12 +686,6 @@ export async function revokeInvitation(
     }
     // The profile is gone: the revoke happened. Keep the block and finish the job.
     await deleteAccountQuietly(id.data);
-    await tryRecordAuditEvent(getDb(), {
-      action: "invitation_revoked",
-      outcome: "success",
-      actorId,
-      objectId: id.data,
-    });
     revalidatePath(PATH);
     return {
       ok: true,
@@ -697,12 +704,6 @@ export async function revokeInvitation(
       return refused(TECHNICIAN_ACTION_MESSAGES.hasRecords(outcome.fullName));
     case "revoked":
       await deleteAccountQuietly(id.data);
-      await tryRecordAuditEvent(getDb(), {
-        action: "invitation_revoked",
-        outcome: "success",
-        actorId,
-        objectId: id.data,
-      });
       revalidatePath(PATH);
       return { ok: true, message: TECHNICIAN_ACTION_MESSAGES.revoked(outcome.fullName) };
   }
