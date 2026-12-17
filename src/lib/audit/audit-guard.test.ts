@@ -105,16 +105,11 @@ function withoutComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:'"`])\/\/.*$/gm, "$1");
 }
 
-/**
- * The start and end of the body of `function name(...)` in comment-free code, or `null`. Braces are
- * matched by counting, which is enough for this code base.
- */
-function functionBody(code: string, name: string): { start: number; end: number } | null {
-  const declaration = new RegExp(`function\\s+${name}\\s*\\(`).exec(code);
-  if (!declaration) {
-    return null;
-  }
-  let index = declaration.index + declaration[0].length;
+type Span = { start: number; end: number };
+
+/** From just after the opening `(` of the parameters: skips them and the return type, and finds the `{...}` of the body. */
+function bodyAfterParameters(code: string, afterOpenParen: number): Span | null {
+  let index = afterOpenParen;
   for (let parens = 1; parens > 0 && index < code.length; index++) {
     parens += code[index] === "(" ? 1 : code[index] === ")" ? -1 : 0;
   }
@@ -125,8 +120,15 @@ function functionBody(code: string, name: string): { start: number; end: number 
     else if (char === ">" && code[index - 1] !== "=") angles--;
     else if (char === "{" && angles <= 0) break;
   }
-  const start = index;
-  for (let braces = 0; index < code.length; index++) {
+  return matchingBraces(code, index);
+}
+
+/** The span from the `{` at `start` to its matching `}`, or `null`. Braces are counted, which is enough for this code base. */
+function matchingBraces(code: string, start: number): Span | null {
+  if (code[start] !== "{") {
+    return null;
+  }
+  for (let index = start, braces = 0; index < code.length; index++) {
     braces += code[index] === "{" ? 1 : code[index] === "}" ? -1 : 0;
     if (braces === 0) {
       return { start, end: index };
@@ -135,45 +137,151 @@ function functionBody(code: string, name: string): { start: number; end: number 
   return null;
 }
 
-const USE_SERVER_DIRECTIVE = /(^|[{;])[ \t]*["']use server["']/m;
-
-/** The names of the exported functions of a file, in comment-free code. */
-function exportedFunctions(code: string): string[] {
-  return [...code.matchAll(/\bexport\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(/g)].map(
-    (match) => match[1]!,
-  );
+/** The body of `function name(...)` in comment-free code, or `null`. */
+function functionBody(code: string, name: string): Span | null {
+  const declaration = new RegExp(`function\\s+${name}\\s*\\(`).exec(code);
+  return declaration ? bodyAfterParameters(code, declaration.index + declaration[0].length) : null;
 }
 
-/** Which functions of this file have to write to the log: actions of a "use server" file, HTTP methods of a route. */
-export function entryPointsOf(file: string, source: string): string[] {
+/**
+ * The body of `const name = async (...) => {...}`, `const name = async function (...) {...}` or
+ * `const name = async () => expression;` (the expression is the body), or `null`.
+ */
+function constBody(code: string, name: string): Span | null {
+  const declaration = new RegExp(`\\b(?:const|let|var)\\s+${name}\\b[^=]*=\\s*`).exec(code);
+  if (!declaration) {
+    return null;
+  }
+  const from = declaration.index + declaration[0].length;
+  const asFunction = /^(?:async\s+)?function\b[^(]*\(/.exec(code.slice(from));
+  if (asFunction) {
+    return bodyAfterParameters(code, from + asFunction[0].length);
+  }
+  const arrow = code.indexOf("=>", from);
+  if (arrow === -1) {
+    return null;
+  }
+  let index = arrow + 2;
+  while (/\s/.test(code[index] ?? "")) index++;
+  if (code[index] === "{") {
+    return matchingBraces(code, index);
+  }
+  // An expression body: up to the end of the statement.
+  const end = code.indexOf(";", index);
+  return { start: index, end: end === -1 ? code.length : end };
+}
+
+/** The body of a function that is declared in this file in any of the usual ways, or `null`. */
+function bodyOf(code: string, local: string): Span | null {
+  return functionBody(code, local) ?? constBody(code, local);
+}
+
+/**
+ * The `"use server"` directive as a statement: at the start of a line or right after `{` or `;`
+ * (inline in a function body). A mention in a comment or a string does not match.
+ */
+const USE_SERVER_DIRECTIVE = /(^|[{;])[ \t]*["']use server["']/gm;
+
+/** Whether the first statement of the file is the directive (the only place for it: all exports are then Server Actions). */
+function hasFileLevelDirective(code: string): boolean {
+  return /^\s*["']use server["']/.test(code);
+}
+
+/**
+ * Inline `"use server"` is not allowed: a Server Action in the body of a component or page is not an
+ * exported function, so the scan below cannot see it. Every action lives in a file that starts with
+ * the directive. Asked for in every application file, not only in the ones that have actions.
+ */
+export function findInlineUseServer(file: string, source: string): string[] {
   const code = withoutComments(source);
-  if (/(^|\/)route\.tsx?$/.test(file)) {
-    return exportedFunctions(code).filter((name) => HTTP_METHODS.includes(name));
-  }
-  if (USE_SERVER_DIRECTIVE.test(code)) {
-    return exportedFunctions(code);
-  }
-  return [];
+  const count = [...code.matchAll(USE_SERVER_DIRECTIVE)].length;
+  const allowed = hasFileLevelDirective(code) ? 1 : 0;
+  return count > allowed
+    ? [`${file}: an inline "use server" (put the action in a file that starts with the directive)`]
+    : [];
 }
 
-/** The entry points of one file that neither write to the log nor have an exception. */
+/** One way in: an exported function that anybody can call. */
+export type EntryPoint = {
+  /** The name it is exported as (`GET`, `createTask`), which an exception uses. */
+  name: string;
+  /** The name in the file, when it differs (`export { wipe as POST }`). */
+  local: string;
+  /** Set when the scan cannot follow it (a re-export): this fails unless it has an exception. */
+  unresolvable?: string;
+};
+
+/**
+ * Every way in of a file, in comment-free code: `export function`, `export const/let/var`, `export {
+ * a, b as c }`, `export default` and `export * from` / `export { x } from` (which cannot be followed).
+ */
+function exportsOf(code: string): EntryPoint[] {
+  const found: EntryPoint[] = [];
+  for (const match of code.matchAll(
+    /\bexport\s+(?:async\s+)?function\s*\*?\s*([A-Za-z0-9_$]+)\s*[(<]/g,
+  )) {
+    found.push({ name: match[1]!, local: match[1]! });
+  }
+  for (const match of code.matchAll(/\bexport\s+(?:const|let|var)\s+([A-Za-z0-9_$]+)/g)) {
+    found.push({ name: match[1]!, local: match[1]! });
+  }
+  for (const match of code.matchAll(/\bexport\s*\{([^}]*)\}(\s*from\s*["'][^"']+["'])?/g)) {
+    for (const item of match[1]!.split(",")) {
+      const [local, , exported] = item.trim().split(/\s+/);
+      if (!local || local === "type") {
+        continue;
+      }
+      found.push({
+        name: exported ?? local,
+        local,
+        ...(match[2] ? { unresolvable: "a re-export" } : {}),
+      });
+    }
+  }
+  if (/\bexport\s+\*/.test(code)) {
+    found.push({ name: "*", local: "*", unresolvable: "export *" });
+  }
+  const standard = /\bexport\s+default\s+(?:async\s+)?function\s*([A-Za-z0-9_$]*)\s*\(/.exec(code);
+  if (standard) {
+    found.push({ name: "default", local: standard[1] || "default" });
+  } else if (/\bexport\s+default\b/.test(code)) {
+    found.push({ name: "default", local: "default", unresolvable: "an anonymous default export" });
+  }
+  return found;
+}
+
+/** Which ways in of this file have to write to the log: every export of a "use server" file, the HTTP methods of a route. */
+export function entryPointsOf(file: string, source: string): EntryPoint[] {
+  const code = withoutComments(source);
+  if (/(^|\/)route\.(ts|tsx|js|mjs)$/.test(file)) {
+    return exportsOf(code).filter(
+      (entry) => HTTP_METHODS.includes(entry.name) || entry.unresolvable !== undefined,
+    );
+  }
+  return hasFileLevelDirective(code) ? exportsOf(code) : [];
+}
+
+/** The problems of one file: ways in that neither write to the log nor have an exception, and inline directives. */
 export function findUnloggedEntryPoints(
   file: string,
   source: string,
   exceptions: Exception[] = EXCEPTIONS,
 ): string[] {
   const code = withoutComments(source);
-  return entryPointsOf(file, source).flatMap((name) => {
-    if (exceptions.some((exception) => exception.file === file && exception.name === name)) {
+  return entryPointsOf(file, source).flatMap((entry) => {
+    if (exceptions.some((exception) => exception.file === file && exception.name === entry.name)) {
       return [];
     }
-    const body = functionBody(code, name);
+    if (entry.unresolvable) {
+      return [`${file}: ${entry.name} is ${entry.unresolvable}, which this scan cannot follow`];
+    }
+    const body = bodyOf(code, entry.local);
     if (!body) {
-      return [`${file}: cannot find the body of ${name}()`];
+      return [`${file}: cannot find the body of ${entry.name}()`];
     }
     return WRITERS.test(code.slice(body.start, body.end))
       ? []
-      : [`${file}: ${name}() does not write to the audit log`];
+      : [`${file}: ${entry.name}() does not write to the audit log`];
   });
 }
 
@@ -221,16 +329,24 @@ describe("every Server Action and route handler writes to the audit log (ADR-000
     ).toEqual([]);
   });
 
+  it('finds no inline "use server": every action is in a file that starts with the directive', () => {
+    const problems = sources.flatMap(({ file, source }) => findInlineUseServer(file, source));
+    expect(problems).toEqual([]);
+  });
+
   it("keeps the exceptions honest: each one exists, has a motivation and is not logging anyway", () => {
     for (const exception of EXCEPTIONS) {
       const found = sources.find(({ file }) => file === exception.file);
       expect(found, `${exception.file} no longer exists: remove the exception`).toBeDefined();
       expect(
-        entryPointsOf(found!.file, found!.source),
+        entryPointsOf(found!.file, found!.source).map((entry) => entry.name),
         `${exception.file} has no entry point ${exception.name}: remove the exception`,
       ).toContain(exception.name);
       expect(exception.motivation.length).toBeGreaterThan(40);
-      const body = functionBody(withoutComments(found!.source), exception.name)!;
+      const entry = entryPointsOf(found!.file, found!.source).find(
+        (candidate) => candidate.name === exception.name,
+      )!;
+      const body = bodyOf(withoutComments(found!.source), entry.local)!;
       expect(
         WRITERS.test(withoutComments(found!.source).slice(body.start, body.end)),
         `${exception.name} writes to the log now: remove the exception`,
@@ -333,5 +449,117 @@ describe("the scan itself", () => {
 
   it("ignores a file that is neither a 'use server' file nor a route", () => {
     expect(entryPointsOf("src/lib/x.ts", `export async function a() {}`)).toEqual([]);
+  });
+
+  describe("every way to export an action is seen", () => {
+    const logged = `await recordAuditEvent(db, {});`;
+
+    it("an `export const` arrow function in a 'use server' file", () => {
+      const source = `"use server";\nexport const wipe = async () => {\n  await wipeEverything();\n};\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, source, noExceptions)).toEqual([
+        `${ACTION_FILE}: wipe() does not write to the audit log`,
+      ]);
+      const fixed = source.replace("await wipeEverything();", logged);
+      expect(findUnloggedEntryPoints(ACTION_FILE, fixed, noExceptions)).toEqual([]);
+    });
+
+    it("an `export const` function expression, and an arrow with an expression body", () => {
+      const expression = `"use server";\nexport const a = async function () { await x(); };\nexport const b = async () => x();\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, expression, noExceptions)).toHaveLength(2);
+      const fixed = `"use server";\nexport const a = async function () { ${logged} };\nexport const b = async () => recordAuditEvent(db, {});\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, fixed, noExceptions)).toEqual([]);
+    });
+
+    it("`export { wipe }` and `export { wipe as other }` after the declaration", () => {
+      const plain = `"use server";\nasync function wipe() { await x(); }\nexport { wipe };\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, plain, noExceptions)).toEqual([
+        `${ACTION_FILE}: wipe() does not write to the audit log`,
+      ]);
+      const renamed = `"use server";\nconst wipe = async () => { await x(); };\nexport { wipe as clean };\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, renamed, noExceptions)).toEqual([
+        `${ACTION_FILE}: clean() does not write to the audit log`,
+      ]);
+      const fixed = `"use server";\nasync function wipe() { ${logged} }\nexport { wipe };\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, fixed, noExceptions)).toEqual([]);
+    });
+
+    it("a route with `export const POST = ...`, and `export { wipe as POST }`", () => {
+      const file = "src/app/x/route.ts";
+      const constant = `export const POST = async () => {\n  await x();\n  return new Response("x");\n};\n`;
+      expect(findUnloggedEntryPoints(file, constant, noExceptions)).toEqual([
+        `${file}: POST() does not write to the audit log`,
+      ]);
+      const alias = `async function wipe() { await x(); }\nexport { wipe as POST };\n`;
+      expect(findUnloggedEntryPoints(file, alias, noExceptions)).toEqual([
+        `${file}: POST() does not write to the audit log`,
+      ]);
+      const fixed = constant.replace("await x();", logged);
+      expect(findUnloggedEntryPoints(file, fixed, noExceptions)).toEqual([]);
+    });
+
+    it("a route does not have to log what is no HTTP method (`export const dynamic`)", () => {
+      const file = "src/app/x/route.ts";
+      const source = `export const dynamic = "force-dynamic";\nexport async function GET() { ${logged} }\n`;
+      expect(findUnloggedEntryPoints(file, source, noExceptions)).toEqual([]);
+    });
+
+    it("what the scan cannot follow fails: a re-export, `export *`, an anonymous default export", () => {
+      const reexport = `"use server";\nexport { wipe } from "./elsewhere";\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, reexport, noExceptions)).toHaveLength(1);
+      const star = `"use server";\nexport * from "./elsewhere";\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, star, noExceptions)).toHaveLength(1);
+      const route = "src/app/x/route.ts";
+      expect(
+        findUnloggedEntryPoints(route, `export { GET } from "./elsewhere";\n`, noExceptions),
+      ).toHaveLength(1);
+      const anonymous = `"use server";\nexport default async () => { await x(); };\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, anonymous, noExceptions)).toHaveLength(1);
+    });
+
+    it("a named default export is checked like any other function", () => {
+      const source = `"use server";\nexport default async function wipe() { await x(); }\n`;
+      expect(findUnloggedEntryPoints(ACTION_FILE, source, noExceptions)).toEqual([
+        `${ACTION_FILE}: default() does not write to the audit log`,
+      ]);
+    });
+  });
+
+  describe('an inline "use server" is refused', () => {
+    it("in a function of a page", () => {
+      const file = "src/app/x/page.tsx";
+      const source = [
+        `export default function Page() {`,
+        `  async function wipe() {`,
+        `    "use server";`,
+        `    await wipeEverything();`,
+        `  }`,
+        `  return null;`,
+        `}`,
+      ].join("\n");
+      expect(findInlineUseServer(file, source)).toHaveLength(1);
+    });
+
+    it("also in a file that starts with the directive (a second one is inline)", () => {
+      const source = `"use server";\nexport async function a() { ${"await recordAuditEvent(db, {});"} }\nfunction b() { "use server"; }\n`;
+      expect(findInlineUseServer(ACTION_FILE, source)).toHaveLength(1);
+    });
+
+    it("also after the first statement of a file, and with single quotes", () => {
+      expect(findInlineUseServer(ACTION_FILE, `import x from "y";\n'use server';\n`)).toHaveLength(
+        1,
+      );
+    });
+
+    it("but not a directive at the top, a comment or a text that names it", () => {
+      expect(
+        findInlineUseServer(ACTION_FILE, `"use server";\nexport async function a() {}\n`),
+      ).toEqual([]);
+      expect(
+        findInlineUseServer(ACTION_FILE, `// "use server" is the directive\nexport const a = 1;\n`),
+      ).toEqual([]);
+      expect(
+        findInlineUseServer(ACTION_FILE, `const note = "do not use server code here";\n`),
+      ).toEqual([]);
+    });
   });
 });
