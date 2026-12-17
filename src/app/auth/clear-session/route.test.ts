@@ -35,7 +35,7 @@ describe("GET /auth/clear-session", () => {
     expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token.0");
     expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token.1");
     expect(cookieStore.delete).not.toHaveBeenCalledWith("theme");
-    expect(response.headers.get("location")).toBe("http://localhost:3000/login");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?cleared=1");
   });
 
   it("still removes the cookies when signing out fails", async () => {
@@ -43,7 +43,7 @@ describe("GET /auth/clear-session", () => {
     signOut.mockRejectedValue(new Error("offline"));
     const response = await GET(request());
     expect(cookieStore.delete).toHaveBeenCalledTimes(2);
-    expect(response.headers.get("location")).toBe("http://localhost:3000/login");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?cleared=1");
   });
 
   it("leaves a valid session alone", async () => {

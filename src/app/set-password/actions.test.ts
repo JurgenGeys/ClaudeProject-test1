@@ -20,8 +20,10 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 const set = vi.fn();
 const deleteRows = vi.fn();
+const execute = vi.fn();
 vi.mock("@/db/client", () => ({
   getDb: () => ({
+    execute,
     delete: () => ({ where: (condition: unknown) => deleteRows(condition) }),
     update: () => ({
       set: (...args: unknown[]) => {
@@ -38,6 +40,19 @@ const clearFailedLoginsOfAccount = vi.fn();
 vi.mock("@/lib/auth/attempt-limiter", () => ({
   clearFailedLoginsOfAccount: (...args: unknown[]) => clearFailedLoginsOfAccount(...args),
 }));
+// The real functions, wrapped so the test can see the arguments of the delete (issue #40): the
+// database mock above cannot show what the condition of the delete means.
+const deleteEndedRecoveryRowsSpy = vi.fn();
+vi.mock("@/lib/auth/recovery-rows", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/auth/recovery-rows")>();
+  return {
+    ...original,
+    deleteEndedRecoveryRows: (...args: Parameters<typeof original.deleteEndedRecoveryRows>) => {
+      deleteEndedRecoveryRowsSpy(...args);
+      return original.deleteEndedRecoveryRows(...args);
+    },
+  };
+});
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
@@ -73,6 +88,8 @@ beforeEach(() => {
   updateUser.mockResolvedValue({ data: { user: {} }, error: null });
   returning.mockResolvedValue([{ role: "technician" }]);
   deleteRows.mockResolvedValue(undefined);
+  // The database clock, read before the other sessions are ended (issue #40).
+  execute.mockResolvedValue([{ ms: 1_700_000_000_000 }]);
   clearFailedLoginsOfAccount.mockResolvedValue(undefined);
 });
 
@@ -277,6 +294,44 @@ describe("setPassword: after a 'wachtwoord vergeten' link (reset-pending)", () =
     },
   );
 
+  it("reads the database time before it changes anything, so a link confirmed later keeps its row (issue #40)", async () => {
+    getAuthState.mockResolvedValue(resetting("backoffice"));
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/tasks");
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute.mock.invocationCallOrder[0]).toBeLessThan(
+      updateUser.mock.invocationCallOrder[0],
+    );
+    expect(execute.mock.invocationCallOrder[0]).toBeLessThan(signOut.mock.invocationCallOrder[0]);
+  });
+
+  it("deletes only the own row and the rows from before the sign-out: the own session id and the database time (issue #40)", async () => {
+    getAuthState.mockResolvedValue(resetting("backoffice"));
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/tasks");
+    expect(deleteEndedRecoveryRowsSpy).toHaveBeenCalledTimes(1);
+    const [, options] = deleteEndedRecoveryRowsSpy.mock.calls[0];
+    // `ownSessionId` is the session that chose the password; `signedOutAfter` is the database
+    // time that was read (the mocked clock: 1_700_000_000_000 ms), not the clock of the server.
+    expect(options).toEqual({
+      userId: "u1",
+      ownSessionId: "s1",
+      signedOutAfter: new Date(1_700_000_000_000),
+    });
+  });
+
+  it("changes nothing when the database time cannot be read", async () => {
+    getAuthState.mockResolvedValue(resetting("backoffice"));
+    execute.mockRejectedValue(new Error("db down"));
+    expect(await setPassword(null, form(good))).toEqual({ fieldErrors: {}, formError: technical });
+    expect(updateUser).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(deleteRows).not.toHaveBeenCalled();
+  });
+
+  it("does not read the database time for an invitation", async () => {
+    await expect(setPassword(null, form(good))).rejects.toThrow("NEXT_REDIRECT:/my-tasks");
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("refuses the old password in a reset, under the field, and ends nothing", async () => {
     getAuthState.mockResolvedValue(resetting("backoffice"));
     updateUser.mockResolvedValue(sameResponse);
@@ -450,6 +505,20 @@ describe("cancelPasswordReset", () => {
       deleteRows.mock.invocationCallOrder[0],
     );
   });
+
+  it.each([
+    ["returns an error", () => signOut.mockResolvedValue({ error: new Error("auth unreachable") })],
+    ["throws", () => signOut.mockRejectedValue(new Error("auth down"))],
+  ])(
+    "keeps the row when the sign-out %s: the session may still be alive (issue #41)",
+    async (_name, failSignOut) => {
+      getAuthState.mockResolvedValue(resetting);
+      failSignOut();
+      await expect(cancelPasswordReset()).rejects.toThrow("NEXT_REDIRECT:/login");
+      expect(deleteRows).not.toHaveBeenCalled();
+      expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+    },
+  );
 
   it.each([
     ["a normal session", { status: "authenticated", user: { id: "u1", role: "backoffice" } }],

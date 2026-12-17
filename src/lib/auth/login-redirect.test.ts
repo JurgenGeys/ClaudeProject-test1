@@ -40,7 +40,7 @@ describe("endLocalSession", () => {
   it("signs out locally and removes the session cookies", async () => {
     getAll.mockReturnValue(cookiesPresent);
     const signOut = vi.fn().mockResolvedValue({ error: null });
-    await endLocalSession({ auth: { signOut } });
+    await expect(endLocalSession({ auth: { signOut } })).resolves.toBe(true);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
     expectOnlySessionCookiesDeleted();
   });
@@ -48,14 +48,15 @@ describe("endLocalSession", () => {
   it("still removes the cookies when signOut returns an error", async () => {
     getAll.mockReturnValue(cookiesPresent);
     const signOut = vi.fn().mockResolvedValue({ error: new Error("auth unreachable") });
-    await endLocalSession({ auth: { signOut } });
+    // Auth did not confirm: the caller must keep any restriction on that session (issue #41).
+    await expect(endLocalSession({ auth: { signOut } })).resolves.toBe(false);
     expectOnlySessionCookiesDeleted();
   });
 
   it("still removes the cookies when signOut throws", async () => {
     getAll.mockReturnValue(cookiesPresent);
     const signOut = vi.fn().mockRejectedValue(new Error("network down"));
-    await expect(endLocalSession({ auth: { signOut } })).resolves.toBeUndefined();
+    await expect(endLocalSession({ auth: { signOut } })).resolves.toBe(false);
     expectOnlySessionCookiesDeleted();
   });
 });

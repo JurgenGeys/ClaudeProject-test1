@@ -29,17 +29,21 @@ export async function GET(request: NextRequest) {
 
   // Also removes the cookies when Auth cannot be reached; otherwise the session would stay and
   // this page could send the visitor round in circles.
-  await endLocalSession(await createSupabaseServerClient());
+  const endedAtAuth = await endLocalSession(await createSupabaseServerClient());
 
-  // The row goes only after the session has ended (deleting an expired row of a living session
-  // would turn it into a normal one), and only the row of this very session.
-  try {
-    await getDb().delete(recoverySessions).where(eq(recoverySessions.sessionId, state.sessionId));
-  } catch (error) {
-    console.error(
-      "Removing an expired recovery session failed:",
-      error instanceof Error ? error.name : typeof error,
-    );
+  // The row goes only after Auth confirmed that the session has ended (deleting an expired row of
+  // a living session would turn it into a normal one, issue #41), and only the row of this very
+  // session. When the sign-out failed the row stays; `confirmLink` removes it once the session
+  // is gone.
+  if (endedAtAuth) {
+    try {
+      await getDb().delete(recoverySessions).where(eq(recoverySessions.sessionId, state.sessionId));
+    } catch (error) {
+      console.error(
+        "Removing an expired recovery session failed:",
+        error instanceof Error ? error.name : typeof error,
+      );
+    }
   }
 
   return NextResponse.redirect(

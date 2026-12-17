@@ -85,7 +85,9 @@ vi.mock("@/db/client", () => ({
     },
     execute: async () => {
       h.calls.push("execute");
-      throw new Error("fake db: execute");
+      // The one legitimate use: a reset reads the database clock before it changes anything
+      // (issue #40). Every other caller is checked through `touched()`, which records the call.
+      return [{ ms: 0 }];
     },
     transaction: async () => {
       h.calls.push("transaction");

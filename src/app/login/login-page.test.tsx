@@ -110,6 +110,14 @@ describe("LoginPage", () => {
     await expect(renderContent()).rejects.toThrow("NEXT_REDIRECT:/auth/clear-session");
   });
 
+  it("does not go back to the clearing route right after it, even when a cookie survived (issue #39)", async () => {
+    getAuthState.mockResolvedValue({ status: "unauthenticated" });
+    pathForSignedOutVisitor.mockResolvedValue("/auth/clear-session");
+    render(await renderContent({ cleared: "1" }));
+    expect(screen.getByLabelText("E-mailadres")).toBeInTheDocument();
+    expect(pathForSignedOutVisitor).not.toHaveBeenCalled();
+  });
+
   it("shows the form with a technical message, and no redirect, when Auth is unreachable", async () => {
     getAuthState.mockResolvedValue({ status: "unavailable" });
     render(await renderContent());

@@ -28,12 +28,23 @@ export async function pathForSignedOutVisitor(): Promise<string> {
  * the cookies in place, and then the visitor would stay "signed in" (and could loop). So the
  * result is not trusted: whatever happens, the Supabase session cookies are removed here.
  * Works in route handlers and Server Actions (Server Components cannot remove cookies).
+ *
+ * Returns whether Auth confirmed the sign-out (no error, nothing thrown). The cookies are gone
+ * either way, but when this is `false` the session itself may still be alive at Auth, so a caller
+ * that keeps a restriction on that session (a `recovery_sessions` row) must keep it (issue #41).
  */
 export async function endLocalSession(supabase: {
   auth: { signOut(options: { scope: "local" }): PromiseLike<unknown> };
-}): Promise<void> {
+}): Promise<boolean> {
+  let endedAtAuth = false;
   try {
-    await supabase.auth.signOut({ scope: "local" });
+    const result = await supabase.auth.signOut({ scope: "local" });
+    endedAtAuth = !(
+      typeof result === "object" &&
+      result !== null &&
+      "error" in result &&
+      result.error
+    );
   } catch {
     // The cookies are removed below either way.
   }
@@ -43,4 +54,5 @@ export async function endLocalSession(supabase: {
       cookieStore.delete(name);
     }
   }
+  return endedAtAuth;
 }

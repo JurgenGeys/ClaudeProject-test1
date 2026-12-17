@@ -65,6 +65,21 @@ describe("GET /auth/reset-expired", () => {
   });
 
   it.each([
+    ["returns an error", () => signOut.mockResolvedValue({ error: new Error("auth unreachable") })],
+    ["throws", () => signOut.mockRejectedValue(new Error("network down"))],
+  ])(
+    "keeps the row when the sign-out %s: the session may still be alive (issue #41)",
+    async (_name, failSignOut) => {
+      getAuthState.mockResolvedValue({ status: "reset-expired", sessionId: "s1" });
+      failSignOut();
+      const response = await GET(request());
+      expect(deleteRows).not.toHaveBeenCalled();
+      expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+      expect(response.headers.get("location")).toBe(EXPIRED);
+    },
+  );
+
+  it.each([
     [
       {
         status: "reset-pending",
