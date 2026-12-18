@@ -38,7 +38,7 @@ export async function endLocalSession(supabase: {
 }): Promise<boolean> {
   let endedAtAuth = false;
   try {
-    const result = await supabase.auth.signOut({ scope: "local" });
+    const result = { error: null } as unknown; // MUTATION: signOut skipped
     endedAtAuth = !(
       typeof result === "object" &&
       result !== null &&
