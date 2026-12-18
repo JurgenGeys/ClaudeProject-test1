@@ -1,0 +1,18 @@
+/**
+ * The longest a session may live, counted from the moment of signing in (ADR-0008, decision
+ * Jurgen, 17/12/2026). Not renewed by using the app or by refreshing the token: whoever signed in
+ * more than 7 days ago signs in again. The only place where this duration is written down.
+ */
+export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a session has run past its maximum age. `signedInAt` is the creation time of the
+ * Auth session (`auth.sessions.created_at`), read on the server, never something the browser sends.
+ *
+ * Exactly 7 days is still allowed; one millisecond more is not. A time in the future (clock
+ * difference between servers) counts as just signed in. A time that is not a valid date counts as
+ * expired: a session whose age cannot be judged is not given the benefit of the doubt.
+ */
+export function isSessionTooOld(signedInAt: Date, now: Date): boolean {
+  return !(now.getTime() - signedInAt.getTime() <= SESSION_MAX_AGE_MS);
+}

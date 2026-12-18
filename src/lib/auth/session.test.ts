@@ -18,6 +18,11 @@ vi.mock("@/db/client", () => ({
   }),
 }));
 
+const readStartedAt = vi.fn();
+vi.mock("./session-started", () => ({
+  readSessionStartedAt: (...args: unknown[]) => readStartedAt(...args),
+}));
+
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 
 import type { Profile } from "@/db/schema";
@@ -77,6 +82,10 @@ describe("auth helpers", () => {
     selectRecovery.mockReset();
     selectRecovery.mockResolvedValue([]);
     findFirst.mockReset();
+    // By default a normal session that was just created.
+    sessionIs(SESSION_ID);
+    readStartedAt.mockReset();
+    readStartedAt.mockResolvedValue(new Date());
   });
 
   describe("getCurrentUser", () => {
@@ -229,10 +238,10 @@ describe("auth helpers", () => {
       expect(await getAuthState()).toEqual({ status: "reset-expired", sessionId: SESSION_ID });
     });
 
-    it("does not look at the session at all when nobody is resetting", async () => {
+    it("asks Auth for the claims once per request, also when nobody is resetting", async () => {
       signedInAs(backofficeProfile);
       expect(await getAuthState()).toMatchObject({ status: "authenticated" });
-      expect(getClaims).not.toHaveBeenCalled();
+      expect(getClaims).toHaveBeenCalledTimes(1);
     });
 
     it("does not hand out a normal session when it cannot tell which session this is", async () => {
@@ -273,6 +282,73 @@ describe("auth helpers", () => {
 
       recoveryRows(own(new Date(Date.now() - 25 * HOUR)));
       expect(await codeOf(requireRole("backoffice"))).toBe("reset-expired");
+    });
+  });
+
+  describe("getAuthState and the maximum age of a session (ADR-0008)", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const startedAgo = (ms: number) => readStartedAt.mockResolvedValue(new Date(Date.now() - ms));
+
+    it("reads the start of the session that the verified token names", async () => {
+      signedInAs(backofficeProfile);
+      await getAuthState();
+      expect(readStartedAt).toHaveBeenCalledWith(expect.anything(), SESSION_ID);
+    });
+
+    it("keeps a session that is a minute short of 7 days", async () => {
+      signedInAs(backofficeProfile);
+      startedAgo(7 * DAY - 60_000);
+      expect(await getAuthState()).toMatchObject({ status: "authenticated" });
+    });
+
+    it("ends a session that is a minute past 7 days", async () => {
+      signedInAs(backofficeProfile);
+      startedAgo(7 * DAY + 60_000);
+      expect(await getAuthState()).toEqual({ status: "session-expired" });
+    });
+
+    it("makes requireRole and getCurrentUser refuse an old session, for every role", async () => {
+      signedInAs(technicianProfile);
+      startedAgo(8 * DAY);
+      expect(await codeOf(requireRole("technician"))).toBe("session-expired");
+      expect(await codeOf(requireRole("backoffice", "technician"))).toBe("session-expired");
+      expect(await getCurrentUser()).toBeNull();
+    });
+
+    it("applies to a recovery session and an invitation session as well", async () => {
+      signedInAs(backofficeProfile);
+      selectRecovery.mockResolvedValue([{ sessionId: SESSION_ID, verifiedAt: new Date() }]);
+      startedAgo(8 * DAY);
+      expect(await getAuthState()).toEqual({ status: "session-expired" });
+
+      signedInAs({ ...technicianProfile, invitePending: true, inviteVerifiedAt: new Date() });
+      expect(await getAuthState()).toEqual({ status: "session-expired" });
+    });
+
+    it("lets a deactivated profile win over an old session", async () => {
+      signedInAs({ ...backofficeProfile, isActive: false });
+      startedAgo(8 * DAY);
+      expect(await getAuthState()).toEqual({ status: "inactive" });
+    });
+
+    it("does not read the start of the session for someone who is not signed in", async () => {
+      getUser.mockResolvedValue({ data: { user: null }, error: new Error("no session") });
+      expect(await getAuthState()).toEqual({ status: "unauthenticated" });
+      expect(readStartedAt).not.toHaveBeenCalled();
+    });
+
+    it("never calls an unknown age fine: no session id, no claims or no start gives `unavailable`", async () => {
+      signedInAs(backofficeProfile);
+      sessionIs(null);
+      expect(await getAuthState()).toEqual({ status: "unavailable" });
+
+      getClaims.mockResolvedValue({ data: null, error: new Error("no session") });
+      expect(await getAuthState()).toEqual({ status: "unavailable" });
+
+      sessionIs(SESSION_ID);
+      readStartedAt.mockResolvedValue(null);
+      expect(await getAuthState()).toEqual({ status: "unavailable" });
+      expect(await codeOf(requireRole("backoffice"))).toBe("unavailable");
     });
   });
 

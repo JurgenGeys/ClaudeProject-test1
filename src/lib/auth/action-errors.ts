@@ -14,6 +14,8 @@ export function authFailureMessage(error: AuthError): string {
       return "Je hebt geen toegang om dit te doen.";
     case "inactive":
       return LOGIN_MESSAGES.accountDisabled;
+    case "session-expired":
+      return LOGIN_MESSAGES.sessionExpired;
     case "invite-expired":
       return SET_PASSWORD_MESSAGES.inviteExpired;
     case "reset-expired":

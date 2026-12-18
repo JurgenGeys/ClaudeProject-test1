@@ -99,6 +99,19 @@ describe("LoginPage", () => {
     await expect(renderContent()).rejects.toThrow("NEXT_REDIRECT:/auth/reset-expired");
   });
 
+  it("sends a session older than 7 days to the route that ends it", async () => {
+    getAuthState.mockResolvedValue({ status: "session-expired" });
+    await expect(renderContent()).rejects.toThrow("NEXT_REDIRECT:/auth/session-expired");
+  });
+
+  it("shows the neutral message after a session of more than 7 days was ended", async () => {
+    getAuthState.mockResolvedValue({ status: "unauthenticated" });
+    render(await renderContent({ reason: "expired" }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Je sessie is verlopen. Meld je opnieuw aan.",
+    );
+  });
+
   it("signs a deactivated user out", async () => {
     getAuthState.mockResolvedValue({ status: "inactive" });
     await expect(renderContent()).rejects.toThrow("NEXT_REDIRECT:/auth/inactive");

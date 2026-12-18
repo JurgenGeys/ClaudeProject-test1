@@ -7,8 +7,8 @@ import type { CookieOptionsWithName } from "@supabase/ssr";
  * that when the access token, about an hour, has expired), so in practice this is an
  * inactivity limit: someone who uses the app at least once a week stays signed in, a lost
  * phone or a forgotten shared computer is signed out after a week of not being used. The
- * library default is 400 days. It is NOT an absolute maximum: for that, see the ADR proposal
- * in the pull request of issue #107.
+ * library default is 400 days. It is NOT an absolute maximum: that is enforced on the server, 7 days
+ * after signing in (`SESSION_MAX_AGE_MS`, ADR-0008).
  */
 export const SESSION_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 

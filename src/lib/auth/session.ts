@@ -9,6 +9,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { isInviteSessionExpired } from "./invite";
 import { isResetSessionExpired } from "./recovery";
+import { isSessionTooOld } from "./session-age";
+import { readSessionStartedAt } from "./session-started";
 import { isTemporaryAuthError } from "./temporary-error";
 
 /** The signed-in user as the application sees them: Supabase Auth user plus profile. */
@@ -26,6 +28,9 @@ export type CurrentUser = {
  * - `inactive`: valid session, but the profile is missing or deactivated. This user is
  *   treated as refused. Whoever calls this should sign the session out and show the
  *   message "Je account is uitgeschakeld" on the login page (design G1).
+ * - `session-expired`: valid session and an active profile, but the session was created more than 7
+ *   days ago (ADR-0008). Whoever gets this ends the session at Supabase too (`/auth/session-expired`)
+ *   and shows "Je sessie is verlopen. Meld je opnieuw aan." on the login page.
  * - `password-pending`: valid session and an active profile, but the invited technician has
  *   not chosen a password yet. The session that the invitation link creates may only be used
  *   for that (design G2); everywhere else this user is treated as not allowed in.
@@ -45,6 +50,7 @@ export type AuthState =
   | { status: "authenticated"; user: CurrentUser }
   | { status: "unauthenticated" }
   | { status: "inactive" }
+  | { status: "session-expired" }
   | { status: "password-pending"; user: PendingUser }
   | { status: "invite-expired" }
   | { status: "reset-pending"; user: CurrentUser; sessionId: string }
@@ -57,6 +63,7 @@ export type PendingUser = Pick<CurrentUser, "id" | "email" | "fullName">;
 export type AuthErrorCode =
   | "unauthenticated"
   | "inactive"
+  | "session-expired"
   | "password-pending"
   | "invite-expired"
   | "reset-pending"
@@ -68,6 +75,7 @@ export type AuthErrorCode =
  * Thrown by `requireRole`. Callers decide what it means (BT-03 and later):
  * - `unauthenticated`: redirect to `/login`.
  * - `inactive`: sign out and redirect to `/login` with the "account uitgeschakeld" message.
+ * - `session-expired`: signed in more than 7 days ago: end it (also at Supabase), show the message.
  * - `password-pending`: invited, no password chosen yet: redirect to the "set password" page.
  * - `invite-expired`: the temporary session of the invitation ran out: end it, show the message.
  * - `reset-pending`: a recovery session, only good for choosing a new password: redirect to G2.
@@ -124,6 +132,24 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
     return { status: "inactive" };
   }
 
+  // The maximum age of a session (ADR-0008). `getClaims` verifies the signature of the access
+  // token, which `getUser` just had the Auth server accept, so its `session_id` can be trusted.
+  // When the id or the start of the session cannot be read, the answer is `unavailable` (never
+  // "fine"): nothing is signed out and nobody is sent round in circles, but nothing is allowed
+  // either.
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const sessionId = claimsData?.claims.session_id;
+  if (claimsError || typeof sessionId !== "string" || sessionId.length === 0) {
+    return { status: "unavailable" };
+  }
+  const signedInAt = await readSessionStartedAt(getDb(), sessionId);
+  if (!signedInAt) {
+    return { status: "unavailable" };
+  }
+  if (isSessionTooOld(signedInAt, new Date())) {
+    return { status: "session-expired" };
+  }
+
   if (profile.invitePending) {
     if (isInviteSessionExpired(profile.inviteVerifiedAt, new Date())) {
       return { status: "invite-expired" };
@@ -141,22 +167,12 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
     role: profile.role,
   };
 
-  // Does this user have any recovery session at all? Only then is the id of this request's
-  // session needed, so normal requests pay for one small query and nothing else.
+  // Does this user have any recovery session at all? Then it matters whether it is this request's session.
   const recovering = await getDb()
     .select({ sessionId: recoverySessions.sessionId, verifiedAt: recoverySessions.verifiedAt })
     .from(recoverySessions)
     .where(eq(recoverySessions.userId, profile.id));
   if (recovering.length > 0) {
-    // `getClaims` verifies the signature of the access token, which `getUser` just had the Auth
-    // server accept, so its `session_id` can be trusted. When it cannot be read, the answer is
-    // `unavailable` (never "normal session"): as long as that lasts, every session of this user
-    // is blocked while a recovery session exists, which is the safe side of the choice.
-    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-    const sessionId = claimsData?.claims.session_id;
-    if (claimsError || typeof sessionId !== "string" || sessionId.length === 0) {
-      return { status: "unavailable" };
-    }
     const own = recovering.find((row) => row.sessionId === sessionId);
     if (own) {
       if (isResetSessionExpired(own.verifiedAt, new Date())) {

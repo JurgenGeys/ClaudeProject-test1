@@ -71,6 +71,7 @@ Status per keuze:
   moet door het oude én het nieuwe adres bevestigd worden, anders is "adres wijzigen, dan wachtwoord vergeten" een
   achterdeur voor een gestolen sessie. Rest-risico: het wachtwoord wijzigen binnen 24 uur na aanmelden zonder het oude
   (issue #162).
+- Maximale sessieduur: 7 dagen vanaf het aanmelden, afgedwongen in de app (`getAuthState`, `auth.sessions.created_at`) en met `signOut({ scope: "local" })` bij Supabase ingetrokken (beslist door Jurgen, 17/12/2026, ADR-0008, issue #128). Geen Supabase Pro-instellingen ("time-box", "inactivity timeout") nodig of aanwezig; de duur staat op één plaats (`src/lib/auth/session-age.ts`).
 - Elke klant krijgt een eigen Supabase-project.
 
 ### Beveiliging

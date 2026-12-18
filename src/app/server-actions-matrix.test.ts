@@ -30,6 +30,8 @@ const h = vi.hoisted(() => {
     calls,
     profile: undefined as Record<string, unknown> | undefined,
     recovery: [] as { sessionId: string; verifiedAt: Date }[],
+    /** When the session of the request was created (`auth.sessions.created_at`). */
+    sessionStartedAt: new Date() as Date | null,
     getUser: vi.fn(),
     getClaims: vi.fn(),
     signOut: vi.fn(),
@@ -100,6 +102,15 @@ vi.mock("@/db/client", () => ({
 // The audit log has its own tests (`src/lib/audit`, `src/db/audit-events.db.test.ts`). Here it only
 // notes that a refusal was offered to it, so `h.calls` keeps showing what the actions do to the
 // data of the application itself, and the writes of the log do not count as "touching" data.
+// The start of the session has its own tests (`session-started.test.ts`, `session-started.db.test.ts`).
+// It is a lookup of `getAuthState`, like the profile: it is recorded as its own kind of call, which
+// `touched()` does not count as touching data.
+vi.mock("@/lib/auth/session-started", () => ({
+  readSessionStartedAt: async () => {
+    h.calls.push("sessionStart");
+    return h.sessionStartedAt;
+  },
+}));
 vi.mock("@/lib/audit", () => ({
   recordAuditEvent: async () => undefined,
   recordAuditEvents: async () => undefined,
@@ -185,6 +196,7 @@ const baseProfile = {
 };
 const SESSION = "5e5510a9-0000-4000-8000-000000000001";
 const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 type Scenario = {
   name: string;
@@ -255,6 +267,14 @@ const scenarios: Scenario[] = [
     },
   },
   {
+    name: "session older than 7 days",
+    refusal: "Je sessie is verlopen. Meld je opnieuw aan.",
+    setup: () => {
+      signedIn({ ...baseProfile, role: "backoffice" });
+      h.sessionStartedAt = new Date(Date.now() - 7 * DAY - HOUR);
+    },
+  },
+  {
     name: "invited, no password yet",
     refusal: MESSAGES.signedOut,
     mayChoosePassword: true,
@@ -299,6 +319,7 @@ beforeEach(() => {
   h.resetAllowed = true;
   h.profile = undefined;
   h.recovery = [];
+  h.sessionStartedAt = new Date();
   for (const fn of [
     h.getUser,
     h.getClaims,
@@ -313,6 +334,8 @@ beforeEach(() => {
     fn.mockReset();
   }
   h.signOut.mockResolvedValue({ error: null });
+  // A normal session: the verified token names its session. Scenarios may replace this.
+  h.getClaims.mockResolvedValue({ data: { claims: { session_id: SESSION } }, error: null });
   h.updateUser.mockResolvedValue({ data: { user: {} }, error: null });
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);

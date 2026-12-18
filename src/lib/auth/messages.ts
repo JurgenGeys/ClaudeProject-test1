@@ -7,6 +7,8 @@ export const LOGIN_MESSAGES = {
   // Only for someone who was already signed in when the account was disabled (`/auth/inactive`).
   // Signing in itself never says this: that would reveal the account exists.
   accountDisabled: "Je account is uitgeschakeld. Neem contact op met kantoor.",
+  // The session is older than the maximum of 7 days (ADR-0008). Neutral: says nothing about why.
+  sessionExpired: "Je sessie is verlopen. Meld je opnieuw aan.",
   tooManyAttempts: "Te veel pogingen. Probeer het over enkele minuten opnieuw.",
   emailTooLong: "Dit e-mailadres is te lang.",
   passwordTooLong: "Dit wachtwoord is te lang.",

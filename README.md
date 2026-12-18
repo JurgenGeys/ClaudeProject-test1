@@ -279,9 +279,19 @@ naar `/my-tasks` en een backoffice-gebruiker naar `/tasks`; `/` stuurt iedereen 
 `HttpOnly` (JavaScript kan ze niet lezen; de browserclient `src/lib/supabase/browser.ts` wordt nergens gebruikt),
 `SameSite=Lax`, `Path=/`, `Secure` zodra de bezoeker via https komt (op http, lokaal en in CI, staat `Secure` uit) en
 7 dagen geldig (`SESSION_COOKIE_MAX_AGE_SECONDS`). Die 7 dagen lopen opnieuw af telkens de sessie ververst wordt (circa
-elk uur dat de app gebruikt wordt): het is dus een inactiviteitsgrens, geen absolute maximumduur. Alle plekken die
+elk uur dat de app gebruikt wordt): het is dus een inactiviteitsgrens van het koekje, geen absolute maximumduur. Alle plekken die
 koekjes zetten (`server.ts`, `proxy.ts`) gebruiken dezelfde opties uit `src/lib/supabase/cookie-options.ts`; pas een
 waarde enkel daar aan.
+
+**Maximale sessieduur (ADR-0008).** Los van het koekje leeft een sessie hoogstens **7 dagen vanaf het aanmelden**
+(`SESSION_MAX_AGE_MS` in `src/lib/auth/session-age.ts`), ook voor wie elke dag de app gebruikt. `getAuthState` (dus elke
+pagina, Server Action en route) vergelijkt het aanmeldmoment, `auth.sessions.created_at` van de sessie uit de
+geverifieerde claim `session_id`, met de klok. Een te oude sessie gaat naar `/auth/session-expired`, die ze bij Supabase
+intrekt (`signOut` met scope `local`: enkel deze sessie, dus ook het refresh token; andere toestellen van dezelfde
+gebruiker blijven werken) en naar `/login` stuurt met "Je sessie is verlopen. Meld je opnieuw aan." Dit werkt zonder
+Supabase Pro en zonder instelling in het dashboard: er hoort geen "time-box user sessions" of "inactivity timeout" bij
+de checklist. Een al uitgegeven access token blijft na het intrekken tot een uur geldig. De afmelding komt nog niet in het
+auditlogboek (voorstel in ADR-0008, wacht op Jurgen).
 
 ```bash
 supabase start                                   # enkel voor de lokale Supabase; zie `.env.example` voor de waarden

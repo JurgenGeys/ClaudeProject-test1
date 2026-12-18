@@ -8,7 +8,9 @@ import {
   LOGIN_PATH,
   INVITE_EXPIRED_PATH,
   LOGIN_REASON_DISABLED,
+  LOGIN_REASON_SESSION_EXPIRED,
   RESET_EXPIRED_PATH,
+  SESSION_EXPIRED_PATH,
   SET_PASSWORD_INVITE_PATH,
   SET_PASSWORD_RESET_PATH,
   homePathForRole,
@@ -34,6 +36,9 @@ export async function LoginContent({
   }
   if (state.status === "inactive") {
     redirect(INACTIVE_PATH);
+  }
+  if (state.status === "session-expired") {
+    redirect(SESSION_EXPIRED_PATH);
   }
   if (state.status === "invite-expired") {
     redirect(INVITE_EXPIRED_PATH);
@@ -65,6 +70,8 @@ export async function LoginContent({
       ? LOGIN_MESSAGES.technicalProblem
       : reason === LOGIN_REASON_DISABLED
         ? LOGIN_MESSAGES.accountDisabled
-        : undefined;
+        : reason === LOGIN_REASON_SESSION_EXPIRED
+          ? LOGIN_MESSAGES.sessionExpired
+          : undefined;
   return <LoginForm notice={notice} />;
 }
