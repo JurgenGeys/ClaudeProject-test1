@@ -140,7 +140,7 @@ zonder dashboard/omgeving. "Test" betekent: een geautomatiseerde test dwingt het
 | 3.4.3 Cookie `SameSite`                                  | V         | `sameSite: "lax"` (standaard `@supabase/ssr`)                                                                                                                                     |
 | 3.4.4 `__Host-`-prefix                                   | N         | Cookienaam `sb-<project>-auth-token`                                                                                                                                              |
 | 3.5.3 Tokens gecontroleerd                               | V         | `getUser()` bij de Auth-server (`session.ts:99`), `getClaims()` in de proxy                                                                                                       |
-| 3.7.1 Herauthenticatie voor gevoelige accountwijzigingen | N         | Wachtwoord wijzigen kan via Auth-API zonder huidig wachtwoord (README:181-183, M2)                                                                                                |
+| 3.7.1 Herauthenticatie voor gevoelige accountwijzigingen | N         | Auth-API vraagt het huidige wachtwoord (`require_current_password`, M2, issue #162)                                                                                               |
 
 ### V4 Toegangscontrole
 
@@ -348,9 +348,14 @@ Geen.
 > (`double_confirm_changes = true`, samen met "Confirm email" / `enable_confirmations = true`: zonder die laatste doet Auth lokaal in automatische bevestiging toch alles met één klik; lokaal en per klantproject): enkel bevestigen via het nieuwe adres wijzigt het adres
 > niet meer (e2e-test, faalt als de instelling uit gaat); bevestigen beide adressen, dan wijzigt het adres. Andere sessies
 > verliezen bij een wachtwoordwijziging hun refresh-token (een al uitgegeven access token blijft tot een uur geldig).
-> **Rest-risico:** met een sessie jonger dan 24 uur kan het wachtwoord nog rechtstreeks gewijzigd worden zonder het
-> oude, vooral relevant bij een gestolen verse sessie; opvolging in issue #162. Voor een echt project moet de
-> dashboardinstelling nagekeken worden (README, stap 4). De tekst hieronder is de oorspronkelijke bevinding.
+> **Rest-risico (gesloten in issue #162, 18 december 2026):** met een sessie jonger dan 24 uur kon het wachtwoord nog
+> rechtstreeks gewijzigd worden zonder het oude. Nu staat `require_current_password = true` aan (lokaal in
+> `supabase/config.toml`, per klantproject in de README-checklist): een wijziging zonder of met een fout
+> `current_password` wordt geweigerd, met een verse én een verouderde sessie; met het juiste huidige wachtwoord lukt het
+> (e2e-tests in `e2e/auth-api-password.spec.ts`; een sessie ouder dan 24 uur heeft daarnaast nog de mailcode nodig).
+> Uitnodiging en "Wachtwoord vergeten" werken ongewijzigd (bestaande e2e-tests, volledige CI groen). Wat enkel lokaal
+> bewezen is: de naam van het vinkje in het Supabase-dashboard en het effect in een echt project zijn niet nagekeken
+> (README, stap 4). De tekst hieronder is de oorspronkelijke bevinding.
 
 - **Beschrijving.** De README vraagt "Secure password change" **uit** te zetten (README:181-183). Wie een
   geldige sessie heeft, kan dan met de publishable key `PUT /auth/v1/user` aanroepen en het wachtwoord

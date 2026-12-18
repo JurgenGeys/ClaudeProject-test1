@@ -16,7 +16,7 @@ import {
 } from "./support/users";
 
 /**
- * Finding M2 (issue #108): somebody with a valid session can call the Supabase Auth API directly
+ * Finding M2 (issues #108 and #162): somebody with a valid session can call the Supabase Auth API directly
  * (publishable key plus access token), without our Server Actions. These tests do that, against
  * the local Supabase only, and check that the rules of the application still hold there.
  */
@@ -90,16 +90,54 @@ test.describe("password change through the Auth API", () => {
     });
   });
 
-  test("a recent session can set a new password directly; other sessions can no longer refresh (residual risk)", async ({}, testInfo) => {
+  const NEW_PASSWORD = "Een-nieuw-wachtwoord-2026";
+  // Derived, so it is certainly not the password of the test user (and no extra literal to scan).
+  const WRONG_PASSWORD = `${TEST_PASSWORD}-fout`;
+
+  /** The password did not change: the old one still works, the attempted one does not. */
+  async function expectPasswordUnchanged(user: TestUser): Promise<void> {
+    await signInDirectly(user);
+    const attempt = await authClient().auth.signInWithPassword({
+      email: user.email,
+      password: NEW_PASSWORD,
+    });
+    expect(attempt.error).not.toBeNull();
+  }
+
+  // Issue #162: `require_current_password = true` in `supabase/config.toml`.
+  for (const sessionAge of ["recent", "older than 24 hours"] as const) {
+    test(`refuses a new password without the current password (${sessionAge} session)`, async ({}, testInfo) => {
+      await withUser(testInfo.project.name, async (user) => {
+        const client = await signInDirectly(user);
+        if (sessionAge !== "recent") {
+          expect(await ageAuthSessions(user.email, 25)).toBeGreaterThan(0);
+        }
+
+        const without = await client.auth.updateUser({ password: NEW_PASSWORD });
+        expect(without.error, "a password change without the current password").not.toBeNull();
+        const wrong = await client.auth.updateUser({
+          password: NEW_PASSWORD,
+          current_password: WRONG_PASSWORD,
+        });
+        expect(wrong.error, "a password change with a wrong current password").not.toBeNull();
+        await expectPasswordUnchanged(user);
+      });
+    });
+  }
+
+  test("a recent session can set a new password with the current password; other sessions can no longer refresh", async ({}, testInfo) => {
     await withUser(testInfo.project.name, async (user) => {
       const sessionA = await signInDirectly(user);
       const sessionB = await signInDirectly(user);
 
-      const { error } = await sessionA.auth.updateUser({ password: "Een-nieuw-wachtwoord-2026" });
-      expect(error, "a session younger than 24 hours needs no mailed code").toBeNull();
+      const { error } = await sessionA.auth.updateUser({
+        password: NEW_PASSWORD,
+        current_password: TEST_PASSWORD,
+      });
+      expect(error, "the current password is given").toBeNull();
 
       // The new password works, the old one does not.
-      await signInDirectly(user, "Een-nieuw-wachtwoord-2026");
+      await signInDirectly(user, NEW_PASSWORD);
       const old = await authClient().auth.signInWithPassword({
         email: user.email,
         password: TEST_PASSWORD,
@@ -115,6 +153,20 @@ test.describe("password change through the Auth API", () => {
         refreshError: refreshed.error?.code ?? null,
         getUserError: stillThere.error?.code ?? null,
       }).toEqual({ refreshError: "refresh_token_not_found", getUserError: null });
+    });
+  });
+
+  test("a session older than 24 hours still needs the mailed code, also with the current password", async ({}, testInfo) => {
+    await withUser(testInfo.project.name, async (user) => {
+      const client = await signInDirectly(user);
+      expect(await ageAuthSessions(user.email, 25)).toBeGreaterThan(0);
+      const { error } = await client.auth.updateUser({
+        password: NEW_PASSWORD,
+        current_password: TEST_PASSWORD,
+      });
+      // "Secure password change" and "require current password" add up: both apply.
+      expect(error?.code).toBe("reauthentication_needed");
+      await expectPasswordUnchanged(user);
     });
   });
 });
