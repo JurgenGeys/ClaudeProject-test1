@@ -2,6 +2,8 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
+import { sessionCookieOptions } from "@/lib/supabase/cookie-options";
+
 import { CLEAR_SESSION_PATH, LOGIN_PATH } from "./routes";
 
 /** Cookies written by `@supabase/ssr` (`sb-<project>-auth-token`, possibly in chunks). */
@@ -49,9 +51,13 @@ export async function endLocalSession(supabase: {
     // The cookies are removed below either way.
   }
   const cookieStore = await cookies();
+  // A cookie is only removed when path and domain match the ones it was written with, so they come
+  // from the same options that write it (`sessionCookieOptions`). Today that is path `/` and no
+  // domain; a `domain` added there is then followed here (issue #172).
+  const { path, domain } = sessionCookieOptions(false);
   for (const { name } of cookieStore.getAll()) {
     if (isSessionCookieName(name)) {
-      cookieStore.delete(name);
+      cookieStore.delete({ name, path, domain });
     }
   }
   return endedAtAuth;

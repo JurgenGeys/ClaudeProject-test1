@@ -56,9 +56,17 @@ minimum_password_length = 8
 # created in the last 24 hours, like the temporary session that an invitation or "wachtwoord
 # vergeten" link gives (`verifyOtp`), does not need it, so those flows work with this on.
 # Whoever steals an older session can therefore not change the password through the Auth API.
-# A session younger than 24 hours still can, without the old password; Auth then ends the other
-# sessions (their refresh token stops working), see e2e/auth-api-password.spec.ts.
+# Auth then ends the other sessions (their refresh token stops working), see
+# e2e/auth-api-password.spec.ts.
 secure_password_change = true
+# A password change through the Auth API must carry the CURRENT password
+# (`updateUser({ current_password, password })`), also for a session younger than 24 hours
+# (issue #162). Whoever steals a fresh session can therefore not set a password of their own. The
+# temporary session of an invitation or "wachtwoord vergeten" link has no current password; the
+# end-to-end tests of those flows (e2e/invite.spec.ts, e2e/forgot-password.spec.ts) prove they
+# still work. The dashboard name is "Require current password when changing password" (not
+# verified, see the README).
+require_current_password = true
 # "Secure email change" (decision Jurgen, issue #67): a change of the e-mail address through the
 # Auth API (`updateUser({ email })`, possible with a session of any age) only takes effect after
 # BOTH the old and the new address confirmed it. Without this, the link in the mail to the NEW

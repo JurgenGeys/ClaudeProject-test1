@@ -127,14 +127,27 @@ describe("TaskFilters", () => {
   });
 
   it.each([
-    ["completed", true],
-    ["invoiced", true],
-    ["active", false],
-    ["assigned", false],
-  ] as const)("says on tab %s that the period is the day of completing: %s", (tab, shown) => {
+    ["completed", "Bij deze tab geldt de periode voor de dag waarop de taak is afgemeld."],
+    ["invoiced", "Bij deze tab geldt de periode voor de dag waarop de taak is afgemeld."],
+    [
+      "active",
+      "Bij afgewerkte taken geldt de periode voor de dag waarop de taak is afgemeld, bij de andere taken voor de geplande dag.",
+    ],
+    [
+      "all",
+      "Bij afgewerkte en gefactureerde taken geldt de periode voor de dag waarop de taak is afgemeld, bij de andere taken voor de geplande dag.",
+    ],
+    ["open", null],
+    ["assigned", null],
+    ["picked_up", null],
+    ["cancelled", null],
+  ] as const)("explains on tab %s what the period is: %s", (tab, note) => {
     render(<TaskFilters filters={{ ...none, tab }} technicians={technicians} />);
-    const hint = screen.queryByText(/de dag waarop de taak is afgemeld/);
-    expect(Boolean(hint)).toBe(shown);
+    if (note) {
+      expect(screen.getByText(note)).toBeInTheDocument();
+    } else {
+      expect(screen.queryByText(/de dag waarop de taak is afgemeld/)).not.toBeInTheDocument();
+    }
   });
 
   it("lists switched-off technicians too, marked as such", () => {
@@ -414,6 +427,18 @@ describe("TaskList of the tab Afgewerkt (completed)", () => {
     const cells = within(within(table).getAllByRole("row")[1]).getAllByRole("cell");
     expect(cells.map((cell) => cell.textContent)).toContain("di 24/11");
     expect(table).not.toHaveTextContent("vr 20/11");
+  });
+
+  it("shows the completion day on the tab Gefactureerd, with the status kept", () => {
+    render(<TaskList rows={[{ ...done, status: "invoiced" }]} completionDay />);
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "Afgemeld" })).toBeInTheDocument();
+    expect(within(table).queryByRole("columnheader", { name: "Gepland" })).not.toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
+    expect(within(table).getByText("Gefactureerd")).toBeInTheDocument();
+    expect(table).toHaveTextContent("di 24/11");
+    expect(table).not.toHaveTextContent("vr 20/11");
+    expect(screen.getByRole("list", { name: "Taken" })).toHaveTextContent("#1042 · di 24/11");
   });
 
   it("shows the same on the phone cards: number and completion day, hours, no status label", () => {

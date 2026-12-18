@@ -280,6 +280,32 @@ describe("queryTaskOverview", () => {
     });
   });
 
+  it("sorts Gefactureerd on the moment of completing, newest first, not on the planned day (#93)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const { numbers, t, office, kevin, customerId } = await seed(tx);
+      // Planned later than `t.invoiced` (10/11) but completed earlier (completed on 12/11): the
+      // planned day would put it first, the completion day puts it last.
+      const earlier = await createTask(tx, office, customerId, {
+        status: "invoiced",
+        date: "2026-11-15",
+        assignee: kevin,
+        worked: 60,
+        completedAt: "2026-11-05T09:00:00Z",
+      });
+      // The same moment as `t.invoiced`: the highest number goes first.
+      const tie = await createTask(tx, office, customerId, {
+        status: "invoiced",
+        date: "2026-11-01",
+        assignee: kevin,
+        worked: 60,
+        completedAt: "2026-11-12T09:00:00Z",
+      });
+      const invoiced = await overviewOf(tx, [...numbers, earlier, tie], { tab: "invoiced" });
+      expect(invoiced.rows.map((r) => r.number)).toEqual([tie, t.invoiced, earlier]);
+      expect(invoiced.rows[0].completedAt).toEqual(new Date("2026-11-12T09:00:00Z"));
+    });
+  });
+
   it("filters on technician, for the list and for the counts", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { numbers, kevin, t } = await seed(tx);

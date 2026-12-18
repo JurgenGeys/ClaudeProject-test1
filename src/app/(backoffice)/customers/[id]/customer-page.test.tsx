@@ -32,6 +32,7 @@ const customer: CustomerDetail = {
   phone: "014 41 22 87",
   email: null,
   notes: "Ingang via de achterdeur.",
+  version: "2026-12-17T20:18:36.123456Z",
   tasks: [
     {
       number: 1042,
@@ -82,6 +83,14 @@ describe("the customer page (B6)", () => {
     expect(screen.getByRole("link", { name: "← Klanten" })).toHaveAttribute("href", "/customers");
     expect(screen.getByLabelText(/^Naam/)).toHaveValue("Bakkerij De Gouden Korst");
     expect(screen.getByLabelText("Opmerkingen")).toHaveValue("Ingang via de achterdeur.");
+  });
+
+  it("puts the id and the version the page was read with in the form", async () => {
+    const { container } = render(await page(ID));
+    expect(container.querySelector<HTMLInputElement>('input[name="id"]')?.value).toBe(ID);
+    expect(container.querySelector<HTMLInputElement>('input[name="version"]')?.value).toBe(
+      "2026-12-17T20:18:36.123456Z",
+    );
   });
 
   it("links to a new task for this customer", async () => {

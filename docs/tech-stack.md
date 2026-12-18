@@ -60,6 +60,7 @@ Status per keuze:
 
 - Data lezen en schrijven enkel via Drizzle, vanuit server-code. `supabase-js` in de browser enkel voor inloggen, uitloggen en sessiebeheer.
 - **Row Level Security staat aan op elke tabel**, in dezelfde migratie die de tabel aanmaakt.
+- Een view in `public` wordt gemaakt met `security_invoker = true`, anders omzeilt ze RLS (een view draait met de rechten van haar eigenaar). Een materialized view hoort niet in `public`. De databasetest `src/db/rls.db.test.ts` controleert dit.
 - Autorisatie (wie mag wat) wordt in elke Server Action gecontroleerd en getest; RLS is een tweede vangnet.
 - Schemawijzigingen enkel via Drizzle-migraties in de repository, nooit manueel in het Supabase-dashboard.
 - De service role key enkel server-side; nooit in client-code of in een `NEXT_PUBLIC_`-variabele.
@@ -69,8 +70,8 @@ Status per keuze:
   `supabase/config.toml`).
 - In elk Supabase-project staan ook "Confirm email" en "Secure email change" aan (beslist door Jurgen, issue #67): een nieuw e-mailadres
   moet door het oude én het nieuwe adres bevestigd worden, anders is "adres wijzigen, dan wachtwoord vergeten" een
-  achterdeur voor een gestolen sessie. Rest-risico: het wachtwoord wijzigen binnen 24 uur na aanmelden zonder het oude
-  (issue #162).
+  achterdeur voor een gestolen sessie. Ook "Require current password" staat aan (issue #162): een wachtwoordwijziging via
+  de Auth-API vraagt het huidige wachtwoord.
 - Elke klant krijgt een eigen Supabase-project.
 
 ### Beveiliging

@@ -5,6 +5,7 @@ import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import {
   INACTIVE_PATH,
   LOGIN_CLEARED_PARAM,
+  LOGIN_CLEARED_VALUE,
   LOGIN_PATH,
   INVITE_EXPIRED_PATH,
   LOGIN_REASON_DISABLED,
@@ -52,7 +53,7 @@ export async function LoginContent({
     // there are none, so this cannot repeat. Should one survive anyway (a cookie with its own
     // domain or path that `delete` does not reach), the marker of `/auth/clear-session` stops the
     // round trip: the form is shown, and a new sign-in overwrites the cookies (issue #39).
-    if (!cleared) {
+    if (cleared !== LOGIN_CLEARED_VALUE) {
       const next = await pathForSignedOutVisitor();
       if (next !== LOGIN_PATH) {
         redirect(next);

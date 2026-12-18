@@ -69,6 +69,17 @@ describe("SetPasswordContent in mode reset", () => {
     ).toBeVisible();
   });
 
+  it("shows the form for a recovery session that arrives through a /auth/confirm link without a token", async () => {
+    // `/auth/confirm` without a token redirects to `?mode=invite&error=link`; the session wins.
+    getAuthState.mockResolvedValue({ status: "reset-pending", user: resetUser });
+    render(await renderContent({ mode: "invite", error: "link" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Nieuw wachtwoord kiezen" }),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Nieuw wachtwoord")).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("sends a recovery session that is older than 24 hours to the route that ends it", async () => {
     getAuthState.mockResolvedValue({ status: "reset-expired" });
     await expect(renderContent({ mode: "reset" })).rejects.toThrow(

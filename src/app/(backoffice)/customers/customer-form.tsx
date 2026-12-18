@@ -32,6 +32,8 @@ export type CustomerFormEdit = {
   phone: string | null;
   email: string | null;
   notes: string | null;
+  /** `customers.updated_at` as the page read it; the server refuses to save when it changed meanwhile. */
+  version: string;
 };
 
 function Required() {
@@ -94,16 +96,35 @@ export function CustomerForm({ customer }: { customer?: CustomerFormEdit }) {
     <form
       onSubmit={submit}
       noValidate
+      // A reload must not bring back what the browser remembers of an earlier version of the customer.
+      autoComplete={customer ? "off" : undefined}
       data-hydrated={hydrated ? "true" : undefined}
       className="mt-6 rounded-lg border border-border bg-card p-5"
     >
       {summary ? (
         <FocusAlert ref={alertRef} className="mb-4">
-          <AlertDescription>{summary}</AlertDescription>
+          <AlertDescription>
+            {summary}
+            {failed?.reload ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-2 block h-10 px-4"
+                onClick={() => window.location.reload()}
+              >
+                {CUSTOMER_ACTION_MESSAGES.reload}
+              </Button>
+            ) : null}
+          </AlertDescription>
         </FocusAlert>
       ) : null}
 
-      {customer ? <input type="hidden" name="id" value={customer.id} /> : null}
+      {customer ? (
+        <>
+          <input type="hidden" name="id" value={customer.id} />
+          <input type="hidden" name="version" value={customer.version} />
+        </>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-[1fr_8rem_1fr]">
         <div className="sm:col-span-3">

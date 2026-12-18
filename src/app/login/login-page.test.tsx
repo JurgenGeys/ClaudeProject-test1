@@ -118,6 +118,17 @@ describe("LoginPage", () => {
     expect(pathForSignedOutVisitor).not.toHaveBeenCalled();
   });
 
+  it.each(["0", "true", "11", ""])(
+    "only the exact marker value 1 skips the clearing, not %j (issue #172)",
+    async (value) => {
+      getAuthState.mockResolvedValue({ status: "unauthenticated" });
+      pathForSignedOutVisitor.mockResolvedValue("/auth/clear-session");
+      await expect(renderContent({ cleared: value })).rejects.toThrow(
+        "NEXT_REDIRECT:/auth/clear-session",
+      );
+    },
+  );
+
   it("shows the form with a technical message, and no redirect, when Auth is unreachable", async () => {
     getAuthState.mockResolvedValue({ status: "unavailable" });
     render(await renderContent());

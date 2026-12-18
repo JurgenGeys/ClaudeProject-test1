@@ -3,6 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // Row Level Security must be on for every table in `public` (ADR-0002, rule 2).
 // Supabase exposes public tables through its API, so a forgotten table is a data leak.
+// The same goes for views: a view runs with the rights of its owner (who bypasses RLS) unless it
+// is made with `security_invoker = true`, so a plain view in `public` shows every row of the
+// tables behind it to `anon` and `authenticated`. A materialized view cannot be made safe that
+// way at all (it stores the rows and has no RLS), so it may not live in `public` either.
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -22,6 +26,34 @@ async function tablesWithoutRls(sql: postgres.Sql | postgres.TransactionSql): Pr
     order by c.relname
   `;
   return rows.map((row) => row.table_name);
+}
+
+/**
+ * Views in `public` that bypass RLS: ordinary views without `security_invoker` (`relkind` v) and
+ * every materialized view (m). `option_value::boolean` reads the setting the way Postgres does
+ * (`true`, `on`, `1`, `yes`).
+ */
+async function viewsBypassingRls(sql: postgres.Sql | postgres.TransactionSql): Promise<string[]> {
+  const rows = await sql<{ view_name: string }[]>`
+    select c.relname as view_name
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and (
+        c.relkind = 'm'
+        or (
+          c.relkind = 'v'
+          and not coalesce(
+            (select o.option_value::boolean
+             from pg_options_to_table(c.reloptions) o
+             where o.option_name = 'security_invoker'),
+            false
+          )
+        )
+      )
+    order by c.relname
+  `;
+  return rows.map((row) => row.view_name);
 }
 
 class Rollback extends Error {}
@@ -78,6 +110,61 @@ describe("Row Level Security", () => {
     expect(found).toContain("rls_check_without_rls");
     expect(foundWithRls).not.toContain("rls_check_without_rls");
     expect(await tablesWithoutRls(sql)).not.toContain("rls_check_without_rls");
+  });
+});
+
+describe("Views in the public schema (issue #44)", () => {
+  let sql: postgres.Sql;
+
+  beforeAll(() => {
+    sql = postgres(url!, { max: 1 });
+  });
+
+  afterAll(async () => {
+    await sql.end();
+  });
+
+  it("all use security_invoker, so Row Level Security of the tables behind them applies", async () => {
+    expect(await viewsBypassingRls(sql)).toEqual([]);
+  });
+
+  it("detects a view without security_invoker, and accepts it once it has the option (rolled back afterwards)", async () => {
+    const found: Record<string, string[]> = {};
+
+    await expect(
+      sql.begin(async (tx) => {
+        await tx`create view public.rls_check_view as select 1 as id`;
+        found.plain = await viewsBypassingRls(tx);
+
+        await tx`alter view public.rls_check_view set (security_invoker = true)`;
+        found.invoker = await viewsBypassingRls(tx);
+
+        await tx`alter view public.rls_check_view set (security_invoker = false)`;
+        found.explicitlyOff = await viewsBypassingRls(tx);
+
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+
+    expect(found.plain).toContain("rls_check_view");
+    expect(found.invoker).not.toContain("rls_check_view");
+    expect(found.explicitlyOff).toContain("rls_check_view");
+    expect(await viewsBypassingRls(sql)).not.toContain("rls_check_view");
+  });
+
+  it("detects a materialized view, which has no security_invoker (rolled back afterwards)", async () => {
+    let found: string[] = [];
+
+    await expect(
+      sql.begin(async (tx) => {
+        await tx`create materialized view public.rls_check_matview as select 1 as id`;
+        found = await viewsBypassingRls(tx);
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+
+    expect(found).toContain("rls_check_matview");
+    expect(await viewsBypassingRls(sql)).not.toContain("rls_check_matview");
   });
 });
 

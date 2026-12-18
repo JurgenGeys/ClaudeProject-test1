@@ -140,3 +140,108 @@ describe("repairAuthBan", () => {
     }
   });
 });
+
+// The event `auth_ban_repaired` (ADR-0007, issue #176). `audit_events` rows younger than 90 days
+// cannot be deleted, so these tests run inside a transaction that is always rolled back: the
+// repair opens its own transaction as a savepoint of it.
+class Rollback extends Error {}
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+async function inRolledBackTransaction(work: (tx: Tx) => Promise<void>): Promise<void> {
+  await expect(
+    db.transaction(async (tx) => {
+      await work(tx);
+      throw new Rollback();
+    }),
+  ).rejects.toBeInstanceOf(Rollback);
+}
+
+async function insertProfile(tx: Tx, name: string, isActive: boolean): Promise<string> {
+  const email = `${name.toLowerCase().replaceAll(" ", ".")}${emailSuffix}`;
+  const [user] = await tx.execute<{ id: string }>(
+    sql`insert into auth.users (id, email) values (gen_random_uuid(), ${email}) returning id`,
+  );
+  await tx.execute(sql`
+    insert into public.profiles (id, full_name, email, role, is_active, deactivated_at)
+    values (${user.id}, ${name}, ${email}, 'technician', ${isActive},
+            ${isActive ? null : new Date().toISOString()})
+  `);
+  return user.id;
+}
+
+const repairEvents = (tx: Tx, id: string) =>
+  tx.execute<{
+    actor_id: string | null;
+    outcome: string;
+    object_type: string;
+    details: unknown;
+  }>(sql`
+    select actor_id, outcome, object_type, details from public.audit_events
+    where action = 'auth_ban_repaired' and object_id = ${id}
+  `);
+
+describe("repairAuthBan: the audit event (issue #176)", () => {
+  it.each([
+    ["lifts a block", true, true, "unblocked"],
+    ["sets a block", false, false, "blocked"],
+  ])(
+    "%s and writes the direction, the profile and nothing else",
+    async (_name, active, authBanned, direction) => {
+      await inRolledBackTransaction(async (tx) => {
+        const id = await insertProfile(tx, "Repair Event", active);
+        fakeAdmin();
+        expect(await repairAuthBan(tx as unknown as Db, id, authBanned)).toBe("repaired");
+        const rows = await repairEvents(tx, id);
+        expect(rows).toEqual([
+          { actor_id: null, outcome: "success", object_type: "profile", details: { direction } },
+        ]);
+        // Privacy: the row holds no address, name or IP address anywhere.
+        const [raw] = await tx.execute<{ row: string }>(sql`
+        select audit_events::text as row from public.audit_events
+        where action = 'auth_ban_repaired' and object_id = ${id}
+      `);
+        expect(raw.row).not.toContain("@");
+        expect(raw.row).not.toContain("Repair Event");
+        expect(raw.row).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
+      });
+    },
+  );
+
+  it("writes no event when profile and Auth agree, or when there is nothing to compare", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const active = await insertProfile(tx, "Repair Agree", true);
+      const off = await insertProfile(tx, "Repair Agree Off", false);
+      const { updateUserById } = fakeAdmin();
+      await repairAuthBan(tx as unknown as Db, active, false);
+      await repairAuthBan(tx as unknown as Db, off, true);
+      await repairAuthBan(tx as unknown as Db, crypto.randomUUID(), true);
+      expect(updateUserById).not.toHaveBeenCalled();
+      expect(await repairEvents(tx, active)).toHaveLength(0);
+      expect(await repairEvents(tx, off)).toHaveLength(0);
+    });
+  });
+
+  it("leaves no event behind when Auth refuses (the event is part of the repair)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const id = await insertProfile(tx, "Repair Refused", true);
+      const { updateUserById } = fakeAdmin();
+      updateUserById.mockResolvedValue({ error: new Error("refused") });
+      await expect(repairAuthBan(tx as unknown as Db, id, true)).rejects.toThrow();
+      expect(await repairEvents(tx, id)).toHaveLength(0);
+    });
+  });
+
+  it("does not touch Auth when the event cannot be written", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const id = await insertProfile(tx, "Repair No Log", true);
+      const { updateUserById } = fakeAdmin();
+      // The table refuses the insert for this test only (a savepoint inside the rolled-back transaction).
+      await tx.execute(
+        sql`alter table public.audit_events add constraint ban_repair_test_refuse check (false) not valid`,
+      );
+      await expect(repairAuthBan(tx as unknown as Db, id, true)).rejects.toThrow();
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
+  });
+});

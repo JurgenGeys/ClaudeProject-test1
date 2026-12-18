@@ -992,13 +992,16 @@ test.describe("Server Actions, called directly with forged forms", () => {
   });
 
   /**
-   * What Next.js does with an action id that is posted to a page that does not have the action
-   * (here `/login`): it does not run it there. It forwards the request to the page that owns the
-   * action (`createForwardedActionResponse`, with the cookies of the caller) and answers `{}`
-   * itself, whatever the owner said. So the caller gets an empty answer, not the message of the
-   * action, and the action only does what it does for this caller on its own page, where it
-   * checks the role first (a caller without a session meets the login redirect of the proxy
-   * on the way, a technician gets the refusal of the action). The proof is the database: nothing was created, nothing changed.
+   * What happens when an action id is posted to a page that does not have the action (here
+   * `/login`): Next.js does not run it there. It forwards the request, with the cookies of the
+   * caller, to the page that owns the action, so the action only does what it does for this
+   * caller on its own page, where it checks the role first. What comes back depends on that
+   * forwarded request:
+   * - without a session it meets the login redirect of the proxy, and the answer is `{}`, not a
+   *   message of the action;
+   * - a technician reaches the action, which refuses, and the answer carries that refusal
+   *   (`MESSAGES.forbidden`).
+   * The proof is the database: nothing was created, nothing changed.
    */
   for (const caller of ["anonymous", "technician"] as const) {
     test(`a backoffice action posted to a public page does nothing (${caller})`, async ({

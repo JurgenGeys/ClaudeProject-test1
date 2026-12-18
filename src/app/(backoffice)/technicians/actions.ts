@@ -220,10 +220,7 @@ export async function inviteTechnician(
         describeError(insertError),
       );
       // Undo the Auth user (and with it the mail link) so nothing half-finished remains.
-      const { error: cleanupError } = await admin.auth.admin.deleteUser(userId);
-      if (cleanupError) {
-        console.error("Removing the Auth user again failed:", describeError(cleanupError));
-      }
+      await removeAuthUserAgain(userId);
       return refused(LOGIN_MESSAGES.technicalProblem, values);
     }
     if (inserted.length === 0) {
@@ -297,6 +294,9 @@ export async function resendInvite(
       // somebody else, issue #66), so Supabase created a new one and sent a mail. The technician
       // no longer exists: mark the new account so that a new invitation for this address is not
       // blocked by it, and tell the user the technician is gone.
+      console.error(
+        `Resending an invitation returned another Auth user for technician ${profile.id}.`,
+      );
       await markInvitedAccountOrRemove(admin, data.user.id);
       revalidatePath(PATH);
       return refused(TECHNICIAN_ACTION_MESSAGES.notFound);
@@ -360,11 +360,22 @@ async function markInvitedAccountOrRemove(
     return true;
   }
   console.error("Marking an invited Auth user failed:", describeError(markError));
-  const { error: cleanupError } = await admin.auth.admin.deleteUser(userId);
-  if (cleanupError) {
-    console.error("Removing the Auth user again failed:", describeError(cleanupError));
-  }
+  await removeAuthUserAgain(userId);
   return false;
+}
+
+/**
+ * Deletes an Auth account that an invitation created but that must not stay (clean-up). It goes
+ * through `deleteAuthAccount`, so the HTTP request has the same time-out as every other change of
+ * an account (issue #61) and a hanging Auth server cannot hold up the invitation. Never throws:
+ * a failure is only logged, as the kind of error (no address).
+ */
+async function removeAuthUserAgain(userId: string): Promise<void> {
+  try {
+    await deleteAuthAccount(userId);
+  } catch (error) {
+    console.error("Removing the Auth user again failed:", describeError(banErrorCause(error)));
+  }
 }
 
 /**

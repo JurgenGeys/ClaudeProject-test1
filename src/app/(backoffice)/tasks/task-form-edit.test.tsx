@@ -184,6 +184,7 @@ describe("TaskForm in edit mode", () => {
       const alert = await findProblem(document.body);
       expect(alert).toHaveTextContent("Deze taak is intussen gewijzigd. Bekijk de taak opnieuw.");
       expect(alert).toHaveFocus();
+      expect(alert).not.toHaveAttribute("role");
       expect(field("Instructies")).toHaveValue("Mijn wijziging");
       fireEvent.click(within(alert).getByRole("button", { name: "Pagina herladen" }));
       expect(reload).toHaveBeenCalledTimes(1);
