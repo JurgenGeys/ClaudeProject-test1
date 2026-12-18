@@ -6,6 +6,7 @@ import {
   INACTIVE_PATH,
   INVITE_EXPIRED_PATH,
   RESET_EXPIRED_PATH,
+  SESSION_EXPIRED_PATH,
   SET_PASSWORD_INVITE_PATH,
   SET_PASSWORD_RESET_PATH,
   homePathForRole,
@@ -23,6 +24,9 @@ export async function RoleRedirect() {
   }
   if (state.status === "inactive") {
     redirect(INACTIVE_PATH);
+  }
+  if (state.status === "session-expired") {
+    redirect(SESSION_EXPIRED_PATH);
   }
   if (state.status === "invite-expired") {
     redirect(INVITE_EXPIRED_PATH);

@@ -13,6 +13,7 @@ import {
   INACTIVE_PATH,
   INVITE_EXPIRED_PATH,
   RESET_EXPIRED_PATH,
+  SESSION_EXPIRED_PATH,
   SET_PASSWORD_ERROR_EXPIRED,
   SET_PASSWORD_ERROR_UNAVAILABLE,
   SET_PASSWORD_MODE_RESET,
@@ -49,6 +50,9 @@ export async function SetPasswordContent({
     redirect(INACTIVE_PATH);
   }
 
+  if (state.status === "session-expired") {
+    redirect(SESSION_EXPIRED_PATH);
+  }
   if (state.status === "invite-expired") {
     redirect(INVITE_EXPIRED_PATH);
   }

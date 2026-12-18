@@ -141,6 +141,7 @@ Algemene regels voor alle schermen:
   - Leeg veld: "Vul je e-mailadres in." / "Vul je wachtwoord in."
   - Verkeerde combinatie: "Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw." (Nooit zeggen welk van de twee fout is.)
   - Uitgeschakelde of geblokkeerde gebruiker die probeert **aan te melden**: dezelfde melding als bij een verkeerde combinatie ("Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw."), ook met het juiste wachtwoord. Het scherm verraadt zo niet dat een account bestaat of uitgeschakeld is. Beslist door Jurgen, 24/11/2026.
+  - Sessie **ouder dan 7 dagen** (sinds het aanmelden, ADR-0008; het ontwerp voorzag hier geen tekst): afgemeld en naar G1 gestuurd met de neutrale melding "Je sessie is verlopen. Meld je opnieuw aan." _Keuze van de developer in issue #128, wacht op goedkeuring van Jurgen._
   - Gebruiker die **tijdens een lopende sessie** wordt uitgeschakeld: bij het volgende verzoek afgemeld en naar G1 gestuurd met "Je account is uitgeschakeld. Neem contact op met kantoor." (die gebruiker was al aangemeld, dus er lekt niets uit).
   - Te veel pogingen (eigen teller volgens ADR-0005 of rate limit van Supabase Auth): "Te veel pogingen. Probeer het over enkele minuten opnieuw." Voor elk e-mailadres dezelfde tekst, plaats en stijl, ook voor een onbestaand adres. Zie "Aanmeldpogingen beperken (ADR-0005)" hieronder.
 - **Lege toestand**: n.v.t.

@@ -17,6 +17,15 @@ export const INACTIVE_PATH = "/auth/inactive";
 /** Query parameter on `/login` that explains why the user was sent back. */
 export const LOGIN_REASON_DISABLED = "disabled";
 
+/** Value of `?reason=` on `/login`: the session was older than the maximum (ADR-0008). */
+export const LOGIN_REASON_SESSION_EXPIRED = "expired";
+
+/**
+ * Route handler that ends a session that is older than the maximum duration (7 days), also at
+ * Supabase, and shows the login page with "Je sessie is verlopen" (like `/auth/inactive`).
+ */
+export const SESSION_EXPIRED_PATH = "/auth/session-expired";
+
 /**
  * Query marker that `/auth/clear-session` puts on its redirect to the login page: "the session
  * cookies were just removed once". The login page then never sends the visitor back to

@@ -57,6 +57,7 @@ describe("the list of audit events", () => {
         "login_unblocked",
         "password_reset_requested",
         "password_set",
+        "session_expired",
         "task_cancelled",
         "task_completed",
         "task_created",

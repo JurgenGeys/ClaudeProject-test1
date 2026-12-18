@@ -156,6 +156,17 @@ export async function authUserIdOf(email: string): Promise<string | undefined> {
   });
 }
 
+/** How many Auth sessions (`auth.sessions`) this Auth account has. Zero means every session is revoked. */
+export async function countAuthSessionsOf(userId: string): Promise<number> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const rows = await db.execute<{ n: number }>(
+      sql`select count(*)::int as n from auth.sessions where user_id = ${userId}::uuid`,
+    );
+    return Number(rows[0]?.n ?? 0);
+  });
+}
+
 /** The address of an Auth account and the address it is waiting to change to (empty when none). */
 export async function readAuthEmails(id: string): Promise<{ email: string; pendingEmail: string }> {
   assertLocalSupabase(process.env);

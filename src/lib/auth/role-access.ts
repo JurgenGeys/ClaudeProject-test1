@@ -9,6 +9,7 @@ import {
   INACTIVE_PATH,
   INVITE_EXPIRED_PATH,
   RESET_EXPIRED_PATH,
+  SESSION_EXPIRED_PATH,
   SET_PASSWORD_INVITE_PATH,
   SET_PASSWORD_RESET_PATH,
 } from "./routes";
@@ -28,6 +29,7 @@ export type RoleAccess =
  * `AuthError` of `requireRole` into what the design asks for:
  * - not signed in: redirect to `/login`;
  * - deactivated: redirect to the route handler that signs the user out;
+ * - signed in more than 7 days ago: redirect to the route that ends the session (ADR-0008);
  * - invited, but the temporary session is older than 24 hours: redirect to the route that ends it;
  * - invited but no password chosen yet: redirect to "set password" (G2);
  * - a recovery session ("wachtwoord vergeten"): redirect to G2 in mode reset, or to the route that
@@ -59,6 +61,9 @@ export async function checkRoleAccess(role: UserRole): Promise<RoleAccess> {
   }
   if (failure.code === "inactive") {
     redirect(INACTIVE_PATH);
+  }
+  if (failure.code === "session-expired") {
+    redirect(SESSION_EXPIRED_PATH);
   }
   if (failure.code === "invite-expired") {
     redirect(INVITE_EXPIRED_PATH);

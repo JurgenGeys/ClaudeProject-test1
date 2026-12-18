@@ -88,6 +88,13 @@ describe("checkRoleAccess", () => {
     );
   });
 
+  it("redirects a session older than 7 days to the route that ends it", async () => {
+    requireRole.mockRejectedValue(new AuthError("session-expired"));
+    await expect(checkRoleAccess("backoffice")).rejects.toThrow(
+      "NEXT_REDIRECT:/auth/session-expired",
+    );
+  });
+
   it("redirects an expired recovery session to the route that ends it", async () => {
     requireRole.mockRejectedValue(new AuthError("reset-expired"));
     await expect(checkRoleAccess("technician")).rejects.toThrow(

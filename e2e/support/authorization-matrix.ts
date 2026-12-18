@@ -307,6 +307,14 @@ export const ROUTES: RouteEntry[] = [
     outcomes: stateHandler(BACK_TO_START),
   },
   {
+    // Acts only on a session older than 7 days (ADR-0008); none of the matrix users has one (the
+    // dedicated test in e2e/session-max-age.spec.ts ages a session), so everybody goes back to the start.
+    pattern: "/auth/session-expired",
+    kind: "handler",
+    access: "public",
+    outcomes: stateHandler(BACK_TO_START),
+  },
+  {
     pattern: "/auth/reset-expired",
     kind: "handler",
     access: "public",

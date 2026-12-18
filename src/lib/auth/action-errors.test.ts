@@ -13,6 +13,7 @@ describe("authFailureMessage", () => {
     ["unauthenticated", "Je bent niet (meer) aangemeld. Meld je opnieuw aan."],
     ["password-pending", "Je bent niet (meer) aangemeld. Meld je opnieuw aan."],
     ["reset-pending", "Je bent niet (meer) aangemeld. Meld je opnieuw aan."],
+    ["session-expired", "Je sessie is verlopen. Meld je opnieuw aan."],
     ["reset-expired", "De link is verlopen. Vraag een nieuwe link aan."],
     ["invite-expired", "De link is verlopen. Vraag kantoor om een nieuwe uitnodiging."],
     ["inactive", "Je account is uitgeschakeld. Neem contact op met kantoor."],

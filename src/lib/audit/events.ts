@@ -99,6 +99,9 @@ export const AUDIT_EVENTS = {
     details: z.strictObject({ rule: z.enum(LOGIN_BLOCK_RULES) }),
   },
   login_unblocked: { outcomes: ["success"], objectType: "profile", details: none },
+  // A session older than 7 days was ended by the application (ADR-0008; addition to ADR-0007 of
+  // 18/12/2026). The actor and the object are the same profile: the user whose session it was.
+  session_expired: { outcomes: ["refused"], objectType: "profile", details: none },
   // The automatic repair of an Auth block that disagreed with `profiles.is_active` (issue #176).
   // No actor (a sign-in attempt set it off, possibly an anonymous one); only the direction.
   auth_ban_repaired: {
