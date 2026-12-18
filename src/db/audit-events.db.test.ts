@@ -376,6 +376,63 @@ describe("the clean-up after the retention period (recordAuditEvent)", () => {
   });
 });
 
+describe("session_expired (ADR-0007 addition of 18/12/2026)", () => {
+  it("stores the whole raw row with the profile as actor and object, and no personal data", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await recordAuditEvent(tx as unknown as AuditDb, {
+        action: "session_expired",
+        outcome: "refused",
+        actorId: actor,
+        objectId: actor,
+      });
+      // The raw row as the database holds it: every column, nothing selected by name.
+      const rows = await tx.execute<{ raw: Record<string, unknown> }>(sql`
+        select to_jsonb(e) as raw from public.audit_events e
+        where action = 'session_expired' and actor_id = ${actor}
+      `);
+      expect(rows).toHaveLength(1);
+      const { id, occurred_at, ...stored } = rows[0]!.raw;
+      expect(typeof id).toBe("string");
+      expect(typeof occurred_at).toBe("string");
+      expect(stored).toEqual({
+        actor_id: actor,
+        action: "session_expired",
+        outcome: "refused",
+        object_type: "profile",
+        object_id: actor,
+        details: null,
+      });
+      // Nothing that identifies a person beyond the id: no address, name, session id or IP.
+      expect(JSON.stringify(rows[0]!.raw)).not.toMatch(/@|session_id|\bip\b|email|name/i);
+    });
+  });
+
+  it("refuses an outcome that the event does not have, and details that it does not allow", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const db = tx as unknown as AuditDb;
+      await expect(
+        // @ts-expect-error `session_expired` is only ever `refused`
+        recordAuditEvent(db, {
+          action: "session_expired",
+          outcome: "success",
+          actorId: actor,
+          objectId: actor,
+        }),
+      ).rejects.toThrow(/not allowed/);
+      await expect(
+        recordAuditEvent(db, {
+          action: "session_expired",
+          outcome: "refused",
+          actorId: actor,
+          objectId: actor,
+          // @ts-expect-error no details are allowed
+          details: { email: "x@example.com" },
+        }),
+      ).rejects.toThrow(/details/);
+    });
+  });
+});
+
 describe("an event and the change it belongs to stand or fall together", () => {
   const email = "audit-atomicity@audit-test.example";
   const customerName = "Audit atomiciteit testklant";
@@ -536,36 +593,45 @@ describe("the queries of the README, 'Het auditlogboek raadplegen'", () => {
 
   it("runs every query against the schema and finds the rows that were written for it", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const events: [string, string, string | null, string | null, string | null, string][] = [
+      const events: [string, string, string | null, string | null, string | null, string | null][] =
         [
-          "login_succeeded",
-          "success",
-          PLACEHOLDER,
-          "profile",
-          PLACEHOLDER,
-          '{"role":"backoffice"}',
-        ],
-        ["login_failed", "refused", null, null, null, '{"reason":"invalid_credentials"}'],
-        ["auth_ban_repaired", "success", null, "profile", PLACEHOLDER, '{"direction":"blocked"}'],
-        ["login_blocked", "refused", null, null, null, '{"rule":"ip"}'],
-        ["task_created", "success", PLACEHOLDER, "task", PLACEHOLDER, '{"customer_created":false}'],
-        [
-          "tasks_exported",
-          "success",
-          PLACEHOLDER,
-          null,
-          null,
-          '{"from":"2026-11-01","to":"2026-11-30","scope":"completed","row_count":12}',
-        ],
-        [
-          "access_denied",
-          "refused",
-          PLACEHOLDER,
-          null,
-          null,
-          '{"required_role":"backoffice","operation":"tasks/export"}',
-        ],
-      ];
+          [
+            "login_succeeded",
+            "success",
+            PLACEHOLDER,
+            "profile",
+            PLACEHOLDER,
+            '{"role":"backoffice"}',
+          ],
+          ["login_failed", "refused", null, null, null, '{"reason":"invalid_credentials"}'],
+          ["auth_ban_repaired", "success", null, "profile", PLACEHOLDER, '{"direction":"blocked"}'],
+          ["session_expired", "refused", PLACEHOLDER, "profile", PLACEHOLDER, null],
+          ["login_blocked", "refused", null, null, null, '{"rule":"ip"}'],
+          [
+            "task_created",
+            "success",
+            PLACEHOLDER,
+            "task",
+            PLACEHOLDER,
+            '{"customer_created":false}',
+          ],
+          [
+            "tasks_exported",
+            "success",
+            PLACEHOLDER,
+            null,
+            null,
+            '{"from":"2026-11-01","to":"2026-11-30","scope":"completed","row_count":12}',
+          ],
+          [
+            "access_denied",
+            "refused",
+            PLACEHOLDER,
+            null,
+            null,
+            '{"required_role":"backoffice","operation":"tasks/export"}',
+          ],
+        ];
       for (const [action, outcome, actorId, objectType, objectId, details] of events) {
         await tx.execute(sql`
           insert into public.audit_events (action, outcome, actor_id, object_type, object_id, details)

@@ -30,7 +30,8 @@ export type CurrentUser = {
  *   message "Je account is uitgeschakeld" on the login page (design G1).
  * - `session-expired`: valid session and an active profile, but the session was created more than 7
  *   days ago (ADR-0008). Whoever gets this ends the session at Supabase too (`/auth/session-expired`)
- *   and shows "Je sessie is verlopen. Meld je opnieuw aan." on the login page.
+ *   and shows "Je sessie is verlopen. Meld je opnieuw aan." on the login page. `userId` is the profile
+ *   of that session, for the audit log (`session_expired`); it is an id, never an address.
  * - `password-pending`: valid session and an active profile, but the invited technician has
  *   not chosen a password yet. The session that the invitation link creates may only be used
  *   for that (design G2); everywhere else this user is treated as not allowed in.
@@ -50,7 +51,7 @@ export type AuthState =
   | { status: "authenticated"; user: CurrentUser }
   | { status: "unauthenticated" }
   | { status: "inactive" }
-  | { status: "session-expired" }
+  | { status: "session-expired"; userId: string }
   | { status: "password-pending"; user: PendingUser }
   | { status: "invite-expired" }
   | { status: "reset-pending"; user: CurrentUser; sessionId: string }
@@ -147,7 +148,7 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
     return { status: "unavailable" };
   }
   if (isSessionTooOld(signedInAt, new Date())) {
-    return { status: "session-expired" };
+    return { status: "session-expired", userId: profile.id };
   }
 
   if (profile.invitePending) {

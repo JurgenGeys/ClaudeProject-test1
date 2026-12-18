@@ -163,6 +163,7 @@ waarden `success` (gelukt), `refused` (geweigerd door een regel, bv. toegang, bl
 | `login_refused_inactive`                           | `login` (juist wachtwoord, account uitgeschakeld)                           | het profiel             | profiel                             | refused                     | leeg                                                                   |
 | `login_blocked`                                    | limiter (drempel bereikt, **eenmaal** per blokkering)                       | onbekend                | leeg                                | refused                     | `rule`: `account_ip`, `account` of `ip`                                |
 | `login_unblocked`                                  | `unblockLogin`                                                              | backoffice-gebruiker    | profiel dat gedeblokkeerd werd      | success                     | leeg                                                                   |
+| `session_expired`                                  | `/auth/session-expired` (sessie ouder dan 7 dagen, ADR-0008)                | het profiel             | profiel                             | refused                     | leeg                                                                   |
 | `auth_ban_repaired`                                | automatisch herstel van een Auth-slot (`repairAuthBan`, in `after()`)       | geen (leeg)             | profiel van de technieker           | success                     | `direction`: `blocked` of `unblocked`                                  |
 | `password_reset_requested`                         | `requestPasswordReset` (in `after()`)                                       | onbekend                | profiel, als het bestaat            | success of refused (limiet) | `rule` bij `refused`                                                   |
 | `link_verified`                                    | `confirmLink`                                                               | het profiel             | profiel                             | success of refused          | `kind`: `invite` of `recovery`                                         |
@@ -523,6 +524,24 @@ wachten op de goedkeuring van Jurgen in de pull request.
 **Hoe geschreven.** In dezelfde transactie als het herstel (de transactie die het profiel met `FOR UPDATE` vergrendelt), **vóór** de wijziging bij Auth, zoals punt 9 van "Aanvulling bij de bouw". Faalt het schrijven, dan wordt Auth niet aangeraakt; faalt Auth, dan draait de gebeurtenis mee terug. Eén rest blijft: Auth neemt de wijziging aan en daarna faalt de commit, dan is het slot gewijzigd zonder rij. Auth kan niet in onze transactie meedoen; bij de volgende aanmelding zijn ze gelijk en is het herstel dus niet opnieuw zichtbaar. Dat is een bewuste, kleine beperking. De bestaande serverlogregel blijft naast het logboek bestaan.
 
 **Gevolgen.** Een uitschakeling of heractivering die niet goed in Auth terechtkwam, laat nu een spoor na. Bij een onderzoek: `action = 'auth_ban_repaired'` met het profiel-id (zie de README). De guardtest vraagt dat elke gebeurtenis in deze ADR en de README staat en door applicatiecode geschreven wordt; dat geldt ook hier.
+
+## Aanvulling: afgedwongen afmelding na 7 dagen (18/12/2026)
+
+- **Status van de aanvulling**: Aanvaard, beslist door Jurgen 18/12/2026
+- **Issue**: #128 (ADR-0008, pull request #187)
+
+**Context.** ADR-0008 laat een sessie die meer dan 7 dagen geleden begon, door de applicatie afmelden en bij Supabase intrekken. Dat is een beveiligingsbeslissing van het systeem (ASVS 7.1.3), geen vrijwillige afmelding zoals `signOut`, dat bewust niet gelogd wordt. Het eerste voorstel liet de route daarom als tijdelijke uitzondering op de guardtest staan, tot Jurgen besliste.
+
+**Beslissing.** Een nieuwe gebeurtenis `session_expired`:
+
+- `outcome`: `refused` (een regel, de maximale sessieduur, zei nee);
+- **actor en `object_id`**: het profiel van wie de sessie was (`object_type` is `profile`); de gebruiker is bekend, want de sessie is geldig bij Supabase en het profiel actief;
+- `details`: leeg (`.strict()`): geen IP-adres, e-mailadres, naam, sessie-id of leeftijd van de sessie;
+- geen limiet op het aantal rijen nodig: de route handelt enkel een echt verlopen sessie af en trekt die in, dus een bezoeker kan hem niet herhaald uitlokken (een verzonnen link doet niets); per sessie komt hoogstens één rij.
+
+**Hoe geschreven.** In `/auth/session-expired`, **vóór** het intrekken bij Supabase, met `tryRecordAuditEvent` (zoals de aanmeldgebeurtenissen: de wijziging ligt bij Supabase Auth, niet in onze transactie). **Faalt het schrijven, dan wordt de sessie toch ingetrokken**: veiligheid gaat voor logging. De fout komt dan in de serverlog (naam van de gebeurtenis en de id's, geen waarden) en de gebruiker merkt niets. Een sessie die te oud is, blijft dus nooit leven omdat het logboek niet bereikbaar is; het risico is een ontbrekende rij, geen openstaande sessie.
+
+**Gevolgen.** De uitzondering voor deze route is uit de guardtest. Bij een onderzoek: `action = 'session_expired'` met het profiel-id (zie de README).
 
 ## Implementatie
 

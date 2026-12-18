@@ -330,7 +330,7 @@ Geen.
 > Supabase Pro nodig. **Rest-risico's:** (1) geen inactiviteitsgrens aan serverkant: binnen die 7 dagen blijft een sessie
 > geldig zolang ze gebruikt wordt; (2) een al uitgegeven access token blijft tot een uur geldig na het intrekken; (3) faalt
 > de afmelding bij Supabase (netwerk), dan verwijdert de app enkel de koekjes en blijft het refresh token leven (serverlog);
-> (4) de afgedwongen afmelding komt nog niet in het auditlogboek (voorgesteld aanvulling op ADR-0007, wacht op Jurgen).
+> (4) de afgedwongen afmelding staat als `session_expired` in het auditlogboek (ADR-0007, beslist door Jurgen 18/12/2026); faalt dat schrijven, dan wordt de sessie toch ingetrokken.
 > (5) het intrekken gebeurt pas bij het eerstvolgende verzoek aan de app: wie enkel het refresh token heeft en de app niet aanroept, kan bij Supabase blijven verversen, ook na 7 dagen (toegang beperkt tot de Auth-API; RLS zonder policies weigert de rest; dichten kan enkel met Supabase Pro);
 > De tekst hieronder is de oorspronkelijke bevinding.
 

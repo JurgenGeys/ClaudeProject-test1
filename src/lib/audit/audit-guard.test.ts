@@ -77,14 +77,6 @@ export const EXCEPTIONS: Exception[] = [
       "can call it, so an event would let the log be flooded.",
   },
   {
-    file: "src/app/auth/session-expired/route.ts",
-    name: "GET",
-    motivation:
-      "Only ends a session older than 7 days (also at Supabase) and redirects; nothing of value " +
-      "changes. Anybody can call it, so an event would let the log be flooded. ADR-0008 proposes " +
-      "a session_expired event written from getAuthState (needs approval of Jurgen, ADR-0007).",
-  },
-  {
     file: "src/app/auth/invite-expired/route.ts",
     name: "GET",
     motivation:

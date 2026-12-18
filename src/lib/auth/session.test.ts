@@ -304,7 +304,10 @@ describe("auth helpers", () => {
     it("ends a session that is a minute past 7 days", async () => {
       signedInAs(backofficeProfile);
       startedAgo(7 * DAY + 60_000);
-      expect(await getAuthState()).toEqual({ status: "session-expired" });
+      expect(await getAuthState()).toEqual({
+        status: "session-expired",
+        userId: backofficeProfile.id,
+      });
     });
 
     it("makes requireRole and getCurrentUser refuse an old session, for every role", async () => {
@@ -319,10 +322,16 @@ describe("auth helpers", () => {
       signedInAs(backofficeProfile);
       selectRecovery.mockResolvedValue([{ sessionId: SESSION_ID, verifiedAt: new Date() }]);
       startedAgo(8 * DAY);
-      expect(await getAuthState()).toEqual({ status: "session-expired" });
+      expect(await getAuthState()).toEqual({
+        status: "session-expired",
+        userId: backofficeProfile.id,
+      });
 
       signedInAs({ ...technicianProfile, invitePending: true, inviteVerifiedAt: new Date() });
-      expect(await getAuthState()).toEqual({ status: "session-expired" });
+      expect(await getAuthState()).toEqual({
+        status: "session-expired",
+        userId: technicianProfile.id,
+      });
     });
 
     it("lets a deactivated profile win over an old session", async () => {

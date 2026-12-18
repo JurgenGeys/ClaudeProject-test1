@@ -4,7 +4,7 @@
 - **Datum**: 2026-12-17
 - **Beslist door**: Jurgen
 - **Issue**: #128 (vervolg op #107 / PR #124; bevinding M1 uit `docs/quality/security-assessment-2026-12.md`, ASVS 3.3.2)
-- **Aanvulling**: de auditgebeurtenis onder "Gevolgen" is **voorgesteld**, nog niet beslist (wijkt af van ADR-0007)
+- **Aanvulling**: de auditgebeurtenis `session_expired` is op 18/12/2026 door Jurgen beslist (zie "Gevolgen" en ADR-0007)
 
 ## Context
 
@@ -80,5 +80,5 @@ CI-controles "Database tests" en "End-to-end tests" doen dat wel):
 - Negatief: iedereen moet minstens elke 7 dagen opnieuw aanmelden, ook wie dagelijks werkt. Eén extra query per verzoek, plus `getClaims()` bij elk verzoek (vroeger enkel bij een herstelsessie). Met asymmetrische JWT-sleutels is dat lokaal en goedkoop; met een legacy HS256-secret valt auth-js 2.120.0 terug op een tweede `getUser()`-aanroep naar de Auth-server. Welke sleutels de klantprojecten gebruiken is niet nagegaan.
 - **Rest-risico: intrekken pas bij het eerstvolgende verzoek.** Wie enkel het refresh token heeft en de app nooit aanroept, kan bij Supabase blijven verversen, ook na 7 dagen: de app ziet dat verzoek niet en kan er dus niet op reageren. In de app is de sessie wel onbruikbaar. Dat geeft nog toegang tot de Auth-API van Supabase zelf (RLS zonder policies weigert de rest, ADR-0002), die na de instellingen "Secure password change" en "Secure email change" beperkt is. Zonder Supabase Pro ("time-box") is dit niet te dichten.
 - Risico: faalt de afmelding bij Supabase (netwerk), dan verwijdert de app de koekjes toch (anders een lus) en blijft het refresh token bij Supabase leven. De fout komt in de serverlog; de sessie is in de app wel onbruikbaar zonder de koekjes, enkel een dief met het token zelf heeft er nog iets aan. Dat risico is even groot als bij de bestaande afmeldroutes.
-- **Auditlogboek (voorstel, wacht op Jurgen)**: ADR-0007 kent geen gebeurtenis voor een afgedwongen afmelding en noemt `signOut` bewust niet-gelogd (een vrijwillige afmelding). Een afmelding door het systeem is een beveiligingsbeslissing (ASVS 7.1.3). Voorstel: een nieuwe gebeurtenis `session_expired` (resultaat `refused`, actor en object = het profiel, geen details). Dat is een aanvulling op de vaste lijst van ADR-0007 en dus een afwijking die Jurgen eerst moet goedkeuren. **Tot dan wordt niets gelogd**; `src/app/auth/session-expired/route.ts` staat daarom met motivatie op de uitzonderingenlijst van de guardtest. Opvolgpunt: zie het issue dat bij deze pull request hoort.
+- **Auditlogboek (beslist door Jurgen, 18/12/2026)**: een afgedwongen afmelding schrijft de gebeurtenis `session_expired` (zie de aanvulling van 18/12/2026 in ADR-0007): resultaat `refused`, actor en object = het profiel, geen details. Ze wordt geschreven vóór het intrekken; faalt het schrijven, dan wordt de sessie toch ingetrokken (veiligheid gaat voor logging).
 - Wat agents hierdoor wel en niet mogen doen: de duur (`SESSION_MAX_AGE_MS`) staat op één plaats (`src/lib/auth/session-age.ts`); wijzigen vraagt een nieuwe beslissing. Geen tweede controle in de proxy of in losse acties: alles loopt via `getAuthState`.
