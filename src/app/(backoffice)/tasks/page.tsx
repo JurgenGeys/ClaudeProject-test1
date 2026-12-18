@@ -124,7 +124,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
                 <SelectableTaskList rows={rows}>{pagination}</SelectableTaskList>
               ) : (
                 <>
-                  <TaskList rows={rows} />
+                  <TaskList rows={rows} completionDay={filters.tab === "invoiced"} />
                   {pagination}
                 </>
               )}

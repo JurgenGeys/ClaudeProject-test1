@@ -124,6 +124,7 @@ export function TaskList({
   rows,
   selection,
   completed = false,
+  completionDay = false,
 }: {
   rows: TaskOverviewRow[];
   /**
@@ -131,9 +132,15 @@ export function TaskList({
    * no status column, because every task is Afgewerkt.
    */
   completed?: boolean;
+  /**
+   * The tab Gefactureerd (design B1): the column "Afgemeld" instead of "Gepland", like Afgewerkt,
+   * but with the status column, as the tab is not a list for invoicing.
+   */
+  completionDay?: boolean;
   /** Adds a checkbox to every row and one for all rows; without it the list is read only. */
   selection?: RowSelection;
 }) {
+  const showCompletionDay = completed || completionDay;
   const allLabel = INVOICE_MESSAGES.selectAll + INVOICE_MESSAGES.selectAllScope;
   return (
     <div className="mt-4">
@@ -153,7 +160,7 @@ export function TaskList({
                 </TableHead>
               ) : null}
               <TableHead scope="col">Nr.</TableHead>
-              <TableHead scope="col">{completed ? "Afgemeld" : "Gepland"}</TableHead>
+              <TableHead scope="col">{showCompletionDay ? "Afgemeld" : "Gepland"}</TableHead>
               <TableHead scope="col">Klant</TableHead>
               <TableHead scope="col">Soort</TableHead>
               <TableHead scope="col">Instructies</TableHead>
@@ -184,7 +191,7 @@ export function TaskList({
                     {formatTaskNumber(row.number)}
                   </Link>
                 </TableCell>
-                <TableCell>{completed ? completedDay(row) : planned(row)}</TableCell>
+                <TableCell>{showCompletionDay ? completedDay(row) : planned(row)}</TableCell>
                 <TableCell>
                   {/* A second, larger target for the task (the number alone is small). */}
                   <Link href={taskHref(row)} className="font-medium hover:underline">
@@ -249,7 +256,9 @@ export function TaskList({
                   {formatTaskNumber(row.number)}
                 </span>
                 {" · "}
-                <span className="font-medium">{completed ? completedDay(row) : planned(row)}</span>
+                <span className="font-medium">
+                  {showCompletionDay ? completedDay(row) : planned(row)}
+                </span>
               </span>
               <span>
                 <span className="font-medium">{row.customerName}</span>
