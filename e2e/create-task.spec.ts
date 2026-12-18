@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { PROBLEM } from "./support/problem";
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, INACTIVE_TECHNICIAN, TECHNICIAN, type TestUser } from "./support/test-users";
@@ -242,7 +243,7 @@ test.describe("mistakes in the form", () => {
 
     await page.getByRole("button", { name: "Taak bewaren" }).click();
 
-    const summary = page.getByRole("alert").filter({ hasText: "De taak is niet bewaard" });
+    const summary = page.locator(PROBLEM).filter({ hasText: "De taak is niet bewaard" });
     await expect(summary).toHaveText("De taak is niet bewaard. Vul de 8 gemarkeerde velden in.");
     await expect(summary).toBeFocused();
     await expect(page).toHaveURL("/tasks/new");

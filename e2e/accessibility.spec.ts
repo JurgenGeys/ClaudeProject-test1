@@ -467,6 +467,9 @@ test.describe("backoffice (B1 to B7)", () => {
         timeout: 2_000,
       });
     }).toPass();
+    // The summary has the focus and no `role="alert"`: it is read once.
+    await expect(page.locator('form [data-slot="alert"]')).toBeFocused();
+    await expect(page.locator('form [data-slot="alert"]')).not.toHaveAttribute("role");
     await scan(page, "B2 new task, errors");
 
     await scanPage(page, "/tasks/export", "Exporteren voor de facturatie", "B4 export");
@@ -502,6 +505,8 @@ test.describe("backoffice (B1 to B7)", () => {
       await page.getByRole("button", { name: "Klant bewaren" }).click();
       await expect(visible(page.getByText(summary)).first()).toBeVisible({ timeout: 2_000 });
     }).toPass();
+    await expect(page.locator('form [data-slot="alert"]')).toBeFocused();
+    await expect(page.locator('form [data-slot="alert"]')).not.toHaveAttribute("role");
     await scan(page, "B6 new customer, errors");
 
     await scanPage(page, "/technicians", "Techniekers", "B7 technicians");

@@ -12,7 +12,8 @@ import {
 } from "react";
 
 import { describedBy, FieldError } from "@/components/field-error";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FocusAlert } from "@/components/focus-alert";
+import { AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -151,12 +152,7 @@ export function TaskForm({
       className="mt-6 space-y-6"
     >
       {summary ? (
-        <Alert
-          ref={alertRef}
-          variant="destructive"
-          tabIndex={-1}
-          className="border-red-200 bg-red-50 text-red-900 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 *:data-[slot=alert-description]:text-red-900"
-        >
+        <FocusAlert ref={alertRef}>
           <AlertDescription>
             {summary}
             {failed?.reload ? (
@@ -170,7 +166,7 @@ export function TaskForm({
               </Button>
             ) : null}
           </AlertDescription>
-        </Alert>
+        </FocusAlert>
       ) : null}
 
       {edit ? (

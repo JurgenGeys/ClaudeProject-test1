@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { PROBLEM } from "./support/problem";
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, TECHNICIAN, type TestUser } from "./support/test-users";
@@ -162,7 +163,7 @@ test.describe("a customer (B6)", () => {
       await page.getByLabel("E-mail").fill("geen-mailadres");
       await page.getByRole("button", { name: "Klant bewaren" }).click();
 
-      const summary = page.getByRole("alert").filter({ hasText: "De klant is niet bewaard" });
+      const summary = page.locator(PROBLEM).filter({ hasText: "De klant is niet bewaard" });
       await expect(summary).toHaveText(
         "De klant is niet bewaard. Verbeter de 3 gemarkeerde velden.",
       );
@@ -403,9 +404,10 @@ test.describe("two people change the same customer (ADR-0003; issue #73)", () =>
     // The first form still shows the old data. Saving it must not overwrite the new phone number.
     await page.getByLabel("Gemeente").fill("Retie");
     await page.getByRole("button", { name: "Klant bewaren" }).click();
-    const alert = page.getByRole("alert").filter({ hasText: CUSTOMER_CHANGED });
+    const alert = page.locator(PROBLEM).filter({ hasText: CUSTOMER_CHANGED });
     await expect(alert).toBeVisible();
     await expect(alert).toBeFocused();
+    await expect(alert).not.toHaveAttribute("role");
     expect(await readCustomersNamed(token)).toMatchObject([
       { city: "Turnhout", phone: "0472 58 61 14" },
     ]);
@@ -467,7 +469,7 @@ test.describe("two people change the same customer (ADR-0003; issue #73)", () =>
     const outcomes = await Promise.all(
       [page, colleague].map(async (candidate) => {
         const saved = candidate.getByRole("status").filter({ hasText: "Klant bewaard." });
-        const refused = candidate.getByRole("alert").filter({ hasText: CUSTOMER_CHANGED });
+        const refused = candidate.locator(PROBLEM).filter({ hasText: CUSTOMER_CHANGED });
         await expect(saved.or(refused)).toBeVisible();
         return (await refused.count()) === 1 ? "refused" : "saved";
       }),

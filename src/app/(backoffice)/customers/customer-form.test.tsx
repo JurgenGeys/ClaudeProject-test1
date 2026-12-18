@@ -7,6 +7,7 @@ const { createCustomer, updateCustomer } = vi.hoisted(() => ({
 }));
 vi.mock("./actions", () => ({ createCustomer, updateCustomer }));
 
+import { findProblem, getProblem } from "@/components/focus-alert-test-helpers";
 import { CustomerForm } from "./customer-form";
 
 const existing = {
@@ -130,11 +131,14 @@ describe("CustomerForm: refusals", () => {
     fireEvent.change(field("E-mail"), { target: { value: "geen-mail" } });
     await submit();
 
-    const summary = await screen.findByRole("alert");
+    const summary = await findProblem(document.body);
     expect(summary).toHaveTextContent(
       "De klant is niet bewaard. Verbeter de 2 gemarkeerde velden.",
     );
     expect(summary).toHaveFocus();
+    // The focus makes a screen reader read it; `role="alert"` would read it twice.
+    expect(summary).not.toHaveAttribute("role");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(field("Naam")).toHaveAttribute("aria-invalid", "true");
     expect(field("Naam")).toHaveAccessibleDescription("Vul de naam van de klant in.");
     expect(field("E-mail")).toHaveAccessibleDescription(
@@ -152,7 +156,7 @@ describe("CustomerForm: refusals", () => {
     });
     render(<CustomerForm />);
     await submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect(await findProblem(document.body)).toHaveTextContent(
       "De klant is niet bewaard. Verbeter het gemarkeerde veld.",
     );
   });
@@ -165,8 +169,8 @@ describe("CustomerForm: refusals", () => {
     });
     render(<CustomerForm customer={existing} />);
     await submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Deze klant bestaat niet (meer).");
-    expect(screen.getByRole("alert")).not.toHaveTextContent("niet bewaard");
+    expect(await findProblem(document.body)).toHaveTextContent("Deze klant bestaat niet (meer).");
+    expect(getProblem(document.body)).not.toHaveTextContent("niet bewaard");
   });
 
   it("offers a button that reloads the page when the customer changed meanwhile, and keeps what was typed", async () => {
@@ -182,9 +186,10 @@ describe("CustomerForm: refusals", () => {
     fireEvent.change(field("Telefoon"), { target: { value: "0472 58 61 14" } });
     await submit();
 
-    const alert = await screen.findByRole("alert");
+    const alert = await findProblem(document.body);
     expect(alert).toHaveTextContent("Deze klant is intussen gewijzigd. Bekijk de klant opnieuw.");
     expect(alert).toHaveFocus();
+    expect(alert).not.toHaveAttribute("role");
     expect(field("Telefoon")).toHaveValue("0472 58 61 14");
     fireEvent.click(screen.getByRole("button", { name: "Pagina herladen" }));
     expect(reload).toHaveBeenCalledTimes(1);
@@ -199,7 +204,7 @@ describe("CustomerForm: refusals", () => {
     });
     render(<CustomerForm customer={existing} />);
     await submit();
-    await screen.findByRole("alert");
+    await findProblem(document.body);
     expect(screen.queryByRole("button", { name: "Pagina herladen" })).toBeNull();
   });
 
@@ -210,7 +215,7 @@ describe("CustomerForm: refusals", () => {
     });
     render(<CustomerForm />);
     await submit();
-    await screen.findByRole("alert");
+    await findProblem(document.body);
     expect(field("Opmerkingen")).toHaveAccessibleDescription(
       "De technieker ziet deze opmerking bij elke taak voor deze klant. Deze tekst is te lang. Maak hem korter.",
     );
