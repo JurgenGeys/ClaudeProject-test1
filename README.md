@@ -330,6 +330,17 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
 - **Logboek.** Een blokkering of mislukte poging schrijft een regel in de serverlog met enkel de soort gebeurtenis en de
   regel die gold, zonder e-mailadres, IP of wachtwoord. Daarnaast staat het in het auditlogboek (zie
   [Het auditlogboek raadplegen](#het-auditlogboek-raadplegen)), ook zonder e-mailadres en IP.
+- **Lockout-risico (aanvaard, issue #165).** De limiet van 20 mislukte pogingen per account is bereikt met 4 IP-adressen
+  (of 4 IPv6-/64's) x 5 pogingen. Wie een e-mailadres kent, kan dat account dus elke 15 minuten opnieuw blokkeren. Dit is
+  aanvaard in ADR-0005; de uitwegen zijn "Wachtwoord vergeten" (die telt niet als aanmelding en heft de mislukte pogingen op
+  na een nieuw wachtwoord), de knop om een blokkering op te heffen op `/technicians` (BT-22) en gewoon 15 minuten wachten.
+  Opvolgen in de praktijk (het auditlogboek toont de blokkeringen) en bij het herbekijken van de drempels.
+- **Schermlezers (issue #165).** De meldingen op het aanmeldscherm zijn een `role="status"` die na elke poging de focus
+  krijgt (ontwerp G1; niet `role="alert"`, dat zou dubbel voorlezen). De automatische toegankelijkheidscontrole (axe, in de
+  e2e-tests) vindt hier niets, maar **dit is niet nagegaan met een echte schermlezer** (NVDA, VoiceOver, TalkBack): sommige
+  combinaties kunnen een `status` met focus toch twee keer voorlezen. Bij de handmatige test voor de eerste klantlevering
+  de melding na een mislukte poging beluisteren; leest de schermlezer ze dubbel, laat dan `role="status"` weg (focus alleen),
+  voor alle meldingen op dit scherm tegelijk, zodat er geen verschil tussen meldingen ontstaat.
 - **Niet beschermd.** De rechtstreekse weg naar de Auth-API van Supabase (de publishable key is publiek) loopt niet via de
   applicatie. Daar gelden enkel de limieten van het Supabase-project: zie punt 9 van de checklist bij
   [Techniekers uitnodigen](#techniekers-uitnodigen).
