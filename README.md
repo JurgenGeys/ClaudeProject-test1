@@ -355,23 +355,24 @@ e-mailadres, naam, telefoonnummer, vrije tekst, wachtwoord, token of **IP-adres*
 Elmija leest het logboek als verwerker met SQL (het SQL-editor-scherm van het Supabase-project, of een databaseclient).
 Een leesscherm voor backoffice komt later, na analyse en ontwerp.
 
-| Gebeurtenis (`action`)                                                                              | Wanneer                                                                            | Resultaat (`outcome`)         |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------- |
-| `login_succeeded`                                                                                   | aangemeld                                                                          | `success`                     |
-| `login_failed`                                                                                      | mislukte aanmelding (geen account, geen e-mailadres, geen IP in het logboek)       | `refused`                     |
-| `login_refused_inactive`                                                                            | juist wachtwoord, maar het account is uitgeschakeld                                | `refused`                     |
-| `login_blocked`                                                                                     | aanmelden geblokkeerd door de limiet (eenmaal per blokkering, met de `rule`)       | `refused`                     |
-| `login_unblocked`                                                                                   | kantoor heft een blokkering op                                                     | `success`                     |
-| `password_reset_requested`                                                                          | "wachtwoord vergeten" gevraagd (ook voor een onbekend adres; zelfde antwoord)      | `success`, `refused` (limiet) |
-| `link_verified`                                                                                     | link uit een mail (uitnodiging of herstel) gebruikt                                | `success`, `refused`          |
-| `password_set`                                                                                      | wachtwoord gekozen (uitnodiging of herstel)                                        | `success`                     |
-| `technician_invited`, `invitation_resent`, `invitation_revoked`                                     | uitnodigen, opnieuw versturen, intrekken                                           | `success`                     |
-| `technician_deactivated`, `technician_reactivated`                                                  | uitschakelen, opnieuw activeren                                                    | `success`                     |
-| `task_created`, `task_updated`, `task_cancelled`, `task_reset`, `task_completed`, `hours_corrected` | wijzigingen aan taken (bij `task_updated` enkel de namen van de gewijzigde velden) | `success`                     |
-| `task_invoiced`, `task_invoice_undone`                                                              | gefactureerd, of die markering weggehaald (één rij per taak)                       | `success`                     |
-| `customer_created`, `customer_updated`                                                              | klant aangemaakt of gewijzigd (enkel veldnamen, geen waarden)                      | `success`                     |
-| `tasks_exported`                                                                                    | CSV-export (periode, soort en aantal rijen)                                        | `success`, `failed`           |
-| `access_denied`                                                                                     | een aangemelde gebruiker met de verkeerde rol probeerde een actie of route         | `refused`                     |
+| Gebeurtenis (`action`)                                                                              | Wanneer                                                                                                                                                       | Resultaat (`outcome`)         |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `login_succeeded`                                                                                   | aangemeld                                                                                                                                                     | `success`                     |
+| `login_failed`                                                                                      | mislukte aanmelding (geen account, geen e-mailadres, geen IP in het logboek)                                                                                  | `refused`                     |
+| `login_refused_inactive`                                                                            | juist wachtwoord, maar het account is uitgeschakeld                                                                                                           | `refused`                     |
+| `login_blocked`                                                                                     | aanmelden geblokkeerd door de limiet (eenmaal per blokkering, met de `rule`)                                                                                  | `refused`                     |
+| `login_unblocked`                                                                                   | kantoor heft een blokkering op                                                                                                                                | `success`                     |
+| `auth_ban_repaired`                                                                                 | een slot in Supabase Auth dat niet klopte met het profiel is automatisch hersteld (`direction`: `blocked` of `unblocked`; geen actor, geen e-mailadres of IP) | `success`                     |
+| `password_reset_requested`                                                                          | "wachtwoord vergeten" gevraagd (ook voor een onbekend adres; zelfde antwoord)                                                                                 | `success`, `refused` (limiet) |
+| `link_verified`                                                                                     | link uit een mail (uitnodiging of herstel) gebruikt                                                                                                           | `success`, `refused`          |
+| `password_set`                                                                                      | wachtwoord gekozen (uitnodiging of herstel)                                                                                                                   | `success`                     |
+| `technician_invited`, `invitation_resent`, `invitation_revoked`                                     | uitnodigen, opnieuw versturen, intrekken                                                                                                                      | `success`                     |
+| `technician_deactivated`, `technician_reactivated`                                                  | uitschakelen, opnieuw activeren                                                                                                                               | `success`                     |
+| `task_created`, `task_updated`, `task_cancelled`, `task_reset`, `task_completed`, `hours_corrected` | wijzigingen aan taken (bij `task_updated` enkel de namen van de gewijzigde velden)                                                                            | `success`                     |
+| `task_invoiced`, `task_invoice_undone`                                                              | gefactureerd, of die markering weggehaald (één rij per taak)                                                                                                  | `success`                     |
+| `customer_created`, `customer_updated`                                                              | klant aangemaakt of gewijzigd (enkel veldnamen, geen waarden)                                                                                                 | `success`                     |
+| `tasks_exported`                                                                                    | CSV-export (periode, soort en aantal rijen)                                                                                                                   | `success`, `failed`           |
+| `access_denied`                                                                                     | een aangemelde gebruiker met de verkeerde rol probeerde een actie of route                                                                                    | `refused`                     |
 
 **Niet vastgelegd** (bewust, met motivatie in `src/lib/audit/audit-guard.test.ts`): klanten zoeken (`searchCustomers`),
 afmelden, een herstel annuleren, een taak oppikken (dat staat al in `tasks.picked_up_at`), geblokkeerde pogingen na de
@@ -418,6 +419,16 @@ select occurred_at, action, outcome, actor_id, details
 from audit_events
 where object_type = 'task' and object_id = '00000000-0000-0000-0000-000000000000'
 order by occurred_at;
+```
+
+Automatische herstellen van een Auth-slot (een uitschakeling of heractivering die bij Supabase Auth niet goed aankwam):
+
+```sql
+select occurred_at, object_id as profiel_id, details ->> 'direction' as richting
+from audit_events
+where action = 'auth_ban_repaired'
+order by occurred_at desc
+limit 100;
 ```
 
 Exports van de laatste maand:

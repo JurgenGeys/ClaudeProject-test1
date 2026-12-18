@@ -546,6 +546,7 @@ describe("the queries of the README, 'Het auditlogboek raadplegen'", () => {
           '{"role":"backoffice"}',
         ],
         ["login_failed", "refused", null, null, null, '{"reason":"invalid_credentials"}'],
+        ["auth_ban_repaired", "success", null, "profile", PLACEHOLDER, '{"direction":"blocked"}'],
         ["login_blocked", "refused", null, null, null, '{"rule":"ip"}'],
         ["task_created", "success", PLACEHOLDER, "task", PLACEHOLDER, '{"customer_created":false}'],
         [

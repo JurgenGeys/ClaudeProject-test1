@@ -57,6 +57,10 @@ export type LoginBlockRule = (typeof LOGIN_BLOCK_RULES)[number];
 /** Which rule of the "wachtwoord vergeten" limiter refused (ADR-0005). */
 export const PASSWORD_RESET_RULES_REFUSING = ["account", "ip"] as const;
 
+/** What a repair of an Auth block did: it set the block (`blocked`) or lifted it (`unblocked`). */
+export const AUTH_BAN_REPAIR_DIRECTIONS = ["blocked", "unblocked"] as const;
+export type AuthBanRepairDirection = (typeof AUTH_BAN_REPAIR_DIRECTIONS)[number];
+
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 /**
  * The limits come from `src/lib/tasks/limits.ts`, the same constants as the forms, so a changed
@@ -95,6 +99,13 @@ export const AUDIT_EVENTS = {
     details: z.strictObject({ rule: z.enum(LOGIN_BLOCK_RULES) }),
   },
   login_unblocked: { outcomes: ["success"], objectType: "profile", details: none },
+  // The automatic repair of an Auth block that disagreed with `profiles.is_active` (issue #176).
+  // No actor (a sign-in attempt set it off, possibly an anonymous one); only the direction.
+  auth_ban_repaired: {
+    outcomes: ["success"],
+    objectType: "profile",
+    details: z.strictObject({ direction: z.enum(AUTH_BAN_REPAIR_DIRECTIONS) }),
+  },
   password_reset_requested: {
     outcomes: ["success", "refused"],
     objectType: "profile",

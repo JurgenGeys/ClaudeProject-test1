@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import type { Database } from "@/db/client";
 import { profiles } from "@/db/schema";
+import { recordAuditEvent } from "@/lib/audit";
 
 import { AUTH_BAN_DURATION } from "./auth-users";
 import { changeAuthBan } from "./ban";
@@ -33,7 +34,11 @@ export type BanRepairOutcome =
  * Only for technicians who chose their password: an invited technician has no block, and office
  * users are never switched off. `changeAuthBan` makes its own admin client with a time-out, so a
  * slow Auth server cannot hold the transaction (and its row lock) open. Throws what `changeAuthBan`
- * throws (`BanFailedError`, `AuthTimeoutError`); callers treat it as best effort.
+ * throws (`BanFailedError`, `AuthTimeoutError`) and what the audit log throws; callers treat it as
+ * best effort. A repair writes the event `auth_ban_repaired` (ADR-0007, addition of 17/12/2026).
+ * One case stays open: when Auth accepted the change and the commit then fails, there is a
+ * changed block without an event; the next sign-in sees them agree. Auth cannot join our
+ * transaction, so this is the closest possible.
  */
 export async function repairAuthBan(
   db: Pick<Database, "transaction">,
@@ -57,6 +62,16 @@ export async function repairAuthBan(
     if (shouldBeBanned === authBanned) {
       return "consistent";
     }
+    // The event goes first, in this transaction, like `deactivateTechnician` (ADR-0007, addition
+    // to the build, point 9): when writing it fails, Auth is never touched; when Auth refuses,
+    // the transaction rolls back and so does the event. No actor: a sign-in attempt set this off,
+    // possibly an anonymous one. Only the id of the technician and the direction.
+    await recordAuditEvent(tx, {
+      action: "auth_ban_repaired",
+      outcome: "success",
+      objectId: userId,
+      details: { direction: shouldBeBanned ? "blocked" : "unblocked" },
+    });
     await changeAuthBan(userId, shouldBeBanned ? AUTH_BAN_DURATION : "none");
     // Only the technician's id (a UUID), like `unblockLogin`: never a name or an address.
     console.info(

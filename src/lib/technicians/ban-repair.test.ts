@@ -2,15 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { updateUserById, selectProfile, lockFor, createSupabaseAdminClient } = vi.hoisted(() => ({
-  updateUserById: vi.fn(),
-  createSupabaseAdminClient: vi.fn(),
-  selectProfile: vi.fn(),
-  lockFor: vi.fn(),
-}));
+const { updateUserById, selectProfile, lockFor, createSupabaseAdminClient, recordAuditEvent } =
+  vi.hoisted(() => ({
+    updateUserById: vi.fn(),
+    createSupabaseAdminClient: vi.fn(),
+    selectProfile: vi.fn(),
+    lockFor: vi.fn(),
+    recordAuditEvent: vi.fn(),
+  }));
 
 // `changeAuthBan` (real here) makes its own admin client with a time-out; only the client is replaced.
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient }));
+vi.mock("@/lib/audit", () => ({ recordAuditEvent }));
 
 import { AUTH_BAN_DURATION } from "./auth-users";
 import { AUTH_BAN_CLIENT_OPTIONS, AUTH_BAN_TIMEOUT_MS, AuthTimeoutError } from "./ban";
@@ -20,6 +23,7 @@ import { repairAuthBan } from "./ban-repair";
 const db = {
   transaction: async (work: (tx: unknown) => Promise<unknown>) =>
     work({
+      marker: "tx",
       select: () => ({
         from: () => ({
           where: () => ({
@@ -40,6 +44,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   createSupabaseAdminClient.mockReturnValue(admin);
   updateUserById.mockResolvedValue({ error: null });
+  recordAuditEvent.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -85,6 +90,40 @@ describe("repairAuthBan", () => {
     expect(info).not.toHaveBeenCalled();
   });
 
+  it("writes auth_ban_repaired in the same transaction, before the Auth change: id and direction only", async () => {
+    const id = "0b9f0a3e-6b0e-4c53-9d2b-1f0f7d9c2a11";
+    selectProfile.mockResolvedValue([technician]);
+    recordAuditEvent.mockImplementation(async () => {
+      // At the moment the event is written, Auth has not been touched yet.
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
+    await repairAuthBan(db, id, true);
+    expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ marker: "tx" }),
+      {
+        action: "auth_ban_repaired",
+        outcome: "success",
+        objectId: id,
+        details: { direction: "unblocked" },
+      },
+    );
+
+    selectProfile.mockResolvedValue([{ ...technician, isActive: false }]);
+    recordAuditEvent.mockClear();
+    updateUserById.mockClear();
+    await repairAuthBan(db, id, false);
+    expect(recordAuditEvent.mock.calls[0][1]).toMatchObject({ details: { direction: "blocked" } });
+    // No actor, and nothing that names a person.
+    expect(recordAuditEvent.mock.calls[0][1]).not.toHaveProperty("actorId");
+  });
+
+  it("does not touch Auth when the event cannot be written", async () => {
+    selectProfile.mockResolvedValue([technician]);
+    recordAuditEvent.mockRejectedValue(new Error("audit insert failed"));
+    await expect(repairAuthBan(db, "u1", true)).rejects.toThrow("audit insert failed");
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["active and not blocked", technician, false],
     ["switched off and blocked", { ...technician, isActive: false }, true],
@@ -92,6 +131,7 @@ describe("repairAuthBan", () => {
     selectProfile.mockResolvedValue([profile]);
     expect(await repairAuthBan(db, "u1", authBanned)).toBe("consistent");
     expect(updateUserById).not.toHaveBeenCalled();
+    expect(recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it("locks the profile row before it decides, like switching on and off", async () => {
@@ -113,6 +153,7 @@ describe("repairAuthBan", () => {
     expect(await repairAuthBan(db, "u1", true)).toBe("not-applicable");
     expect(await repairAuthBan(db, "u1", false)).toBe("not-applicable");
     expect(updateUserById).not.toHaveBeenCalled();
+    expect(recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it("throws when Auth refuses, so the transaction ends and the caller can log it", async () => {
