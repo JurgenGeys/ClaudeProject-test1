@@ -116,7 +116,7 @@ test.describe("password change through the Auth API", () => {
           current_password: WRONG_PASSWORD,
         });
         expect(wrong.error?.code, "a wrong current password").toBe(
-          sessionAge === "recent" ? "current_password_mismatch" : "reauthentication_needed",
+          sessionAge === "recent" ? "current_password_invalid" : "reauthentication_needed",
         );
         await expectPasswordUnchanged(user);
       });
