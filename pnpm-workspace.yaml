@@ -1,3 +1,8 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+overrides:
+  # drizzle-kit 0.31.11 (the newest of its major) still pulls the old `@esbuild-kit/*` loader, which pins
+  # esbuild ~0.18 (GHSA-67mh-4wv8-2f99, fixed in 0.25.0). Only that path is overridden (issue #46);
+  # drizzle-kit's own esbuild is untouched. Remove this when drizzle-kit drops `@esbuild-kit`.
+  "@esbuild-kit/core-utils>esbuild": "^0.25.12"
