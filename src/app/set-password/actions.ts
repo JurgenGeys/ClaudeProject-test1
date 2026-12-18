@@ -45,8 +45,10 @@ function refused(formError: string): SetPasswordState {
  * for a direct call of its API: "Secure password change" is on (a session older than 24 hours
  * needs a mailed code), "Require current password" is on (a change needs `current_password`;
  * issue #162) and the minimum length equals ours (finding M2, issue #108). The temporary session
- * of an invitation or recovery link has no current password and is exempt from that check, which
- * is why this action sets the password without one and must stay as strict as it is.
+ * of an invitation or recovery link has no current password. With Supabase CLI 3.4.0 (local and
+ * CI) Auth was observed to let such a session set a password without it (undocumented behaviour,
+ * covered by the e2e tests of both flows); this action relies on that and must stay as strict as
+ * it is.
  *
  * Order: first the password in Supabase Auth, (reset only) then the end of the other sessions,
  * then the recovery rows. When a later step fails the user is still restricted and tries

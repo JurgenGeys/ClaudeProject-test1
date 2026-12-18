@@ -63,6 +63,20 @@ async function signInDirectly(user: TestUser, password = TEST_PASSWORD): Promise
 }
 
 test.describe("password change through the Auth API", () => {
+  const NEW_PASSWORD = "Een-nieuw-wachtwoord-2026";
+  // Derived, so it is certainly not the password of the test user (and no extra literal to scan).
+  const WRONG_PASSWORD = `${TEST_PASSWORD}-fout`;
+
+  /** The password did not change: the old one still works, the attempted one does not. */
+  async function expectPasswordUnchanged(user: TestUser): Promise<void> {
+    await signInDirectly(user);
+    const attempt = await authClient().auth.signInWithPassword({
+      email: user.email,
+      password: NEW_PASSWORD,
+    });
+    expect(attempt.error).not.toBeNull();
+  }
+
   test("refuses a password shorter than the minimum of the application", async ({}, testInfo) => {
     await withUser(testInfo.project.name, async (user) => {
       const client = await signInDirectly(user);
@@ -78,31 +92,11 @@ test.describe("password change through the Auth API", () => {
       const client = await signInDirectly(user);
       expect(await ageAuthSessions(user.email, 25)).toBeGreaterThan(0);
 
-      const { error } = await client.auth.updateUser({ password: "Een-nieuw-wachtwoord-2026" });
+      const { error } = await client.auth.updateUser({ password: NEW_PASSWORD });
       expect(error?.code).toBe("reauthentication_needed");
-      // The password did not change: the old one still works, the attempted one does not.
-      await signInDirectly(user);
-      const attempt = await authClient().auth.signInWithPassword({
-        email: user.email,
-        password: "Een-nieuw-wachtwoord-2026",
-      });
-      expect(attempt.error).not.toBeNull();
+      await expectPasswordUnchanged(user);
     });
   });
-
-  const NEW_PASSWORD = "Een-nieuw-wachtwoord-2026";
-  // Derived, so it is certainly not the password of the test user (and no extra literal to scan).
-  const WRONG_PASSWORD = `${TEST_PASSWORD}-fout`;
-
-  /** The password did not change: the old one still works, the attempted one does not. */
-  async function expectPasswordUnchanged(user: TestUser): Promise<void> {
-    await signInDirectly(user);
-    const attempt = await authClient().auth.signInWithPassword({
-      email: user.email,
-      password: NEW_PASSWORD,
-    });
-    expect(attempt.error).not.toBeNull();
-  }
 
   // Issue #162: `require_current_password = true` in `supabase/config.toml`.
   for (const sessionAge of ["recent", "older than 24 hours"] as const) {
@@ -114,12 +108,16 @@ test.describe("password change through the Auth API", () => {
         }
 
         const without = await client.auth.updateUser({ password: NEW_PASSWORD });
-        expect(without.error, "a password change without the current password").not.toBeNull();
+        expect(without.error?.code, "no current password").toBe(
+          sessionAge === "recent" ? "current_password_required" : "reauthentication_needed",
+        );
         const wrong = await client.auth.updateUser({
           password: NEW_PASSWORD,
           current_password: WRONG_PASSWORD,
         });
-        expect(wrong.error, "a password change with a wrong current password").not.toBeNull();
+        expect(wrong.error?.code, "a wrong current password").toBe(
+          sessionAge === "recent" ? "current_password_mismatch" : "reauthentication_needed",
+        );
         await expectPasswordUnchanged(user);
       });
     });

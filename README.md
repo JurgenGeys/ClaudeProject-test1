@@ -616,7 +616,7 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    - **Secure email change**: aan.
    - **Secure password change**: aan.
    - **Require current password when changing password**: aan (config-sleutel `require_current_password`; de exacte
-     naam in het dashboard is **niet geverifieerd**, zoek een optie met "current password" en nakijk of ze aan staat).
+     naam in het dashboard is **niet geverifieerd**, zoek een optie met "current password" en kijk na of ze aan staat).
    - **Minimale wachtwoordlengte**: 8 (gelijk aan `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`), zonder
      eisen aan de samenstelling (hoofdletters, cijfers, symbolen), zoals onze eigen regel.
 
@@ -644,6 +644,13 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    - _Confirm email_ moet aan staan, want zonder die optie draait Auth in automatische bevestiging en volstaat een klik
      op een van beide links toch (lokaal bewezen in CI).
    - _Minimale wachtwoordlengte_: zo volgt ook de rechtstreekse weg via de Auth-API onze regels.
+
+   **Manuele controle per klantproject** na het aanzetten van _Require current password_: loop één keer een
+   uitnodiging door (aanvaarden en een wachtwoord kiezen) en één keer "Wachtwoord vergeten" (nieuw wachtwoord kiezen).
+   Beide werken enkel omdat Auth de tijdelijke sessie van zo'n link vrijstelt van de controle op het huidige
+   wachtwoord. Dat is waargenomen met Supabase CLI 3.4.0 (lokaal, in CI) en niet gedocumenteerd; verandert Supabase dat
+   gedrag in een gehost project, dan krijgt een technieker bij "Wachtwoord kiezen" een algemene technische melding en
+   merkt CI dat niet.
 
    De lokale `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`,
    `require_current_password`, `double_confirm_changes`, `enable_confirmations`) en een test (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een

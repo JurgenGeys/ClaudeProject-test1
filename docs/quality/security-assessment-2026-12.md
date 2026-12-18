@@ -140,7 +140,7 @@ zonder dashboard/omgeving. "Test" betekent: een geautomatiseerde test dwingt het
 | 3.4.3 Cookie `SameSite`                                  | V         | `sameSite: "lax"` (standaard `@supabase/ssr`)                                                                                                                                     |
 | 3.4.4 `__Host-`-prefix                                   | N         | Cookienaam `sb-<project>-auth-token`                                                                                                                                              |
 | 3.5.3 Tokens gecontroleerd                               | V         | `getUser()` bij de Auth-server (`session.ts:99`), `getClaims()` in de proxy                                                                                                       |
-| 3.7.1 Herauthenticatie voor gevoelige accountwijzigingen | N         | Auth-API vraagt het huidige wachtwoord (`require_current_password`, M2, issue #162)                                                                                               |
+| 3.7.1 Herauthenticatie voor gevoelige accountwijzigingen | D         | Auth-API vraagt het huidige wachtwoord (`require_current_password`, M2, issue #162); enkel lokaal bewezen, het dashboardvinkje per klantproject is niet geverifieerd              |
 
 ### V4 Toegangscontrole
 
