@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
 import { visible } from "./support/locators";
+import { settle } from "./support/settle";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
   correctHoursAsOffice,
@@ -184,6 +185,49 @@ test.describe("Uren corrigeren (B3)", () => {
       });
     });
   });
+
+  // A long reason makes the text field grow (`field-sizing: content`). The dialog must stay
+  // inside the screen then and keep its buttons within reach, on the laptop and on the phone.
+  for (const [label, reason] of [
+    ["500 words and spaces", `${"Wachttijd voor de sleutel. ".repeat(20)}Klaar.`.slice(0, 500)],
+    ["500 characters without a space", "x".repeat(500)],
+  ] as const) {
+    test(`a reason of 500 characters (${label}) keeps the buttons within reach and saves the correction`, async ({
+      page,
+      technician,
+      token,
+    }) => {
+      expect(reason).toHaveLength(500);
+      const number = await seedTask(technician, token);
+      await openTask(page, number);
+      await openButton(page).click();
+
+      await dialog(page).getByLabel(/Reden/).fill(reason);
+      const save = dialog(page).getByRole("button", { name: "Correctie bewaren" });
+      await expect(save, "the save button is on screen with a long reason").toBeInViewport();
+      await expect(dialog(page).getByRole("button", { name: "Annuleren" })).toBeInViewport();
+      // Measure at rest (the dialog zooms in and the field grows), and look again until the
+      // layout stops moving; the dialog must not stick out sideways either.
+      await settle(page);
+      const viewport = page.viewportSize()!;
+      await expect
+        .poll(
+          async () => {
+            const box = await dialog(page).boundingBox();
+            return box ? Math.min(box.x, viewport.width - (box.x + box.width)) : -1;
+          },
+          { message: "the dialog is inside the window, also sideways" },
+        )
+        .toBeGreaterThanOrEqual(0);
+
+      await save.click({ timeout: 10_000 });
+      await expect(visible(page.getByRole("status"))).toContainText("Uren gecorrigeerd naar");
+      expect(await readTaskHours(number)).toMatchObject({
+        status: "completed",
+        correctionReason: reason,
+      });
+    });
+  }
 
   test("Escape and Annuleren close the dialog without a change", async ({
     page,
