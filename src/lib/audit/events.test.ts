@@ -43,6 +43,7 @@ describe("the list of audit events", () => {
     expect([...AUDIT_ACTIONS].sort()).toEqual(
       [
         "access_denied",
+        "auth_ban_repaired",
         "customer_created",
         "customer_updated",
         "hours_corrected",
@@ -99,6 +100,44 @@ describe("the list of audit events", () => {
     expect(AUDIT_EVENTS.task_created.objectType).toBe("task");
     expect(AUDIT_EVENTS.customer_updated.objectType).toBe("customer");
     expect(AUDIT_EVENTS.technician_deactivated.objectType).toBe("profile");
+  });
+});
+
+describe("auth_ban_repaired (issue #176)", () => {
+  it("accepts a profile and a direction, without an actor", () => {
+    expect(
+      checkAuditEvent({
+        action: "auth_ban_repaired",
+        outcome: "success",
+        objectId: object,
+        details: { direction: "blocked" },
+      }),
+    ).toEqual({
+      actorId: null,
+      action: "auth_ban_repaired",
+      outcome: "success",
+      objectType: "profile",
+      objectId: object,
+      details: { direction: "blocked" },
+    });
+  });
+
+  it("needs a direction from the fixed list, and allows nothing else in the details", () => {
+    const base = { action: "auth_ban_repaired", outcome: "success", objectId: object };
+    for (const details of [
+      {},
+      { direction: "sideways" },
+      { direction: "blocked", email: "jan@voorbeeld.be" },
+      { direction: "blocked", ip: "203.0.113.7" },
+      { direction: "blocked", name: "Kevin Wouters" },
+    ]) {
+      expect(() => checkAuditEvent({ ...base, details } as unknown as AuditEvent)).toThrow(
+        AuditEventError,
+      );
+    }
+    expect(() =>
+      checkAuditEvent({ ...base, outcome: "refused", details: { direction: "blocked" } } as never),
+    ).toThrow(/result is not allowed/);
   });
 });
 
