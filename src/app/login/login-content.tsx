@@ -37,7 +37,10 @@ export async function LoginContent({
   if (state.status === "inactive") {
     redirect(INACTIVE_PATH);
   }
-  if (state.status === "session-expired") {
+  // Not again right after `/auth/session-expired` (it sends `?reason=expired`): when a cookie
+  // survives its removal (own domain or path) the two would send each other round in circles. The
+  // form is shown instead, with the message; a new sign-in overwrites the cookies (like `cleared`).
+  if (state.status === "session-expired" && reason !== LOGIN_REASON_SESSION_EXPIRED) {
     redirect(SESSION_EXPIRED_PATH);
   }
   if (state.status === "invite-expired") {

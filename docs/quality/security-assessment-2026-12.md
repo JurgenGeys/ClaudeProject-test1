@@ -322,7 +322,7 @@ Geen.
 #### M1. Sessiekoekjes zonder `HttpOnly` en `Secure`, 400 dagen geldig, geen time-out
 
 > **Opvolging (17 december 2026): koekjes opgelost in PR #124 (issue #107); maximale sessieduur opgelost in issue #128
-> (ADR-0008).** Een sessie leeft hoogstens **7 dagen vanaf het aanmelden**: `getAuthState` vergelijkt het aanmeldmoment
+> (ADR-0008).** Een sessie is in de app hoogstens **7 dagen na het aanmelden** bruikbaar: `getAuthState` vergelijkt het aanmeldmoment
 > (`auth.sessions.created_at` van de sessie uit de geverifieerde claim `session_id`; niet `iat`, niet `amr[].timestamp`,
 > zie ADR-0008) met de klok en stuurt een te oude sessie naar `/auth/session-expired`. Die route meldt de sessie af met
 > `signOut({ scope: "local" })` bij Supabase, zodat het refresh token niet meer werkt (e2e-test:
@@ -331,6 +331,7 @@ Geen.
 > geldig zolang ze gebruikt wordt; (2) een al uitgegeven access token blijft tot een uur geldig na het intrekken; (3) faalt
 > de afmelding bij Supabase (netwerk), dan verwijdert de app enkel de koekjes en blijft het refresh token leven (serverlog);
 > (4) de afgedwongen afmelding komt nog niet in het auditlogboek (voorgesteld aanvulling op ADR-0007, wacht op Jurgen).
+> (5) het intrekken gebeurt pas bij het eerstvolgende verzoek aan de app: wie enkel het refresh token heeft en de app niet aanroept, kan bij Supabase blijven verversen, ook na 7 dagen (toegang beperkt tot de Auth-API; RLS zonder policies weigert de rest; dichten kan enkel met Supabase Pro);
 > De tekst hieronder is de oorspronkelijke bevinding.
 
 - **Beschrijving.** `createServerClient` krijgt geen `cookieOptions` (`src/lib/supabase/server.ts:23-42`,

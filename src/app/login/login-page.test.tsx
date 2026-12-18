@@ -104,6 +104,13 @@ describe("LoginPage", () => {
     await expect(renderContent()).rejects.toThrow("NEXT_REDIRECT:/auth/session-expired");
   });
 
+  it("does not go back to the route that ends the session right after it (no loop when a cookie survives)", async () => {
+    getAuthState.mockResolvedValue({ status: "session-expired" });
+    render(await renderContent({ reason: "expired" }));
+    expect(screen.getByLabelText("E-mailadres")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Je sessie is verlopen.");
+  });
+
   it("shows the neutral message after a session of more than 7 days was ended", async () => {
     getAuthState.mockResolvedValue({ status: "unauthenticated" });
     render(await renderContent({ reason: "expired" }));

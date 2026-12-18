@@ -11,7 +11,8 @@ export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
  *
  * Exactly 7 days is still allowed; one millisecond more is not. A time in the future (clock
  * difference between servers) counts as just signed in. A time that is not a valid date counts as
- * expired: a session whose age cannot be judged is not given the benefit of the doubt.
+ * too old here, as a last defence: `readSessionStartedAt` already returns `null` for an unreadable
+ * value, which `getAuthState` answers with `unavailable` (ADR-0008, point 2) before this runs.
  */
 export function isSessionTooOld(signedInAt: Date, now: Date): boolean {
   return !(now.getTime() - signedInAt.getTime() <= SESSION_MAX_AGE_MS);

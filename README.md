@@ -283,14 +283,15 @@ elk uur dat de app gebruikt wordt): het is dus een inactiviteitsgrens van het ko
 koekjes zetten (`server.ts`, `proxy.ts`) gebruiken dezelfde opties uit `src/lib/supabase/cookie-options.ts`; pas een
 waarde enkel daar aan.
 
-**Maximale sessieduur (ADR-0008).** Los van het koekje leeft een sessie hoogstens **7 dagen vanaf het aanmelden**
+**Maximale sessieduur (ADR-0008).** Los van het koekje is een sessie in de app hoogstens **7 dagen na het aanmelden** bruikbaar
 (`SESSION_MAX_AGE_MS` in `src/lib/auth/session-age.ts`), ook voor wie elke dag de app gebruikt. `getAuthState` (dus elke
 pagina, Server Action en route) vergelijkt het aanmeldmoment, `auth.sessions.created_at` van de sessie uit de
 geverifieerde claim `session_id`, met de klok. Een te oude sessie gaat naar `/auth/session-expired`, die ze bij Supabase
 intrekt (`signOut` met scope `local`: enkel deze sessie, dus ook het refresh token; andere toestellen van dezelfde
 gebruiker blijven werken) en naar `/login` stuurt met "Je sessie is verlopen. Meld je opnieuw aan." Dit werkt zonder
 Supabase Pro en zonder instelling in het dashboard: er hoort geen "time-box user sessions" of "inactivity timeout" bij
-de checklist. Een al uitgegeven access token blijft na het intrekken tot een uur geldig. De afmelding komt nog niet in het
+de checklist. Het intrekken gebeurt bij het eerstvolgende verzoek aan de app: wie enkel een gestolen refresh token gebruikt en de app niet
+aanroept, kan bij Supabase blijven verversen (dat kan enkel Supabase Pro dichten). Een al uitgegeven access token blijft na het intrekken tot een uur geldig. De afmelding komt nog niet in het
 auditlogboek (voorstel in ADR-0008, wacht op Jurgen).
 
 ```bash

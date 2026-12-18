@@ -8,6 +8,7 @@ import type { TestUser } from "./support/test-users";
 import {
   ageAuthSessions,
   authUserIdOf,
+  countAuthSessionsOf,
   ensureUser,
   removeUser,
   removeUserById,
@@ -65,6 +66,7 @@ test("a session older than 7 days is signed out, also at Supabase: its refresh t
     });
 
     // The refresh token of this browser, before the session is ended (it is what a thief would hold).
+    // Nothing refreshes it before the check below: the access token lives for an hour.
     const refreshToken = (await readSession(context)).refresh_token;
     expect(typeof refreshToken).toBe("string");
 
@@ -80,14 +82,14 @@ test("a session older than 7 days is signed out, also at Supabase: its refresh t
       await expect(page).toHaveURL(/\/login/);
     });
 
-    await test.step("the refresh token no longer works at Supabase", async () => {
+    await test.step("the session is revoked at Supabase: its row is gone and the unused refresh token is refused", async () => {
+      // Revoked, not merely rotated: the row of the session itself is gone ...
+      expect(await countAuthSessionsOf(id!)).toBe(0);
+      // ... and the refresh token was never used, so "already used" (rotation) would prove nothing.
+      // Only the answers that mean "this session no longer exists" count.
       const answer = await refreshWith(refreshToken as string);
       expect(answer.status).toBeGreaterThanOrEqual(400);
-      expect([
-        "refresh_token_not_found",
-        "session_not_found",
-        "refresh_token_already_used",
-      ]).toContain(answer.code);
+      expect(["refresh_token_not_found", "session_not_found"]).toContain(answer.code);
     });
 
     await test.step("signing in again gives a fresh session", async () => {
