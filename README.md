@@ -487,6 +487,13 @@ verdwijnt uit de lijst. Heeft hij intussen een wachtwoord gekozen, of hangen er 
 Mislukt enkel het verwijderen, dan blijft een geblokkeerd account zonder profiel achter (nutteloos, gelogd met het
 id); opnieuw uitnodigen van hetzelfde adres hergebruikt het. Details: ontwerp, hoofdstuk 6.
 
+**Bekende beperking (race).** Trekt iemand een uitnodiging in terwijl een collega op dat moment **Uitnodiging
+opnieuw versturen** kiest, dan kan Supabase toch nog een uitnodigingsmail versturen (het account werd net
+verwijderd en Supabase maakt er een nieuw aan). De technieker krijgt dan een mail met een link die niet werkt; de
+applicatie maakt dat account onschadelijk (gemarkeerd als door de applicatie aangemaakt, zonder profiel) en meldt
+de collega dat de technieker niet meer bestaat. Dat geval is gelogd met het id van de technieker. Het is niet te
+voorkomen zonder de mail zelf te versturen.
+
 ### Techniekers uitschakelen
 
 Bij een **actieve** technieker staat op `/technicians` de knop **Uitschakelen** (met bevestigingsdialoog). Dat kan enkel

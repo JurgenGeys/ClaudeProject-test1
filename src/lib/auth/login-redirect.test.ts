@@ -2,7 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { getAll, deleteCookie } = vi.hoisted(() => ({ getAll: vi.fn(), deleteCookie: vi.fn() }));
+const { getAll, deleteCookie, cookieDomain } = vi.hoisted(() => ({
+  getAll: vi.fn(),
+  deleteCookie: vi.fn(),
+  cookieDomain: { value: undefined as string | undefined },
+}));
+// The real options, plus a domain when a test asks for one.
+vi.mock("@/lib/supabase/cookie-options", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/supabase/cookie-options")>();
+  return {
+    ...original,
+    sessionCookieOptions: (secure: boolean) => ({
+      ...original.sessionCookieOptions(secure),
+      ...(cookieDomain.value ? { domain: cookieDomain.value } : {}),
+    }),
+  };
+});
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll, delete: deleteCookie }) }));
 
 import { endLocalSession, pathForSignedOutVisitor } from "./login-redirect";
@@ -10,6 +25,7 @@ import { endLocalSession, pathForSignedOutVisitor } from "./login-redirect";
 beforeEach(() => {
   getAll.mockReset();
   deleteCookie.mockReset();
+  cookieDomain.value = undefined;
 });
 
 describe("pathForSignedOutVisitor", () => {
@@ -32,9 +48,14 @@ describe("endLocalSession", () => {
   ];
 
   function expectOnlySessionCookiesDeleted() {
-    expect(deleteCookie).toHaveBeenCalledWith("sb-local-auth-token.0");
-    expect(deleteCookie).toHaveBeenCalledWith("sb-local-auth-token.1");
-    expect(deleteCookie).not.toHaveBeenCalledWith("theme");
+    // Removed with the path (and domain) of the options that write the cookies.
+    expect(deleteCookie).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token.0", path: "/" }),
+    );
+    expect(deleteCookie).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token.1", path: "/" }),
+    );
+    expect(deleteCookie).toHaveBeenCalledTimes(2);
   }
 
   it("signs out locally and removes the session cookies", async () => {
@@ -43,6 +64,20 @@ describe("endLocalSession", () => {
     await expect(endLocalSession({ auth: { signOut } })).resolves.toBe(true);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
     expectOnlySessionCookiesDeleted();
+  });
+
+  it("removes the cookies with the domain they were written with (issue #172)", async () => {
+    cookieDomain.value = "example.test";
+    getAll.mockReturnValue(cookiesPresent);
+    const signOut = vi.fn().mockResolvedValue({ error: null });
+    await endLocalSession({ auth: { signOut } });
+    expect(deleteCookie).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "sb-local-auth-token.0",
+        path: "/",
+        domain: "example.test",
+      }),
+    );
   });
 
   it("still removes the cookies when signOut returns an error", async () => {

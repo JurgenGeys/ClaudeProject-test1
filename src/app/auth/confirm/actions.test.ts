@@ -177,7 +177,9 @@ describe("confirmLink: an invalid link", () => {
     findProfile.mockResolvedValue(profile);
     await expect(press()).rejects.toThrow(INVALID);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+    );
     expect(set).not.toHaveBeenCalled();
   });
 
@@ -185,7 +187,9 @@ describe("confirmLink: an invalid link", () => {
     findProfile.mockResolvedValue(undefined);
     signOut.mockResolvedValue({ error: new Error("auth unreachable") });
     await expect(press()).rejects.toThrow(INVALID);
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+    );
   });
 });
 
@@ -203,7 +207,9 @@ describe("confirmLink: when something is unreachable", () => {
     findProfile.mockRejectedValue(new Error(`db down while handling ${TOKEN}`));
     await expect(press()).rejects.toThrow(UNAVAILABLE);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+    );
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain(TOKEN);
   });
 });
@@ -281,7 +287,9 @@ describe("confirmLink: a recovery link of somebody who has a password (wachtwoor
     findProfile.mockResolvedValue(profile);
     await expect(recover()).rejects.toThrow(RESET_INVALID);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+    );
     expect(set).not.toHaveBeenCalled();
     expect(insertRow).not.toHaveBeenCalled();
   });

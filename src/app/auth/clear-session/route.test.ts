@@ -32,9 +32,13 @@ describe("GET /auth/clear-session", () => {
   it("removes the session cookies of a visitor the Auth server does not know", async () => {
     getAuthState.mockResolvedValue({ status: "unauthenticated" });
     const response = await GET(request());
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token.0");
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token.1");
-    expect(cookieStore.delete).not.toHaveBeenCalledWith("theme");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token.0", path: "/" }),
+    );
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token.1", path: "/" }),
+    );
+    expect(cookieStore.delete).not.toHaveBeenCalledWith(expect.objectContaining({ name: "theme" }));
     expect(response.headers.get("location")).toBe("http://localhost:3000/login?cleared=1");
   });
 

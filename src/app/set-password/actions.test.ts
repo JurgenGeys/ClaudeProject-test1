@@ -522,7 +522,9 @@ describe("cancelPasswordReset", () => {
     await expect(cancelPasswordReset()).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(deleteRows).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+    );
     // First the session, then the row: an expired or cancelled row of a living session would free it.
     expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
       deleteRows.mock.invocationCallOrder[0],
@@ -539,7 +541,9 @@ describe("cancelPasswordReset", () => {
       failSignOut();
       await expect(cancelPasswordReset()).rejects.toThrow("NEXT_REDIRECT:/login");
       expect(deleteRows).not.toHaveBeenCalled();
-      expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+      expect(cookieStore.delete).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+      );
     },
   );
 
@@ -559,7 +563,9 @@ describe("cancelPasswordReset", () => {
     deleteRows.mockRejectedValue(new Error("db down"));
     signOut.mockRejectedValue(new Error("auth down"));
     await expect(cancelPasswordReset()).rejects.toThrow("NEXT_REDIRECT:/login");
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+    );
 
     getAuthState.mockRejectedValue(new Error("db down"));
     await expect(cancelPasswordReset()).rejects.toThrow("NEXT_REDIRECT:/login");
