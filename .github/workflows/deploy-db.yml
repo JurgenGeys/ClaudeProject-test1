@@ -92,8 +92,14 @@ jobs:
           SEED_BACKOFFICE_PASSWORD: ${{ secrets.SEED_BACKOFFICE_PASSWORD }}
           SEED_NAME: ${{ inputs.seed_name }}
           SEED_EMAIL: ${{ inputs.seed_email }}
+          SEED_RESET_PASSWORD: ${{ inputs.reset_password }}
         run: |
           set -euo pipefail
+          # reset_password only exists for a technician: fail instead of silently ignoring it.
+          if [ "$SEED_RESET_PASSWORD" = "true" ]; then
+            echo "::error::reset_password only applies to user_role=technician. Nothing was changed."
+            exit 1
+          fi
           : "${NEXT_PUBLIC_SUPABASE_URL:?Secret NEXT_PUBLIC_SUPABASE_URL is not set in the environment 'test'}"
           : "${SUPABASE_SECRET_KEY:?Secret SUPABASE_SECRET_KEY is not set in the environment 'test'}"
           : "${SEED_BACKOFFICE_PASSWORD:?Secret SEED_BACKOFFICE_PASSWORD is not set in the environment 'test'}"
