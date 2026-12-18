@@ -46,6 +46,7 @@ const sofie = {
   role: "backoffice",
 };
 const ID = "6f1c1c7e-4f55-4c3b-9d33-0a5b0f2a9c11";
+const VERSION = "2026-12-17T20:18:36.123456Z";
 
 function formData(values: Record<string, string>): FormData {
   const data = new FormData();
@@ -63,12 +64,12 @@ beforeEach(() => {
   });
   requireRole.mockResolvedValue(sofie);
   insertCustomer.mockResolvedValue(ID);
-  updateCustomerFields.mockResolvedValue(["name", "phone"]);
+  updateCustomerFields.mockResolvedValue({ kind: "updated", changedFields: ["name", "phone"] });
 });
 
 describe.each([
   ["createCustomer", createCustomer, { name: "Fam. Hermans" }],
-  ["updateCustomer", updateCustomer, { id: ID, name: "Fam. Hermans" }],
+  ["updateCustomer", updateCustomer, { id: ID, version: VERSION, name: "Fam. Hermans" }],
 ])("%s: access", (_name, action, values) => {
   it("checks the backoffice role first and writes nothing for anyone else", async () => {
     const refusal = new AuthError("forbidden", "t1");
@@ -178,11 +179,15 @@ describe("createCustomer", () => {
 describe("updateCustomer", () => {
   it("saves the fields of the customer with the id of the form and continues to the page", async () => {
     await expect(
-      updateCustomer(null, formData({ id: ID, name: "Fam. Hermans", phone: "0472 58 61 14" })),
+      updateCustomer(
+        null,
+        formData({ id: ID, version: VERSION, name: "Fam. Hermans", phone: "0472 58 61 14" }),
+      ),
     ).rejects.toThrow(`NEXT_REDIRECT /customers/${ID}?saved=1`);
     expect(updateCustomerFields).toHaveBeenCalledWith(
       tx,
       ID,
+      VERSION,
       expect.objectContaining({ name: "Fam. Hermans", phone: "0472 58 61 14", street: null }),
     );
     expect(revalidatePath).toHaveBeenCalledWith("/customers");
@@ -190,7 +195,10 @@ describe("updateCustomer", () => {
 
   it("writes customer_updated in the same transaction, with the names of the changed fields only", async () => {
     await expect(
-      updateCustomer(null, formData({ id: ID, name: "Fam. Hermans", phone: "0472 58 61 14" })),
+      updateCustomer(
+        null,
+        formData({ id: ID, version: VERSION, name: "Fam. Hermans", phone: "0472 58 61 14" }),
+      ),
     ).rejects.toThrow("NEXT_REDIRECT");
     expect(audit.record).toHaveBeenCalledTimes(1);
     expect(audit.record).toHaveBeenCalledWith(tx, {
@@ -206,7 +214,9 @@ describe("updateCustomer", () => {
 
   it("does not save the change when the event cannot be written (the transaction fails)", async () => {
     audit.record.mockRejectedValue(new Error("audit insert failed"));
-    expect(await updateCustomer(null, formData({ id: ID, name: "X" }))).toMatchObject({
+    expect(
+      await updateCustomer(null, formData({ id: ID, version: VERSION, name: "X" })),
+    ).toMatchObject({
       ok: false,
       formError: "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
     });
@@ -223,8 +233,8 @@ describe("updateCustomer", () => {
   });
 
   it("says so when the customer does not exist any more", async () => {
-    updateCustomerFields.mockResolvedValue(null);
-    expect(await updateCustomer(null, formData({ id: ID, name: "X" }))).toEqual({
+    updateCustomerFields.mockResolvedValue({ kind: "not-found" });
+    expect(await updateCustomer(null, formData({ id: ID, version: VERSION, name: "X" }))).toEqual({
       ok: false,
       fieldErrors: {},
       formError: "Deze klant bestaat niet (meer).",
@@ -233,9 +243,53 @@ describe("updateCustomer", () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
+  it("refuses a save of a customer that somebody else changed meanwhile, with a button to reload, and writes no event", async () => {
+    updateCustomerFields.mockResolvedValue({ kind: "changed" });
+    expect(await updateCustomer(null, formData({ id: ID, version: VERSION, name: "X" }))).toEqual({
+      ok: false,
+      fieldErrors: {},
+      formError: "Deze klant is intussen gewijzigd. Bekijk de klant opnieuw.",
+      reload: true,
+    });
+    expect(redirect).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missing", ""],
+    ["not a version", "yesterday"],
+    ["without microseconds", "2026-12-17T20:18:36Z"],
+    ["injection", "2026-12-17T20:18:36.123456Z'; drop table customers; --"],
+  ])(
+    "answers a form with a version that is %s like a customer that changed, without touching the database",
+    async (_why, version) => {
+      expect(await updateCustomer(null, formData({ id: ID, version, name: "X" }))).toEqual({
+        ok: false,
+        fieldErrors: {},
+        formError: "Deze klant is intussen gewijzigd. Bekijk de klant opnieuw.",
+        reload: true,
+      });
+      expect(updateCustomerFields).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not offer a reload for a field error or an unknown customer", async () => {
+    expect(
+      await updateCustomer(null, formData({ id: ID, version: VERSION, name: "" })),
+    ).not.toHaveProperty("reload");
+    updateCustomerFields.mockResolvedValue({ kind: "not-found" });
+    expect(
+      await updateCustomer(null, formData({ id: ID, version: VERSION, name: "X" })),
+    ).not.toHaveProperty("reload");
+  });
+
   it("reports a technical problem when saving fails", async () => {
     updateCustomerFields.mockRejectedValue(new Error("boom"));
-    expect(await updateCustomer(null, formData({ id: ID, name: "X" }))).toMatchObject({
+    expect(
+      await updateCustomer(null, formData({ id: ID, version: VERSION, name: "X" })),
+    ).toMatchObject({
       ok: false,
       formError: "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
     });

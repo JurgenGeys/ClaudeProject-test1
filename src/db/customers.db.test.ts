@@ -408,13 +408,16 @@ describe("saving customers", () => {
         sql`select created_at, updated_at from public.customers where id = ${id}`,
       );
 
+      const version = (await queryCustomerDetail(asDb(tx), id))!.version;
+
       expect(
         await updateCustomerFields(
           tx,
           id,
+          version,
           customerData({ name: `${TOKEN} Nieuw`, city: "Retie", street: "Kerkstraat 9" }),
         ),
-      ).toEqual(["name", "street", "city"]);
+      ).toEqual({ kind: "updated", changedFields: ["name", "street", "city"] });
 
       const [row] = await tx.execute<Record<string, unknown>>(
         sql`select name, city, street, created_by, created_at, updated_at from public.customers where id = ${id}`,
@@ -428,8 +431,7 @@ describe("saving customers", () => {
       });
       expect(row.created_by).not.toBe(other);
       expect(String(row.updated_at)).not.toBe(String(before.updated_at));
-      // Same transaction, same `now()`: the change of `updated_at` comes from Drizzle's
-      // `$onUpdate`, which uses the clock of the application.
+      // The change of `updated_at` comes from the trigger (ADR-0003).
       const [task] = await tx.execute<{ location_city: string; location_street: string }>(
         sql`select location_city, location_street from public.tasks where number = ${number}`,
       );
@@ -441,7 +443,11 @@ describe("saving customers", () => {
     await inRolledBackTransaction(async (tx) => {
       const office = await createProfile(tx, "Sofie Peeters");
       const id = await insertCustomer(tx, office, customerData({ phone: "014 41 22 87" }));
-      expect(await updateCustomerFields(tx, id, customerData({ phone: null }))).toEqual(["phone"]);
+      const version = (await queryCustomerDetail(asDb(tx), id))!.version;
+      expect(await updateCustomerFields(tx, id, version, customerData({ phone: null }))).toEqual({
+        kind: "updated",
+        changedFields: ["phone"],
+      });
       const [row] = await tx.execute<{ phone: string | null }>(
         sql`select phone from public.customers where id = ${id}`,
       );
@@ -449,11 +455,16 @@ describe("saving customers", () => {
     });
   });
 
-  it("returns null for a customer that does not exist, and changes nothing", async () => {
+  it("says 'not-found' for a customer that does not exist, and changes nothing", async () => {
     await inRolledBackTransaction(async (tx) => {
       expect(
-        await updateCustomerFields(tx, "00000000-0000-4000-8000-000000000000", customerData()),
-      ).toBeNull();
+        await updateCustomerFields(
+          tx,
+          "00000000-0000-4000-8000-000000000000",
+          "2026-12-17T20:18:36.123456Z",
+          customerData(),
+        ),
+      ).toEqual({ kind: "not-found" });
     });
   });
 

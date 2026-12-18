@@ -11,6 +11,7 @@ import { parseCustomerListParams, type CustomerListParams } from "@/lib/validati
 
 import { CUSTOMER_PAGE_SIZE } from "./limits";
 import { customerMatchCondition } from "./search";
+import { customerVersion } from "./version";
 
 /** One line of the customer list (design B5). */
 export type CustomerListRow = {
@@ -123,6 +124,8 @@ export type CustomerDetail = {
   phone: string | null;
   email: string | null;
   notes: string | null;
+  /** `customers.updated_at` (see `customerVersion`): the edit form carries it to detect a lost update. */
+  version: string;
   tasks: CustomerTaskRow[];
 };
 
@@ -143,6 +146,7 @@ export async function queryCustomerDetail(
       phone: customers.phone,
       email: customers.email,
       notes: customers.notes,
+      version: customerVersion,
     })
     .from(customers)
     .where(eq(customers.id, id))
