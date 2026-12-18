@@ -47,6 +47,10 @@ weg (zonder `cacheComponents` is die niet meer verplicht).
 - Eerste CI-run: de ingebouwde 404-pagina (`/_not-found`) wordt statisch geprerenderd en krijgt dus geen nonce; de e2e-suite
   meldde 7 mislukte tests met CSP-schendingen op onbekende adressen. Opgelost met `await connection()` in de root layout (elke
   pagina per verzoek; lokaal gecontroleerd: 404 zonder schendingen).
+- CI van de spike (laatste run): lint, typecheck, unit-, database-, e2e-tests (394 tests, desktop en mobile) en Semgrep slagen.
+  ZAP faalt nog op twee nieuwe meldingen die in `.zap/rules.tsv` getrieleerd moeten worden: 10055-4 "CSP: Wildcard Directive" (14
+  adressen, nieuw door de nonce-CSP, oorzaak nog niet uitgezocht) en 10109 "Modern Web Application" op de 404-pagina van
+  `/tasks/999999999` (nu een echte 404-pagina). De meldingen voor `script-src unsafe-inline` zijn verdwenen.
 - Build: alle 22 routes dynamisch (`ƒ`), enkel `/_not-found` statisch. Voor: bijna alle pagina-routes gedeeltelijk geprerenderd (`◐`), buiten enkele route handlers.
 - Voordelen: echte bescherming tegen ingespoten inline scripts; `'strict-dynamic'`; #114 opgelost; eenvoudiger denkmodel
   (geen `connection()`-omwegen).
