@@ -44,6 +44,9 @@ weg (zonder `cacheComponents` is die niet meer verplicht).
   `/my-tasks`. Formulieren hydrateren.
 - #114: `/tasks/999999999`, `/customers/<onbestaand>` en `/my-tasks/999999999` geven **404**. Met alleen de CSP-wijziging
   en de `<Suspense>` nog aanwezig bleef het 200 (de status hangt dus aan de `<Suspense>`, niet aan de nonce).
+- Eerste CI-run: de ingebouwde 404-pagina (`/_not-found`) wordt statisch geprerenderd en krijgt dus geen nonce; de e2e-suite
+  meldde 7 mislukte tests met CSP-schendingen op onbekende adressen. Opgelost met `await connection()` in de root layout (elke
+  pagina per verzoek; lokaal gecontroleerd: 404 zonder schendingen).
 - Build: alle 22 routes dynamisch (`ƒ`), enkel `/_not-found` statisch. Voor: bijna alle pagina-routes gedeeltelijk geprerenderd (`◐`), buiten enkele route handlers.
 - Voordelen: echte bescherming tegen ingespoten inline scripts; `'strict-dynamic'`; #114 opgelost; eenvoudiger denkmodel
   (geen `connection()`-omwegen).
