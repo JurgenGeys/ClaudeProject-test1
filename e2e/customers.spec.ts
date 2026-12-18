@@ -8,7 +8,9 @@ import {
   createCustomer,
   createTasksWithStatus,
   ensureUser,
+  readAuditEventsSince,
   readCustomersNamed,
+  readDatabaseNow,
   readTaskByNumber,
   removeCustomersNamed,
   removeTasksOf,
@@ -366,6 +368,117 @@ test.describe("phone numbers in the customer picker of the task form", () => {
         .getByRole("list", { name: "Gevonden klanten" })
         .getByRole("button", { name: new RegExp(`${token} Bakkerij`) }),
     ).toBeVisible();
+  });
+});
+
+const CUSTOMER_CHANGED = "Deze klant is intussen gewijzigd. Bekijk de klant opnieuw.";
+
+test.describe("two people change the same customer (ADR-0003; issue #73)", () => {
+  test("a form that was opened before a colleague saved is refused, keeps what was typed, and works after a reload", async ({
+    page,
+    newContext,
+    baseURL,
+    token,
+  }) => {
+    const id = await createCustomer(`${token} Bakkerij`, BACKOFFICE.email, {
+      street: "Gasthuisstraat 23",
+      postalCode: "2300",
+      city: "Turnhout",
+      phone: "014 41 22 87",
+    });
+    const since = await readDatabaseNow();
+
+    await signInAsBackoffice(page);
+    await openCustomerForm(page, `/customers/${id}`, `${token} Bakkerij`);
+
+    // The colleague opens the same customer on another device and saves a new phone number.
+    const colleagueContext = await newContext({ baseURL });
+    const colleague = await colleagueContext.newPage();
+    await signInAsBackoffice(colleague);
+    await openCustomerForm(colleague, `/customers/${id}`, `${token} Bakkerij`);
+    await colleague.getByLabel("Telefoon").fill("0472 58 61 14");
+    await colleague.getByRole("button", { name: "Klant bewaren" }).click();
+    await expect(colleague.getByRole("status").filter({ hasText: "Klant bewaard." })).toBeVisible();
+
+    // The first form still shows the old data. Saving it must not overwrite the new phone number.
+    await page.getByLabel("Gemeente").fill("Retie");
+    await page.getByRole("button", { name: "Klant bewaren" }).click();
+    const alert = page.getByRole("alert").filter({ hasText: CUSTOMER_CHANGED });
+    await expect(alert).toBeVisible();
+    await expect(alert).toBeFocused();
+    expect(await readCustomersNamed(token)).toMatchObject([
+      { city: "Turnhout", phone: "0472 58 61 14" },
+    ]);
+    // What was typed is still there, so the user can copy it.
+    await expect(page.getByLabel("Gemeente")).toHaveValue("Retie");
+
+    await test.step("after a reload the form shows the colleague's change and saves", async () => {
+      await alert.getByRole("button", { name: "Pagina herladen" }).click();
+      await page.locator('form[data-hydrated="true"]:visible').waitFor();
+      await expect(page.getByLabel("Telefoon")).toHaveValue("0472 58 61 14");
+      await expect(page.getByLabel("Gemeente")).toHaveValue("Turnhout");
+      await page.getByLabel("Gemeente").fill("Retie");
+      await page.getByRole("button", { name: "Klant bewaren" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Klant bewaard." })).toBeVisible();
+      expect(await readCustomersNamed(token)).toMatchObject([
+        { city: "Retie", phone: "0472 58 61 14" },
+      ]);
+    });
+
+    await test.step("the audit log has the two saves that happened, and not the refused one", async () => {
+      const events = (await readAuditEventsSince(since)).filter(
+        (row) => row.action === "customer_updated" && row.object_id === id,
+      );
+      expect(events.map((row) => row.details)).toEqual([
+        { changed_fields: ["phone"] },
+        { changed_fields: ["city"] },
+      ]);
+    });
+  });
+
+  test("two saves at the same moment: one is saved, the other is told that the customer changed", async ({
+    page,
+    newContext,
+    baseURL,
+    token,
+  }) => {
+    const id = await createCustomer(`${token} Bakkerij`, BACKOFFICE.email, {
+      street: "Gasthuisstraat 23",
+      postalCode: "2300",
+      city: "Turnhout",
+      phone: "014 41 22 87",
+    });
+
+    await signInAsBackoffice(page);
+    await openCustomerForm(page, `/customers/${id}`, `${token} Bakkerij`);
+    const colleagueContext = await newContext({ baseURL });
+    const colleague = await colleagueContext.newPage();
+    await signInAsBackoffice(colleague);
+    await openCustomerForm(colleague, `/customers/${id}`, `${token} Bakkerij`);
+
+    await page.getByLabel("Gemeente").fill("Retie");
+    await colleague.getByLabel("Telefoon").fill("0472 58 61 14");
+    await Promise.all([
+      page.getByRole("button", { name: "Klant bewaren" }).click(),
+      colleague.getByRole("button", { name: "Klant bewaren" }).click(),
+    ]);
+
+    // Each page ends with either the confirmation or the message, never both and never neither.
+    const outcomes = await Promise.all(
+      [page, colleague].map(async (candidate) => {
+        const saved = candidate.getByRole("status").filter({ hasText: "Klant bewaard." });
+        const refused = candidate.getByRole("alert").filter({ hasText: CUSTOMER_CHANGED });
+        await expect(saved.or(refused)).toBeVisible();
+        return (await refused.count()) === 1 ? "refused" : "saved";
+      }),
+    );
+    expect([...outcomes].sort()).toEqual(["refused", "saved"]);
+
+    // Exactly one of the two changes was saved; the other did not overwrite it.
+    const [row] = await readCustomersNamed(token);
+    const cityChanged = row.city === "Retie";
+    const phoneChanged = row.phone === "0472 58 61 14";
+    expect(cityChanged).not.toBe(phoneChanged);
   });
 });
 

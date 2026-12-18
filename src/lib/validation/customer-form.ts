@@ -1,5 +1,6 @@
 import { customerSchema, type CustomerInput } from "./customer";
 import { parseCustomerId } from "./customer-list";
+import { versionSchema } from "./update-task";
 
 /**
  * The form of "Klant aanmaken / bewerken" (design B6) as the browser sends it: every field is
@@ -17,16 +18,20 @@ export const CUSTOMER_FORM_FIELDS = [
 ] as const;
 export type CustomerFormField = (typeof CUSTOMER_FORM_FIELDS)[number];
 
-export type CustomerFormRaw = Record<CustomerFormField, string> & { id: string };
+/**
+ * `id` and `version` are not fields of the customer: the edit form carries the id of the customer
+ * and the `updated_at` it was opened with (see `updateCustomerFields`); both are empty on a new one.
+ */
+export type CustomerFormRaw = Record<CustomerFormField, string> & { id: string; version: string };
 export type CustomerFieldErrors = Partial<Record<CustomerFormField, string>>;
 
 export type CustomerFormParse =
   { ok: true; data: CustomerInput } | { ok: false; fieldErrors: CustomerFieldErrors };
 
-/** Reads the known fields of the form as text (and the id of the customer, empty when new). */
+/** Reads the known fields of the form as text (and the id and version, empty when new). */
 export function readCustomerForm(formData: FormData): CustomerFormRaw {
-  const raw = { id: "" } as CustomerFormRaw;
-  for (const field of ["id", ...CUSTOMER_FORM_FIELDS] as const) {
+  const raw = { id: "", version: "" } as CustomerFormRaw;
+  for (const field of ["id", "version", ...CUSTOMER_FORM_FIELDS] as const) {
     const value = formData.get(field);
     raw[field] = typeof value === "string" ? value : "";
   }
@@ -36,6 +41,16 @@ export function readCustomerForm(formData: FormData): CustomerFormRaw {
 /** The customer id of a form that edits a customer; `null` when it is missing or not a UUID. */
 export function customerIdOf(raw: Pick<CustomerFormRaw, "id">): string | null {
   return parseCustomerId(raw.id);
+}
+
+/**
+ * The version of a form that edits a customer (`2026-11-25T18:44:00.123456Z`, the format of
+ * `customerVersion`); `null` when it is missing or not in that format, so the database cast never
+ * fails on it. The form is then not a form that the page made: treated like a customer that changed.
+ */
+export function customerVersionOf(raw: Pick<CustomerFormRaw, "version">): string | null {
+  const parsed = versionSchema.safeParse(raw.version);
+  return parsed.success ? parsed.data : null;
 }
 
 /**

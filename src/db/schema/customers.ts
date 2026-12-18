@@ -23,7 +23,10 @@ export const customers = pgTable(
     createdBy: uuid("created_by")
       .notNull()
       .references(() => profiles.id, { onDelete: "restrict" }),
-    // Drizzle sets it on every update made through Drizzle (`$onUpdate`); no trigger in the database.
+    // `updated_at` is also the version of the customer: the edit form (B6) carries it and
+    // `updateCustomer` refuses to save when it changed. A database trigger (`customers_set_updated_at`,
+    // migration 0010, ADR-0003) sets it on every update, whoever writes (Drizzle, raw SQL), so no
+    // writer can forget it. `$onUpdate` stays as the Drizzle default; the trigger has the last word.
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { CUSTOMER_MESSAGES } from "./messages";
-import { customerIdOf, parseCustomerForm, readCustomerForm } from "./customer-form";
+import {
+  customerIdOf,
+  customerVersionOf,
+  parseCustomerForm,
+  readCustomerForm,
+} from "./customer-form";
 
 function formData(values: Record<string, string>): FormData {
   const data = new FormData();
@@ -18,6 +23,7 @@ describe("readCustomerForm", () => {
     );
     expect(raw).toEqual({
       id: "abc",
+      version: "",
       name: "Apotheek Nijs",
       street: "",
       postalCode: "",
@@ -41,6 +47,26 @@ describe("customerIdOf", () => {
     expect(customerIdOf({ id })).toBe(id);
     expect(customerIdOf({ id: "" })).toBeNull();
     expect(customerIdOf({ id: "1; drop table" })).toBeNull();
+  });
+});
+
+describe("customerVersionOf", () => {
+  it("reads the version of the form", () => {
+    const raw = readCustomerForm(formData({ id: "x", version: "2026-12-17T20:18:36.123456Z" }));
+    expect(raw.version).toBe("2026-12-17T20:18:36.123456Z");
+    expect(customerVersionOf(raw)).toBe("2026-12-17T20:18:36.123456Z");
+  });
+
+  it.each([
+    "",
+    "yesterday",
+    "2026-12-17T20:18:36Z",
+    "2026-12-17T20:18:36.123Z",
+    "2026-02-30T20:18:36.123456Z",
+    "2026-12-17 20:18:36.123456+00",
+    "2026-12-17T20:18:36.123456Z; drop table customers",
+  ])("is null for %j, so the database cast never fails on it", (version) => {
+    expect(customerVersionOf({ version })).toBeNull();
   });
 });
 
