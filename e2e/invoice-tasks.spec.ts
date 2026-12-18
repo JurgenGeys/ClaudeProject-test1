@@ -187,6 +187,18 @@ test.describe("marking tasks as invoiced in the overview (B1)", () => {
       await tab(page, "Gefactureerd").click();
       await expect(taskLink(page, first)).toBeVisible();
       await expect(page.getByRole("checkbox")).toHaveCount(0);
+      if (!isMobile) {
+        // #93: like Afgewerkt, the day of completing is shown (the status stays: it is no list for invoicing).
+        const table = page.getByRole("table", { name: "Taken" });
+        await expect(table.getByRole("columnheader", { name: "Afgemeld" })).toBeVisible();
+        await expect(table.getByRole("columnheader", { name: "Gepland" })).toHaveCount(0);
+        await expect(table.getByRole("columnheader", { name: "Status" })).toBeVisible();
+      }
+      // ... and the newest completion comes first: `third` was completed after `first`.
+      const order = await page
+        .getByRole("link", { name: /#\d+/ })
+        .evaluateAll((links) => links.map((link) => link.textContent?.match(/#(\d+)/)?.[1]));
+      expect(order.map(Number).filter((n) => [first, third].includes(n))).toEqual([third, first]);
     });
   });
 

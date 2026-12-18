@@ -66,16 +66,18 @@ export type TaskOverview = {
   hasAnyTask: boolean;
 };
 
-/** Tabs that show the newest planned day first (design B1, "Sortering"); Afgewerkt has its own order. */
-const NEWEST_FIRST: readonly string[] = ["invoiced", "cancelled"];
+/** Tabs that show the newest planned day first (design B1, "Sortering"). */
+const NEWEST_FIRST: readonly string[] = ["cancelled"];
 
 /**
- * The order of the list (design B1, "Sortering"). Afgewerkt is the list for invoicing: the
- * newest completion first, by the moment of completing, then the highest task number. The other
- * tabs go by planned day and start time, newest first for Gefactureerd and Geannuleerd.
+ * The order of the list (design B1, "Sortering"). Afgewerkt (the list for invoicing) and
+ * Gefactureerd go by the newest completion first, by the moment of completing, then the highest
+ * task number (Gefactureerd as well since #93: the period of that tab is the day of completing,
+ * so the list shows and follows the same day). The other tabs go by planned day and start time,
+ * newest first for Geannuleerd.
  */
 function orderBy(tab: TaskOverviewFilters["tab"]): SQL[] {
-  if (tab === "completed") {
+  if (tab === "completed" || tab === "invoiced") {
     return [desc(taskCompletions.completedAt), desc(tasks.number)];
   }
   const direction = NEWEST_FIRST.includes(tab) ? desc : asc;

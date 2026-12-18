@@ -15,6 +15,25 @@ import {
 export const PERIOD_REVERSED_MESSAGE = "De einddatum ligt vóór de begindatum.";
 
 /**
+ * What the period means on a tab: afgewerkt and invoiced tasks follow the day they were
+ * completed, all others the planned day (design B1, "Periode per status"). Open, Toegewezen,
+ * Opgepikt and Geannuleerd only have a planned day, so they need no note.
+ */
+export function periodNote(tab: TaskOverviewFilters["tab"]): string | null {
+  switch (tab) {
+    case "completed":
+    case "invoiced":
+      return "Bij deze tab geldt de periode voor de dag waarop de taak is afgemeld.";
+    case "active":
+      return "Bij afgewerkte taken geldt de periode voor de dag waarop de taak is afgemeld, bij de andere taken voor de geplande dag.";
+    case "all":
+      return "Bij afgewerkte en gefactureerde taken geldt de periode voor de dag waarop de taak is afgemeld, bij de andere taken voor de geplande dag.";
+    default:
+      return null;
+  }
+}
+
+/**
  * The filters of B1: technician and period (on the planned day). A plain GET form, so it works
  * through the URL without any script: "Filteren" opens `/tasks?technician=...&from=...`. The
  * status tab travels along as a hidden field.
@@ -95,10 +114,8 @@ export function TaskFilters({
       <Button type="submit" variant="outline" className="h-11 px-4 md:h-10">
         Filteren
       </Button>
-      {filters.tab === "completed" || filters.tab === "invoiced" ? (
-        <p className="w-full text-xs text-muted-foreground">
-          Bij deze tab geldt de periode voor de dag waarop de taak is afgemeld.
-        </p>
+      {periodNote(filters.tab) ? (
+        <p className="w-full text-xs text-muted-foreground">{periodNote(filters.tab)}</p>
       ) : null}
       {hasExtraFilters(filters) ? (
         <Link
