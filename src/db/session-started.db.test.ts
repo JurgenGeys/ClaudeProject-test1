@@ -41,14 +41,18 @@ async function inRolledBackTransaction(work: (tx: Tx) => Promise<void>): Promise
   ).rejects.toBeInstanceOf(Rollback);
 }
 
-/** An Auth session that was created `seconds` seconds before the database time of the transaction. */
-async function createSession(tx: Tx, seconds: number): Promise<string> {
+async function createUser(tx: Tx): Promise<string> {
   const [user] = await tx.execute<{ id: string }>(
     sql`insert into auth.users (id, email) values (gen_random_uuid(), 'session-started@session-started-test.example') returning id`,
   );
+  return user.id;
+}
+
+/** An Auth session that was created `seconds` seconds before the database time of the transaction. */
+async function createSession(tx: Tx, userId: string, seconds: number): Promise<string> {
   const [session] = await tx.execute<{ id: string }>(sql`
     insert into auth.sessions (id, user_id, created_at)
-    values (gen_random_uuid(), ${user.id}, now() - make_interval(secs => ${seconds}))
+    values (gen_random_uuid(), ${userId}, now() - make_interval(secs => ${seconds}))
     returning id
   `);
   return session.id;
@@ -64,7 +68,7 @@ async function databaseNow(tx: Tx): Promise<Date> {
 describe("readSessionStartedAt", () => {
   it("returns the creation time of the Auth session, to the second", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const id = await createSession(tx, 3 * 24 * 3600);
+      const id = await createSession(tx, await createUser(tx), 3 * 24 * 3600);
       const now = await databaseNow(tx);
       const started = await readSessionStartedAt(tx, id);
       expect(started).not.toBeNull();
@@ -77,8 +81,15 @@ describe("readSessionStartedAt", () => {
   it("is what the 7-day rule judges: a minute under passes, a minute over does not", async () => {
     await inRolledBackTransaction(async (tx) => {
       const now = await databaseNow(tx);
-      const young = await readSessionStartedAt(tx, await createSession(tx, 7 * 24 * 3600 - 60));
-      const old = await readSessionStartedAt(tx, await createSession(tx, 7 * 24 * 3600 + 60));
+      const userId = await createUser(tx);
+      const young = await readSessionStartedAt(
+        tx,
+        await createSession(tx, userId, 7 * 24 * 3600 - 60),
+      );
+      const old = await readSessionStartedAt(
+        tx,
+        await createSession(tx, userId, 7 * 24 * 3600 + 60),
+      );
       expect(isSessionTooOld(young!, now)).toBe(false);
       expect(isSessionTooOld(old!, now)).toBe(true);
     });
