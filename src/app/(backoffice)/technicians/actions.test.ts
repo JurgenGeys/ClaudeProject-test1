@@ -74,9 +74,8 @@ vi.mock("@/db/client", () => ({
 const inviteUserByEmail = vi.fn();
 const deleteUser = vi.fn();
 const updateUserById = vi.fn();
-// The options of the admin client behind every change of a block, and behind every deletion.
-// (The clean-up inside the invite flow deletes through a client without time-out; that is not
-// part of issue #61, so only deletions by the revoke action are checked.)
+// The options of the admin client behind every change of a block, and behind every deletion
+// (also the clean-up inside the invite flow).
 type AdminOptions = { requestTimeoutMs?: number } | undefined;
 const optionsOfChangingCalls: AdminOptions[] = [];
 const optionsOfDeletes: AdminOptions[] = [];
@@ -159,7 +158,7 @@ let consoleError: ReturnType<typeof vi.spyOn>;
 // Issue #61: a slow Auth request must really be cancelled. A block, unblock or delete that goes
 // through an admin client without the request time-out would only be abandoned by the race.
 afterEach(() => {
-  for (const options of optionsOfChangingCalls) {
+  for (const options of [...optionsOfChangingCalls, ...optionsOfDeletes]) {
     expect(options).toEqual(AUTH_BAN_CLIENT_OPTIONS);
   }
 });
@@ -533,6 +532,10 @@ describe("resendInvite", () => {
       app_metadata: { invited_by_app: true },
     });
     expect(deleteUser).not.toHaveBeenCalled();
+    // The race path leaves a trace: the id of the technician, never the address (issue #172).
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(consoleError.mock.calls)).toContain(authUserId);
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("yana@frisair.be");
   });
 
   it("removes that new account when it cannot be marked", async () => {
