@@ -45,6 +45,10 @@ describe("supabase/config.toml: password rules of the Auth server", () => {
     expect(setting("auth.email", "secure_password_change")).toBe("true");
   });
 
+  it("requires the current password for a password change through the Auth API (issue #162)", () => {
+    expect(setting("auth.email", "require_current_password")).toBe("true");
+  });
+
   it("has 'Secure email change' on, so a new e-mail address needs the old address to confirm too", () => {
     expect(setting("auth.email", "double_confirm_changes")).toBe("true");
   });

@@ -69,8 +69,8 @@ Status per keuze:
   `supabase/config.toml`).
 - In elk Supabase-project staan ook "Confirm email" en "Secure email change" aan (beslist door Jurgen, issue #67): een nieuw e-mailadres
   moet door het oude én het nieuwe adres bevestigd worden, anders is "adres wijzigen, dan wachtwoord vergeten" een
-  achterdeur voor een gestolen sessie. Rest-risico: het wachtwoord wijzigen binnen 24 uur na aanmelden zonder het oude
-  (issue #162).
+  achterdeur voor een gestolen sessie. Ook "Require current password" staat aan (issue #162): een wachtwoordwijziging via
+  de Auth-API vraagt het huidige wachtwoord.
 - Elke klant krijgt een eigen Supabase-project.
 
 ### Beveiliging
