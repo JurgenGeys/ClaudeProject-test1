@@ -33,8 +33,12 @@ describe("GET /auth/session-expired", () => {
     const response = await GET(request());
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(deleteCookie).toHaveBeenCalledWith("sb-local-auth-token");
-    expect(deleteCookie).not.toHaveBeenCalledWith("other");
+    expect(deleteCookie).toHaveBeenCalledWith({
+      name: "sb-local-auth-token",
+      path: "/",
+      domain: undefined,
+    });
+    expect(deleteCookie).not.toHaveBeenCalledWith(expect.objectContaining({ name: "other" }));
     expect(response.headers.get("location")).toBe("http://localhost:3000/login?reason=expired");
   });
 
@@ -43,7 +47,11 @@ describe("GET /auth/session-expired", () => {
     signOut.mockResolvedValue({ error: new Error("network") });
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const response = await GET(request());
-    expect(deleteCookie).toHaveBeenCalledWith("sb-local-auth-token");
+    expect(deleteCookie).toHaveBeenCalledWith({
+      name: "sb-local-auth-token",
+      path: "/",
+      domain: undefined,
+    });
     expect(response.headers.get("location")).toBe("http://localhost:3000/login?reason=expired");
     expect(log).toHaveBeenCalledTimes(1);
     expect(String(log.mock.calls[0])).not.toContain("network");

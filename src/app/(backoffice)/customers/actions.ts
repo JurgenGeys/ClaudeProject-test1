@@ -11,10 +11,15 @@ import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
 import { CUSTOMER_SEARCH_MAX_LENGTH } from "@/lib/customers/limits";
 import { CUSTOMER_ACTION_MESSAGES } from "@/lib/customers/messages";
-import { insertCustomer, updateCustomerFields } from "@/lib/customers/save";
+import {
+  insertCustomer,
+  updateCustomerFields,
+  type UpdateCustomerOutcome,
+} from "@/lib/customers/save";
 import { findCustomers, type CustomerSearchResult } from "@/lib/customers/search";
 import {
   customerIdOf,
+  customerVersionOf,
   parseCustomerForm,
   readCustomerForm,
   type CustomerFieldErrors,
@@ -72,10 +77,12 @@ export type CustomerFormState = null | {
   fieldErrors: CustomerFieldErrors;
   /** A problem that does not belong to one field (technical problem, no access, unknown customer). */
   formError?: string;
+  /** The customer changed meanwhile: the form offers a button that reloads the page. */
+  reload?: boolean;
 };
 
-function refused(formError: string): NonNullable<CustomerFormState> {
-  return { ok: false, fieldErrors: {}, formError };
+function refused(formError: string, reload = false): NonNullable<CustomerFormState> {
+  return { ok: false, fieldErrors: {}, formError, ...(reload ? { reload } : {}) };
 }
 
 /**
@@ -132,7 +139,11 @@ export async function createCustomer(
 /**
  * Saves the changes to a customer (design B6). Same order as `createCustomer`; the customer is
  * found by the id the form was opened with (a UUID, checked). Existing tasks keep their own
- * location. The last save wins: B6 has no version check.
+ * location. The form also carries the version it was opened with (`updated_at`); when somebody
+ * else saved the customer in the meantime nothing is saved and the user gets "Deze klant is
+ * intussen gewijzigd" with a button that reloads the page (ADR-0003, as for tasks). A form
+ * without a valid version is answered like a customer that changed. The event of the audit log
+ * (ADR-0007) is written in the same transaction, and only for a save that happened.
  */
 export async function updateCustomer(
   _previous: CustomerFormState,
@@ -157,33 +168,39 @@ export async function updateCustomer(
   if (id === null) {
     return refused(CUSTOMER_ACTION_MESSAGES.notFound);
   }
+  const version = customerVersionOf(raw);
+  if (version === null) {
+    return refused(CUSTOMER_ACTION_MESSAGES.changed, true);
+  }
   const parsed = parseCustomerForm(raw);
   if (!parsed.ok) {
     return { ok: false, fieldErrors: parsed.fieldErrors };
   }
 
-  let found: boolean;
+  let outcome: UpdateCustomerOutcome;
   try {
-    found = await getDb().transaction(async (tx) => {
-      const changedFields = await updateCustomerFields(tx, id, parsed.data);
-      if (changedFields === null) {
-        return false;
+    outcome = await getDb().transaction(async (tx) => {
+      const result = await updateCustomerFields(tx, id, version, parsed.data);
+      if (result.kind === "updated") {
+        await recordAuditEvent(tx, {
+          action: "customer_updated",
+          outcome: "success",
+          actorId: actor.id,
+          objectId: id,
+          details: { changed_fields: result.changedFields },
+        });
       }
-      await recordAuditEvent(tx, {
-        action: "customer_updated",
-        outcome: "success",
-        actorId: actor.id,
-        objectId: id,
-        details: { changed_fields: changedFields },
-      });
-      return true;
+      return result;
     });
   } catch (error) {
     console.error("Saving a customer failed:", describeError(error));
     return refused(LOGIN_MESSAGES.technicalProblem);
   }
-  if (!found) {
+  if (outcome.kind === "not-found") {
     return refused(CUSTOMER_ACTION_MESSAGES.notFound);
+  }
+  if (outcome.kind === "changed") {
+    return refused(CUSTOMER_ACTION_MESSAGES.changed, true);
   }
 
   revalidatePath("/customers");

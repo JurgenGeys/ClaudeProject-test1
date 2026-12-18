@@ -18,6 +18,7 @@ const existing = {
   phone: "014 41 22 87",
   email: "info@bakkerijgoudenkorst.be",
   notes: "Ingang via de achterdeur.",
+  version: "2026-12-17T20:18:36.123456Z",
 };
 
 beforeEach(() => {
@@ -99,12 +100,20 @@ describe("CustomerForm: sending", () => {
     expect(data.get("id")).toBeNull();
   });
 
-  it("sends the id to updateCustomer when editing", async () => {
+  it("sends the id and the version it was opened with to updateCustomer when editing", async () => {
     render(<CustomerForm customer={existing} />);
     await submit();
     expect(updateCustomer).toHaveBeenCalledTimes(1);
     expect(createCustomer).not.toHaveBeenCalled();
-    expect((updateCustomer.mock.calls[0][1] as FormData).get("id")).toBe(existing.id);
+    const data = updateCustomer.mock.calls[0][1] as FormData;
+    expect(data.get("id")).toBe(existing.id);
+    expect(data.get("version")).toBe(existing.version);
+  });
+
+  it("sends no version for a new customer", async () => {
+    render(<CustomerForm />);
+    await submit();
+    expect((createCustomer.mock.calls[0][1] as FormData).get("version")).toBeNull();
   });
 });
 
@@ -158,6 +167,40 @@ describe("CustomerForm: refusals", () => {
     await submit();
     expect(await screen.findByRole("alert")).toHaveTextContent("Deze klant bestaat niet (meer).");
     expect(screen.getByRole("alert")).not.toHaveTextContent("niet bewaard");
+  });
+
+  it("offers a button that reloads the page when the customer changed meanwhile, and keeps what was typed", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    updateCustomer.mockResolvedValue({
+      ok: false,
+      fieldErrors: {},
+      formError: "Deze klant is intussen gewijzigd. Bekijk de klant opnieuw.",
+      reload: true,
+    });
+    render(<CustomerForm customer={existing} />);
+    fireEvent.change(field("Telefoon"), { target: { value: "0472 58 61 14" } });
+    await submit();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Deze klant is intussen gewijzigd. Bekijk de klant opnieuw.");
+    expect(alert).toHaveFocus();
+    expect(field("Telefoon")).toHaveValue("0472 58 61 14");
+    fireEvent.click(screen.getByRole("button", { name: "Pagina herladen" }));
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("offers no reload button for other refusals", async () => {
+    updateCustomer.mockResolvedValue({
+      ok: false,
+      fieldErrors: {},
+      formError: "Deze klant bestaat niet (meer).",
+    });
+    render(<CustomerForm customer={existing} />);
+    await submit();
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "Pagina herladen" })).toBeNull();
   });
 
   it("keeps the remarks hint described next to an error", async () => {

@@ -59,8 +59,10 @@ describe("GET /auth/reset-expired", () => {
     getAuthState.mockResolvedValue({ status: "reset-expired", sessionId: "s1" });
     signOut.mockResolvedValue({ error: new Error("auth unreachable") });
     const response = await GET(request());
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
-    expect(cookieStore.delete).not.toHaveBeenCalledWith("theme");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+    );
+    expect(cookieStore.delete).not.toHaveBeenCalledWith(expect.objectContaining({ name: "theme" }));
     expect(response.headers.get("location")).toBe(EXPIRED);
   });
 
@@ -74,7 +76,9 @@ describe("GET /auth/reset-expired", () => {
       failSignOut();
       const response = await GET(request());
       expect(deleteRows).not.toHaveBeenCalled();
-      expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
+      expect(cookieStore.delete).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+      );
       expect(response.headers.get("location")).toBe(EXPIRED);
     },
   );

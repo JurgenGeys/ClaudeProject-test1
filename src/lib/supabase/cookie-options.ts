@@ -26,6 +26,10 @@ export const SESSION_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
  * - `maxAge` here is only what we intend; the library overrides it, see `withSessionLifetime`.
  * - `sameSite: "lax"` and `path: "/"`: the cookie goes along with normal navigation to the
  *   app, not with cross-site requests that change something.
+ * - No `domain`, on purpose: the cookie then belongs to the exact host only. Adding one has a
+ *   consequence: a cookie can only be removed with the same `path` and `domain`. `endLocalSession`
+ *   (`login-redirect.ts`) reads both from here, so it follows, but a cookie that an earlier
+ *   version wrote with another domain stays until it expires.
  */
 export function sessionCookieOptions(secure: boolean): CookieOptionsWithName {
   return {

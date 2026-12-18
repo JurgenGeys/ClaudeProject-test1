@@ -459,6 +459,46 @@ describe("login: success", () => {
     log.mockRestore();
   });
 
+  it("logs the kind of error when ending the Auth session returns an error instead of throwing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
+    findProfile.mockRejectedValue(new Error("database down"));
+    // auth-js hands network and 5xx errors back as `{ error }`.
+    verifierSignOut.mockResolvedValue({
+      error: Object.assign(new Error("boom for yana@frisair.be"), {
+        name: "AuthRetryableFetchError",
+      }),
+    });
+    await login(null, form(credentials));
+    const logged = JSON.stringify(log.mock.calls);
+    expect(logged).toContain("Ending an unused sign-in session failed");
+    expect(logged).toContain("AuthRetryableFetchError");
+    expect(logged).not.toContain("yana");
+    log.mockRestore();
+  });
+
+  it.each([
+    ["throws", () => verifierSignOut.mockRejectedValue(new Error("auth down"))],
+    [
+      "returns an error",
+      () => verifierSignOut.mockResolvedValue({ error: new Error("auth down") }),
+    ],
+  ])(
+    "gives the same message for a deactivated profile when ending the session %s (issue #172)",
+    async (_how, failSignOut) => {
+      const mismatch = "Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw.";
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
+      findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: false });
+      failSignOut();
+      // Not the technical message: that would tell a stranger that the password was right.
+      const state = await login(null, form(credentials));
+      expect(state?.formError).toBe(mismatch);
+      expect(setSession).not.toHaveBeenCalled();
+      log.mockRestore();
+    },
+  );
+
   it("never ends the session of a successful login", async () => {
     signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session }, error: null });
     findProfile.mockResolvedValue({ id: "u1", role: "technician", isActive: true });

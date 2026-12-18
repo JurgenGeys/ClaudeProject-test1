@@ -43,6 +43,21 @@ describe("the export page (B4)", () => {
     expect(screen.getByLabelText("Tot en met")).not.toHaveAttribute("aria-invalid");
   });
 
+  it("starts with the previous month and no complaint when only the scope is in the address", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T10:00:00Z"));
+    try {
+      await renderPage({ scope: "all" });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByText("Kies een begin- en einddatum.")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Van", { exact: true })).toHaveValue("2026-10-01");
+      expect(screen.getByLabelText("Tot en met")).toHaveValue("2026-10-31");
+      expect(screen.getByRole("radio", { name: /Afgewerkt en gefactureerd/ })).toBeChecked();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps empty days empty after 'missing' and marks them invalid", async () => {
     await renderPage({ problem: "missing" });
     expect(screen.getByLabelText("Van", { exact: true })).toHaveValue("");

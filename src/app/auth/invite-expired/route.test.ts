@@ -42,8 +42,10 @@ describe("GET /auth/invite-expired", () => {
     getAuthState.mockResolvedValue({ status: "invite-expired" });
     signOut.mockResolvedValue({ error: new Error("auth unreachable") });
     const response = await GET(request());
-    expect(cookieStore.delete).toHaveBeenCalledWith("sb-local-auth-token");
-    expect(cookieStore.delete).not.toHaveBeenCalledWith("theme");
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token", path: "/" }),
+    );
+    expect(cookieStore.delete).not.toHaveBeenCalledWith(expect.objectContaining({ name: "theme" }));
     expect(response.headers.get("location")).toBe(
       "http://localhost:3000/set-password?mode=invite&error=expired",
     );

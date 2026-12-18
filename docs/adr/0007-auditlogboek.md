@@ -163,6 +163,7 @@ waarden `success` (gelukt), `refused` (geweigerd door een regel, bv. toegang, bl
 | `login_refused_inactive`                           | `login` (juist wachtwoord, account uitgeschakeld)                           | het profiel             | profiel                             | refused                     | leeg                                                                   |
 | `login_blocked`                                    | limiter (drempel bereikt, **eenmaal** per blokkering)                       | onbekend                | leeg                                | refused                     | `rule`: `account_ip`, `account` of `ip`                                |
 | `login_unblocked`                                  | `unblockLogin`                                                              | backoffice-gebruiker    | profiel dat gedeblokkeerd werd      | success                     | leeg                                                                   |
+| `auth_ban_repaired`                                | automatisch herstel van een Auth-slot (`repairAuthBan`, in `after()`)       | geen (leeg)             | profiel van de technieker           | success                     | `direction`: `blocked` of `unblocked`                                  |
 | `password_reset_requested`                         | `requestPasswordReset` (in `after()`)                                       | onbekend                | profiel, als het bestaat            | success of refused (limiet) | `rule` bij `refused`                                                   |
 | `link_verified`                                    | `confirmLink`                                                               | het profiel             | profiel                             | success of refused          | `kind`: `invite` of `recovery`                                         |
 | `password_set`                                     | `setPassword`                                                               | het profiel             | profiel                             | success                     | `mode`: `invite` of `reset`                                            |
@@ -504,6 +505,24 @@ wachten op de goedkeuring van Jurgen in de pull request.
 12. **Grenzen van `minutes`**: de uren in `task_completed` en `hours_corrected` volgen de constanten in `src/lib/tasks/limits.ts`
     (16 uur voor de technieker en voor de correctie); `from_minutes` heeft geen bovengrens, want dat kan oudere data zijn.
 13. **`task_reset`** neemt `from_status` en `to_status` uit de uitkomst van de transactie.
+
+## Aanvulling: herstel van een Auth-slot (17/12/2026)
+
+- **Status van de aanvulling**: Aanvaard, beslist door Jurgen 17/12/2026
+- **Issue**: #176 (uit pull request #174, issue #62)
+
+**Context.** Bij een aanmeldpoging herstelt `repairAuthBan` (`src/lib/technicians/ban-repair.ts`, in `after()`) een afwijking tussen het slot in Supabase Auth en `profiles.is_active`. Dat kan een anonieme bezoeker uitlokken met enkel een e-mailadres. Het herstel zet of heft een slot op, maar schreef geen gebeurtenis; de guardtest ziet het niet omdat `login` al logt.
+
+**Beslissing.** Een nieuwe gebeurtenis `auth_ban_repaired`:
+
+- `outcome`: `success` (een herstel dat niet lukt wijzigt niets en schrijft niets);
+- `object_type` en `object_id`: het profiel van de technieker; **geen actor** (leeg): een aanmeldpoging, mogelijk van een onbekende, zette het in gang;
+- `details`: enkel `direction`: `blocked` (het slot is gezet, de technieker is uitgeschakeld) of `unblocked` (het slot is opgeheven, de technieker is actief); `.strict()`, dus geen IP-adres, e-mailadres of naam;
+- geen limiet op het aantal rijen nodig: er komt enkel een rij als Auth en database echt verschilden en het herstel gelukt is; daarna zijn ze gelijk, dus een bezoeker kan er niet herhaald een uitlokken zonder dat iemand ze opnieuw uit elkaar zet.
+
+**Hoe geschreven.** In dezelfde transactie als het herstel (de transactie die het profiel met `FOR UPDATE` vergrendelt), **vóór** de wijziging bij Auth, zoals punt 9 van "Aanvulling bij de bouw". Faalt het schrijven, dan wordt Auth niet aangeraakt; faalt Auth, dan draait de gebeurtenis mee terug. Eén rest blijft: Auth neemt de wijziging aan en daarna faalt de commit, dan is het slot gewijzigd zonder rij. Auth kan niet in onze transactie meedoen; bij de volgende aanmelding zijn ze gelijk en is het herstel dus niet opnieuw zichtbaar. Dat is een bewuste, kleine beperking. De bestaande serverlogregel blijft naast het logboek bestaan.
+
+**Gevolgen.** Een uitschakeling of heractivering die niet goed in Auth terechtkwam, laat nu een spoor na. Bij een onderzoek: `action = 'auth_ban_repaired'` met het profiel-id (zie de README). De guardtest vraagt dat elke gebeurtenis in deze ADR en de README staat en door applicatiecode geschreven wordt; dat geldt ook hier.
 
 ## Implementatie
 

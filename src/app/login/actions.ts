@@ -76,10 +76,15 @@ function repairBlockAfterSignIn(
  * session that stays behind is never in a cookie, so it can only expire.
  */
 async function discardVerifiedSession(verifier: {
-  auth: { signOut(options: { scope: "local" }): PromiseLike<unknown> };
+  auth: { signOut(options: { scope: "local" }): PromiseLike<{ error: unknown }> };
 }): Promise<void> {
   try {
-    await verifier.auth.signOut({ scope: "local" });
+    // auth-js reports network errors and 5xx answers as `{ error }` instead of throwing, so both
+    // ways of failing are logged (the kind of error only).
+    const { error } = await verifier.auth.signOut({ scope: "local" });
+    if (error) {
+      console.error("Ending an unused sign-in session failed:", errorKind(error));
+    }
   } catch (error) {
     console.error("Ending an unused sign-in session failed:", errorKind(error));
   }
@@ -196,7 +201,9 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       // user whose password is not chosen through the invitation yet): end the session that
       // was just created and give the same message as for a wrong password. "Je account is
       // uitgeschakeld" is only shown to someone who was already signed in (`/auth/inactive`).
-      await verifier.auth.signOut({ scope: "local" });
+      // Through `discardVerifiedSession`, which never throws: a failing `signOut` must not turn
+      // this into the technical message, as that would tell a stranger that the password was right.
+      await discardVerifiedSession(verifier);
       if (profile && !profile.isActive) {
         // Auth accepted a switched-off technician, so Auth does not block the account: set the
         // block that `deactivateTechnician` should have left (issue #62).

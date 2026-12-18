@@ -341,6 +341,17 @@ getest met een meegegeven klok) en `src/lib/auth/attempt-limiter.ts` (de databas
 - **Logboek.** Een blokkering of mislukte poging schrijft een regel in de serverlog met enkel de soort gebeurtenis en de
   regel die gold, zonder e-mailadres, IP of wachtwoord. Daarnaast staat het in het auditlogboek (zie
   [Het auditlogboek raadplegen](#het-auditlogboek-raadplegen)), ook zonder e-mailadres en IP.
+- **Lockout-risico (aanvaard, issue #165).** De limiet van 20 mislukte pogingen per account is bereikt met 4 IP-adressen
+  (of 4 IPv6-/64's) x 5 pogingen. Wie een e-mailadres kent, kan dat account dus elke 15 minuten opnieuw blokkeren. Dit is
+  aanvaard in ADR-0005; de uitwegen zijn "Wachtwoord vergeten" (die telt niet als aanmelding en heft de mislukte pogingen op
+  na een nieuw wachtwoord), de knop om een blokkering op te heffen op `/technicians` (BT-22) en gewoon 15 minuten wachten.
+  Opvolgen in de praktijk (het auditlogboek toont de blokkeringen) en bij het herbekijken van de drempels.
+- **Schermlezers (issue #165).** De meldingen op het aanmeldscherm zijn een `role="status"` die na elke poging de focus
+  krijgt (ontwerp G1; niet `role="alert"`, dat zou dubbel voorlezen). De automatische toegankelijkheidscontrole (axe, in de
+  e2e-tests) vindt hier niets, maar **dit is niet nagegaan met een echte schermlezer** (NVDA, VoiceOver, TalkBack): sommige
+  combinaties kunnen een `status` met focus toch twee keer voorlezen. Bij de handmatige test voor de eerste klantlevering
+  de melding na een mislukte poging beluisteren; leest de schermlezer ze dubbel, laat dan `role="status"` weg (focus alleen),
+  voor alle meldingen op dit scherm tegelijk, zodat er geen verschil tussen meldingen ontstaat.
 - **Niet beschermd.** De rechtstreekse weg naar de Auth-API van Supabase (de publishable key is publiek) loopt niet via de
   applicatie. Daar gelden enkel de limieten van het Supabase-project: zie punt 9 van de checklist bij
   [Techniekers uitnodigen](#techniekers-uitnodigen).
@@ -366,23 +377,24 @@ e-mailadres, naam, telefoonnummer, vrije tekst, wachtwoord, token of **IP-adres*
 Elmija leest het logboek als verwerker met SQL (het SQL-editor-scherm van het Supabase-project, of een databaseclient).
 Een leesscherm voor backoffice komt later, na analyse en ontwerp.
 
-| Gebeurtenis (`action`)                                                                              | Wanneer                                                                            | Resultaat (`outcome`)         |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------- |
-| `login_succeeded`                                                                                   | aangemeld                                                                          | `success`                     |
-| `login_failed`                                                                                      | mislukte aanmelding (geen account, geen e-mailadres, geen IP in het logboek)       | `refused`                     |
-| `login_refused_inactive`                                                                            | juist wachtwoord, maar het account is uitgeschakeld                                | `refused`                     |
-| `login_blocked`                                                                                     | aanmelden geblokkeerd door de limiet (eenmaal per blokkering, met de `rule`)       | `refused`                     |
-| `login_unblocked`                                                                                   | kantoor heft een blokkering op                                                     | `success`                     |
-| `password_reset_requested`                                                                          | "wachtwoord vergeten" gevraagd (ook voor een onbekend adres; zelfde antwoord)      | `success`, `refused` (limiet) |
-| `link_verified`                                                                                     | link uit een mail (uitnodiging of herstel) gebruikt                                | `success`, `refused`          |
-| `password_set`                                                                                      | wachtwoord gekozen (uitnodiging of herstel)                                        | `success`                     |
-| `technician_invited`, `invitation_resent`, `invitation_revoked`                                     | uitnodigen, opnieuw versturen, intrekken                                           | `success`                     |
-| `technician_deactivated`, `technician_reactivated`                                                  | uitschakelen, opnieuw activeren                                                    | `success`                     |
-| `task_created`, `task_updated`, `task_cancelled`, `task_reset`, `task_completed`, `hours_corrected` | wijzigingen aan taken (bij `task_updated` enkel de namen van de gewijzigde velden) | `success`                     |
-| `task_invoiced`, `task_invoice_undone`                                                              | gefactureerd, of die markering weggehaald (één rij per taak)                       | `success`                     |
-| `customer_created`, `customer_updated`                                                              | klant aangemaakt of gewijzigd (enkel veldnamen, geen waarden)                      | `success`                     |
-| `tasks_exported`                                                                                    | CSV-export (periode, soort en aantal rijen)                                        | `success`, `failed`           |
-| `access_denied`                                                                                     | een aangemelde gebruiker met de verkeerde rol probeerde een actie of route         | `refused`                     |
+| Gebeurtenis (`action`)                                                                              | Wanneer                                                                                                                                                       | Resultaat (`outcome`)         |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `login_succeeded`                                                                                   | aangemeld                                                                                                                                                     | `success`                     |
+| `login_failed`                                                                                      | mislukte aanmelding (geen account, geen e-mailadres, geen IP in het logboek)                                                                                  | `refused`                     |
+| `login_refused_inactive`                                                                            | juist wachtwoord, maar het account is uitgeschakeld                                                                                                           | `refused`                     |
+| `login_blocked`                                                                                     | aanmelden geblokkeerd door de limiet (eenmaal per blokkering, met de `rule`)                                                                                  | `refused`                     |
+| `login_unblocked`                                                                                   | kantoor heft een blokkering op                                                                                                                                | `success`                     |
+| `auth_ban_repaired`                                                                                 | een slot in Supabase Auth dat niet klopte met het profiel is automatisch hersteld (`direction`: `blocked` of `unblocked`; geen actor, geen e-mailadres of IP) | `success`                     |
+| `password_reset_requested`                                                                          | "wachtwoord vergeten" gevraagd (ook voor een onbekend adres; zelfde antwoord)                                                                                 | `success`, `refused` (limiet) |
+| `link_verified`                                                                                     | link uit een mail (uitnodiging of herstel) gebruikt                                                                                                           | `success`, `refused`          |
+| `password_set`                                                                                      | wachtwoord gekozen (uitnodiging of herstel)                                                                                                                   | `success`                     |
+| `technician_invited`, `invitation_resent`, `invitation_revoked`                                     | uitnodigen, opnieuw versturen, intrekken                                                                                                                      | `success`                     |
+| `technician_deactivated`, `technician_reactivated`                                                  | uitschakelen, opnieuw activeren                                                                                                                               | `success`                     |
+| `task_created`, `task_updated`, `task_cancelled`, `task_reset`, `task_completed`, `hours_corrected` | wijzigingen aan taken (bij `task_updated` enkel de namen van de gewijzigde velden)                                                                            | `success`                     |
+| `task_invoiced`, `task_invoice_undone`                                                              | gefactureerd, of die markering weggehaald (één rij per taak)                                                                                                  | `success`                     |
+| `customer_created`, `customer_updated`                                                              | klant aangemaakt of gewijzigd (enkel veldnamen, geen waarden)                                                                                                 | `success`                     |
+| `tasks_exported`                                                                                    | CSV-export (periode, soort en aantal rijen)                                                                                                                   | `success`, `failed`           |
+| `access_denied`                                                                                     | een aangemelde gebruiker met de verkeerde rol probeerde een actie of route                                                                                    | `refused`                     |
 
 **Niet vastgelegd** (bewust, met motivatie in `src/lib/audit/audit-guard.test.ts`): klanten zoeken (`searchCustomers`),
 afmelden, een herstel annuleren, een taak oppikken (dat staat al in `tasks.picked_up_at`), geblokkeerde pogingen na de
@@ -429,6 +441,16 @@ select occurred_at, action, outcome, actor_id, details
 from audit_events
 where object_type = 'task' and object_id = '00000000-0000-0000-0000-000000000000'
 order by occurred_at;
+```
+
+Automatische herstellen van een Auth-slot (een uitschakeling of heractivering die bij Supabase Auth niet goed aankwam):
+
+```sql
+select occurred_at, object_id as profiel_id, details ->> 'direction' as richting
+from audit_events
+where action = 'auth_ban_repaired'
+order by occurred_at desc
+limit 100;
 ```
 
 Exports van de laatste maand:
@@ -497,6 +519,13 @@ zijn Auth-account geblokkeerd; daarna wordt het account verwijderd. De link in d
 verdwijnt uit de lijst. Heeft hij intussen een wachtwoord gekozen, of hangen er gegevens aan, dan wordt het geweigerd.
 Mislukt enkel het verwijderen, dan blijft een geblokkeerd account zonder profiel achter (nutteloos, gelogd met het
 id); opnieuw uitnodigen van hetzelfde adres hergebruikt het. Details: ontwerp, hoofdstuk 6.
+
+**Bekende beperking (race).** Trekt iemand een uitnodiging in terwijl een collega op dat moment **Uitnodiging
+opnieuw versturen** kiest, dan kan Supabase toch nog een uitnodigingsmail versturen (het account werd net
+verwijderd en Supabase maakt er een nieuw aan). De technieker krijgt dan een mail met een link die niet werkt; de
+applicatie maakt dat account onschadelijk (gemarkeerd als door de applicatie aangemaakt, zonder profiel) en meldt
+de collega dat de technieker niet meer bestaat. Dat geval is gelogd met het id van de technieker. Het is niet te
+voorkomen zonder de mail zelf te versturen.
 
 ### Techniekers uitschakelen
 
@@ -620,12 +649,14 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    dit e-mailadres."
 4. _Authentication, Sign In / Providers, Email_: de geldigheid van de link is de **Email OTP Expiration** (standaard
    1 uur, maximaal 24 uur). Een technieker die te laat is, krijgt via **Uitnodiging opnieuw versturen** een nieuwe mail.
-   Zet in dezelfde sectie (_Authentication, Sign In / Providers, Email_ en _Password Strength_) deze vier instellingen
-   (beslist door Jurgen, issues #67 en #108):
+   Zet in dezelfde sectie (_Authentication, Sign In / Providers, Email_ en _Password Strength_) deze instellingen
+   (beslist door Jurgen, issues #67, #108 en #162):
 
    - **Confirm email**: aan (standaard aan bij een nieuw project).
    - **Secure email change**: aan.
-   - **Secure password change** (ook "Require current password when updating" genoemd): aan.
+   - **Secure password change**: aan.
+   - **Require current password when changing password**: aan (config-sleutel `require_current_password`; de exacte
+     naam in het dashboard is **niet geverifieerd**, zoek een optie met "current password" en kijk na of ze aan staat).
    - **Minimale wachtwoordlengte**: 8 (gelijk aan `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`), zonder
      eisen aan de samenstelling (hoofdletters, cijfers, symbolen), zoals onze eigen regel.
 
@@ -635,10 +666,15 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
      per mail wordt gestuurd; wie een sessie steelt, kan dus niet rechtstreeks via de Auth-API van Supabase een eigen
      wachtwoord zetten (bevinding M2, issue #108). De uitnodiging en "Wachtwoord vergeten" werken er gewoon mee: de
      tijdelijke sessie van zo'n link is net aangemaakt (minder dan 24 uur oud) en de applicatie laat ze toch maar 24 uur
-     gelden. Een sessie die jonger is dan 24 uur kan het wachtwoord wel rechtstreeks wijzigen, zonder het oude: dat blijft
-     een rest-risico (issue #162; zie `docs/quality/security-assessment-2026-12.md`, M2). Andere sessies van die gebruiker
+     gelden. Een wachtwoordwijziging via de Auth-API vraagt daarnaast
+     altijd het huidige wachtwoord (zie hieronder). Andere sessies van die gebruiker
      kunnen daarna niet meer verversen (Auth trekt hun refresh-token in, vastgesteld in de e2e-test op de lokale
      Supabase); een al uitgegeven access token blijft tot het verloopt (maximaal een uur) bruikbaar.
+   - _Require current password_: een wachtwoordwijziging via de Auth-API (`updateUser({ current_password, password })`)
+     werkt enkel met het juiste huidige wachtwoord, ook met een verse sessie. Een gestolen verse sessie kan zo geen
+     eigen wachtwoord zetten (issue #162). Uitnodiging en "Wachtwoord vergeten" blijven werken (e2e-tests in CI; de
+     tijdelijke sessie van zo'n link heeft geen huidig wachtwoord en Auth slaat de controle daar over). Lokaal bewezen;
+     voor een echt project is het effect van het dashboardvinkje niet nagekeken.
    - _Secure email change_: een e-mailadres wijzigen via de Auth-API (kan met een sessie van om het even welke
      leeftijd) werkt dan enkel als _ook het oude adres_ de wijziging bevestigt. Zonder de instelling _Secure email
      change_ volstond de link in de mail naar het _nieuwe_ adres alleen, en gaf "Wachtwoord vergeten" op dat adres
@@ -649,8 +685,15 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
      op een van beide links toch (lokaal bewezen in CI).
    - _Minimale wachtwoordlengte_: zo volgt ook de rechtstreekse weg via de Auth-API onze regels.
 
+   **Manuele controle per klantproject** na het aanzetten van _Require current password_: loop één keer een
+   uitnodiging door (aanvaarden en een wachtwoord kiezen) en één keer "Wachtwoord vergeten" (nieuw wachtwoord kiezen).
+   Beide werken enkel omdat Auth de tijdelijke sessie van zo'n link vrijstelt van de controle op het huidige
+   wachtwoord. Dat is waargenomen met Supabase CLI 3.4.0 (lokaal, in CI) en niet gedocumenteerd; verandert Supabase dat
+   gedrag in een gehost project, dan krijgt een technieker bij "Wachtwoord kiezen" een algemene technische melding en
+   merkt CI dat niet.
+
    De lokale `supabase/config.toml` heeft dezelfde waarden (`minimum_password_length`, `secure_password_change`,
-   `double_confirm_changes`, `enable_confirmations`) en een test (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een
+   `require_current_password`, `double_confirm_changes`, `enable_confirmations`) en een test (`src/lib/supabase/auth-config.test.ts`) bewaakt ze; een
    echt project moet je zelf nakijken.
 
 5. _Mail versturen_: de ingebouwde mailserver van Supabase is enkel om te testen (zeer weinig mails per uur, en enkel
@@ -869,15 +912,20 @@ techniekers uit via de app.
    wachtwoord is meteen ingesteld.
 4. Opnieuw starten is veilig: bestaat de technieker al en heeft hij al een wachtwoord, dan meldt het script dat en
    wijzigt het niets (ook het wachtwoord niet). Een bestaand account dat niet door de applicatie is aangemaakt, wordt
-   geweigerd.
+   geweigerd. Na een eigen onderbroken run (het account bestaat, het profiel nog niet) maakt het script enkel het
+   ontbrekende profiel aan, als openstaande uitnodiging, en meldt dat de technieker nog geen wachtwoord heeft; start
+   dan opnieuw met **reset_password** (stap 5).
 5. **Heeft iemand al op "Technieker toevoegen" geklikt?** Dan bestaat die technieker al, zonder wachtwoord: de
    uitnodigingsmail komt niet aan, dus hij kan niet inloggen, en stap 2 weigert met de melding dat hij nog geen
    wachtwoord heeft (er verandert niets). Start de workflow dan opnieuw met dezelfde naam en hetzelfde e-mailadres en
    vink ook **reset_password** aan. Het script zet dan het wachtwoord uit `SEED_TECHNICIAN_PASSWORD`, beëindigt de
    openstaande uitnodiging en heft een eventuele blokkade op. Dit gebeurt enkel op uitdrukkelijke vraag, enkel voor een
    technieker die nog nooit een wachtwoord koos, en enkel als zijn profiel actief is (een gedeactiveerde technieker
-   activeer je eerst in de app). Het wachtwoord van een technieker die zelf een wachtwoord koos, wordt nooit
-   overschreven. Lokaal: `pnpm seed:technician "Jan Janssens" jan@example.be --reset-password`.
+   activeer je eerst in de app). Het wachtwoord van een technieker die zelf een wachtwoord koos en zijn uitnodiging
+   afsloot, wordt nooit overschreven. (Mislukte het afsluiten van de uitnodiging nadat hij zelf een wachtwoord zette, dan
+   staat zijn profiel nog als openstaand en kan **reset_password** dat wachtwoord overschrijven: gebruik de optie dus
+   enkel voor een technieker die niet kan inloggen.) **reset_password** bij `user_role=backoffice` laat de workflow
+   mislukken. Lokaal: `pnpm seed:technician "Jan Janssens" jan@example.be --reset-password`.
 6. Verwijder de secret `SEED_TECHNICIAN_PASSWORD` als je klaar bent en laat de technieker het wachtwoord liefst wijzigen.
 
 Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan Janssens" jan@example.be`.

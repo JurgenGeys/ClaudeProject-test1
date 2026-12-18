@@ -23,6 +23,12 @@ const querySchema = z.object({
  * one-time token. The token is checked when the button is pressed (`confirmLink`). Without a
  * usable token it leads to the same "link is no longer valid" message as every other failure.
  *
+ * Without a usable token the redirect goes to `mode=invite` unless the link says `type=recovery`:
+ * the address cannot know more. G2 decides what it shows from the session, not from `?mode=`, so
+ * a visitor who still has a valid recovery session sees "Nieuw wachtwoord kiezen" there, whatever
+ * the query says (covered in `set-password-page.test.tsx`). The query only words the message for a
+ * visitor without a session. This is intended, and safe: the form needs a session.
+ *
  * The text follows the type in the link. A `recovery` link is also what "Uitnodiging opnieuw
  * versturen" sends, so its text does not claim that the visitor forgot a password.
  */

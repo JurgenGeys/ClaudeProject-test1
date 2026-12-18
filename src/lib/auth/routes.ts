@@ -34,7 +34,9 @@ export const SESSION_EXPIRED_PATH = "/auth/session-expired";
  * different `domain`, and the Supabase cookies have none today, see `sessionCookieOptions`).
  */
 export const LOGIN_CLEARED_PARAM = "cleared";
-export const LOGIN_AFTER_CLEARING_PATH = `${LOGIN_PATH}?${LOGIN_CLEARED_PARAM}=1`;
+/** The only value of the marker that counts: anything else (`0`, `true`, a list) does not skip the clearing. */
+export const LOGIN_CLEARED_VALUE = "1";
+export const LOGIN_AFTER_CLEARING_PATH = `${LOGIN_PATH}?${LOGIN_CLEARED_PARAM}=${LOGIN_CLEARED_VALUE}`;
 
 export const CLEAR_SESSION_PATH = "/auth/clear-session";
 
