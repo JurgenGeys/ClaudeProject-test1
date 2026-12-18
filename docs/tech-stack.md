@@ -60,6 +60,7 @@ Status per keuze:
 
 - Data lezen en schrijven enkel via Drizzle, vanuit server-code. `supabase-js` in de browser enkel voor inloggen, uitloggen en sessiebeheer.
 - **Row Level Security staat aan op elke tabel**, in dezelfde migratie die de tabel aanmaakt.
+- Een view in `public` wordt gemaakt met `security_invoker = true`, anders omzeilt ze RLS (een view draait met de rechten van haar eigenaar). Een materialized view hoort niet in `public`. De databasetest `src/db/rls.db.test.ts` controleert dit.
 - Autorisatie (wie mag wat) wordt in elke Server Action gecontroleerd en getest; RLS is een tweede vangnet.
 - Schemawijzigingen enkel via Drizzle-migraties in de repository, nooit manueel in het Supabase-dashboard.
 - De service role key enkel server-side; nooit in client-code of in een `NEXT_PUBLIC_`-variabele.
