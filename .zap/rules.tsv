@@ -50,7 +50,6 @@
 # ZAP reports every variant of rule 10055 with param content-security-policy, so the exceptions
 # select on the alert name, exactly these two. Any other 10055 variant (wildcard, unsafe-eval, a
 # missing directive, malformed settings, ...) matches no line and fails the job.
-10055	INFO	name=^CSP: script-src unsafe-inline$	CSP: script-src unsafe-inline, no nonce possible with cacheComponents (#109, #127)
 10055	INFO	name=^CSP: style-src unsafe-inline$	CSP: style-src unsafe-inline, needed by the injected <style> of react-remove-scroll (#109, #127)
 
 # --- Session cookie: audit finding M1, issue #107 (fixed) ----------------------------------------
