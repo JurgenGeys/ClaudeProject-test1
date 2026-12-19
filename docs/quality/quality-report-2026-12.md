@@ -41,16 +41,16 @@ Alle cijfers komen uit runs die ik zelf draaide (lokaal) of uit CI-runs met link
 - De beveiligingsscan van de draaiende app (ZAP) is "passief": ze kijkt mee naar wat de browser doet en vindt dus geen
   SQL-injectie of cross-site scripting. Bovendien bekijkt ze geen echte taak-, klant- of bewerkschermen (de database is
   leeg bij de scan).
-- Een geplande geheimenscan faalde op 18 december (1 melding). Een latere run is groen, maar de oorzaak is niet
-  achterhaald (zie sectie 7 en 8). Dat moet eerst nagekeken worden.
+- Een geplande geheimenscan faalde op 18 december (1 melding). Dat bleek een bewust fout testwachtwoord op een
+  feature-branch (vals positief, geen echt geheim); het is verklaard en opgelost (sectie 7). De les: één zo'n branch
+  blokkeert alle pull requests. Een voorstel om dat te vermijden is een beslissing voor Jurgen (issue #201).
 - Een aantal bewuste, aanvaarde restrisico's blijft: de beveiligingsregel voor scripts staat `'unsafe-inline'` toe (beslist
   door Jurgen, vastgelegd in ADR-0009 in een nog lopende pull request), er is geen tweede inlogstap (MFA) voor kantoor, en
   de app verbindt met de database als de krachtigste rol (`postgres`).
 
 **Klaar om te leveren?** Technisch en qua beveiliging is de basis degelijk en bewezen waar dat kon. Mijn advies: **nog
-niet leveren aan een echte klant** vóór (1) de handmatige controle in het echte Supabase-project, (2) de oorzaak van de
-mislukte geheimenscan van 18 december is uitgeklaard, (3) een korte proef op de echte Vercel-omgeving (HTTPS/HSTS, logs,
-Pro-plan en regio, issue #88) en (4) een gewone gebruikerstest met de klant op testdata. De beslissing blijft van Jurgen.
+niet leveren aan een echte klant** vóór (1) de handmatige controle in het echte Supabase-project, (2) een korte proef op de echte
+Vercel-omgeving (HTTPS/HSTS, logs, Pro-plan en regio, issue #88) en (3) een gewone gebruikerstest met de klant op testdata. De beslissing blijft van Jurgen.
 
 ## 2. Controles
 
@@ -73,7 +73,7 @@ tweede onafhankelijke meting.
 | OWASP ZAP passive scan (CI)                                | Geslaagd: ZAP zag 45 adressen; 10 HTML-pagina's allemaal met CSP; enkel INFO- en IGNORE-meldingen (geen WARN of FAIL) | [run 50353379046](https://github.com/JurgenGeys/ClaudeProject-test1/actions/runs/50353379046), job 155336266446                                                        | Nee (geen Docker)            |
 
 Aanvullend op `main`: de dagelijkse geplande `Daily dependency audit` (19/12, run 50477956430) en `Secret scan` (19/12, run 50479008442) zijn groen op dezelfde commit. De geplande Secret scan van 18/12 11:35 (run 50287027618, commit `c2236b9`)
-was **rood** met "leaks found: 1", zie sectie 7.
+was **rood** met "leaks found: 1": een vals positief op een feature-branch, verklaard en opgelost, zie sectie 7.
 
 **Opmerkingen bij de e2e-run.**
 
@@ -149,7 +149,7 @@ analyse nog **niet** beantwoord heeft (klantvragen #50 tot #54 en #72), is niet 
 | Row Level Security aan op elke tabel; views met `security_invoker`                                               | ADR-0002; PR #188           | `src/db/rls.db.test.ts` (o.a. "all use security_invoker…"); alle `*.db.test.ts`                                                                                                                                                                            | db             | PR #188 beschrijft proeven met een tijdelijke gewone view, een view met `security_invoker = false` en een materialized view; **lokaal niet nagegaan** (geen Docker) | Voldaan voor tabellen en views. Geen test op "geen policies" of op TRUNCATE-rechten (audit L2, issue #111) en niet op SECURITY DEFINER-functies (#196)                     |
 | Auth-API volgt onze wachtwoordregels (M2: Secure password change, Require current password, Secure email change) | #108, #162, #67             | `e2e/auth-api-password.spec.ts` (o.a. "refuses a password shorter than the minimum…", "refuses a new password without the current password", "the new address alone cannot confirm the change…"); `src/lib/supabase/auth-config.test.ts`                   | e2e            | Niet nagegaan                                                                                                                                                       | Lokaal bewezen op de lokale Auth. In het testproject staan de vinkjes aan (Jurgen, 16 en 19/12). Handmatige controle in het echte project: **niet nagegaan, actie Jurgen** |
 | Invoer server-side gevalideerd (Zod); CSV-formule-injectie; LIKE-escaping                                        | ADR-0001, BT-16             | `src/lib/export/csv.test.ts`; `src/lib/customers/search.test.ts`; `src/lib/validation/*` tests; `export/download/route.test.ts`                                                                                                                            | unit           | Niet nagegaan                                                                                                                                                       | Voldaan. SQL-injectie en XSS zijn niet dynamisch gescand (zie sectie 7)                                                                                                    |
-| Geen geheimen in code of geschiedenis                                                                            | tech-stack                  | gitleaks (CI, 257 commits); Semgrep (0 bevindingen)                                                                                                                                                                                                        | CI             | Niet nagegaan                                                                                                                                                       | Voldaan op `main`; zie sectie 7 voor de rode geplande scan van 18/12                                                                                                       |
+| Geen geheimen in code of geschiedenis                                                                            | tech-stack                  | gitleaks (CI, 257 commits); Semgrep (0 bevindingen)                                                                                                                                                                                                        | CI             | Niet nagegaan                                                                                                                                                       | Voldaan op `main`; de rode geplande scan van 18/12 was een vals positief op een branch, zie sectie 7                                                                       |
 | Afhankelijkheden zonder kwetsbaarheden                                                                           | tech-stack                  | `pnpm audit --audit-level high` in `ci.yml:49` ("found 0 vulnerabilities"); dagelijkse scan; `.github/dependabot.yml`                                                                                                                                      | CI             | Niet nagegaan                                                                                                                                                       | Voldaan op het niveau "high" (de drempel is bewust niet "moderate", zie #111/L5)                                                                                           |
 | CSRF op Server Actions                                                                                           | Next.js                     | Geen eigen test; de audit toonde met een proef dat Next.js een vreemde `Origin` weigert                                                                                                                                                                    | geen           | Niet nagegaan                                                                                                                                                       | Open: geen eigen test (audit 4.2.2). Steunt op Next.js plus `SameSite=Lax`                                                                                                 |
 
@@ -274,8 +274,7 @@ Playwright-rapport, gitleaks-rapport) kon ik niet downloaden.
 
 **Wat niet met een echte schermlezer is getest.** De axe-controle vindt grofweg een derde van de toegankelijkheidsproblemen.
 Niet gecontroleerd: NVDA/VoiceOver/TalkBack, zoom tot 200 %, leesvolgorde, zinvolle tekst, een echte gsm. Open: de keuze of
-foutmeldingen een rol krijgen (`role="status"` of geen rol) en de schermlezertest in issue #165; die beslissing staat voor zover ik zag
-nog **niet** als eigen issue in de lijst.
+foutmeldingen een rol krijgen (`role="status"` of geen rol) en de schermlezertest in issue #165; die beslissing staat nu als issue #202.
 
 **Instellingen buiten de repository.**
 
@@ -289,14 +288,22 @@ nog **niet** als eigen issue in de lijst.
 | GitHub: secret scanning en push protection, beveiliging van de environment `test`                                                                  | **Niet nagegaan**                                                                                                                                                                                                       |
 | GitHub: ruleset van `main` (zes verplichte controles)                                                                                              | Door mij gelezen via REST (sectie 2)                                                                                                                                                                                    |
 
-**Mislukte geplande geheimenscan (18 december 2026, 11:35).** Run 50287027618 op commit `c2236b9` meldde "238 commits
-scanned. leaks found: 1". De latere geplande scan (19/12, 257 commits, `a35c493`) en de scan bij de push van `a35c493`
-zijn groen, en `.gitleaks.toml` is sinds 6 december niet gewijzigd. Ik draaide gitleaks 8.30.1 lokaal met dezelfde config op
-de geschiedenis tot `c2236b9` (233 commits) en op alle lokale refs (259 commits): beide **geen lek**. De oorzaak is dus niet
-terug te vinden: het rapportartifact (7 dagen bewaard) kon ik niet downloaden en de jobsamenvatting is niet via REST te
-lezen. Mogelijk was het een commit op een branch die intussen weg is, maar dat is een vermoeden. **Niet nagegaan; actie:
-Jurgen kijkt in de jobsamenvatting van die run welke regel en welk bestand het betrof.** Als het een echt geheim was, moet
-het eerst vervangen worden (de repository is publiek). Hiervoor bestaat nog geen issue.
+**Mislukte geplande geheimenscan (18 december 2026, 11:35): verklaard en opgelost (vals positief op een feature-branch).**
+Run 50287027618 op commit `c2236b9` meldde "238 commits scanned. leaks found: 1". Oorzaak, onderzocht door de
+coördinator op 18/12: `gitleaks git` bekijkt via `git log --all` alle branches (de checkout gebeurt met `fetch-depth: 0`),
+niet enkel `main`. Op de branch `claude/require-current-password` stond commit `dfb6752` (gepusht 17/12 om 21:26) met een
+bewust fout testwachtwoord in `e2e/auth-api-password.spec.ts:118` (regel `generic-api-key`): geen echt geheim. De
+coördinator reproduceerde dat met gitleaks 8.30.1 en de config van `main` (1 lek met `--log-opts="--all"`), herschreef de
+branch op 18/12 rond 13:14 zodat die commit van alle remote branches verdween, startte alle PR-checks opnieuw (groen) en
+PR #180 is daarna gemerged. Wat ik zelf zag: de commit bestaat nog in mijn lokale objectdatabase (datum 17/12 21:26), en
+gitleaks met de config van `main` meldt op precies die commit 1 lek; de geplande scan van 19/12 (257 commits) en de scan bij
+de push van `a35c493` zijn groen. Mijn eerste lokale scans (tot `c2236b9` en over mijn lokale refs) vonden niets omdat die
+commit toen niet in die selectie zat. Het herschrijven van de branch zelf heb ik niet gezien.
+
+**Beperking en les: één branch kan alle pull requests blokkeren.** Omdat de scan alle branches bekijkt, blokkeert één
+branch met een (vals) positief de scan van elke andere PR, ook als die er niets mee te maken heeft. Een CI-aanpassing
+(op een PR enkel de commits van die PR scannen, de volledige scan blijft op `main`) is een beslissing voor Jurgen:
+issue #201 (labels `opvolgpunt` en `beslissing`).
 
 **Overige beperkingen.**
 
@@ -310,12 +317,13 @@ het eerst vervangen worden (de repository is publiek). Hiervoor bestaat nog geen
 
 ## 8. Open punten
 
-Gecontroleerd met `gh api 'repos/JurgenGeys/ClaudeProject-test1/issues?state=open&labels=<label>'` op 19/12/2026: 30 open
-issues, waarvan 17 met `opvolgpunt`, 1 met `beslissing`, 6 met `klantvraag` en 6 met `later` (#164 draagt `opvolgpunt` én
-`later` en staat bij `opvolgpunt`). Open pull requests: #198 (ADR-0009, CSP) en #199 (ADR-0010, echte 404, lost #114 op).
+Gecontroleerd met `gh api 'repos/JurgenGeys/ClaudeProject-test1/issues?state=open&labels=<label>'` op 19/12/2026 (na het aanmaken van
+#201 en #202): 32 open issues, waarvan 18 met `opvolgpunt`, 3 met `beslissing`, 6 met `klantvraag` en 7 met `later` (#164 draagt `opvolgpunt` én
+`later` en staat bij `opvolgpunt`; #201 draagt `opvolgpunt` én `beslissing` en staat bij `opvolgpunt`). Open pull requests: #198 (ADR-0009, CSP) en #199 (ADR-0010, echte 404, lost #114 op).
 
 | Issue | Label                                 | Titel                                                                                  | Wie beslist of doet het                                          |
 | ----- | ------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| #201  | opvolgpunt, beslissing                | CI: geheimenscan op een PR beperken tot de commits van die PR                          | Jurgen (CI-configuratie vraagt goedkeuring)                      |
 | #197  | opvolgpunt, prio: could               | Kleine reviewpunten #183, #185, #189                                                   | Developer, wanneer er tijd is                                    |
 | #196  | opvolgpunt, prio: should              | RLS-guardtest uitbreiden naar SECURITY DEFINER-functies in public                      | Developer                                                        |
 | #195  | opvolgpunt, prio: should              | esbuild-override verwijderen zodra drizzle-kit @esbuild-kit laat vallen                | Developer, wacht op drizzle-kit                                  |
@@ -334,6 +342,7 @@ issues, waarvan 17 met `opvolgpunt`, 1 met `beslissing`, 6 met `klantvraag` en 6
 | #62   | opvolgpunt                            | Achtergrondcontrole op afwijking tussen Auth-ban en database                           | Developer, na keuze van Jurgen                                   |
 | #47   | opvolgpunt                            | README: herstelprocedure Auth-account zonder profiel nakijken op een echt project      | Jurgen/developer, op een echt project                            |
 | #49   | beslissing                            | K6: eigen e-mailserver (SMTP) voor uitnodigingen en resetmails                         | Jurgen                                                           |
+| #202  | beslissing                            | Beslissing: rol van foutmeldingen met focus (geen rol of `role="status"`)              | Jurgen, liefst na een test met een echte schermlezer (#165)      |
 | #72   | klantvraag                            | Klant: moet de technieker zien dat kantoor zijn uren corrigeerde?                      | Jurgen met de klant                                              |
 | #54   | klantvraag                            | Klant: aannames A12 tot A22 bevestigen                                                 | Jurgen met de klant                                              |
 | #53   | klantvraag                            | Klant: afronding van uren bij facturatie                                               | Jurgen met de klant                                              |
@@ -345,13 +354,10 @@ Bewust uitgesteld (label `later`, geen open punt voor levering): #60 terugkerend
 foto's bij afmelding; #58 statusgeschiedenis; #57 klantgegevens anonimiseren (GDPR, ook audit L7); #56 zaakvoerder ook als
 technieker; #55 kantoorgebruikers toevoegen via een scherm.
 
-**Controle:** de lijst komt overeen met de open issues met label `opvolgpunt` (17), `beslissing` (1) en `klantvraag` (6).
+**Controle:** de lijst komt overeen met de open issues met label `opvolgpunt` (18), `beslissing` (3: #49, #201, #202) en `klantvraag` (6).
 
-**Nog geen issue, wel een open punt** (moet volgens CLAUDE.md een issue worden, ik maakte ze niet aan):
-
-1. De oorzaak van de mislukte geplande geheimenscan van 18/12 (sectie 7).
-2. De beslissing over de rol van foutmeldingen (geen rol of `role="status"`); hoort bij #165.
-3. De handmatige controle in het echte Supabase-project na "Require current password" (valt onder #108).
+**Op 19/12 als issue vastgelegd (volgens CLAUDE.md):** #201 (CI-scan per PR) en #202 (rol van foutmeldingen, hoort bij #165). De
+handmatige controle in het echte Supabase-project staat als commentaar onder #108. Er is geen open punt meer zonder issue.
 
 Recente beslissingen, voor de volledigheid: de CSP blijft met `'unsafe-inline'` (aanvaard risico, ADR-0009 in PR #198, issue
 #127 gesloten); #114 wordt opgelost in PR #199; #80 (versiecontrole bij afmelden) is gesloten met optie A.
@@ -365,15 +371,14 @@ Eerst doen (Jurgen):
 
 1. Handmatige controle in het echte Supabase-project: een uitnodiging aanvaarden en "wachtwoord vergeten" doorlopen
    (README, stap 4); daarna issue #108 sluiten.
-2. Uitzoeken wat de geplande geheimenscan van 18/12 (run 50287027618) vond. Was het een echt geheim: eerst vervangen.
-3. Issue #88 afwerken: Vercel (HTTPS/HSTS online, logs, regio, Pro-plan) en een korte proef op de echte omgeving (koekjes
+2. Issue #88 afwerken: Vercel (HTTPS/HSTS online, logs, regio, Pro-plan) en een korte proef op de echte omgeving (koekjes
    `Secure`, headers, `x-forwarded-for`, rate limits).
-4. PR #198 (ADR-0009) en PR #199 (ADR-0010) beoordelen; de status van ADR-0006 (nog "Voorgesteld", terwijl de code gemerged
+3. PR #198 (ADR-0009) en PR #199 (ADR-0010) beoordelen; de status van ADR-0006 (nog "Voorgesteld", terwijl de code gemerged
    is) bijwerken naar "Aanvaard".
-5. Een gewone gebruikerstest met de klant op testdata, en de klantvragen #50 tot #54 en #72 beantwoorden.
-6. Een nieuwe onafhankelijke beveiligingsaudit (of hertoets) op de commit die je aflevert.
+4. Een gewone gebruikerstest met de klant op testdata, en de klantvragen #50 tot #54 en #72 beantwoorden.
+5. Een nieuwe onafhankelijke beveiligingsaudit (of hertoets) op de commit die je aflevert.
 
-Daarna, als je het zinvol vindt: een test met een echte schermlezer (#165), `retries: 2` heroverwegen (#149), en de lage
+Daarna, als je het zinvol vindt: de CI-scan per PR beperken (#201), de rol van foutmeldingen beslissen (#202) na een test met een echte schermlezer (#165), `retries: 2` heroverwegen (#149), en de lage
 beveiligingspunten L2 tot L7 inplannen (#111).
 
 **Volgende periodieke audit:** ik stel voor uiterlijk drie maanden na de eerste klantlevering, en eerder bij elke grote wijziging
