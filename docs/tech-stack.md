@@ -80,8 +80,8 @@ Status per keuze:
 - Volg de OWASP Top 10 als minimumniveau.
 - De CSP houdt `'unsafe-inline'` in `script-src` (en `style-src`) en is dus geen tweede verdedigingslinie tegen XSS. Dat is een
   **aanvaard risico** (beslist door Jurgen, 19/12/2026, ADR-0009, issue #127): `cacheComponents` en de statische schil blijven
-  aan voor de snelheid. Een strenge CSP met nonce vraagt `cacheComponents` los te laten en is verworpen; niet opnieuw
-  invoeren of versoepelen zonder goedkeuring.
+  aan voor de snelheid. Een strenge CSP met nonce vraagt `cacheComponents` los te laten en is verworpen; geen nonce-aanpak
+  invoeren en de CSP niet versoepelen of verstrengen zonder goedkeuring van Jurgen.
 - Geen secrets in code. Configuratie via environment variables.
 - Persoonsgegevens van klanten van de KMO enkel opslaan als het nodig is, en in de EU.
 

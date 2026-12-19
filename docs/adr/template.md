@@ -1,6 +1,6 @@
 # ADR-XXXX: [Korte titel van de beslissing]
 
-- **Status**: Voorgesteld | Aanvaard | Vervangen door ADR-YYYY
+- **Status**: Voorgesteld | Aanvaard | Verworpen | Vervangen door ADR-YYYY
 - **Datum**: JJJJ-MM-DD
 - **Beslist door**: Jurgen
 

@@ -3,14 +3,14 @@
 - **Status**: Verworpen (beslist door Jurgen 19/12/2026)
 - **Datum**: 2026-12-19 (onderzoek en voorstel: 2026-12-18)
 - **Beslist door**: Jurgen
-- **Issues**: #127 (strengere CSP), #114 (404-status; apart opgelost, zie onder "Gevolgen"); spike-PR #190 (gesloten, niet gemerged)
+- **Issues**: #127 (strengere CSP), #114 (404-status; nog open, wordt apart beslist in het voorstel ADR-0010 / #199); spike-PR #190 (gesloten, niet gemerged)
 
 ## Beslissing
 
 Jurgen heeft op 19/12/2026 (commentaar op #190 en #127) beslist: **geen strikte CSP**. De snelheid en de statische schil gaan
 voor. Dat is **optie D**: `cacheComponents` blijft aan en `script-src` houdt `'unsafe-inline'`. De spike (#190) wordt niet
 gemerged; dit ADR bewaart de opties en de metingen, zodat de vraag niet opnieuw moet worden uitgezocht. De 404-status van
-onbestaande detailpagina's (#114) wordt apart opgelost.
+onbestaande detailpagina's (#114) is nog open en wordt apart beslist (voorstel ADR-0010, PR #199).
 
 ## Samenvatting
 
@@ -34,9 +34,12 @@ verwachte extra rondreis.
 
 ## Aanvaard restrisico
 
-- `script-src` houdt `'unsafe-inline'`. Een ingespoten inline script wordt door de CSP **niet** geblokkeerd: het kan de pagina
-  laten navigeren (en zo gegevens in een adres naar een andere site sturen) of, als de ingelogde gebruiker, Server Actions
-  aanroepen. De CSP is dus **geen tweede verdedigingslinie tegen XSS**.
+- `script-src` houdt `'unsafe-inline'`. Dat laat niet enkel `<script>`-blokken toe, maar ook inline event-handlers (`onerror=`,
+  `onclick=`) en `javascript:`-URL's: een HTML-injectie zonder `<script>`-tag is dus ook uitvoerbaar. Een ingespoten script wordt
+  door de CSP **niet** geblokkeerd: het kan de pagina laten navigeren (en zo gegevens in een adres naar een andere site sturen)
+  of, als de ingelogde gebruiker, Server Actions aanroepen. De CSP is dus **geen tweede verdedigingslinie tegen XSS**.
+- Mitigatie: het sessiekoekje is `HttpOnly` (M1, #107). Een ingespoten script kan het token dus niet lezen of wegsturen; het
+  kan enkel handelen als de aangemelde gebruiker en gegevens via navigatie wegsturen.
 - Wat de CSP wel blijft beschermen: inbedden in een andere site (`frame-ancestors 'none'`), scripts, stijlen en plugins van
   andere sites (`script-src 'self'`, `object-src 'none'`), `fetch`/XHR naar andere sites (`connect-src 'self'`), misbruik van
   `<base>` en formulieren naar andere sites.
@@ -54,8 +57,10 @@ PR #125 zette een CSP met `script-src 'self' 'unsafe-inline'` en `style-src 'sel
 `cacheComponents` (ADR-0004) prerendert de pagina-schil zonder verzoek, dus zonder nonce, en de Next.js-documentatie zegt dat
 Partial Prerendering (PPR) niet samengaat met een CSP op basis van nonces. Gevolg: de CSP stopt geen ingespoten inline script
 (React escapet wel alle output). Issue #127 vraagt om dit uit te zoeken; issue #114 (HTTP 200 bij een onbestaande
-taakdetailpagina) heeft dezelfde oorzaak: `RoleGate` staat in `<Suspense>` in de layouts van `(backoffice)` en `(technician)`,
-waardoor de status 200 al verstuurd is voor `notFound()` draait.
+taakdetailpagina) werd bij de start van de spike aan dezelfde oorzaak toegeschreven: `RoleGate` staat in `<Suspense>` in de layouts van
+`(backoffice)` en `(technician)`, waardoor de status 200 al verstuurd is voor `notFound()` draait. Dat was de hypothese van
+vóór de spike. Later onderzoek (ADR-0010) toont dat met `cacheComponents` aan de status ook zonder die `<Suspense>` 200 blijft:
+de oorzaak is de geprerenderde schil zelf.
 
 Alle metingen zijn gedaan op de spike-branch `claude/csp-strict-spike` (PR #190, gesloten), met `pnpm build` en `pnpm start` (Node 22 lokaal, de
 repo vraagt 26), een lokale PostgreSQL 16 met de echte Drizzle-migraties en een nep-Auth-server (alleen in `/tmp`, geen
@@ -107,7 +112,8 @@ weg (zonder `cacheComponents` is die niet meer verplicht).
 
 - Geen werk, geen snelheidsverlies, `cacheComponents` blijft. CSP beschermt dan nog tegen clickjacking, scripts/plugins van
   andere sites, fetch/XHR naar andere sites, `<base>`-misbruik en formulieren naar andere sites, niet tegen een ingespoten inline
-  script. #114 moet dan apart (bv. bestaanscheck in `src/proxy.ts`, of `<Suspense>` herstructureren) opgelost worden.
+  script. #114 moet dan apart beslist worden (ADR-0010): met `cacheComponents` aan kan een echte 404 enkel vóór het renderen
+  (bestaanscheck in `src/proxy.ts`); een `<Suspense>` herstructureren volstaat niet.
 
 ## Meetresultaten (lokaal, productiebuild)
 
@@ -136,8 +142,9 @@ indicatie: een meting op de Vercel-preview is nodig voor een echt cijfer.
 ## Gevolgen
 
 - Niets verandert aan de code, de CSP of `cacheComponents` (ADR-0004 blijft zoals het is).
-- #114 (HTTP 200 bij een onbestaande detailpagina) heeft dezelfde oorzaak (`<Suspense>` rond `RoleGate`) en wordt los van
-  deze beslissing opgelost, met behoud van de statische schil.
+- #114 (HTTP 200 bij een onbestaande detailpagina) staat los van deze beslissing en is nog open. Met `cacheComponents` aan blijft de
+  status 200, ook zonder `<Suspense>` rond `RoleGate`; een echte 404 kan dan enkel vóór het renderen (proxy). Zie het voorstel
+  ADR-0010 (PR #199); daar beslist Jurgen.
 - Agents mogen de CSP niet versoepelen of verstrengen en geen nonce-aanpak invoeren zonder nieuwe goedkeuring van Jurgen.
 - De spike-branch `claude/csp-strict-spike` blijft enkel als naslag staan; er wordt niet op voortgebouwd.
 

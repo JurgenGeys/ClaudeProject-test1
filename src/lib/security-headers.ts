@@ -73,9 +73,9 @@ export type ContentSecurityPolicyOptions = {
  *   with `cacheComponents` (Partial Prerendering) the static shell is built before any request
  *   exists, so its scripts cannot carry a nonce and the browser blocks them (tried: no page
  *   hydrates). The data in those inline scripts is different on every request, so hashes are not
- *   possible either. Decision of Jurgen: merged like this; a stricter policy is investigated in
- *   issue #127. The remaining directives still stop scripts and plugins from other sites, requests
- *   to other sites, framing, a foreign `<base>` and forms that post elsewhere. They do not stop an
+ *   possible either. Accepted risk (decision of Jurgen, 19/12/2026, ADR-0009, issue #127): a strict
+ *   policy was investigated and rejected to keep the static shell and the speed. The remaining
+ *   directives still stop scripts and plugins from other sites, requests to other sites, framing, a foreign `<base>` and forms that post elsewhere. They do not stop an
  *   injected inline script from navigating the page. No `'unsafe-eval'` in production.
  * - Styles: own files plus inline styles (`'unsafe-inline'`). A hash is not possible: the
  *   `<style>` that `react-remove-scroll` (under every Radix dialog, via `react-style-singleton`)
