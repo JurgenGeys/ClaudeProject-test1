@@ -391,9 +391,15 @@ Geen.
 > **Opvolging (11 december 2026): opgelost in issue #109.** Alle voorgestelde headers staan er nu (vast in
 > `next.config.ts`, CSP en HSTS in `src/proxy.ts`), met aanvullend de `Cross-Origin-*`-headers, en `X-Powered-By` is weg.
 > Afwijking van het voorstel: de CSP gebruikt geen nonces maar `script-src 'self' 'unsafe-inline'`, omdat nonces niet
-> werken met `cacheComponents` (zie README, "Beveiligingsheaders"; een strengere CSP wordt onderzocht in issue #127), en
-> HSTS staat zonder `includeSubDomains`. De ZAP-regels van M3 staan op `FAIL`. De tekst
-> hieronder is de oorspronkelijke bevinding.
+> werken met `cacheComponents` (zie README, "Beveiligingsheaders"), en HSTS staat zonder `includeSubDomains`. De
+> ZAP-regels van M3 staan op `FAIL`. De tekst hieronder is de oorspronkelijke bevinding.
+>
+> **Opvolging CSP-controle (19 december 2026): aanvaard risico, issue #127.** Een strenge CSP (nonce met
+> `'strict-dynamic'`) is onderzocht en gemeten (spike-PR #190, niet gemerged): ze kan enkel door `cacheComponents` los te
+> laten, wat elke pagina per verzoek laat renderen (lokaal TTFB van `/tasks` van ongeveer 17 ms naar ongeveer 150 ms).
+> Jurgen koos de snelheid: `'unsafe-inline'` in `script-src` blijft en wordt als **aanvaard restrisico** vastgelegd in
+> [ADR-0009](../adr/0009-strenge-csp.md) (status Verworpen). Gevolg: de CSP is geen tweede verdedigingslinie tegen XSS;
+> de eerste verdediging blijft dat React alle uitvoer escapet. Status #127: afgehandeld, geen codewijziging.
 
 - **Beschrijving.** `next.config.ts:7-18` zet enkel `Cache-Control` en `Referrer-Policy` voor `/auth/confirm`.
   Proef op de productiebuild (`/login`): geen `Content-Security-Policy`, `X-Frame-Options`/`frame-ancestors`,
