@@ -61,18 +61,26 @@ const COUNT_ALL_TASKS: AcceptedScan = {
 };
 
 /**
- * The count of the tabs Afgewerkt and Gefactureerd goes through the completion (an inner join,
- * so that the number is what the tab shows). Without a period it reads every completion and every
- * task once, in a hash join: the price of a number that cannot disagree with the list (about 130 ms
- * at 250 000 tasks, growing in step with the table). Every page view pays it, so every scenario
- * that reads the counts accepts it.
+ * The count of the tabs Afgewerkt and Gefactureerd goes through the completion, so that the number
+ * is what the tab shows. Without a filter that is a count of all completions (one pass over
+ * `task_completions`, about 20 ms) and a join of the tasks that are not invoiced; every page view
+ * pays it, so every scenario that reads the counts accepts it. It grows in step with the table.
  */
-const COUNT_THROUGH_COMPLETIONS: AcceptedScan[] = ["tasks", "task_completions"].map((table) => ({
+const COUNT_THROUGH_COMPLETIONS: AcceptedScan[] = [
+  {
+    query: /^select count\(\*\)::int from "task_completions"$/,
+    table: "task_completions",
+    reason:
+      "All completions are counted, to get the number of Gefactureerd without joining 235 000 invoiced tasks.",
+  },
+];
+
+const TECHNICIAN_COMPLETIONS: AcceptedScan = {
   query: /^select "tasks"\."status", count\(\*\)::int from "tasks" inner join "task_completions"/,
-  table,
+  table: "task_completions",
   reason:
-    "The counts of Afgewerkt and Gefactureerd go through the completion, so that a tab's number is what the tab shows (a hash join over both tables).",
-}));
+    "The busiest technician has about 10 % of all tasks: a hash join over the completions is cheaper than 25 000 lookups, so the planner reads them all (about 50 ms).",
+};
 
 const YEAR_OF_COMPLETIONS: AcceptedScan = {
   query: /^select "tasks"\."status", count\(\*\)::int from "tasks" inner join "task_completions"/,
@@ -150,10 +158,12 @@ function taskScenarios(): Scenario[] {
     {
       name: "overview, invoiced, technician",
       work: overview({ tab: "invoiced", technician: subject.technicianId }),
+      accepted: [TECHNICIAN_COMPLETIONS],
     },
     {
       name: "overview, active, technician",
       work: overview({ tab: "active", technician: subject.technicianId }),
+      accepted: [TECHNICIAN_COMPLETIONS],
     },
     {
       name: "overview, invoiced, one month",

@@ -670,4 +670,36 @@ describe("queryTaskOverview", () => {
       }
     });
   });
+  it("gives the same counts without a filter, from the cheaper count of all completions", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const before = await queryTaskOverview(tx as unknown as Database, noFilters);
+      const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
+      const kevin = await createProfile(tx, "Kevin Wouters");
+      const [customer] = await tx.execute<{ id: string }>(sql`
+        insert into public.customers (name, created_by) values (${CUSTOMER}, ${office}) returning id
+      `);
+      const base = { assignee: kevin, date: "2026-11-23" };
+      for (const spec of [
+        { status: "completed", worked: 60 },
+        { status: "invoiced", worked: 60 },
+        { status: "invoiced", worked: 30 },
+        { status: "completed" }, // no completion
+        { status: "invoiced" }, // no completion
+        { status: "assigned" },
+      ]) {
+        await createTask(tx, office, customer.id, { ...base, ...spec });
+      }
+      const after = await queryTaskOverview(tx as unknown as Database, noFilters);
+      expect(after.counts.completed - before.counts.completed).toBe(1);
+      expect(after.counts.invoiced - before.counts.invoiced).toBe(2);
+      expect(after.counts.assigned - before.counts.assigned).toBe(1);
+      expect(after.counts.all - before.counts.all).toBe(1 + 2 + 1);
+      // The same numbers as the join of the filtered path, for this technician.
+      const own = await queryTaskOverview(tx as unknown as Database, {
+        ...noFilters,
+        technician: kevin,
+      });
+      expect(own.counts).toMatchObject({ completed: 1, invoiced: 2, assigned: 1 });
+    });
+  });
 });
