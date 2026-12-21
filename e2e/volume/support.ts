@@ -4,6 +4,11 @@ import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import postgres from "postgres";
 
+import {
+  median,
+  readVolumeSubjects as readSubjects,
+  type VolumeSubjects,
+} from "../../src/db/volume/subjects";
 import { assertLocalSupabase } from "../../src/lib/supabase/local-only";
 
 /** One measured page: the median and the slowest of `runs` loads, after one warm-up load. */
@@ -23,11 +28,6 @@ export type PageTiming = {
 
 const RESULTS_DIRECTORY = join(process.cwd(), "test-results", "volume");
 const TIMINGS_FILE = join(RESULTS_DIRECTORY, "e2e-timings.jsonl");
-
-export function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-}
 
 /**
  * Opens `path` once to warm up, then `runs` more times, and measures how long it takes until
@@ -150,38 +150,9 @@ export async function withVolumeDb<T>(work: (db: postgres.Sql) => Promise<T>): P
   }
 }
 
-/** What the page specs need to know about the volume data. */
-export type VolumeSubjects = {
-  /** A task with corrected hours, as the number in the address `/tasks/<number>`. */
-  taskNumber: number;
-  /** The customer with the most tasks (the heaviest customer page). */
-  bigCustomerId: string;
-  bigCustomerTasks: number;
-  /** A full calendar month and year in the past, for the period filter and the export. */
-  month: { from: string; to: string };
-  year: { from: string; to: string };
-};
+/** What the page specs need to know about the volume data (the same rows the query test looks at). */
+export type { VolumeSubjects };
 
 export async function readVolumeSubjects(): Promise<VolumeSubjects> {
-  return withVolumeDb(async (db) => {
-    const [task] = await db<{ number: number }[]>`
-      select t.number from tasks t join task_completions c on c.task_id = t.id
-      where c.corrected_minutes is not null and t.status = 'invoiced'
-      order by t.scheduled_date desc offset 3000 limit 1`;
-    const [customer] = await db<{ id: string; total: number }[]>`
-      select customer_id as id, count(*)::int as total from tasks
-      group by customer_id order by count(*) desc limit 1`;
-    const [now] = await db<{ year: number }[]>`select extract(year from now())::int as year`;
-    const lastYear = (now?.year ?? 2026) - 1;
-    if (!task || !customer) {
-      throw new Error("The volume data is missing: run `pnpm volume:seed` first.");
-    }
-    return {
-      taskNumber: task.number,
-      bigCustomerId: customer.id,
-      bigCustomerTasks: customer.total,
-      month: { from: `${lastYear}-03-01`, to: `${lastYear}-03-31` },
-      year: { from: `${lastYear}-01-01`, to: `${lastYear}-12-31` },
-    };
-  });
+  return withVolumeDb((db) => readSubjects(db));
 }

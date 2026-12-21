@@ -118,6 +118,7 @@ export async function queryFilterTechnicians(
 const INSTRUCTIONS_PREVIEW_LENGTH = 300;
 
 /** Statuses whose period is the day of completing; the other statuses use the planned day. */
+const statusesBesidesInvoiced = taskStatuses.filter((status) => status !== "invoiced");
 const COMPLETION_DAY_STATUSES = ["completed", "invoiced"] as const satisfies readonly TaskStatus[];
 
 /**
@@ -172,11 +173,19 @@ type StatusCount = { status: TaskStatus; total: number };
 /**
  * The number of tasks per status under the technician and period filters (not the tab).
  *
- * Without a period it is one query. With a period it is two, added up: the tasks that go by the
- * planned day (read through the index on the planned day) and those that go by the day of
- * completing (read through the index on `completed_at`). The same numbers as one query with the
- * "or" of both periods, but that one cannot use an index (the two conditions are on two tables) and
- * read all 250 000 tasks of the volume seed: 160 to 195 ms on every page view, against some 10 ms.
+ * The statuses that go by the planned day are counted on `tasks` (through the index on the planned
+ * day when there is a period). The statuses Afgewerkt and Gefactureerd are counted **through
+ * their completion**, which is also what the list of those two tabs shows (`requiresCompletion`):
+ * the number on a tab is then always the number of rows the tab can show, also for a task that
+ * lost its completion (which should not exist, but would otherwise be counted and never shown).
+ *
+ * - With a period, or a technician: an inner join with `task_completions`, through the index on
+ *   `completed_at`, or over the tasks of one technician.
+ * - Without either (the first page view of everyone): the join of 235 000 invoiced tasks with
+ *   their completions costs 130 to 460 ms (250 000 to 1 000 000 tasks). So Gefactureerd is
+ *   counted as *all completions minus the completions of the other statuses*: a count of
+ *   `task_completions` (about 20 ms) and a join of the 15 000 tasks that are not invoiced
+ *   (about 40 ms). The same number, a third of the time.
  */
 async function countPerStatus(
   db: Pick<Database, "select">,
@@ -184,20 +193,23 @@ async function countPerStatus(
 ): Promise<Partial<Record<TaskStatus, number>>> {
   const technician = filters.technician ? eq(tasks.assigneeId, filters.technician) : undefined;
   const total = sql<number>`count(*)::int`;
+  const period = periodApplies(filters);
+  const planned = db
+    .select({ status: tasks.status, total })
+    .from(tasks)
+    .where(
+      and(
+        technician,
+        notInArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
+        ...(period ? plannedDayConditions(filters) : []),
+      ),
+    )
+    .groupBy(tasks.status);
+
   let groups: StatusCount[][];
-  if (periodApplies(filters)) {
+  if (period || technician) {
     groups = await Promise.all([
-      db
-        .select({ status: tasks.status, total })
-        .from(tasks)
-        .where(
-          and(
-            technician,
-            notInArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
-            ...plannedDayConditions(filters),
-          ),
-        )
-        .groupBy(tasks.status),
+      planned,
       db
         .select({ status: tasks.status, total })
         .from(tasks)
@@ -206,18 +218,30 @@ async function countPerStatus(
           and(
             technician,
             inArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
-            ...completedBetween(filters.from, filters.to),
+            ...(period ? completedBetween(filters.from, filters.to) : []),
           ),
         )
         .groupBy(tasks.status),
     ]);
   } else {
-    groups = [
-      await db
+    const [plannedGroups, [{ total: completions }], otherGroups] = await Promise.all([
+      planned,
+      db.select({ total }).from(taskCompletions),
+      db
         .select({ status: tasks.status, total })
         .from(tasks)
-        .where(technician)
+        .innerJoin(taskCompletions, eq(taskCompletions.taskId, tasks.id))
+        .where(inArray(tasks.status, [...statusesBesidesInvoiced]))
         .groupBy(tasks.status),
+    ]);
+    const completedCount = otherGroups.find((group) => group.status === "completed")?.total ?? 0;
+    const others = otherGroups.reduce((sum, group) => sum + group.total, 0);
+    groups = [
+      plannedGroups,
+      [
+        { status: "completed", total: completedCount },
+        { status: "invoiced", total: Math.max(0, completions - others) },
+      ],
     ];
   }
 

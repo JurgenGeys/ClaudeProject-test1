@@ -47,6 +47,13 @@ function expectFast(timing: PageTiming, heavy = false) {
 /** The first task in the table (laptop): a link such as "#1042". */
 const firstTask = (page: Page) => page.getByRole("link", { name: /#\d+/ }).first();
 
+/**
+ * The first-level heading of a page that exists: the "does not exist" page has a heading as well,
+ * and measuring that one would make a missing subject look like a fast page.
+ */
+const foundHeading = (page: Page) =>
+  page.getByRole("heading", { level: 1 }).filter({ hasNotText: /bestaat niet/ });
+
 test.describe("backoffice on a laptop", () => {
   test.beforeEach(async ({ page, isMobile }) => {
     test.skip(isMobile, "measured on the laptop");
@@ -131,12 +138,7 @@ test.describe("backoffice on a laptop", () => {
 
   test("task detail", async ({ page }) => {
     expectFast(
-      await measurePage(
-        page,
-        "Taakdetail",
-        `/tasks/${subjects.taskNumber}`,
-        page.getByRole("heading", { level: 1 }),
-      ),
+      await measurePage(page, "Taakdetail", `/tasks/${subjects.taskNumber}`, foundHeading(page)),
     );
   });
 
@@ -147,7 +149,7 @@ test.describe("backoffice on a laptop", () => {
       page,
       `Klantdetail, grootste klant (${subjects.bigCustomerTasks} taken)`,
       `/customers/${subjects.bigCustomerId}`,
-      page.getByRole("heading", { level: 1 }),
+      foundHeading(page),
     );
     expectFast(timing, true);
   });

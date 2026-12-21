@@ -1017,8 +1017,12 @@ pnpm test:volume                      # EXPLAIN (ANALYZE, BUFFERS) van de zwaars
 pnpm test:e2e:volume                  # laadtijd van de pagina's in een echte browser (productiebouwsel)
 ```
 
-- **De seed is enkel voor lokale databases.** Hij weigert elke `DATABASE_URL` die niet naar `127.0.0.1` of `localhost`
-  wijst (ook als de host in de query van de URL staat) en elke database die al taken of klanten bevat. Het
+- **De seed is enkel voor lokale databases.** Hij weigert elke `DATABASE_URL` die, zoals de databasedriver ze leest, niet
+  naar `127.0.0.1` of `localhost` op poort 54322 (de lokale Supabase) wijst, en elke URL met `#`, `,`, een tweede `@` of
+  `?host=`, `?hostaddr=` of `?port=` (daarmee ziet een URL er lokaal uit terwijl de driver naar een andere server gaat). Hij
+  weigert ook elke database die al taken of klanten bevat. Dezelfde controle beschermt de end-to-end-tests. **Niet
+  gedetecteerd**: een SSH-tunnel die een echte database op `127.0.0.1:54322` laat antwoorden; zet nooit zo'n tunnel open
+  terwijl je de seed of de tests draait. Het
   auditlogboek kan niet leeggemaakt worden (append-only), dus seed nooit een database die je wilt houden.
 - **`pnpm test:volume`** voert de echte queryfuncties van de toepassing uit (takenoverzicht per tab en filter, mijn taken,
   klanten zoeken en de klantenlijst, taakdetail, de CSV-export en de vaste queries uit
@@ -1031,7 +1035,8 @@ pnpm test:e2e:volume                  # laadtijd van de pagina's in een echte br
   Ontbreekt de volumedata, dan maakt de setup ze zelf aan. De technieker van de tests krijgt het werk van de drukste
   technieker van de seed, zodat "Mijn taken" met de zwaarste realistische geschiedenis gemeten wordt.
 - **In CI** staat dit in een eigen workflow, `volume.yml` ("Volume tests"), **geen verplichte controle**: de zes verplichte
-  controles blijven even snel. Hij draait op een pull request die queries, schema of pagina's raakt, op elke push naar `main`,
+  controles blijven even snel. Hij draait (3 tot 5 minuten) op een pull request die `drizzle/`, `src/db/`, `src/lib/tasks/`, `src/lib/customers/`,
+  `src/lib/export/`, de seed of de volumetests raakt, op elke push naar `main`,
   elke maandag en met "Run workflow". Een rode run betekent: een query of pagina is veel trager geworden dan de grenzen. Lees
   eerst de samenvatting van de run.
 

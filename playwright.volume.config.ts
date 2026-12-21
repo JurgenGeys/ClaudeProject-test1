@@ -24,8 +24,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
-  // A slow run may be a busy runner: one repeat. A real regression is slow every time.
-  retries: process.env.CI ? 1 : 0,
+  // No retries: a measurement that only passes the second time is not a measurement. A slow page
+  // must show up as a failure, not be hidden by a second try.
+  retries: 0,
   timeout: 120_000,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {

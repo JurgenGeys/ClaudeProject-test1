@@ -7,8 +7,8 @@ name: Volume tests
 # in a real browser against the production build). The tables go to the summary of the run and
 # to the artifact `volume-results`. See docs/quality/performance-2026-12.md.
 #
-# NOT a required check, on purpose: it takes about 15 minutes and must not slow the six required
-# checks down. It runs on a pull request that touches what the queries depend on (the paths below),
+# NOT a required check, on purpose: it takes 3 to 5 minutes and must not slow the required checks
+# down. It runs on a pull request that touches what the queries depend on (the paths below),
 # on every push to main, every Monday, and by hand ("Run workflow"). A failure means a query or a
 # page became much slower than the limits in the tests; read the summary first.
 on:
@@ -16,14 +16,13 @@ on:
     paths:
       - "drizzle/**"
       - "src/db/**"
-      - "src/lib/**"
-      - "src/app/**"
+      - "src/lib/tasks/**"
+      - "src/lib/customers/**"
+      - "src/lib/export/**"
       - "scripts/volume/**"
       - "e2e/volume/**"
       - "vitest.volume.config.mts"
       - "playwright.volume.config.ts"
-      - "package.json"
-      - "pnpm-lock.yaml"
       - ".github/workflows/volume.yml"
   push:
     branches: [main]

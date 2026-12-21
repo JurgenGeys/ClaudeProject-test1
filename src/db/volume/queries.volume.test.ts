@@ -20,6 +20,7 @@ import {
   writeReport,
   type QueryMeasurement,
 } from "./harness";
+import { readVolumeSubjects, type VolumeSubjects } from "./subjects";
 
 // The heaviest queries of the application against the volume seed (`pnpm volume:seed`: 250 000
 // tasks, 3 000 customers, 20 technicians, 10 years). For every screen the real query functions of
@@ -59,6 +60,28 @@ const COUNT_ALL_TASKS: AcceptedScan = {
     "The numbers on the tabs count every task: no index avoids reading them all (about 50 ms at 250 000 tasks, growing in step with the table).",
 };
 
+/**
+ * The count of the tabs Afgewerkt and Gefactureerd goes through the completion, so that the number
+ * is what the tab shows. Without a filter that is a count of all completions (one pass over
+ * `task_completions`, about 20 ms) and a join of the tasks that are not invoiced; every page view
+ * pays it, so every scenario that reads the counts accepts it. It grows in step with the table.
+ */
+const COUNT_THROUGH_COMPLETIONS: AcceptedScan[] = [
+  {
+    query: /^select count\(\*\)::int from "task_completions"$/,
+    table: "task_completions",
+    reason:
+      "All completions are counted, to get the number of Gefactureerd without joining 235 000 invoiced tasks.",
+  },
+];
+
+const TECHNICIAN_COMPLETIONS: AcceptedScan = {
+  query: /^select "tasks"\."status", count\(\*\)::int from "tasks" inner join "task_completions"/,
+  table: "task_completions",
+  reason:
+    "The busiest technician has about 10 % of all tasks: a hash join over the completions is cheaper than 25 000 lookups, so the planner reads them all (about 50 ms).",
+};
+
 const YEAR_OF_COMPLETIONS: AcceptedScan = {
   query: /^select "tasks"\."status", count\(\*\)::int from "tasks" inner join "task_completions"/,
   table: "tasks",
@@ -77,17 +100,7 @@ type Scenario = {
 let client: postgres.Sql;
 const measurements: QueryMeasurement[] = [];
 
-type Subject = {
-  technicianId: string;
-  customerId: string;
-  bigCustomerId: string;
-  taskNumber: number;
-  taskId: string;
-  year: { from: string; to: string };
-  month: { from: string; to: string };
-  week: { from: string; to: string };
-};
-let subject: Subject;
+let subject: VolumeSubjects;
 
 beforeAll(async () => {
   client = postgres(url!, { max: 1, prepare: false });
@@ -98,28 +111,7 @@ beforeAll(async () => {
         "about 250 000. Run `pnpm volume:seed` on a fresh database.",
     );
   }
-  const [technician] = await client`
-    select assignee_id as id from tasks where assignee_id is not null
-    group by assignee_id order by count(*) desc limit 1`;
-  const [bigCustomer] = await client`
-    select customer_id as id from tasks group by customer_id order by count(*) desc limit 1`;
-  const [customer] = await client`select id from customers order by id offset 1500 limit 1`;
-  const [task] = await client`
-    select t.id, t.number from tasks t join task_completions c on c.task_id = t.id
-    where c.corrected_minutes is not null and t.status = 'invoiced'
-    order by t.scheduled_date desc offset 3000 limit 1`;
-  const [now] = await client`select extract(year from now())::int as year`;
-  const lastYear = (now?.year as number) - 1;
-  subject = {
-    technicianId: technician!.id,
-    customerId: customer!.id,
-    bigCustomerId: bigCustomer!.id,
-    taskNumber: task!.number,
-    taskId: task!.id,
-    year: { from: `${lastYear}-01-01`, to: `${lastYear}-12-31` },
-    month: { from: `${lastYear}-03-01`, to: `${lastYear}-03-31` },
-    week: { from: `${lastYear}-03-10`, to: `${lastYear}-03-16` },
-  };
+  subject = await readVolumeSubjects(client);
 });
 
 afterAll(async () => {
@@ -172,10 +164,12 @@ function taskScenarios(): Scenario[] {
     {
       name: "overview, invoiced, technician",
       work: overview({ tab: "invoiced", technician: subject.technicianId }),
+      accepted: [TECHNICIAN_COMPLETIONS],
     },
     {
       name: "overview, active, technician",
       work: overview({ tab: "active", technician: subject.technicianId }),
+      accepted: [TECHNICIAN_COMPLETIONS],
     },
     {
       name: "overview, invoiced, one month",
@@ -348,7 +342,7 @@ describe("queries against the volume seed", () => {
           );
         }
         for (const scan of m.seqScans) {
-          const accepted = (scenario.accepted ?? []).some(
+          const accepted = [...(scenario.accepted ?? []), ...COUNT_THROUGH_COMPLETIONS].some(
             (rule) => rule.table === scan.table && rule.query.test(m.sql),
           );
           if (scan.rows >= SEQ_SCAN_FINDING_ROWS && !accepted) {

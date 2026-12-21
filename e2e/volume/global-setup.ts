@@ -13,6 +13,8 @@ import { withVolumeDb } from "./support";
 
 /** Below this the database is something else than the volume seed (250 000 tasks). */
 const MIN_VOLUME_TASKS = 200_000;
+/** A technician of the seed has thousands of tasks (the busiest tens of thousands); above this the end-to-end technician is done. */
+const MIN_TECHNICIAN_TASKS = 5000;
 
 /**
  * Prepares the volume run: the two end-to-end users exist (through the admin API, like the other
@@ -47,14 +49,20 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   }
 
   await withVolumeDb(async (client) => {
-    // The tasks of the busiest seeded technician go to the end-to-end technician. Done once: the
-    // second time that technician already is the busiest one.
-    await drizzle(client).execute(sql`
-      update tasks set assignee_id = (select id from profiles where email = ${TECHNICIAN.email})
-      where assignee_id = (
-        select t.assignee_id from tasks t
-        join profiles p on p.id = t.assignee_id and p.email like 'volume-%'
-        group by t.assignee_id order by count(*) desc limit 1)`);
+    // The tasks of the busiest seeded technician go to the end-to-end technician, once. A second
+    // run finds the technician with a full history and leaves it alone: without this check it
+    // would take the work of the next busiest technician as well, and the numbers would drift.
+    const [{ owned }] = await client<{ owned: number }[]>`
+      select count(*)::int as owned from tasks
+      where assignee_id = (select id from profiles where email = ${TECHNICIAN.email})`;
+    if (owned < MIN_TECHNICIAN_TASKS) {
+      await drizzle(client).execute(sql`
+        update tasks set assignee_id = (select id from profiles where email = ${TECHNICIAN.email})
+        where assignee_id = (
+          select t.assignee_id from tasks t
+          join profiles p on p.id = t.assignee_id and p.email like 'volume-%'
+          group by t.assignee_id order by count(*) desc limit 1)`);
+    }
     await client.unsafe("vacuum analyze public.tasks");
   });
 

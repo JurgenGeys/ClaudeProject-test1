@@ -14,6 +14,7 @@ import {
   summarizePlan,
   type ExplainResult,
 } from "./plan";
+import { median } from "./subjects";
 
 /** A query as Drizzle sends it: the text with `$1` placeholders and the values. */
 export type CapturedQuery = { text: string; params: unknown[] };
@@ -78,11 +79,6 @@ export async function explain(
     throw new Error("EXPLAIN returned no plan.");
   }
   return result;
-}
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
 }
 
 /** How often a query is measured; the median counts, so one slow run (a cold cache) is not the result. */
