@@ -17,9 +17,18 @@ Werkwijze:
    Gebruik nooit `FETCH_HEAD`: parallelle sessies delen dat bestand. Vertrouw niet op een lokale `main` die
    verouderd kan zijn. De head van een pull request controleer je met de REST-API
    (`gh api repos/<eigenaar>/<repo>/pulls/<nr> --jq .head.sha`).
-3. Bekijk eerst de bestaande code en volg de patronen die er al zijn.
+3. Bekijk eerst de bestaande code en volg de patronen die er al zijn. Controleer de triage in het issue: is de
+   wijziging klein, dan werk je rechtstreeks; verandert ze toch gedrag dat een gebruiker ziet, stop dan en meld dat
+   (zie `CLAUDE.md`, "Triage van een wijziging"). Bij een grote wijziging bouw je enkel wat in de goedgekeurde, bijgewerkte
+   analyse en het ontwerp staat.
 4. Schrijf de tests mee met de code: unit tests voor logica, een e2e-test voor
    een nieuwe gebruikersstroom, een axe-scan voor een nieuw of gewijzigd scherm.
+   **Noem in de naam van elke test het id van het acceptatiecriterium dat hij afdekt** (`test("US-06 AC-2: ...")`,
+   of in het `describe`; meerdere mag: `US-05 AC-1, AC-2: ...`). Het script `scripts/ci/check-ac-coverage.mts` faalt
+   als een Must-criterium geen test heeft. Een bouwtaak zonder criterium (technisch werk) heeft geen id nodig.
+   Bouw je een story of criterium dat in de analyse op **Gepland** staat, **verwijder dan de markering Gepland in
+   dezelfde pull request, samen met de tests** (`**Status:** Gepland …` of `(Gepland #nn)`), en werk de wijzigingslog
+   bij. Een test die een nog geplande criterium noemt, laat het script falen.
 5. Draai `pnpm lint`, `pnpm typecheck` en `pnpm test` en los fouten op tot alles slaagt.
 6. Commit in kleine stappen volgens Conventional Commits.
 
@@ -57,6 +66,14 @@ hergebruik bestaande helpers en componenten in plaats van te kopiëren. Houd fun
 - **Parallelle pull requests**: maken meerdere agents tegelijk pull requests, laat dan eerst onderling op
   conflicten controleren: welke bestanden raken meerdere PR's (bv. `CLAUDE.md`, README, gedeelde testhulpen,
   `package.json`)? Houd die wijzigingen klein en meld de overlap in de PR-beschrijving.
+- **Huisstijl enkel via de tokens**: kleuren, lettertype en afrondingen komen uit de CSS-variabelen in
+  `src/app/globals.css` (shadcn-thema) en de Tailwind-tokens ervan (`bg-primary`, `text-muted-foreground`, ...).
+  Geen hardgecodeerde kleuren (hex, rgb, oklch of Tailwind-paletkleuren zoals `bg-red-50`) in nieuwe code of
+  nieuwe projecten. **Overgang:** de bestaande paletkleuren in de testapp (o.a. `src/components/status-badge.tsx`,
+  dat `src/app/contrast.test.ts` leest) blijven tot #227; raak ze niet aan zonder die taak. Bij #227 worden
+  ze tokens (bv. `--status-open` en `--status-open-foreground`) en past `contrast.test.ts` mee aan. Een nieuwe
+  kleur is eerst een token in `docs/design/huisstijl.md`. De axe-contrasttests (en
+  `src/app/contrast.test.ts`) moeten groen blijven; verlaag nooit een contrastdrempel.
 - **Open punten**: iets wat je tegenkomt en niet in deze pull request oplost, wordt een GitHub-issue met het
   label `opvolgpunt` (zie `CLAUDE.md`, Backlog), niet enkel een zin in de PR-beschrijving.
 - **Eerlijke documentatie**: zeg in README en PR-beschrijving ook wat een maatregel niet beschermt.

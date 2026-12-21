@@ -161,7 +161,7 @@ async function setUp(tx: Tx | Db) {
 }
 
 describe("markInvoicedInTransaction", () => {
-  it("makes Afgewerkt tasks Gefactureerd with who and when (the clock of the database), and keeps the hours", async () => {
+  it("US-14 AC-1: makes Afgewerkt tasks Gefactureerd with who and when (the clock of the database), and keeps the hours", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, customerId } = await setUp(tx);
       const a = await seedTask(tx, office, customerId, kevin);
@@ -337,7 +337,7 @@ describe("markInvoicedInTransaction", () => {
     });
   });
 
-  it("is visible in the overview: the task leaves the tab Afgewerkt and appears under Gefactureerd, with a version", async () => {
+  it("US-14 AC-2: is visible in the overview: the task leaves the tab Afgewerkt and appears under Gefactureerd, with a version", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, customerId } = await setUp(tx);
       const task = await seedTask(tx, office, customerId, kevin);
@@ -358,7 +358,7 @@ describe("markInvoicedInTransaction", () => {
 });
 
 describe("unmarkInvoicedInTransaction", () => {
-  it("takes the mark off: Afgewerkt again, invoiced_at and invoiced_by gone, the hours as they were", async () => {
+  it("US-14 AC-3: takes the mark off: Afgewerkt again, invoiced_at and invoiced_by gone, the hours as they were", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, customerId } = await setUp(tx);
       const task = await seedTask(tx, office, customerId, kevin);

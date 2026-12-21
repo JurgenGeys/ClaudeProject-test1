@@ -423,7 +423,7 @@ describe("queryTaskOverview", () => {
     });
   });
 
-  it("combines technician, period and tab", async () => {
+  it("US-06 AC-3: combines technician, period and tab", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { numbers, kevin, t } = await seed(tx);
       const result = await overviewOf(tx, numbers, {

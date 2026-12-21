@@ -7,6 +7,14 @@
 | **Bronnen**   | Eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen) |
 | **Datum**     | 23/11/2026                                                                                                                                                          |
 
+## Wijzigingslog
+
+| Versie | Datum      | Issue | Samenvatting                                                                                                                                                          |
+| ------ | ---------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | 23/11/2026 | -     | Eerste analyse (eerste gesprek): US-01 tot US-10.                                                                                                                     |
+| 2      | 23/11/2026 | -     | Tweede gesprek: nieuwe stories US-11 tot US-14, aannames A12 tot A22, vervallen blokkerende vragen.                                                                   |
+| 2.1    | 21/12/2026 | #230  | Elk acceptatiecriterium kreeg een id (US-xx AC-n) zodat tests ernaar kunnen verwijzen. De inhoud van de criteria is niet gewijzigd. Geen story is vervallen of nieuw. |
+
 > **Lees dit eerst.** De input voor deze analyse komt uit twee korte gesprekken.
 > Alles wat niet letterlijk door de klant gezegd is, staat in dit document als **aanname**
 > (hoofdstuk 11) of als **open vraag** (hoofdstuk 12), nooit als feit.
@@ -202,13 +210,13 @@ nummer US-11 tot US-14. Volgorde in de flow: US-01, US-02, US-03, **US-11**, US-
 **Als** backoffice-medewerker **wil ik** een taak aanmaken met klant, locatie, instructies, datum en startuur **zodat** de technieker weet wat er waar en wanneer moet gebeuren.
 Bron: eerste gesprek, 23/11/2026; "in uren gepland": tweede gesprek, 23/11/2026; verplichte velden: A14.
 
-- **Gegeven** ik ben aangemeld als backoffice-medewerker
+- **US-01 AC-1:** **Gegeven** ik ben aangemeld als backoffice-medewerker
   **Wanneer** ik een nieuwe taak aanmaak met klant, locatie, instructies, datum en startuur, en bewaar
   **Dan** staat de taak in het takenoverzicht met status "Open".
-- **Gegeven** ik maak een nieuwe taak aan
+- **US-01 AC-2:** **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** ik bewaar terwijl klant, locatie, instructies, datum of startuur ontbreekt
   **Dan** krijg ik een melding welk veld ontbreekt en wordt de taak niet bewaard.
-- **Gegeven** ik maak een nieuwe taak aan
+- **US-01 AC-3:** **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** ik een geschatte duur in uren invul (niet verplicht)
   **Dan** wordt die duur bij de taak getoond.
 
@@ -217,10 +225,10 @@ Bron: eerste gesprek, 23/11/2026; "in uren gepland": tweede gesprek, 23/11/2026;
 **Als** backoffice-medewerker **wil ik** een taak aan één technieker toewijzen **zodat** duidelijk is wie ze uitvoert.
 Bron: eerste gesprek, 23/11/2026; één technieker per taak, geen teams: tweede gesprek, 23/11/2026.
 
-- **Gegeven** een taak met status "Open"
+- **US-02 AC-1:** **Gegeven** een taak met status "Open"
   **Wanneer** ik een technieker kies en bewaar
   **Dan** krijgt de taak status "Toegewezen" en verschijnt ze in de takenlijst van die technieker.
-- **Gegeven** ik wijs een taak toe
+- **US-02 AC-2:** **Gegeven** ik wijs een taak toe
   **Wanneer** ik de lijst met techniekers open
   **Dan** zie ik enkel actieve techniekers, en kan ik precies één technieker kiezen.
 
@@ -229,16 +237,16 @@ Bron: eerste gesprek, 23/11/2026; één technieker per taak, geen teams: tweede 
 **Als** technieker **wil ik** op mijn gsm een lijst van mijn taken zien **zodat** ik weet wat ik moet doen.
 Bron: eerste gesprek, 23/11/2026; gsm-gebruik: A4.
 
-- **Gegeven** ik ben aangemeld als technieker en er zijn drie taken aan mij toegewezen
+- **US-03 AC-1:** **Gegeven** ik ben aangemeld als technieker en er zijn drie taken aan mij toegewezen
   **Wanneer** ik "Mijn taken" open
   **Dan** zie ik die drie taken, gesorteerd op datum en startuur, en geen taken van andere techniekers.
-- **Gegeven** ik heb afgewerkte en niet-afgewerkte taken
+- **US-03 AC-2:** **Gegeven** ik heb afgewerkte en niet-afgewerkte taken
   **Wanneer** ik "Mijn taken" open
   **Dan** zie ik standaard enkel de taken met status "Toegewezen" of "Opgepikt".
-- **Gegeven** ik open een taak
+- **US-03 AC-3:** **Gegeven** ik open een taak
   **Wanneer** het detail verschijnt
   **Dan** zie ik de instructies, de locatie, de klantgegevens, de datum en het startuur.
-- **Gegeven** ik gebruik een gsm
+- **US-03 AC-4:** **Gegeven** ik gebruik een gsm
   **Wanneer** ik de lijst en het detail bekijk
   **Dan** is alles leesbaar en bruikbaar zonder in te zoomen.
 
@@ -247,13 +255,13 @@ Bron: eerste gesprek, 23/11/2026; gsm-gebruik: A4.
 **Als** backoffice-medewerker **wil ik** een taak aan een andere technieker toewijzen of een opgepikte taak terugzetten **zodat** ik kan bijsturen bij ziekte, drukte of als de klant niet thuis is.
 Bron: A7 (afwezigheid) en A21 (uitzonderingen).
 
-- **Gegeven** een taak met status "Toegewezen" aan technieker A
+- **US-04 AC-1:** **Gegeven** een taak met status "Toegewezen" aan technieker A
   **Wanneer** ik ze toewijs aan technieker B
   **Dan** verdwijnt de taak uit de lijst van A en verschijnt ze in de lijst van B.
-- **Gegeven** een taak met status "Opgepikt"
+- **US-04 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik "Terugzetten" kies
   **Dan** krijgt de taak opnieuw status "Toegewezen" en kan ik eventueel een andere technieker en een nieuwe datum kiezen.
-- **Gegeven** een taak met status "Afgewerkt" of "Gefactureerd"
+- **US-04 AC-3:** **Gegeven** een taak met status "Afgewerkt" of "Gefactureerd"
   **Wanneer** ik de toewijzing probeer te wijzigen
   **Dan** kan dat niet.
 
@@ -264,22 +272,22 @@ Bron: eerste gesprek, 23/11/2026; uren en facturatie: tweede gesprek, 23/11/2026
 
 _Gewijzigd t.o.v. versie 1:_ afmelden kan enkel na het oppikken. Afmelden betekent altijd "gedaan", want een taak raakt in één keer af (tweede gesprek). De uren worden ingevuld per kwartier.
 
-- **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen
+- **US-05 AC-1:** **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen
   **Wanneer** ik "Afmelden" kies, de gewerkte uren invul (bv. 1u30) en bevestig
   **Dan** krijgt de taak status "Afgewerkt", met de ingevulde uren en het tijdstip van afmelding.
-- **Gegeven** ik meld een taak af
+- **US-05 AC-2:** **Gegeven** ik meld een taak af
   **Wanneer** ik geen gewerkte uren invul, of nul
   **Dan** krijg ik een melding dat de gewerkte uren verplicht zijn.
-- **Gegeven** ik vul de gewerkte uren in
+- **US-05 AC-3:** **Gegeven** ik vul de gewerkte uren in
   **Wanneer** ik een duur kies
   **Dan** kan ik enkel kiezen per kwartier (0u15, 0u30, ...), en staat erbij dat de verplaatsing niet meetelt.
-- **Gegeven** ik meld een taak af
+- **US-05 AC-4:** **Gegeven** ik meld een taak af
   **Wanneer** ik een notitie invul
   **Dan** wordt die notitie bij de taak bewaard; een notitie is niet verplicht.
-- **Gegeven** een taak die ik al afgemeld heb
+- **US-05 AC-5:** **Gegeven** een taak die ik al afgemeld heb
   **Wanneer** ik ze opnieuw open
   **Dan** kan ik de uren en notities lezen, maar niet meer wijzigen.
-- **Gegeven** een taak met status "Toegewezen" (nog niet opgepikt), of een taak van een andere technieker
+- **US-05 AC-6:** **Gegeven** een taak met status "Toegewezen" (nog niet opgepikt), of een taak van een andere technieker
   **Wanneer** ik die probeer af te melden
   **Dan** kan dat niet.
 
@@ -288,16 +296,16 @@ _Gewijzigd t.o.v. versie 1:_ afmelden kan enkel na het oppikken. Afmelden beteke
 **Als** backoffice-medewerker **wil ik** een overzicht van alle taken met hun status, technieker, uren en notities **zodat** ik zie wat gepland is, wie onderweg is en wat gefactureerd kan worden.
 Bron: eerste gesprek, 23/11/2026 ("De backoffice medewerker moet dat dan kunnen zien"); "Opgepikt": tweede gesprek.
 
-- **Gegeven** er zijn taken met verschillende statussen
+- **US-06 AC-1:** **Gegeven** er zijn taken met verschillende statussen
   **Wanneer** ik het takenoverzicht open
   **Dan** zie ik per taak de klant, de datum en het startuur, de technieker en de status.
-- **Gegeven** een taak met status "Opgepikt"
+- **US-06 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik ze in het overzicht bekijk
   **Dan** zie ik sinds wanneer ze opgepikt is.
-- **Gegeven** het takenoverzicht
+- **US-06 AC-3:** **Gegeven** het takenoverzicht
   **Wanneer** ik filter op status, technieker of periode
   **Dan** zie ik enkel de taken die aan de filter voldoen.
-- **Gegeven** een afgewerkte taak
+- **US-06 AC-4:** **Gegeven** een afgewerkte taak
   **Wanneer** ik ze open
   **Dan** zie ik de gewerkte uren, de notities, wie afmeldde, wanneer de taak opgepikt en afgemeld werd, en of de uren gecorrigeerd zijn.
 
@@ -306,10 +314,10 @@ Bron: eerste gesprek, 23/11/2026 ("De backoffice medewerker moet dat dan kunnen 
 **Als** backoffice-medewerker **wil ik** een klant één keer invoeren en bij volgende taken terug kiezen **zodat** ik de klantgegevens niet telkens opnieuw moet typen.
 Bron: A3 (een klant komt bij meerdere taken terug, bv. voor jaarlijks onderhoud). Of vrije tekst bij de taak volstaat: V11.
 
-- **Gegeven** een klant die al bestaat
+- **US-07 AC-1:** **Gegeven** een klant die al bestaat
   **Wanneer** ik een nieuwe taak aanmaak
   **Dan** kan ik de klant zoeken op naam en kiezen, en worden adres en contactgegevens ingevuld.
-- **Gegeven** een taak voor een klant
+- **US-07 AC-2:** **Gegeven** een taak voor een klant
   **Wanneer** de werklocatie verschilt van het klantadres
   **Dan** kan ik voor deze taak een andere locatie invullen.
 
@@ -318,13 +326,13 @@ Bron: A3 (een klant komt bij meerdere taken terug, bv. voor jaarlijks onderhoud)
 **Als** backoffice-medewerker (of zaakvoerder) **wil ik** techniekers toevoegen en uitschakelen **zodat** enkel wie bij het bedrijf werkt toegang heeft.
 Bron: A15; nodig om taken te kunnen toewijzen.
 
-- **Gegeven** een nieuwe technieker
+- **US-08 AC-1:** **Gegeven** een nieuwe technieker
   **Wanneer** ik naam en e-mailadres invul en bewaar
   **Dan** krijgt die persoon een uitnodiging om zich aan te melden.
-- **Gegeven** een technieker die vertrekt
+- **US-08 AC-2:** **Gegeven** een technieker die vertrekt
   **Wanneer** ik die uitschakel
   **Dan** kan die zich niet meer aanmelden, maar blijven zijn afgewerkte taken en uren zichtbaar.
-- **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
+- **US-08 AC-3:** **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
   **Wanneer** ik die uitschakel
   **Dan** krijg ik een melding dat die taken eerst opnieuw toegewezen moeten worden.
 
@@ -333,7 +341,7 @@ Bron: A15; nodig om taken te kunnen toewijzen.
 **Als** technieker **wil ik** vanuit de taak het adres openen in mijn navigatie-app **zodat** ik het niet moet overtypen.
 Bron: A4. Ligt in het verlengde van "eerst er naartoe rijden" (tweede gesprek).
 
-- **Gegeven** een taak met een adres
+- **US-09 AC-1:** **Gegeven** een taak met een adres
   **Wanneer** ik op het adres tik
   **Dan** opent het adres in de kaarten-app van mijn gsm.
 
@@ -342,7 +350,7 @@ Bron: A4. Ligt in het verlengde van "eerst er naartoe rijden" (tweede gesprek).
 **Als** technieker **wil ik** een foto toevoegen bij mijn afmelding **zodat** de backoffice ziet wat er gedaan of vastgesteld is.
 Bron: niet gevraagd; enkel als de klant dit wil (V13).
 
-- **Gegeven** ik meld een taak af
+- **US-10 AC-1:** **Gegeven** ik meld een taak af
   **Wanneer** ik een foto neem of kies
   **Dan** wordt die foto bij de afmelding bewaard en kan de backoffice ze bekijken.
 
@@ -351,16 +359,16 @@ Bron: niet gevraagd; enkel als de klant dit wil (V13).
 **Als** technieker **wil ik** aangeven dat ik aan een taak begin **zodat** de backoffice weet dat ik onderweg of bezig ben.
 Bron: tweede gesprek, 23/11/2026 ("aangeven dat die technieker er aan gaat starten; eerst er naartoe rijden en dan het werk uitvoeren").
 
-- **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen
+- **US-11 AC-1:** **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen
   **Wanneer** ik "Oppikken" kies
   **Dan** krijgt de taak status "Opgepikt" en wordt het tijdstip bewaard.
-- **Gegeven** een taak met status "Opgepikt"
+- **US-11 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik de taak open
   **Dan** zie ik de knop "Afmelden" in plaats van "Oppikken".
-- **Gegeven** een taak van een andere technieker
+- **US-11 AC-3:** **Gegeven** een taak van een andere technieker
   **Wanneer** ik die probeer op te pikken
   **Dan** kan dat niet.
-- **Gegeven** ik heb per ongeluk de verkeerde taak opgepikt
+- **US-11 AC-4:** **Gegeven** ik heb per ongeluk de verkeerde taak opgepikt
   **Wanneer** ik dat merk
   **Dan** vraag ik de backoffice om ze terug te zetten (US-04). De technieker kan het oppikken niet zelf ongedaan maken (A21).
 
@@ -369,13 +377,13 @@ Bron: tweede gesprek, 23/11/2026 ("aangeven dat die technieker er aan gaat start
 **Als** backoffice-medewerker **wil ik** de gewerkte uren van een afgewerkte taak corrigeren **zodat** er geen verkeerde uren gefactureerd worden.
 Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); wie mag corrigeren: A19.
 
-- **Gegeven** een taak met status "Afgewerkt"
+- **US-12 AC-1:** **Gegeven** een taak met status "Afgewerkt"
   **Wanneer** ik de gewerkte uren wijzig, een reden invul en bewaar
   **Dan** worden de nieuwe uren gebruikt voor overzicht en export, en blijven de oorspronkelijke uren van de technieker zichtbaar, met wie en wanneer er gecorrigeerd werd.
-- **Gegeven** ik corrigeer de uren
+- **US-12 AC-2:** **Gegeven** ik corrigeer de uren
   **Wanneer** ik geen reden invul
   **Dan** krijg ik een melding dat de reden verplicht is.
-- **Gegeven** een taak met status "Gefactureerd"
+- **US-12 AC-3:** **Gegeven** een taak met status "Gefactureerd"
   **Wanneer** ik de uren probeer te wijzigen
   **Dan** kan dat niet.
 
@@ -384,13 +392,13 @@ Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); wie mag corrigeren:
 **Als** backoffice-medewerker **wil ik** de afgewerkte taken van een periode exporteren naar Excel **zodat** ik ze kan factureren in ons facturatieprogramma.
 Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); export in plaats van koppeling: A18.
 
-- **Gegeven** er zijn afgewerkte taken in november
+- **US-13 AC-1:** **Gegeven** er zijn afgewerkte taken in november
   **Wanneer** ik de export kies voor de periode 01/11 tot 30/11, met status "Afgewerkt"
   **Dan** krijg ik een bestand dat opent in Excel, met per taak: klant, adres, datum, technieker, omschrijving, gewerkte uren (na correctie) en notities.
-- **Gegeven** een export
+- **US-13 AC-2:** **Gegeven** een export
   **Wanneer** ik het bestand open
   **Dan** staan de uren als getal (bv. 1,5 voor 1u30), zodat ik ermee kan rekenen.
-- **Gegeven** een periode zonder afgewerkte taken
+- **US-13 AC-3:** **Gegeven** een periode zonder afgewerkte taken
   **Wanneer** ik exporteer
   **Dan** krijg ik een melding dat er niets te exporteren is.
 
@@ -399,13 +407,13 @@ Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); export in plaats va
 **Als** backoffice-medewerker **wil ik** afgewerkte taken markeren als gefactureerd **zodat** ik niets dubbel of niet factureer.
 Bron: A20; volgt uit het gebruik van de uren voor de facturatie (tweede gesprek).
 
-- **Gegeven** een lijst met taken op "Afgewerkt"
+- **US-14 AC-1:** **Gegeven** een lijst met taken op "Afgewerkt"
   **Wanneer** ik er een of meerdere aanvink en "Markeer als gefactureerd" kies
   **Dan** krijgen die taken status "Gefactureerd", met datum en wie het deed.
-- **Gegeven** ik filter het overzicht op "Afgewerkt"
+- **US-14 AC-2:** **Gegeven** ik filter het overzicht op "Afgewerkt"
   **Wanneer** ik het bekijk
   **Dan** zie ik enkel taken die nog niet gefactureerd zijn.
-- **Gegeven** een taak die per vergissing op "Gefactureerd" staat
+- **US-14 AC-3:** **Gegeven** een taak die per vergissing op "Gefactureerd" staat
   **Wanneer** ik "Markering ongedaan maken" kies
   **Dan** staat de taak terug op "Afgewerkt".
 

@@ -91,7 +91,7 @@ async function seedTasks(technician: TestUser, token: string) {
 }
 
 test.describe("the task overview", () => {
-  test("the technician filter from the link 'Toon zijn taken' shows only his tasks, with the counts per tab", async ({
+  test("US-06 AC-1, AC-2, AC-3: the technician filter from the link 'Toon zijn taken' shows only his tasks, with the counts per tab", async ({
     page,
     technician,
     token,
@@ -152,7 +152,7 @@ test.describe("the task overview", () => {
     });
   });
 
-  test("a tab changes the list and the address, keeps the technician, and is reached with the keyboard", async ({
+  test("US-06 AC-3: a tab changes the list and the address, keeps the technician, and is reached with the keyboard", async ({
     page,
     technician,
     token,
@@ -180,7 +180,7 @@ test.describe("the task overview", () => {
     await expect(taskLink(page, t.invoiced)).toBeVisible();
   });
 
-  test("the filter form sets technician and period in the address, and 'Filters wissen' removes them", async ({
+  test("US-06 AC-3: the filter form sets technician and period in the address, and 'Filters wissen' removes them", async ({
     page,
     technician,
     token,

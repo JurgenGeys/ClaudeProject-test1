@@ -266,7 +266,7 @@ describe("updateTaskInTransaction: saving", () => {
     });
   });
 
-  it("gives a Toegewezen task to another technician", async () => {
+  it("US-04 AC-1: gives a Toegewezen task to another technician", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, jens, customerId } = await setUpBasic(tx);
       const task = await seedTask(tx, office, customerId, kevin);
@@ -439,7 +439,7 @@ describe("updateTaskInTransaction: refusing", () => {
   });
 
   it.each([["completed"], ["invoiced"], ["cancelled"]] as const)(
-    "refuses a %s task, whatever the version, and changes nothing",
+    "US-04 AC-3: refuses a %s task, whatever the version, and changes nothing",
     async (status) => {
       await inRolledBackTransaction(async (tx) => {
         const { office, kevin, customerId } = await setUpBasic(tx);
@@ -687,7 +687,7 @@ describe("queryTaskDetail", () => {
     expect(await queryTaskDetail(db, 2147483647)).toBeNull();
   });
 
-  it("reads the completion with the correction, and who did what", async () => {
+  it("US-06 AC-4: reads the completion with the correction, and who did what", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, customerId } = await setUpBasic(tx);
       const task = await seedTask(tx, office, customerId, kevin);

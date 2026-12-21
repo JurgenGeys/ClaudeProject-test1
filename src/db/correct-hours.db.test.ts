@@ -269,7 +269,7 @@ describe("correctHoursInTransaction", () => {
     });
   });
 
-  it("refuses a Gefactureerd task: the hours are locked, whatever the version", async () => {
+  it("US-12 AC-3: refuses a Gefactureerd task: the hours are locked, whatever the version", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, customerId } = await setUp(tx);
       const task = await seedTask(tx, office, customerId, kevin, "invoiced");
