@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assertLocalSupabase } from "./local-only";
+import { assertLocalDatabase, assertLocalSupabase } from "./local-only";
 
 const local = {
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
@@ -59,6 +59,43 @@ describe("assertLocalSupabase", () => {
       /NEXT_PUBLIC_SUPABASE_URL is not set/,
     );
     expect(() => assertLocalSupabase({ ...local, DATABASE_URL: "geen url" })).toThrow(
+      /DATABASE_URL is not a valid URL/,
+    );
+  });
+});
+
+describe("assertLocalDatabase", () => {
+  const url = (rest: string) => ({ DATABASE_URL: `postgresql://postgres:postgres@${rest}` });
+
+  it("accepts a local database (127.0.0.1 or localhost)", () => {
+    expect(() => assertLocalDatabase(url("127.0.0.1:54322/postgres"))).not.toThrow();
+    expect(() => assertLocalDatabase(url("localhost:54322/postgres"))).not.toThrow();
+  });
+
+  it("refuses a hosted database", () => {
+    expect(() => assertLocalDatabase(url("db.abcdefgh.supabase.co:5432/postgres"))).toThrow(
+      /Refusing to seed volume data/,
+    );
+  });
+
+  it("does not let a look-alike host pass", () => {
+    expect(() => assertLocalDatabase(url("127.0.0.1.evil.example:5432/postgres"))).toThrow(
+      /Refusing to seed volume data/,
+    );
+  });
+
+  it("refuses a local-looking URL whose query string moves the host", () => {
+    expect(() => assertLocalDatabase(url("127.0.0.1:5432/postgres?host=db.example.com"))).toThrow(
+      /overrides the host/,
+    );
+    expect(() => assertLocalDatabase(url("127.0.0.1:5432/postgres?hostaddr=203.0.113.9"))).toThrow(
+      /overrides the host/,
+    );
+  });
+
+  it("refuses a missing or invalid URL", () => {
+    expect(() => assertLocalDatabase({})).toThrow(/DATABASE_URL is not set/);
+    expect(() => assertLocalDatabase({ DATABASE_URL: "not a url" })).toThrow(
       /DATABASE_URL is not a valid URL/,
     );
   });

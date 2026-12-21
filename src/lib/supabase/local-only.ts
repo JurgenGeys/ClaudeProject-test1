@@ -28,3 +28,25 @@ export function assertLocalSupabase(env: Record<string, string | undefined>): vo
     );
   }
 }
+
+/**
+ * Safety check for the volume seed: it writes hundreds of thousands of rows, so it may only run
+ * against a database on this machine (or the CI runner). Looks at `DATABASE_URL` only; the volume
+ * seed needs no Supabase API. Besides the host of the URL it refuses `host` and `hostaddr` in the
+ * query string: the driver lets those override the host of the URL, which would send the seed
+ * to another server while the URL still looks local.
+ */
+export function assertLocalDatabase(env: Record<string, string | undefined>): void {
+  const value = env.DATABASE_URL;
+  const hostname = hostnameOf("DATABASE_URL", value);
+  const overridden = ["host", "hostaddr"].some((key) =>
+    new URL(value as string).searchParams.has(key),
+  );
+  if (!LOCAL_HOSTS.includes(hostname) || overridden) {
+    throw new Error(
+      "Refusing to seed volume data: DATABASE_URL does not point to 127.0.0.1 or localhost " +
+        "(or overrides the host in its query string). The seed writes hundreds of thousands of " +
+        "rows and must never touch a real database. Use the local Supabase (`supabase start`).",
+    );
+  }
+}

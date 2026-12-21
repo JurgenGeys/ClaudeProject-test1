@@ -13,6 +13,8 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:db": "vitest run --config vitest.db.config.mts",
+    "test:volume": "vitest run --config vitest.volume.config.mts",
+    "volume:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/volume/seed-volume.mts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "seed:backoffice": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-backoffice.mts",
