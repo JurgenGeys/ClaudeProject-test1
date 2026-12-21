@@ -625,7 +625,7 @@ De stroom:
    behandelt de gebruiker als "nog zonder wachtwoord" en stuurt hem naar `/set-password`. Aanmelden met een
    wachtwoord kan dan ook niet. De knop **Annuleren** op dat scherm meldt de sessie af. De sessie telt 24 uur vanaf de
    klik (`profiles.invite_verified_at`, databaseklok); daarna wordt ze afgemeld met "De link is verlopen. Vraag kantoor
-   om een nieuwe uitnodiging." Na het kiezen van een wachtwoord (minstens 8 tekens) is hij aangemeld en gaat hij
+   om een nieuwe uitnodiging." Na het kiezen van een wachtwoord (minstens 12 tekens) is hij aangemeld en gaat hij
    naar `/my-tasks`.
 4. Een ongeldige, verlopen of al gebruikte link toont "Deze link is niet meer geldig. Vraag kantoor om een nieuwe
    uitnodiging."
@@ -669,7 +669,8 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    - **Secure password change**: aan.
    - **Require current password when updating**: aan (config-sleutel `require_current_password`; dit is de exacte
      naam in het dashboard, bevestigd door Jurgen op 19/12/2026 in het testproject).
-   - **Minimale wachtwoordlengte**: 8 (gelijk aan `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`), zonder
+   - **Minimale wachtwoordlengte** (_Minimum password length_): **12** (gelijk aan `PASSWORD_MIN_LENGTH` in
+     `src/lib/validation/password-limits.ts`; ASVS 2.1.1, beslist door Jurgen, 21/12/2026, issue #203), zonder
      eisen aan de samenstelling (hoofdletters, cijfers, symbolen), zoals onze eigen regel.
 
    Uitleg:
@@ -696,7 +697,11 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
      wachtwoord gelijk.
    - _Confirm email_ moet aan staan, want zonder die optie draait Auth in automatische bevestiging en volstaat een klik
      op een van beide links toch (lokaal bewezen in CI).
-   - _Minimale wachtwoordlengte_: zo volgt ook de rechtstreekse weg via de Auth-API onze regels.
+   - _Minimale wachtwoordlengte_: zo volgt ook de rechtstreekse weg via de Auth-API onze regels. Supabase controleert
+     de lengte **enkel bij het instellen of wijzigen** van een wachtwoord, niet bij het aanmelden. Een bestaande
+     gebruiker met een korter wachtwoord kan dus nog aanmelden; een nieuw of gewijzigd wachtwoord moet 12 tekens
+     hebben (e2e-test `e2e/auth-api-password.spec.ts`). Wie een korter wachtwoord heeft, krijgt de melding pas bij de
+     eerstvolgende wijziging; er is geen automatische dwang om te wijzigen.
 
    **Manuele controle per klantproject** na het aanzetten van _Require current password_: loop één keer een
    uitnodiging door (aanvaarden en een wachtwoord kiezen) en één keer "Wachtwoord vergeten" (nieuw wachtwoord kiezen).

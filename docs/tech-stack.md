@@ -66,8 +66,9 @@ Status per keuze:
 - De service role key enkel server-side; nooit in client-code of in een `NEXT_PUBLIC_`-variabele.
 - Geen eigen loginsysteem: gebruikers en wachtwoorden via Supabase Auth.
 - Ook de rechtstreekse weg naar de Auth-API volgt onze wachtwoordregels: in elk Supabase-project staat "Secure password
-  change" aan en is de minimale wachtwoordlengte gelijk aan `PASSWORD_MIN_LENGTH` (zie de README-checklist; lokaal in
-  `supabase/config.toml`).
+  change" aan en is de minimale wachtwoordlengte gelijk aan `PASSWORD_MIN_LENGTH` (12 tekens, ASVS 2.1.1, beslist door Jurgen op
+  21/12/2026, issue #203; zie de README-checklist; lokaal in `supabase/config.toml`). Bestaande wachtwoorden die korter
+  zijn blijven bruikbaar om aan te melden: Supabase controleert de lengte enkel bij instellen of wijzigen.
 - In elk Supabase-project staan ook "Confirm email" en "Secure email change" aan (beslist door Jurgen, issue #67): een nieuw e-mailadres
   moet door het oude én het nieuwe adres bevestigd worden, anders is "adres wijzigen, dan wachtwoord vergeten" een
   achterdeur voor een gestolen sessie. Ook "Require current password" staat aan (issue #162): een wachtwoordwijziging via
