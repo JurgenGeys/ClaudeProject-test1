@@ -1,18 +1,29 @@
 # Functionele analyse: Taakplanning
 
-- **Onderwerp**: taakplanning
-- **Status**: Versie 3.4: uitbreiding "planning op een kalender", met de antwoorden van Jurgen (ook op V28 en
-  V49) en de opmerkingen van beide reviews van PR #236 verwerkt. **Ter goedkeuring door Jurgen.** Te bevestigen, maar
-  niet blokkerend voor het ontwerp: A25 (via V47 en V48), A30 (via V50), A38 (via V51), A41, A42 en A43. A31 en A39 steunen
-  nu op de antwoorden op V34, V49 en V28. A40 heeft geen aparte vraag: het volgt rechtstreeks uit het antwoord op V26.
-- **Bronnen**: eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede
-  gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijzigingsvraag van Jurgen,
-  21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-kalenderplanning.txt`); antwoorden van Jurgen op V25, V26,
-  V29, V32, V33 en V34, 21/12/2026 (`docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`, ook op
-  issue #235)
-- **Datum**: 21/12/2026 (versie 2: 23/11/2026)
+|               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Onderwerp** | taakplanning                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Status**    | Versie 3.4: uitbreiding "planning op een kalender", met de antwoorden van Jurgen (ook op V28 en V49) en de opmerkingen van beide reviews van PR #236 verwerkt. **Ter goedkeuring door Jurgen.** Te bevestigen, maar niet blokkerend voor het ontwerp: A25 (via V47 en V48), A30 (via V50), A38 (via V51), A41, A42 en A43. A31 en A39 steunen nu op de antwoorden op V34, V49 en V28. A40 heeft geen aparte vraag: het volgt rechtstreeks uit het antwoord op V26. |
+| **Bronnen**   | eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijzigingsvraag van Jurgen, 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-kalenderplanning.txt`); antwoorden van Jurgen op V25, V26, V29, V32, V33 en V34, 21/12/2026 (`docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`, ook op issue #235)                   |
+| **Datum**     | 21/12/2026 (versie 2: 23/11/2026)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Wijzigingslog
+
+| Versie | Datum      | Issue               | Samenvatting                                                                                                                                                                                                                                                             |
+| ------ | ---------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1      | 23/11/2026 | -                   | Eerste analyse (eerste gesprek): US-01 tot US-10.                                                                                                                                                                                                                        |
+| 2      | 23/11/2026 | -                   | Tweede gesprek: nieuwe stories US-11 tot US-14, aannames A12 tot A22, vervallen blokkerende vragen.                                                                                                                                                                      |
+| 2.1    | 21/12/2026 | #230                | Elk acceptatiecriterium kreeg een id (US-xx AC-n) zodat tests ernaar kunnen verwijzen. De inhoud van de criteria is niet gewijzigd. Geen story is vervallen of nieuw.                                                                                                    |
+| 3      | 21/12/2026 | #235 (bouwen: #249) | Wijzigingsvraag van Jurgen: planning op een kalender, slepen en automatische planning. Nieuwe stories US-15 tot US-26, gewijzigd US-01, US-04 en US-06, aannames A23 tot A37, open vragen V25 tot V46, hoofdstukken 13 en 14. Alles nieuw staat op Gepland (issue #249). |
+| 3.1    | 21/12/2026 | #235                | Antwoorden van Jurgen op V25, V26, V29, V32, V33 en V34: nieuwe story US-27; US-01 AC-3 gewijzigd, AC-5 vervallen, AC-6 nieuw; US-15 AC-3 vervallen; US-20 wordt Must; aannames A38 tot A40, vragen V47 tot V51.                                                         |
+| 3.2    | 21/12/2026 | #235                | Review van PR #236: één model voor uur en reistijd (aankomstuur, A25); nieuw US-22 AC-7; US-21 wordt Should; KB-01, KB-02 en bronnen rechtgezet.                                                                                                                         |
+| 3.3    | 21/12/2026 | #235                | Antwoorden van Jurgen op V28 en V49: US-26 wordt Could; nieuw US-22 AC-8; A31 en A39 herschreven.                                                                                                                                                                        |
+| 3.4    | 21/12/2026 | #235                | Herreview van PR #236: gewijzigd US-21 AC-2, US-22 AC-3, AC-4 en AC-7, US-23 AC-2; nieuwe aanname A43; KB-02 toetsbaar.                                                                                                                                                  |
+
+De volledige beschrijving van de versies 3 tot en met 3.4 (wat er per versie veranderde en waarom) staat hieronder; de
+versies 1 en 2 staan alleen in de tabel.
+
+### Details bij versie 3 tot en met 3.4
 
 - **Versie 3.4, 21/12/2026**. Bron: herreview van PR #236 (goedgekeurd, kleine punten). Samenvatting:
   - US-22 AC-3 en het stroomschema van deel 3: vastgezette taken enkel "als US-26 gebouwd is" (US-26 is Could).
@@ -79,9 +90,6 @@
     beveiligingseisen) en 14 (aandachtspunten voor ontwerp). "Kalenderweergave met slepen, routeplanning" is niet
     meer "niet in scope".
   - De open vragen van versie 2 staan nu als lijst met hun vaste nummer (V1, V3, ...), zonder inhoudelijke wijziging.
-- **Versie 2, 23/11/2026**. Bron: tweede gesprek. Oppikken, facturatie, export en vijf statussen; de blokkerende
-  vragen vervangen door aannames A12 tot A22.
-- **Versie 1, 23/11/2026**. Bron: eerste gesprek. Eerste analyse.
 
 > **Lees dit eerst.**
 >
@@ -436,21 +444,21 @@ standaard op 45 minuten en is aanpasbaar; er bestaat geen taak meer zonder duur.
 Het startuur in het formulier is het geplande uur van aankomst bij de klant (A25, V47); of kantoor dat uur nog zelf
 moet invullen, is V48.
 
-- **US-01 AC-1**: **Gegeven** ik ben aangemeld als backoffice-medewerker
+- **US-01 AC-1:** **Gegeven** ik ben aangemeld als backoffice-medewerker
   **Wanneer** ik een nieuwe taak aanmaak met klant, locatie, instructies, datum en startuur, en bewaar
   **Dan** staat de taak in het takenoverzicht met status "Open".
-- **US-01 AC-2**: **Gegeven** ik maak een nieuwe taak aan
+- **US-01 AC-2:** **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** ik bewaar terwijl klant, locatie, instructies, datum of startuur ontbreekt
   **Dan** krijg ik een melding welk veld ontbreekt en wordt de taak niet bewaard.
-- **US-01 AC-3** _(gewijzigd in 3.1)_: **Gegeven** ik maak een nieuwe taak aan
+- **US-01 AC-3:** _(gewijzigd in 3.1)_ **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** ik de geschatte duur aanpas (bv. naar 1u30) en bewaar
   **Dan** wordt die duur bij de taak bewaard en getoond.
-- **US-01 AC-4** _(nieuw)_: **Gegeven** ik bewaar een taak met een adres dat de toepassing niet op de kaart kan vinden
+- **US-01 AC-4 (Gepland #249):** _(nieuw)_ **Gegeven** ik bewaar een taak met een adres dat de toepassing niet op de kaart kan vinden
   **Wanneer** de taak bewaard wordt
   **Dan** wordt de taak toch bewaard, en zie ik de melding dat de reistijd voor dit adres niet berekend kan worden,
   met de vraag het adres na te kijken (A35).
-- **US-01 AC-5** _(vervallen in 3.1)_: ging over een taak zonder geschatte duur. Die bestaat niet meer (antwoord op V32).
-- **US-01 AC-6** _(nieuw in 3.1)_: **Gegeven** ik maak een nieuwe taak aan
+- **US-01 AC-5 (Vervallen 21/12/2026):** _(vervallen in 3.1)_ ging over een taak zonder geschatte duur. Die bestaat niet meer (antwoord op V32).
+- **US-01 AC-6 (Gepland #249):** _(nieuw in 3.1)_ **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** het formulier opent
   **Dan** staat de geschatte duur al op 0u45, kan ik die per kwartier aanpassen, en kan ik ze niet leeg laten (A27).
 
@@ -459,10 +467,10 @@ moet invullen, is V48.
 **Als** backoffice-medewerker **wil ik** een taak aan één technieker toewijzen **zodat** duidelijk is wie ze uitvoert.
 Bron: eerste gesprek, 23/11/2026; één technieker per taak, geen teams: tweede gesprek, 23/11/2026.
 
-- **US-02 AC-1**: **Gegeven** een taak met status "Open"
+- **US-02 AC-1:** **Gegeven** een taak met status "Open"
   **Wanneer** ik een technieker kies en bewaar
   **Dan** krijgt de taak status "Toegewezen" en verschijnt ze in de takenlijst van die technieker.
-- **US-02 AC-2**: **Gegeven** ik wijs een taak toe
+- **US-02 AC-2:** **Gegeven** ik wijs een taak toe
   **Wanneer** ik de lijst met techniekers open
   **Dan** zie ik enkel actieve techniekers, en kan ik precies één technieker kiezen.
 
@@ -471,16 +479,16 @@ Bron: eerste gesprek, 23/11/2026; één technieker per taak, geen teams: tweede 
 **Als** technieker **wil ik** op mijn gsm een lijst van mijn taken zien **zodat** ik weet wat ik moet doen.
 Bron: eerste gesprek, 23/11/2026; gsm-gebruik: A4.
 
-- **US-03 AC-1**: **Gegeven** ik ben aangemeld als technieker en er zijn drie taken aan mij toegewezen
+- **US-03 AC-1:** **Gegeven** ik ben aangemeld als technieker en er zijn drie taken aan mij toegewezen
   **Wanneer** ik "Mijn taken" open
   **Dan** zie ik die drie taken, gesorteerd op datum en startuur, en geen taken van andere techniekers.
-- **US-03 AC-2**: **Gegeven** ik heb afgewerkte en niet-afgewerkte taken
+- **US-03 AC-2:** **Gegeven** ik heb afgewerkte en niet-afgewerkte taken
   **Wanneer** ik "Mijn taken" open
   **Dan** zie ik standaard enkel de taken met status "Toegewezen" of "Opgepikt".
-- **US-03 AC-3**: **Gegeven** ik open een taak
+- **US-03 AC-3:** **Gegeven** ik open een taak
   **Wanneer** het detail verschijnt
   **Dan** zie ik de instructies, de locatie, de klantgegevens, de datum en het startuur.
-- **US-03 AC-4**: **Gegeven** ik gebruik een gsm
+- **US-03 AC-4:** **Gegeven** ik gebruik een gsm
   **Wanneer** ik de lijst en het detail bekijk
   **Dan** is alles leesbaar en bruikbaar zonder in te zoomen.
 
@@ -493,16 +501,16 @@ _Gewijzigd in versie 3 (21/12/2026):_ AC-4 is nieuw. **Wat**: een opgepikte taak
 blijft de enige weg. **Waarom**: met slepen (US-19, US-20) komt er een tweede manier om toe te wijzen; de regels moeten
 voor beide manieren gelijk zijn (A29).
 
-- **US-04 AC-1**: **Gegeven** een taak met status "Toegewezen" aan technieker A
+- **US-04 AC-1:** **Gegeven** een taak met status "Toegewezen" aan technieker A
   **Wanneer** ik ze toewijs aan technieker B
   **Dan** verdwijnt de taak uit de lijst van A en verschijnt ze in de lijst van B.
-- **US-04 AC-2**: **Gegeven** een taak met status "Opgepikt"
+- **US-04 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik "Terugzetten" kies
   **Dan** krijgt de taak opnieuw status "Toegewezen" en kan ik eventueel een andere technieker en een nieuwe datum kiezen.
-- **US-04 AC-3**: **Gegeven** een taak met status "Afgewerkt" of "Gefactureerd"
+- **US-04 AC-3:** **Gegeven** een taak met status "Afgewerkt" of "Gefactureerd"
   **Wanneer** ik de toewijzing probeer te wijzigen
   **Dan** kan dat niet.
-- **US-04 AC-4** _(nieuw)_: **Gegeven** een taak met status "Opgepikt" op de kalender
+- **US-04 AC-4 (Gepland #249):** _(nieuw)_ **Gegeven** een taak met status "Opgepikt" op de kalender
   **Wanneer** ik het blok probeer te verslepen
   **Dan** blijft het blok staan, en zie ik de uitleg dat ik de taak eerst moet terugzetten.
 
@@ -513,22 +521,22 @@ Bron: eerste gesprek, 23/11/2026; uren en facturatie: tweede gesprek, 23/11/2026
 
 _Gewijzigd t.o.v. versie 1:_ afmelden kan enkel na het oppikken. Afmelden betekent altijd "gedaan", want een taak raakt in één keer af (tweede gesprek). De uren worden ingevuld per kwartier.
 
-- **US-05 AC-1**: **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen
+- **US-05 AC-1:** **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen
   **Wanneer** ik "Afmelden" kies, de gewerkte uren invul (bv. 1u30) en bevestig
   **Dan** krijgt de taak status "Afgewerkt", met de ingevulde uren en het tijdstip van afmelding.
-- **US-05 AC-2**: **Gegeven** ik meld een taak af
+- **US-05 AC-2:** **Gegeven** ik meld een taak af
   **Wanneer** ik geen gewerkte uren invul, of nul
   **Dan** krijg ik een melding dat de gewerkte uren verplicht zijn.
-- **US-05 AC-3**: **Gegeven** ik vul de gewerkte uren in
+- **US-05 AC-3:** **Gegeven** ik vul de gewerkte uren in
   **Wanneer** ik een duur kies
   **Dan** kan ik enkel kiezen per kwartier (0u15, 0u30, ...), en staat erbij dat de verplaatsing niet meetelt.
-- **US-05 AC-4**: **Gegeven** ik meld een taak af
+- **US-05 AC-4:** **Gegeven** ik meld een taak af
   **Wanneer** ik een notitie invul
   **Dan** wordt die notitie bij de taak bewaard; een notitie is niet verplicht.
-- **US-05 AC-5**: **Gegeven** een taak die ik al afgemeld heb
+- **US-05 AC-5:** **Gegeven** een taak die ik al afgemeld heb
   **Wanneer** ik ze opnieuw open
   **Dan** kan ik de uren en notities lezen, maar niet meer wijzigen.
-- **US-05 AC-6**: **Gegeven** een taak met status "Toegewezen" (nog niet opgepikt), of een taak van een andere technieker
+- **US-05 AC-6:** **Gegeven** een taak met status "Toegewezen" (nog niet opgepikt), of een taak van een andere technieker
   **Wanneer** ik die probeer af te melden
   **Dan** kan dat niet.
 
@@ -541,19 +549,19 @@ _Gewijzigd in versie 3 (21/12/2026):_ AC-5 is nieuw. **Wat**: vanuit het overzic
 kalender (US-15). **Waarom**: de wijzigingsvraag vraagt een visuele planning; de lijst blijft bestaan voor filteren,
 facturatie en export (A24).
 
-- **US-06 AC-1**: **Gegeven** er zijn taken met verschillende statussen
+- **US-06 AC-1:** **Gegeven** er zijn taken met verschillende statussen
   **Wanneer** ik het takenoverzicht open
   **Dan** zie ik per taak de klant, de datum en het startuur, de technieker en de status.
-- **US-06 AC-2**: **Gegeven** een taak met status "Opgepikt"
+- **US-06 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik ze in het overzicht bekijk
   **Dan** zie ik sinds wanneer ze opgepikt is.
-- **US-06 AC-3**: **Gegeven** het takenoverzicht
+- **US-06 AC-3:** **Gegeven** het takenoverzicht
   **Wanneer** ik filter op status, technieker of periode
   **Dan** zie ik enkel de taken die aan de filter voldoen.
-- **US-06 AC-4**: **Gegeven** een afgewerkte taak
+- **US-06 AC-4:** **Gegeven** een afgewerkte taak
   **Wanneer** ik ze open
   **Dan** zie ik de gewerkte uren, de notities, wie afmeldde, wanneer de taak opgepikt en afgemeld werd, en of de uren gecorrigeerd zijn.
-- **US-06 AC-5** _(nieuw)_: **Gegeven** ik ben in het takenoverzicht
+- **US-06 AC-5 (Gepland #249):** _(nieuw)_ **Gegeven** ik ben in het takenoverzicht
   **Wanneer** ik "Kalender" kies
   **Dan** zie ik dezelfde taken op de kalender (US-15), en kom ik met "Lijst" terug in het overzicht.
 
@@ -562,10 +570,10 @@ facturatie en export (A24).
 **Als** backoffice-medewerker **wil ik** een klant één keer invoeren en bij volgende taken terug kiezen **zodat** ik de klantgegevens niet telkens opnieuw moet typen.
 Bron: A3 (een klant komt bij meerdere taken terug, bv. voor jaarlijks onderhoud). Of vrije tekst bij de taak volstaat: V11.
 
-- **US-07 AC-1**: **Gegeven** een klant die al bestaat
+- **US-07 AC-1:** **Gegeven** een klant die al bestaat
   **Wanneer** ik een nieuwe taak aanmaak
   **Dan** kan ik de klant zoeken op naam en kiezen, en worden adres en contactgegevens ingevuld.
-- **US-07 AC-2**: **Gegeven** een taak voor een klant
+- **US-07 AC-2:** **Gegeven** een taak voor een klant
   **Wanneer** de werklocatie verschilt van het klantadres
   **Dan** kan ik voor deze taak een andere locatie invullen.
 
@@ -574,13 +582,13 @@ Bron: A3 (een klant komt bij meerdere taken terug, bv. voor jaarlijks onderhoud)
 **Als** backoffice-medewerker (of zaakvoerder) **wil ik** techniekers toevoegen en uitschakelen **zodat** enkel wie bij het bedrijf werkt toegang heeft.
 Bron: A15; nodig om taken te kunnen toewijzen.
 
-- **US-08 AC-1**: **Gegeven** een nieuwe technieker
+- **US-08 AC-1:** **Gegeven** een nieuwe technieker
   **Wanneer** ik naam en e-mailadres invul en bewaar
   **Dan** krijgt die persoon een uitnodiging om zich aan te melden.
-- **US-08 AC-2**: **Gegeven** een technieker die vertrekt
+- **US-08 AC-2:** **Gegeven** een technieker die vertrekt
   **Wanneer** ik die uitschakel
   **Dan** kan die zich niet meer aanmelden, maar blijven zijn afgewerkte taken en uren zichtbaar.
-- **US-08 AC-3**: **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
+- **US-08 AC-3:** **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
   **Wanneer** ik die uitschakel
   **Dan** krijg ik een melding dat die taken eerst opnieuw toegewezen moeten worden.
 
@@ -589,7 +597,7 @@ Bron: A15; nodig om taken te kunnen toewijzen.
 **Als** technieker **wil ik** vanuit de taak het adres openen in mijn navigatie-app **zodat** ik het niet moet overtypen.
 Bron: A4. Ligt in het verlengde van "eerst er naartoe rijden" (tweede gesprek).
 
-- **US-09 AC-1**: **Gegeven** een taak met een adres
+- **US-09 AC-1:** **Gegeven** een taak met een adres
   **Wanneer** ik op het adres tik
   **Dan** opent het adres in de kaarten-app van mijn gsm.
 
@@ -598,7 +606,7 @@ Bron: A4. Ligt in het verlengde van "eerst er naartoe rijden" (tweede gesprek).
 **Als** technieker **wil ik** een foto toevoegen bij mijn afmelding **zodat** de backoffice ziet wat er gedaan of vastgesteld is.
 Bron: niet gevraagd; enkel als de klant dit wil (V13).
 
-- **US-10 AC-1**: **Gegeven** ik meld een taak af
+- **US-10 AC-1:** **Gegeven** ik meld een taak af
   **Wanneer** ik een foto neem of kies
   **Dan** wordt die foto bij de afmelding bewaard en kan de backoffice ze bekijken.
 
@@ -607,16 +615,16 @@ Bron: niet gevraagd; enkel als de klant dit wil (V13).
 **Als** technieker **wil ik** aangeven dat ik aan een taak begin **zodat** de backoffice weet dat ik onderweg of bezig ben.
 Bron: tweede gesprek, 23/11/2026 ("aangeven dat die technieker er aan gaat starten; eerst er naartoe rijden en dan het werk uitvoeren").
 
-- **US-11 AC-1**: **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen
+- **US-11 AC-1:** **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen
   **Wanneer** ik "Oppikken" kies
   **Dan** krijgt de taak status "Opgepikt" en wordt het tijdstip bewaard.
-- **US-11 AC-2**: **Gegeven** een taak met status "Opgepikt"
+- **US-11 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik de taak open
   **Dan** zie ik de knop "Afmelden" in plaats van "Oppikken".
-- **US-11 AC-3**: **Gegeven** een taak van een andere technieker
+- **US-11 AC-3:** **Gegeven** een taak van een andere technieker
   **Wanneer** ik die probeer op te pikken
   **Dan** kan dat niet.
-- **US-11 AC-4**: **Gegeven** ik heb per ongeluk de verkeerde taak opgepikt
+- **US-11 AC-4:** **Gegeven** ik heb per ongeluk de verkeerde taak opgepikt
   **Wanneer** ik dat merk
   **Dan** vraag ik de backoffice om ze terug te zetten (US-04). De technieker kan het oppikken niet zelf ongedaan maken (A21).
 
@@ -625,13 +633,13 @@ Bron: tweede gesprek, 23/11/2026 ("aangeven dat die technieker er aan gaat start
 **Als** backoffice-medewerker **wil ik** de gewerkte uren van een afgewerkte taak corrigeren **zodat** er geen verkeerde uren gefactureerd worden.
 Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); wie mag corrigeren: A19.
 
-- **US-12 AC-1**: **Gegeven** een taak met status "Afgewerkt"
+- **US-12 AC-1:** **Gegeven** een taak met status "Afgewerkt"
   **Wanneer** ik de gewerkte uren wijzig, een reden invul en bewaar
   **Dan** worden de nieuwe uren gebruikt voor overzicht en export, en blijven de oorspronkelijke uren van de technieker zichtbaar, met wie en wanneer er gecorrigeerd werd.
-- **US-12 AC-2**: **Gegeven** ik corrigeer de uren
+- **US-12 AC-2:** **Gegeven** ik corrigeer de uren
   **Wanneer** ik geen reden invul
   **Dan** krijg ik een melding dat de reden verplicht is.
-- **US-12 AC-3**: **Gegeven** een taak met status "Gefactureerd"
+- **US-12 AC-3:** **Gegeven** een taak met status "Gefactureerd"
   **Wanneer** ik de uren probeer te wijzigen
   **Dan** kan dat niet.
 
@@ -640,13 +648,13 @@ Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); wie mag corrigeren:
 **Als** backoffice-medewerker **wil ik** de afgewerkte taken van een periode exporteren naar Excel **zodat** ik ze kan factureren in ons facturatieprogramma.
 Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); export in plaats van koppeling: A18.
 
-- **US-13 AC-1**: **Gegeven** er zijn afgewerkte taken in november
+- **US-13 AC-1:** **Gegeven** er zijn afgewerkte taken in november
   **Wanneer** ik de export kies voor de periode 01/11 tot 30/11, met status "Afgewerkt"
   **Dan** krijg ik een bestand dat opent in Excel, met per taak: klant, adres, datum, technieker, omschrijving, gewerkte uren (na correctie) en notities.
-- **US-13 AC-2**: **Gegeven** een export
+- **US-13 AC-2:** **Gegeven** een export
   **Wanneer** ik het bestand open
   **Dan** staan de uren als getal (bv. 1,5 voor 1u30), zodat ik ermee kan rekenen.
-- **US-13 AC-3**: **Gegeven** een periode zonder afgewerkte taken
+- **US-13 AC-3:** **Gegeven** een periode zonder afgewerkte taken
   **Wanneer** ik exporteer
   **Dan** krijg ik een melding dat er niets te exporteren is.
 
@@ -655,19 +663,21 @@ Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); export in plaats va
 **Als** backoffice-medewerker **wil ik** afgewerkte taken markeren als gefactureerd **zodat** ik niets dubbel of niet factureer.
 Bron: A20; volgt uit het gebruik van de uren voor de facturatie (tweede gesprek).
 
-- **US-14 AC-1**: **Gegeven** een lijst met taken op "Afgewerkt"
+- **US-14 AC-1:** **Gegeven** een lijst met taken op "Afgewerkt"
   **Wanneer** ik er een of meerdere aanvink en "Markeer als gefactureerd" kies
   **Dan** krijgen die taken status "Gefactureerd", met datum en wie het deed.
-- **US-14 AC-2**: **Gegeven** ik filter het overzicht op "Afgewerkt"
+- **US-14 AC-2:** **Gegeven** ik filter het overzicht op "Afgewerkt"
   **Wanneer** ik het bekijk
   **Dan** zie ik enkel taken die nog niet gefactureerd zijn.
-- **US-14 AC-3**: **Gegeven** een taak die per vergissing op "Gefactureerd" staat
+- **US-14 AC-3:** **Gegeven** een taak die per vergissing op "Gefactureerd" staat
   **Wanneer** ik "Markering ongedaan maken" kies
   **Dan** staat de taak terug op "Afgewerkt".
 
 ### Deel 1 (versie 3): kalender per technieker
 
 ### US-15 Planning per technieker op een kalender bekijken (Must) _nieuw in versie 3, gewijzigd in 3.1 en 3.2_
+
+**Status:** Gepland (issue #249).
 
 **Als** backoffice-medewerker **wil ik** de taken per technieker op een kalender zien, als blokken zo lang als de geschatte duur plus de reistijd **zodat** ik in één oogopslag zie wie wanneer waar is en of de dag vol zit.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken visueel kunnen plannen op een kalender ... volgens de voorzien duur van de taak inclusief de tijd die nodig is om er naartoe te rijden"). Dag- en weekweergave: A28. Depot en startuur: antwoorden op V26 en V29, 21/12/2026.
@@ -679,31 +689,33 @@ _Gewijzigd in versie 3.2 (review):_ AC-2 en AC-7 volgen nu één model (A25): he
 bij de klant; de rit ernaartoe staat vlak vóór dat uur; het startuur van de technieker op het depot is de vroegste
 vertrektijd van zijn eerste rit.
 
-- **US-15 AC-1**: **Gegeven** technieker Kevin heeft dinsdag een toegewezen taak om 10:00 met een geschatte duur van 1u30
+- **US-15 AC-1:** **Gegeven** technieker Kevin heeft dinsdag een toegewezen taak om 10:00 met een geschatte duur van 1u30
   **Wanneer** ik de kalender van dinsdag open
   **Dan** zie ik in de rij of kolom van Kevin een blok dat start om 10:00 en eindigt om 11:30, met taaknummer,
   klantnaam, gemeente, soort werk en status.
-- **US-15 AC-2** _(gewijzigd in 3.2)_: **Gegeven** de rit naar die taak duurt 25 minuten bij een vertrek om 09:35 (US-16)
+- **US-15 AC-2:** _(gewijzigd in 3.2)_ **Gegeven** de rit naar die taak duurt 25 minuten bij een vertrek om 09:35 (US-16)
   **Wanneer** ik het blok bekijk
   **Dan** staat vóór het aankomstuur een apart, anders getekend stuk van 25 minuten met "reistijd", zodat het blok van
   09:35 tot 11:30 loopt en het werk bij de klant om 10:00 start (A25).
-- **US-15 AC-3** _(vervallen in 3.1)_: ging over een taak zonder geschatte duur. Die bestaat niet meer (V32, A27, A38).
-- **US-15 AC-4**: **Gegeven** taken met status Toegewezen, Opgepikt, Afgewerkt, Gefactureerd en Geannuleerd
+- **US-15 AC-3 (Vervallen 21/12/2026):** _(vervallen in 3.1)_ ging over een taak zonder geschatte duur. Die bestaat niet meer (V32, A27, A38).
+- **US-15 AC-4:** **Gegeven** taken met status Toegewezen, Opgepikt, Afgewerkt, Gefactureerd en Geannuleerd
   **Wanneer** ik de kalender bekijk
   **Dan** zie ik alle taken behalve de geannuleerde, elk met zijn statuslabel in tekst (niet enkel met kleur).
-- **US-15 AC-5**: **Gegeven** de kalender
+- **US-15 AC-5:** **Gegeven** de kalender
   **Wanneer** ik wissel tussen dag en week, naar de vorige of volgende periode ga, of filter op technieker
   **Dan** past de kalender zich aan, en een uitgeschakelde technieker staat er enkel als hij in die periode taken heeft.
-- **US-15 AC-6**: **Gegeven** ik klik op een blok
+- **US-15 AC-6:** **Gegeven** ik klik op een blok
   **Wanneer** het detail opent
   **Dan** kom ik in de bestaande taakpagina, met dezelfde acties als vanuit de lijst.
-- **US-15 AC-7** _(nieuw in 3.1, gewijzigd in 3.2)_: **Gegeven** het startuur van Kevin op dinsdag is 07:30 en zijn
+- **US-15 AC-7:** _(nieuw in 3.1, gewijzigd in 3.2)_ **Gegeven** het startuur van Kevin op dinsdag is 07:30 en zijn
   eerste taak is om 10:00, met 25 minuten rijden vanaf het depot
   **Wanneer** ik de kalender van dinsdag bekijk
   **Dan** zie ik bij 07:30 "startuur depot", vertrekt zijn eerste rit om 09:35 vanaf het depot, en eindigt zijn dag
   na de laatste taak met de rit terug naar het depot en het verwachte uur van aankomst op het depot (A25, A26).
 
 ### US-16 Reistijd naar elke taak berekenen en tonen (Must) _nieuw in versie 3, gewijzigd in 3.1 en 3.2_
+
+**Status:** Gepland (issue #249).
 
 **Als** backoffice-medewerker **wil ik** dat de toepassing de rijtijd naar elke taak berekent, met de verwachte drukte op dat moment **zodat** ik realistisch plan en niet zelf rijtijden moet schatten.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("inclusief de tijd die nodig is om er naartoe te rijden"; "verwachte file op het moment van de ritten"). Vertrek en einde op het depot: antwoord op V26, 21/12/2026. Hoort bij stap 2.
@@ -715,45 +727,49 @@ _Gewijzigd in versie 3.2 (review):_ AC-1 en AC-2 gewijzigd. **Wat**: de rit word
 dat nodig is om op het geplande uur aan te komen (aankomstuur min reistijd), met de verwachte file van dat
 vertrekmoment. **Waarom**: in 3.1 gaven AC-1 en AC-2 een ander vertrekmoment dan US-15; nu volgen ze één model (A25).
 
-- **US-16 AC-1** _(gewijzigd in 3.2)_: **Gegeven** Kevin heeft dinsdag eerst een taak in Turnhout tot 11:30 en daarna
+- **US-16 AC-1:** _(gewijzigd in 3.2)_ **Gegeven** Kevin heeft dinsdag eerst een taak in Turnhout tot 11:30 en daarna
   een taak in Geel met aankomst om 13:00
   **Wanneer** de kalender de reistijd berekent
   **Dan** is de reistijd van de taak in Geel de rijtijd van het adres in Turnhout naar het adres in Geel, met de
   verwachte file voor het vertrekmoment dat nodig is om om 13:00 aan te komen (bv. 25 minuten, vertrek 12:35). De tijd
   tussen 11:30 en 12:35 is vrij; vertrekt de rit vóór 11:30, dan volgt de waarschuwing van US-18 AC-1.
-- **US-16 AC-2** _(gewijzigd in 3.1 en 3.2)_: **Gegeven** het startuur van Kevin op het depot is 07:30 en zijn eerste taak
+- **US-16 AC-2:** _(gewijzigd in 3.1 en 3.2)_ **Gegeven** het startuur van Kevin op het depot is 07:30 en zijn eerste taak
   is om 10:00
   **Wanneer** de kalender de reistijd berekent
   **Dan** is de reistijd de rijtijd van het depot naar die taak, met de verwachte file voor het vertrekmoment dat nodig
   is om om 10:00 aan te komen (bv. 25 minuten, vertrek 09:35). Dat vertrekmoment ligt nooit vóór het startuur; anders
   volgt de waarschuwing van US-18 AC-3 (A25, A26).
-- **US-16 AC-3**: **Gegeven** een adres dat niet op de kaart gevonden wordt, of de route-/verkeersdienst is niet bereikbaar
+- **US-16 AC-3:** **Gegeven** een adres dat niet op de kaart gevonden wordt, of de route-/verkeersdienst is niet bereikbaar
   **Wanneer** de kalender de reistijd zou tonen
   **Dan** staat er "reistijd onbekend" en blijft de kalender verder bruikbaar (A35).
-- **US-16 AC-4**: **Gegeven** een reistijd
+- **US-16 AC-4:** **Gegeven** een reistijd
   **Wanneer** ik met de muis over het reistijdstuk ga of het aanklik
   **Dan** zie ik dat het een schatting is, van welk adres naar welk adres, en voor welk vertrekuur.
-- **US-16 AC-5**: **Gegeven** de berekende reistijd
+- **US-16 AC-5:** **Gegeven** de berekende reistijd
   **Wanneer** de technieker de taak afmeldt
   **Dan** telt die reistijd niet mee in de gewerkte uren en komt ze niet in de export voor de facturatie (A16, A32).
-- **US-16 AC-6** _(nieuw in 3.1)_: **Gegeven** het adres van het depot is nog niet ingesteld
+- **US-16 AC-6:** _(nieuw in 3.1)_ **Gegeven** het adres van het depot is nog niet ingesteld
   **Wanneer** de kalender de reistijd van de eerste en de laatste rit zou tonen
   **Dan** staat er "reistijd onbekend: adres van het depot ontbreekt", met een link naar de instelling (A40).
 
 ### US-17 Niet-ingeplande taken naast de kalender (Should) _nieuw in versie 3_
 
+**Status:** Gepland (issue #249).
+
 **Als** backoffice-medewerker **wil ik** naast de kalender de taken zien die nog geen technieker hebben **zodat** ik ze op de kalender kan slepen.
 Bron: afgeleid van "taken visueel kunnen plannen" (wijzigingsvraag, 21/12/2026); A28.
 
-- **US-17 AC-1**: **Gegeven** er zijn taken met status "Open"
+- **US-17 AC-1:** **Gegeven** er zijn taken met status "Open"
   **Wanneer** ik de kalender open
   **Dan** staan die taken in een lijst naast de kalender, met taaknummer, klant, gemeente, soort werk, geschatte duur
   en geplande datum.
-- **US-17 AC-2**: **Gegeven** een taak uit die lijst
+- **US-17 AC-2:** **Gegeven** een taak uit die lijst
   **Wanneer** ik ze op een technieker en een tijdstip sleep
   **Dan** krijgt de taak die technieker, die datum en dat startuur, en status "Toegewezen" (zoals US-02).
 
 ### US-18 Overlap en een te volle dag zien (Should) _nieuw in versie 3, gewijzigd in 3.1 en 3.2_
+
+**Status:** Gepland (issue #249).
 
 **Als** backoffice-medewerker **wil ik** een waarschuwing zien als taken van een technieker elkaar overlappen, inclusief reistijd **zodat** ik geen onmogelijke planning doorgeef.
 Bron: afgeleid uit de blokken met reistijd (wijzigingsvraag, 21/12/2026); A28. Werkuren: V27.
@@ -761,18 +777,20 @@ Bron: afgeleid uit de blokken met reistijd (wijzigingsvraag, 21/12/2026); A28. W
 _Gewijzigd in versie 3.1:_ AC-3 nieuw. **Waarom**: de dag start met het vertrek op het depot (antwoord op V29), dus een
 taak kan niet vroeger beginnen dan vertrek plus reistijd.
 
-- **US-18 AC-1**: **Gegeven** Kevin heeft een taak tot 11:30 en de volgende start om 11:45, met 25 minuten reistijd
+- **US-18 AC-1:** **Gegeven** Kevin heeft een taak tot 11:30 en de volgende start om 11:45, met 25 minuten reistijd
   **Wanneer** ik de kalender bekijk
   **Dan** zijn beide blokken gemarkeerd met "overlapt: 10 minuten te weinig tijd", in tekst en niet enkel met kleur.
-- **US-18 AC-2**: **Gegeven** een overlap
+- **US-18 AC-2:** **Gegeven** een overlap
   **Wanneer** ik toch zo plan
   **Dan** mag dat: de waarschuwing blokkeert niets (A28).
-- **US-18 AC-3** _(nieuw in 3.1)_: **Gegeven** het startuur van Kevin op het depot is 07:30 en de rit naar zijn eerste
+- **US-18 AC-3:** _(nieuw in 3.1)_ **Gegeven** het startuur van Kevin op het depot is 07:30 en de rit naar zijn eerste
   taak duurt 40 minuten
   **Wanneer** ik die taak om 08:00 plan (de rit zou dan om 07:20 moeten vertrekken, vóór het startuur)
   **Dan** is het blok gemarkeerd met "niet haalbaar: vroegste aankomst 08:10" (A25).
 
 ### US-27 Startuur van een technieker op het depot (Must) _nieuw in versie 3.1, gewijzigd in 3.2_
+
+**Status:** Gepland (issue #249).
 
 **Als** backoffice-medewerker **wil ik** per technieker het uur instellen vanaf wanneer hij op het depot kan vertrekken **zodat** de kalender en de automatische planning weten wanneer zijn dag ten vroegste begint.
 Bron: antwoord van Jurgen op V29, 21/12/2026 ("Startuur voor de technieker is het vertrek op depot/kantoor",
@@ -782,14 +800,14 @@ Bron: antwoord van Jurgen op V29, 21/12/2026 ("Startuur voor de technieker is he
 _Gewijzigd in versie 3.2 (review):_ AC-1 volgt het model van A25 (het startuur is de vroegste vertrektijd); AC-2 is
 gekoppeld aan aanname A42.
 
-- **US-27 AC-1** _(gewijzigd in 3.2)_: **Gegeven** een technieker
+- **US-27 AC-1:** _(gewijzigd in 3.2)_ **Gegeven** een technieker
   **Wanneer** ik zijn standaard startuur instel (bv. 07:30)
   **Dan** staat bij elke werkdag van die technieker op de kalender "startuur depot 07:30", en vertrekt geen enkele rit
   van die dag eerder.
-- **US-27 AC-2** _(aanname A42, te bevestigen)_: **Gegeven** Kevin vertrekt donderdag uitzonderlijk om 09:00
+- **US-27 AC-2:** _(aanname A42, te bevestigen)_ **Gegeven** Kevin vertrekt donderdag uitzonderlijk om 09:00
   **Wanneer** ik voor die dag een ander startuur instel
   **Dan** geldt 09:00 enkel voor donderdag, en worden de vroegste aankomsttijden van die dag opnieuw gecontroleerd.
-- **US-27 AC-3**: **Gegeven** het startuur van een dag wijzigt
+- **US-27 AC-3:** **Gegeven** het startuur van een dag wijzigt
   **Wanneer** er al taken op die dag gepland zijn
   **Dan** blijven hun geplande uren staan, en zie ik een waarschuwing als een taak daardoor niet meer haalbaar is
   (US-18 AC-3).
@@ -798,33 +816,37 @@ gekoppeld aan aanname A42.
 
 ### US-19 Taak verslepen naar een ander moment (Must) _nieuw in versie 3_
 
+**Status:** Gepland (issue #249).
+
 **Als** backoffice-medewerker **wil ik** een taak op de kalender naar een ander uur of een andere dag slepen **zodat** ik snel kan herplannen of de volgorde van de dag kan veranderen.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken over de kalender kunnen verslepen om te herplannen/her-prioritiseren"). Regels: A28, A29.
 
-- **US-19 AC-1**: **Gegeven** een taak met status "Toegewezen" op dinsdag om 10:00
+- **US-19 AC-1:** **Gegeven** een taak met status "Toegewezen" op dinsdag om 10:00
   **Wanneer** ik het blok naar dinsdag 14:00 sleep
   **Dan** heeft de taak als startuur 14:00 (het aankomstuur bij de klant, A25), staat het blok daar, en worden de
   reistijden van de taken van die dag opnieuw berekend.
-- **US-19 AC-2**: **Gegeven** ik sleep een blok
+- **US-19 AC-2:** **Gegeven** ik sleep een blok
   **Wanneer** ik het loslaat
   **Dan** valt het startuur op een kwartier (bv. 14:00, 14:15), zoals bij het formulier.
-- **US-19 AC-3**: **Gegeven** een taak met status "Opgepikt", "Afgewerkt", "Gefactureerd" of "Geannuleerd"
+- **US-19 AC-3:** **Gegeven** een taak met status "Opgepikt", "Afgewerkt", "Gefactureerd" of "Geannuleerd"
   **Wanneer** ik het blok probeer te slepen
   **Dan** kan dat niet, en zie ik waarom (A29).
-- **US-19 AC-4**: **Gegeven** een collega wijzigde de taak terwijl ik de kalender open had
+- **US-19 AC-4:** **Gegeven** een collega wijzigde de taak terwijl ik de kalender open had
   **Wanneer** ik ze versleep
   **Dan** wordt mijn verplaatsing niet bewaard en zie ik "Deze taak is intussen gewijzigd. Bekijk de taak opnieuw."
-- **US-19 AC-5**: **Gegeven** ik heb een taak versleept
+- **US-19 AC-5:** **Gegeven** ik heb een taak versleept
   **Wanneer** ik "Ongedaan maken" kies in de bevestiging
   **Dan** staat de taak terug op het vorige moment (A28).
-- **US-19 AC-6**: **Gegeven** ik kan of wil niet slepen (toetsenbord, schermlezer, gsm)
+- **US-19 AC-6:** **Gegeven** ik kan of wil niet slepen (toetsenbord, schermlezer, gsm)
   **Wanneer** ik de taak open
   **Dan** kan ik datum, startuur en technieker ook via het bestaande formulier wijzigen, met hetzelfde resultaat.
-- **US-19 AC-7**: **Gegeven** ik verplaats een taak van de technieker
+- **US-19 AC-7:** **Gegeven** ik verplaats een taak van de technieker
   **Wanneer** hij daarna "Mijn taken" opent
   **Dan** ziet hij de nieuwe datum en het nieuwe startuur. Hij krijgt geen melding (A36, V36).
 
 ### US-20 Taak naar een andere technieker slepen (Must) _nieuw in versie 3, gewijzigd in 3.1_
+
+**Status:** Gepland (issue #249).
 
 **Als** backoffice-medewerker **wil ik** een taak naar de rij of kolom van een andere technieker slepen **zodat** ik bij ziekte of drukte snel werk kan verschuiven.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken over de kalender kunnen verslepen om te herplannen"); antwoord op
@@ -834,17 +856,19 @@ A41. Het antwoord op V34 ging over de automatische planning, niet over slepen.
 _Gewijzigd in versie 3.1:_ prioriteit van Should naar **Must**. _Rechtgezet in 3.2 (review):_ de Must steunt op V25 en
 aanname A41, niet op V34. De criteria blijven gelijk.
 
-- **US-20 AC-1**: **Gegeven** een taak met status "Toegewezen" aan Kevin
+- **US-20 AC-1:** **Gegeven** een taak met status "Toegewezen" aan Kevin
   **Wanneer** ik ze naar de rij van Sarah sleep
   **Dan** is de taak toegewezen aan Sarah, verdwijnt ze uit "Mijn taken" van Kevin en verschijnt ze bij Sarah (zoals US-04 AC-1).
-- **US-20 AC-2**: **Gegeven** een uitgeschakelde technieker op de kalender
+- **US-20 AC-2:** **Gegeven** een uitgeschakelde technieker op de kalender
   **Wanneer** ik een taak naar hem sleep
   **Dan** kan dat niet (zoals US-02 AC-2).
-- **US-20 AC-3**: **Gegeven** een taak die naar een andere technieker gaat
+- **US-20 AC-3:** **Gegeven** een taak die naar een andere technieker gaat
   **Wanneer** de verplaatsing bewaard is
   **Dan** worden de reistijden van de dag bij beide techniekers opnieuw berekend.
 
 ### US-21 Herplanning wordt vastgelegd (Should) _nieuw in versie 3, gewijzigd in 3.2 en 3.4_
+
+**Status:** Gepland (issue #249).
 
 **Als** zaakvoerder **wil ik** dat elke verplaatsing van een taak vastgelegd wordt met wie, wanneer en wat **zodat** we achteraf kunnen nagaan waarom een afspraak veranderde.
 Bron: ADR-0007 (auditlogboek, beslist door Jurgen op 16/12/2026: elke wijziging van een taak komt in het logboek); A34.
@@ -854,21 +878,23 @@ _Gewijzigd in versie 3.2 (review):_ prioriteit van Must naar **Should**, omdat e
 gewone vastleggen van taakwijzigingen (ADR-0007) geldt hoe dan ook; deze story voegt vooral AC-2 toe (een aanvaard
 voorstel als één herkenbare gebeurtenis).
 
-- **US-21 AC-1**: **Gegeven** ik versleep een taak naar een ander moment of een andere technieker
+- **US-21 AC-1:** **Gegeven** ik versleep een taak naar een ander moment of een andere technieker
   **Wanneer** de verplaatsing bewaard is
   **Dan** staat in het auditlogboek wie het deed, wanneer, welke taak, en welke velden veranderden (datum, startuur,
   technieker), zonder adressen, namen of vrije tekst (ADR-0007).
-- **US-21 AC-2** _(gewijzigd in 3.4)_: **Gegeven** ik aanvaard een automatisch voorstel (US-23)
+- **US-21 AC-2:** _(gewijzigd in 3.4)_ **Gegeven** ik aanvaard een automatisch voorstel (US-23)
   **Wanneer** de planning aangepast is
   **Dan** staat in het auditlogboek dat de wijziging uit een aanvaard voorstel komt, wie het aanvaardde, wanneer, en
   welke taken verplaatst werden en welke open taken daarbij aan een technieker toegewezen werden (US-22 AC-8).
-- **US-21 AC-3**: **Gegeven** een verplaatsing mislukt (bv. "intussen gewijzigd")
+- **US-21 AC-3:** **Gegeven** een verplaatsing mislukt (bv. "intussen gewijzigd")
   **Wanneer** er niets bewaard wordt
   **Dan** staat er ook geen herplanning in het auditlogboek.
 
 ### Deel 3 (versie 3): automatische planning
 
 ### US-22 Automatisch planningsvoorstel (Must) _nieuw in versie 3, gewijzigd in 3.1, 3.2, 3.3 en 3.4_
+
+**Status:** Gepland (issue #249).
 
 **Als** kantoormedewerker **wil ik** voor een periode een voorstel vragen dat de taken over de techniekers en dagen verdeelt en per technieker per dag in een volgorde zet met zo weinig mogelijk reistijd **zodat** de techniekers minder rijden en meer bij klanten zijn.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("een 'auto' functie ... die taken automatisch optimaal inplant per technieker rekening houdend met de reistijd ... zo weinig mogelijk reistijd"). Wie start: kantoormedewerker (antwoord op V33). Verschuiven naar andere technieker of dag mag (antwoord op V34). Hoort bij stap 3.
@@ -883,36 +909,36 @@ AC-5 staat nu vóór AC-6, zonder hernummeren.
 _Gewijzigd in versie 3.3:_ AC-8 nieuw: het voorstel mag ook taken toewijzen die nog aan niemand toegewezen zijn.
 **Waarom**: antwoord op V49 ("Ja", 21/12/2026 16:30, `docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`).
 
-- **US-22 AC-1** _(gewijzigd in 3.2)_: **Gegeven** Kevin heeft dinsdag vier toegewezen taken met adres en geschatte duur
+- **US-22 AC-1:** _(gewijzigd in 3.2)_ **Gegeven** Kevin heeft dinsdag vier toegewezen taken met adres en geschatte duur
   **Wanneer** ik "Automatisch plannen" kies voor dinsdag en Kevin
   **Dan** krijg ik een voorstel met een volgorde en een aankomstuur per taak, waarin de totale reistijd van Kevin die
   dag niet groter is dan in de huidige planning.
-- **US-22 AC-2** _(gewijzigd in 3.1)_: **Gegeven** taken met een adres dat niet gevonden wordt
+- **US-22 AC-2:** _(gewijzigd in 3.1)_ **Gegeven** taken met een adres dat niet gevonden wordt
   **Wanneer** ik een voorstel vraag
   **Dan** blijven die taken op hun plaats, en zegt het voorstel welke taken niet meegenomen zijn en waarom.
-- **US-22 AC-3** _(gewijzigd in 3.4)_: **Gegeven** een taak met status "Opgepikt", "Afgewerkt" of "Gefactureerd", of een
+- **US-22 AC-3:** _(gewijzigd in 3.4)_ **Gegeven** een taak met status "Opgepikt", "Afgewerkt" of "Gefactureerd", of een
   vastgezette taak (als US-26 gebouwd is)
   **Wanneer** ik een voorstel vraag
   **Dan** blijft die taak op haar plaats, en houdt het voorstel er wel rekening mee (de technieker is daar op dat moment).
-- **US-22 AC-4** _(gewijzigd in 3.1 en 3.4)_: **Gegeven** een voorstel
+- **US-22 AC-4:** _(gewijzigd in 3.1 en 3.4)_ **Gegeven** een voorstel
   **Wanneer** het klaar is
   **Dan** vertrekt elke technieker ten vroegste op zijn startuur op het depot (US-27), eindigt zijn dag met de rit terug naar het
   depot, en blijven alle taken binnen de werkuren van de technieker (zodra die gekend zijn, V27, A37).
-- **US-22 AC-5**: **Gegeven** het berekenen duurt even
+- **US-22 AC-5:** **Gegeven** het berekenen duurt even
   **Wanneer** ik wacht
   **Dan** zie ik dat het voorstel berekend wordt, en kan ik intussen de kalender gewoon bekijken.
-- **US-22 AC-6** _(nieuw in 3.1)_: **Gegeven** ik vraag een voorstel voor dinsdag en woensdag, voor Kevin en Sarah
+- **US-22 AC-6:** _(nieuw in 3.1)_ **Gegeven** ik vraag een voorstel voor dinsdag en woensdag, voor Kevin en Sarah
   **Wanneer** een taak van Kevin op dinsdag minder rijden geeft bij Sarah op woensdag
   **Dan** mag het voorstel die taak naar Sarah op woensdag verschuiven, binnen de gekozen periode en techniekers, en
   nooit naar een uitgeschakelde technieker (A31).
-- **US-22 AC-7** _(nieuw in 3.2)_: **Gegeven** ik vraag een voorstel en kies dat de techniekers uiterlijk om 17:00 terug
+- **US-22 AC-7:** _(nieuw in 3.2)_ **Gegeven** ik vraag een voorstel en kies dat de techniekers uiterlijk om 17:00 terug
   op het depot moeten zijn
   **Wanneer** het voorstel klaar is
   **Dan** komt geen enkele technieker in het voorstel na 17:00 terug op het depot, en zegt het voorstel welke taken
   daardoor niet ingepland konden worden (A37). _(Aangevuld in 3.4, aanname A43:)_ een toegewezen taak die niet in de
   periode past, blijft op haar huidige plaats (technieker, dag en uur) en staat in het voorstel als "niet ingepland";
   een open taak blijft Open.
-- **US-22 AC-8** _(nieuw in 3.3)_: **Gegeven** er is een taak met status "Open" (nog aan niemand toegewezen) met een
+- **US-22 AC-8:** _(nieuw in 3.3)_ **Gegeven** er is een taak met status "Open" (nog aan niemand toegewezen) met een
   datum in de gekozen periode
   **Wanneer** ik een voorstel vraag
   **Dan** mag het voorstel die taak aan een van de gekozen, actieve techniekers geven, met een dag en een aankomstuur;
@@ -921,6 +947,8 @@ _Gewijzigd in versie 3.3:_ AC-8 nieuw: het voorstel mag ook taken toewijzen die 
 
 ### US-23 Voorstel bekijken en aanvaarden of verwerpen (Must) _nieuw in versie 3, gewijzigd in 3.1, 3.2 en 3.4_
 
+**Status:** Gepland (issue #249).
+
 **Als** kantoormedewerker **wil ik** het voorstel eerst naast de huidige planning zien en het dan aanvaarden of verwerpen **zodat** er niets verandert zonder dat ik het goedkeur.
 Bron: kantoormedewerker start de planning (antwoord op V33, 21/12/2026); dat het eerst een voorstel is dat kantoor
 aanvaardt, blijft een aanname (A30), te bevestigen door Jurgen.
@@ -928,53 +956,59 @@ aanvaardt, blijft een aanname (A30), te bevestigen door Jurgen.
 _Gewijzigd in versie 3.1:_ AC-1 toont ook technieker en dag, omdat het voorstel die mag veranderen (antwoord op V34).
 _Gewijzigd in versie 3.2 (review):_ AC-2: bij aanvaarden veranderen ook technieker en dag.
 
-- **US-23 AC-1** _(gewijzigd in 3.1)_: **Gegeven** een voorstel voor Kevin en Sarah op dinsdag en woensdag
+- **US-23 AC-1:** _(gewijzigd in 3.1)_ **Gegeven** een voorstel voor Kevin en Sarah op dinsdag en woensdag
   **Wanneer** ik het bekijk
   **Dan** zie ik per taak de huidige en de voorgestelde technieker, dag en gepland uur, met de verschoven taken
   duidelijk aangeduid, en de totale reistijd nu en volgens het voorstel (bv. "4u10 nu, 2u55 met dit voorstel").
-- **US-23 AC-2** _(gewijzigd in 3.2 en 3.4)_: **Gegeven** het voorstel
+- **US-23 AC-2:** _(gewijzigd in 3.2 en 3.4)_ **Gegeven** het voorstel
   **Wanneer** ik "Aanvaarden" kies
   **Dan** krijgen de taken de voorgestelde technieker, dag en aankomstuur, verschijnen verschoven taken bij de nieuwe
   technieker in "Mijn taken", en staat elke gewijzigde taak in het auditlogboek volgens ADR-0007. Dat geldt altijd,
   ook als US-21 (Should) niet gebouwd is; US-21 AC-2 voegt daar enkel de herkenbare gebeurtenis "aanvaard voorstel" aan
   toe.
-- **US-23 AC-3**: **Gegeven** het voorstel
+- **US-23 AC-3:** **Gegeven** het voorstel
   **Wanneer** ik "Verwerpen" kies of het venster sluit
   **Dan** verandert er niets aan de planning.
-- **US-23 AC-4**: **Gegeven** een taak in het voorstel werd intussen gewijzigd of opgepikt
+- **US-23 AC-4:** **Gegeven** een taak in het voorstel werd intussen gewijzigd of opgepikt
   **Wanneer** ik "Aanvaarden" kies
   **Dan** wordt het voorstel niet toegepast, en zie ik welke taak intussen veranderde, met de vraag een nieuw voorstel
   te maken.
 
 ### US-24 Verwachte file op het moment van de rit (Must) _nieuw in versie 3_
 
+**Status:** Gepland (issue #249).
+
 **Als** backoffice-medewerker **wil ik** dat het voorstel rekent met de verwachte drukte op het tijdstip van elke rit **zodat** de planning ook in de spits klopt.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("Hij moet ook rekening houden met de verwachte file op het moment van de ritten").
 
-- **US-24 AC-1**: **Gegeven** een rit van Turnhout naar Antwerpen die om 08:00 langer duurt dan om 10:00
+- **US-24 AC-1:** **Gegeven** een rit van Turnhout naar Antwerpen die om 08:00 langer duurt dan om 10:00
   **Wanneer** het voorstel die rit plant
   **Dan** rekent het met de verwachte rijtijd voor het geplande vertrekuur, niet met één vaste rijtijd.
-- **US-24 AC-2**: **Gegeven** een voorstel
+- **US-24 AC-2:** **Gegeven** een voorstel
   **Wanneer** ik een reistijd bekijk
   **Dan** zie ik dat het om een verwachting gaat voor dat tijdstip, en niet om de file van dit moment.
-- **US-24 AC-3**: **Gegeven** een dag waarvoor de dienst (nog) geen verwachting kan geven (bv. ver in de toekomst)
+- **US-24 AC-3:** **Gegeven** een dag waarvoor de dienst (nog) geen verwachting kan geven (bv. ver in de toekomst)
   **Wanneer** ik een voorstel vraag
   **Dan** rekent het met de gewone rijtijd, en zegt het voorstel dat er zonder file-verwachting gerekend is (V38).
 
 ### US-25 Uitleg bij het voorstel in gewone taal (Could) _nieuw in versie 3_
 
+**Status:** Gepland (issue #249).
+
 **Als** backoffice-medewerker **wil ik** een korte uitleg bij het voorstel **zodat** ik begrijp waarom de volgorde zo is en het voorstel kan vertrouwen.
 Bron: wijzigingsvraag van Jurgen ("mbv een AI agent?"); zie hoofdstuk 14 over de rol van AI. Niet nodig om deel 3 te leveren.
 
-- **US-25 AC-1**: **Gegeven** een voorstel
+- **US-25 AC-1:** **Gegeven** een voorstel
   **Wanneer** ik "Waarom deze volgorde?" kies
   **Dan** zie ik een korte uitleg, bv. "De taak in Geel staat eerst omdat de rit naar Antwerpen na 9 uur 20 minuten
   korter is."
-- **US-25 AC-2**: **Gegeven** de uitleg
+- **US-25 AC-2:** **Gegeven** de uitleg
   **Wanneer** ze gemaakt wordt
   **Dan** gebruikt ze enkel gemeenten, tijden en taaknummers, geen klantnamen, telefoonnummers, instructies of notities (hoofdstuk 13).
 
 ### US-26 Taak vastzetten (Could) _nieuw in versie 3, gewijzigd in 3.3_
+
+**Status:** Gepland (issue #249).
 
 **Als** backoffice-medewerker **wil ik** een taak vastzetten op haar dag, uur en technieker **zodat** de automatische planning ze laat staan als ik dat om een eigen reden wil.
 Bron: afgeleid; de klant vroeg dit niet. Er zijn geen vaste afspraken met klanten die de planning niet mag verschuiven
@@ -983,13 +1017,13 @@ Bron: afgeleid; de klant vroeg dit niet. Er zijn geen vaste afspraken met klante
 _Gewijzigd in versie 3.3:_ prioriteit van Should naar **Could**, en het doel is niet meer "een afspraak met de klant
 beschermen" maar een gemak voor kantoor. **Waarom**: antwoord op V28. De criteria blijven gelijk (A39).
 
-- **US-26 AC-1**: **Gegeven** een taak die ik vastzet
+- **US-26 AC-1:** **Gegeven** een taak die ik vastzet
   **Wanneer** ik de kalender bekijk
   **Dan** heeft het blok een slotje met het woord "vast".
-- **US-26 AC-2**: **Gegeven** een vastgezette taak
+- **US-26 AC-2:** **Gegeven** een vastgezette taak
   **Wanneer** ik een automatisch voorstel vraag
   **Dan** blijft ze op haar uur, en plant het voorstel de andere taken eromheen.
-- **US-26 AC-3**: **Gegeven** een vastgezette taak
+- **US-26 AC-3:** **Gegeven** een vastgezette taak
   **Wanneer** ik ze zelf versleep
   **Dan** mag dat, met de vraag "Deze taak staat vast. Toch verplaatsen?".
 

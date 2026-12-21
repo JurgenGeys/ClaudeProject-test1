@@ -130,7 +130,7 @@ test.describe("the task page (B3)", () => {
     await expect(page).toHaveURL(`/tasks/${number}/edit`);
   });
 
-  test("an afgewerkt task shows the completion with the correction, and has no Bewerken", async ({
+  test("US-04 AC-3, US-06 AC-4: an afgewerkt task shows the completion with the correction, and has no Bewerken", async ({
     page,
     token,
     technicians: { kevin },
@@ -235,7 +235,7 @@ test.describe("the task page (B3)", () => {
 const technicianId = (user: TestUser) => readProfileId(user.email);
 
 test.describe("editing a task (B2, edit mode)", () => {
-  test("a Toegewezen task goes to another technician, and keeps its number", async ({
+  test("US-04 AC-1: a Toegewezen task goes to another technician, and keeps its number", async ({
     page,
     token,
     technicians: { kevin, jens },

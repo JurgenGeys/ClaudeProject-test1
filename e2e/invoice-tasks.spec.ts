@@ -86,7 +86,7 @@ const taskLink = (page: Page, number: number) =>
   page.getByRole("link", { name: new RegExp(`#${number}(?!\\d)`) });
 
 test.describe("marking tasks as invoiced in the overview (B1)", () => {
-  test("tick tasks, see the bar, confirm, and find them under Gefactureerd", async ({
+  test("US-14 AC-1: tick tasks, see the bar, confirm, and find them under Gefactureerd", async ({
     page,
     isMobile,
     technician,
@@ -308,7 +308,7 @@ test.describe("marking tasks as invoiced in the overview (B1)", () => {
 });
 
 test.describe("marking one task as invoiced (B3)", () => {
-  test("mark it, see the locked hours, take the mark off again", async ({
+  test("US-14 AC-3: mark it, see the locked hours, take the mark off again", async ({
     page,
     technician,
     token,

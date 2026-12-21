@@ -36,10 +36,18 @@ Verplichte controles in de ruleset van `main`: <alle zes aanwezig? bevestigd doo
 
 ## 3. Traceerbaarheid: eis, test, CI-bewijs
 
-| Eis (US-xx of beveiligingseis) | Bouwtaak | Test (bestand, naam) | Soort (unit/db/e2e/axe) | CI-bewijs (job, run) | Kan de test falen? (hoe bewezen) | Status |
-| ------------------------------ | -------- | -------------------- | ----------------------- | -------------------- | -------------------------------- | ------ |
+| Eis (US-xx AC-n of beveiligingseis) | Bouwtaak | Test (bestand, naam) | Soort (unit/db/e2e/axe) | CI-bewijs (job, run) | Kan de test falen? (hoe bewezen) | Status |
+| ----------------------------------- | -------- | -------------------- | ----------------------- | -------------------- | -------------------------------- | ------ |
 
-Elke Must-story en elke beveiligingseis staat hier. Een eis zonder test is een open punt (sectie 8).
+Elke Must-story, elk acceptatiecriterium (per id) en elke beveiligingseis staat hier. Een eis zonder test is een open punt (sectie 8).
+
+**Dekking van de acceptatiecriteria** (uit `node scripts/ci/check-ac-coverage.mts`, commit `<hash>`):
+
+| Prioriteit | Criteria | Met test | Zonder test | Waarvan in de baseline (issue) |
+| ---------- | -------- | -------- | ----------- | ------------------------------ |
+| Must       |          |          |             |                                |
+| Should     |          |          |             | n.v.t. (enkel gerapporteerd)   |
+| Could      |          |          |             | n.v.t. (enkel gerapporteerd)   |
 
 ## 4. Beveiliging
 

@@ -56,7 +56,7 @@ async function openDialogFor(page: Page, email: string, name: string | RegExp): 
 }
 
 test.describe("switching off a technician", () => {
-  test("backoffice switches a technician off: no sign-in any more, and a running session is ended", async ({
+  test("US-08 AC-2: backoffice switches a technician off: no sign-in any more, and a running session is ended", async ({
     page,
     newContext,
     baseURL,
@@ -122,7 +122,7 @@ test.describe("switching off a technician", () => {
     }
   });
 
-  test("a technician with open tasks cannot be switched off, also not when the tasks came after the page loaded", async ({
+  test("US-08 AC-3: a technician with open tasks cannot be switched off, also not when the tasks came after the page loaded", async ({
     page,
     technician,
   }) => {
