@@ -47,7 +47,8 @@ function param(url: URL, key: string): string | string[] | undefined {
  * halfway (a row that cannot be written, a timeout, the memory limit of the function) ends the
  * stream with an error or cuts the connection: the browser sees a failed download, not a short
  * file that looks complete. The page then shows "Het bestand kon niet worden gemaakt"; the audit
- * event is already there (see above) and says "success". A failure in the stream is logged.
+ * event is already there (see above) and says "success". A row that cannot be written is logged
+ * here (error type only); a timeout or the memory limit stops the function, and only the platform logs that.
  */
 export async function GET(request: NextRequest) {
   let actor: CurrentUser;

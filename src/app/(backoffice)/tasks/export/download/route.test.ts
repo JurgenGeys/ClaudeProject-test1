@@ -130,8 +130,10 @@ describe("GET /tasks/export/download", () => {
     const reader = response.body!.getReader();
     await reader.read(); // the header line comes out
     await expect(reader.read()).rejects.toThrow(/Invalid date/);
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("Export stream failed"));
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("Geheim");
+    expect(console.error).toHaveBeenCalledWith("Export stream failed: RangeError");
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).not.toContain("geen datum");
+    expect(logged).not.toContain("Geheim");
   });
 
   it("writes the audit event before the first byte is read", async () => {
