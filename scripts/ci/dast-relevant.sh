@@ -14,7 +14,7 @@ base="${2:-}"
 head="${3:-HEAD}"
 
 emit() {
-  if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "scan=$1" >> "$GITHUB_OUTPUT"; else echo "scan=$1"; fi
+  if [[ -n "${GITHUB_OUTPUT:-}" ]]; then echo "scan=$1" >> "$GITHUB_OUTPUT"; else echo "scan=$1"; fi
 }
 
 # True when the path certainly has no influence on the scan. Everything else is relevant, so a
@@ -33,13 +33,13 @@ is_irrelevant() {
   esac
 }
 
-if [ "$event" != "pull_request" ]; then
+if [[ "$event" != "pull_request" ]]; then
   echo "Event '$event' always scans."
   emit true
   exit 0
 fi
 
-if [ -z "$base" ] || ! git rev-parse -q --verify "$base^{commit}" > /dev/null 2>&1; then
+if [[ -z "$base" ]] || ! git rev-parse -q --verify "$base^{commit}" > /dev/null 2>&1; then
   echo "Base commit unknown or empty; scanning to be safe."
   emit true
   exit 0
@@ -61,7 +61,7 @@ while IFS= read -r -d '' file; do
   if is_irrelevant "$file"; then skipped+=("$file"); else relevant+=("$file"); fi
 done < "$list"
 
-if [ "${#relevant[@]}" -gt 0 ]; then
+if [[ "${#relevant[@]}" -gt 0 ]]; then
   echo "Relevant changes, the scan runs. Relevant files:"
   for file in "${relevant[@]}"; do printf -- '- %q\n' "$file"; done
   emit true
@@ -75,5 +75,5 @@ summary() {
 echo "scan overgeslagen: geen relevante wijzigingen"
 echo "Changed files, none of them relevant:"
 for file in "${skipped[@]}"; do printf -- '- %q\n' "$file"; done
-if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then summary >> "$GITHUB_STEP_SUMMARY"; fi
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then summary >> "$GITHUB_STEP_SUMMARY"; fi
 emit false

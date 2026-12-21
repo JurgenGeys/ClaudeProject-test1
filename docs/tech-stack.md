@@ -112,6 +112,22 @@ genegeerd met een `nosemgrep`-commentaar en een motivatie, na goedkeuring van Ju
 
 Een pull request met een falende stap wordt niet gemerged.
 
+### Informatieve tweede opinie (geen verplichte check)
+
+Naast de verplichte scans lopen twee gratis tools mee als tweede mening. Ze blokkeren niets en zijn geen
+verplichte status check:
+
+- **SonarQube Cloud** (gratis) met automatische analyse; instellingen in `.sonarcloud.properties` (alles wordt geanalyseerd,
+  ook `.github/`, `.zap/` en de configbestanden in de root; `*.test.*`, `e2e/` en `zap/` tellen als test; `docs/**` met de
+  HTML-mockups wordt niet geanalyseerd). Testdekking importeren kan niet met
+  automatische analyse: daarvoor is een analyse in CI nodig (nieuwe stap in CI-configuratie, dus eerst goedkeuring
+  van Jurgen). Dekking wordt dus niet getoond in SonarQube; de tests zelf blijven de bron.
+- **Aikido** (gratis).
+
+Een agent beoordeelt elke bevinding van deze tools. Het wordt een issue (en een fix), of een gemotiveerd vals
+alarm: de motivatie staat in de pull request of het issue. Een vals alarm in SonarQube Cloud kan enkel Jurgen in de
+SonarQube-UI als "false positive" markeren; agents doen dat niet.
+
 ## Open beslissingen
 
 Geen open keuzes in dit overzicht. (Hosting is beslist door Jurgen op 26/11/2026: zie ADR-0004.)

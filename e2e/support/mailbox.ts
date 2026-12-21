@@ -15,7 +15,12 @@ function mailUrl(): string {
   if (hostname !== "127.0.0.1" && hostname !== "localhost") {
     throw new Error(`E2E_MAIL_URL must point to this machine, not to ${hostname}.`);
   }
-  return base.replace(/\/+$/, "");
+  // Strip trailing slashes with a loop: a regex like `/\/+$/` can backtrack quadratically.
+  let end = base.length;
+  while (end > 0 && base[end - 1] === "/") {
+    end -= 1;
+  }
+  return base.slice(0, end);
 }
 
 type MailpitSearch = { messages?: { ID: string; Subject?: string }[] };
@@ -94,7 +99,9 @@ export async function countMails(email: string): Promise<number> {
 export async function mailSubjects(email: string): Promise<string[]> {
   const query = encodeURIComponent(`to:"${email}"`);
   const found = await getJson<MailpitSearch>(`${mailUrl()}/api/v1/search?query=${query}`);
-  return (found.messages ?? []).map((message) => message.Subject ?? "").sort();
+  return (found.messages ?? [])
+    .map((message) => message.Subject ?? "")
+    .sort((a, b) => a.localeCompare(b, "en"));
 }
 
 /**

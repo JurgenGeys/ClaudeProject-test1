@@ -18,7 +18,7 @@ fail() {
   exit 1
 }
 
-[ "$#" -eq 3 ] || fail "usage: check-findings.sh <alerts.json> <rules.tsv> <site>"
+[[ "$#" -eq 3 ]] || fail "usage: check-findings.sh <alerts.json> <rules.tsv> <site>"
 alerts_file="$1"
 rules="$2"
 site="$3"
@@ -29,7 +29,7 @@ site="$3"
 # matches, the instance is a WARN and fails the job.
 rule_ids=() rule_acts=() rule_kinds=() rule_regexes=()
 line_no=0
-while IFS= read -r line || [ -n "$line" ]; do
+while IFS= read -r line || [[ -n "$line" ]]; do
   line_no=$((line_no + 1))
   case "$line" in '' | '#'*) continue ;; esac
   id="" act="" rx="" desc=""
@@ -40,8 +40,8 @@ while IFS= read -r line || [ -n "$line" ]; do
     IGNORE | INFO | WARN | FAIL) ;;
     *) fail "$where: action '$act' is not exactly IGNORE, INFO, WARN or FAIL" ;;
   esac
-  [ -n "$rx" ] || fail "$where: the third column is a regex, or - for none"
-  [ -n "$desc" ] || fail "$where: the fourth column is the description (four tab separated columns)"
+  [[ -n "$rx" ]] || fail "$where: the third column is a regex, or - for none"
+  [[ -n "$desc" ]] || fail "$where: the fourth column is the description (four tab separated columns)"
   # The selector: "-" (any instance), "<regex>" (matches the param or the address, the original
   # format), "name=<regex>" (matches the alert name) or "alertRef=<regex>" (matches the alert
   # reference, for example 10055-4).
@@ -50,23 +50,23 @@ while IFS= read -r line || [ -n "$line" ]; do
     name=*) kind="name" rx="${rx#name=}" ;;
     alertRef=*) kind="alertRef" rx="${rx#alertRef=}" ;;
   esac
-  [ -n "$rx" ] || fail "$where: the regex after name= or alertRef= is empty"
+  [[ -n "$rx" ]] || fail "$where: the regex after name= or alertRef= is empty"
   # name= and alertRef= must match the whole value: an unanchored regex would also accept every
   # other variant whose name merely contains it. (The original selector, on param or address, is
   # a looser format and stays as it was.)
-  if [ "$kind" != "url" ] && [ "$rx" != "-" ]; then
+  if [[ "$kind" != "url" ]] && [[ "$rx" != "-" ]]; then
     [[ "$rx" == ^* && "$rx" == *'$' && "$rx" != *'\$' ]] \
       || fail "$where: the regex after $kind= must be anchored, written as ^...\$ (it is '$rx')"
   fi
-  if [ "$rx" != "-" ]; then
+  if [[ "$rx" != "-" ]]; then
     status=0
     [[ "" =~ $rx ]] || status=$?
-    [ "$status" -ne 2 ] || fail "$where: '$rx' is not a valid regular expression"
-  elif [ "$kind" != "url" ]; then
+    [[ "$status" -ne 2 ]] || fail "$where: '$rx' is not a valid regular expression"
+  elif [[ "$kind" != "url" ]]; then
     fail "$where: name= and alertRef= need a regex, not -"
   fi
   for i in "${!rule_ids[@]}"; do
-    if [ "${rule_ids[$i]}" = "$id" ] && [ "${rule_kinds[$i]}" = "$kind" ] && [ "${rule_regexes[$i]}" = "$rx" ]; then
+    if [[ "${rule_ids[$i]}" = "$id" ]] && [[ "${rule_kinds[$i]}" = "$kind" ]] && [[ "${rule_regexes[$i]}" = "$rx" ]]; then
       fail "$where: rule $id is listed twice with the same selector"
     fi
   done
@@ -94,7 +94,7 @@ jq -r --arg site "$site" '
 # such as 10049 or 10111, see the rules file). Zero alerts means that ZAP did not inspect anything,
 # for instance because its scan rules failed to load after the automatic add-on update, and that
 # must not look like "No findings".
-[ -s "$instances" ] \
+[[ -s "$instances" ]] \
   || fail "ZAP reported no alerts at all for $site: the scan rules probably did not run (an empty list is not a clean scan)"
 
 # --- Per instance: the action of the first rule line whose selector matches ----------------------
@@ -105,25 +105,25 @@ failures=0
 while IFS=$'\t' read -r id ref risk name param uri; do
   act="WARN" # no line matches: not accepted
   value="$param"
-  [ "$value" != "-" ] || value=""
+  [[ "$value" != "-" ]] || value=""
   for i in "${!rule_ids[@]}"; do
-    [ "${rule_ids[$i]}" = "$id" ] || continue
+    [[ "${rule_ids[$i]}" = "$id" ]] || continue
     rx="${rule_regexes[$i]}"
     matched=0
     case "${rule_kinds[$i]}" in
       url)
-        if [ "$rx" = "-" ] || [[ "$value" =~ $rx ]] || [[ "$uri" =~ $rx ]]; then matched=1; fi
+        if [[ "$rx" = "-" ]] || [[ "$value" =~ $rx ]] || [[ "$uri" =~ $rx ]]; then matched=1; fi
         ;;
       name) if [[ "$name" =~ $rx ]]; then matched=1; fi ;;
       alertRef) if [[ "$ref" =~ $rx ]]; then matched=1; fi ;;
     esac
-    if [ "$matched" -eq 1 ]; then
+    if [[ "$matched" -eq 1 ]]; then
       act="${rule_acts[$i]}"
       break
     fi
   done
   key="$id $ref $act"
-  if [ -z "${count[$key]+set}" ]; then
+  if [[ -z "${count[$key]+set}" ]]; then
     count[$key]=0
     keys+=("$key")
     key_id[$key]="$id"
@@ -134,11 +134,11 @@ while IFS=$'\t' read -r id ref risk name param uri; do
     uris[$key]=""
   fi
   count[$key]=$((count[$key] + 1))
-  if [ -z "${seen[$key|p|$param]+set}" ]; then
+  if [[ -z "${seen[$key|p|$param]+set}" ]]; then
     seen[$key|p|$param]=1
     params[$key]+="${params[$key]:+, }$param"
   fi
-  if [ -z "${seen[$key|u|$uri]+set}" ]; then
+  if [[ -z "${seen[$key|u|$uri]+set}" ]]; then
     seen[$key|u|$uri]=1
     uris[$key]+="${uris[$key]:+, }$uri"
   fi
@@ -157,20 +157,20 @@ for key in "${keys[@]}"; do
   id="${key_id[$key]}"
   act="${key_act[$key]}"
   note=""
-  if [ "$act" = "WARN" ]; then
+  if [[ "$act" = "WARN" ]]; then
     for i in "${!rule_ids[@]}"; do
-      if [ "${rule_ids[$i]}" = "$id" ] && [ "${rule_acts[$i]}" != "WARN" ] && [ "${rule_acts[$i]}" != "FAIL" ]; then
+      if [[ "${rule_ids[$i]}" = "$id" ]] && [[ "${rule_acts[$i]}" != "WARN" ]] && [[ "${rule_acts[$i]}" != "FAIL" ]]; then
         note=" (outside the accepted cases of rule $id)"
       fi
     done
   fi
   ref="${key#* }"
   ref="${ref% *}"
-  [ "$ref" = "-" ] || id="$id/$ref"
+  [[ "$ref" = "-" ]] || id="$id/$ref"
   echo "| ${risks[$key]} | ${names[$key]} ($id) | ${count[$key]} | $act$note | ${params[$key]} | ${uris[$key]} |" >> "$summary"
   echo "$act$note: ${names[$key]} [$id] x ${count[$key]}; param: ${params[$key]}; addresses: ${uris[$key]}"
 done
 
-if [ "$failures" -ne 0 ]; then
+if [[ "$failures" -ne 0 ]]; then
   fail "$failures finding instance(s) are not accepted in $rules"
 fi
