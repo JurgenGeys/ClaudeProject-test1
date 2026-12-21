@@ -59,7 +59,10 @@ export async function queryCustomerList(
   const pageCount = Math.max(1, Math.ceil(total / CUSTOMER_PAGE_SIZE));
   const page = Math.min(Math.max(1, requested.page), pageCount);
 
-  const rows = await db
+  // The page of customers first, and only then their tasks: counting the tasks of all customers
+  // before cutting the page (a join over the whole `tasks` table) took 130 to 180 ms with 250 000
+  // tasks and grows with them; this way only the tasks of the 50 customers on the page are read.
+  const pageOfCustomers = db
     .select({
       id: customers.id,
       name: customers.name,
@@ -67,18 +70,38 @@ export async function queryCustomerList(
       postalCode: customers.postalCode,
       city: customers.city,
       phone: customers.phone,
+    })
+    .from(customers)
+    .where(where)
+    .orderBy(asc(sql`lower(${customers.name})`), asc(customers.id))
+    .limit(CUSTOMER_PAGE_SIZE)
+    .offset((page - 1) * CUSTOMER_PAGE_SIZE)
+    .as("customer_page");
+
+  const rows = await db
+    .select({
+      id: pageOfCustomers.id,
+      name: pageOfCustomers.name,
+      street: pageOfCustomers.street,
+      postalCode: pageOfCustomers.postalCode,
+      city: pageOfCustomers.city,
+      phone: pageOfCustomers.phone,
       taskCount: sql<number>`count(${tasks.id})::int`,
       lastTaskDate: sql<
         string | null
       >`max(${tasks.scheduledDate}) filter (where ${tasks.status} in ('completed', 'invoiced'))`,
     })
-    .from(customers)
-    .leftJoin(tasks, eq(tasks.customerId, customers.id))
-    .where(where)
-    .groupBy(customers.id)
-    .orderBy(asc(sql`lower(${customers.name})`), asc(customers.id))
-    .limit(CUSTOMER_PAGE_SIZE)
-    .offset((page - 1) * CUSTOMER_PAGE_SIZE);
+    .from(pageOfCustomers)
+    .leftJoin(tasks, eq(tasks.customerId, pageOfCustomers.id))
+    .groupBy(
+      pageOfCustomers.id,
+      pageOfCustomers.name,
+      pageOfCustomers.street,
+      pageOfCustomers.postalCode,
+      pageOfCustomers.city,
+      pageOfCustomers.phone,
+    )
+    .orderBy(asc(sql`lower(${pageOfCustomers.name})`), asc(pageOfCustomers.id));
 
   return {
     params: { q: requested.q, page },

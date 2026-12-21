@@ -1,6 +1,19 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lte,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { getDb, type Database } from "@/db/client";
@@ -116,20 +129,12 @@ const COMPLETION_DAY_STATUSES = ["completed", "invoiced"] as const satisfies rea
  */
 function extraConditions(filters: TaskOverviewFilters): SQL[] {
   const conditions: SQL[] = [];
-  const applyPeriod = !isPeriodReversed(filters);
   if (filters.technician) {
     conditions.push(eq(tasks.assigneeId, filters.technician));
   }
-  if (applyPeriod && (filters.from || filters.to)) {
-    const planned: SQL[] = [];
-    if (filters.from) {
-      planned.push(gte(tasks.scheduledDate, filters.from));
-    }
-    if (filters.to) {
-      planned.push(lte(tasks.scheduledDate, filters.to));
-    }
+  if (periodApplies(filters)) {
     const period = or(
-      and(notInArray(tasks.status, [...COMPLETION_DAY_STATUSES]), ...planned),
+      and(notInArray(tasks.status, [...COMPLETION_DAY_STATUSES]), ...plannedDayConditions(filters)),
       and(
         inArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
         ...completedBetween(filters.from, filters.to),
@@ -140,6 +145,97 @@ function extraConditions(filters: TaskOverviewFilters): SQL[] {
     }
   }
   return conditions;
+}
+
+/** Whether a period filter is set and possible (an end before the start is not applied). */
+function periodApplies(filters: TaskOverviewFilters): boolean {
+  return (filters.from !== null || filters.to !== null) && !isPeriodReversed(filters);
+}
+
+/** The period as conditions on the planned day. */
+function plannedDayConditions(filters: TaskOverviewFilters): SQL[] {
+  const planned: SQL[] = [];
+  if (filters.from) {
+    planned.push(gte(tasks.scheduledDate, filters.from));
+  }
+  if (filters.to) {
+    planned.push(lte(tasks.scheduledDate, filters.to));
+  }
+  return planned;
+}
+
+type StatusCount = { status: TaskStatus; total: number };
+
+/**
+ * The number of tasks per status under the technician and period filters (not the tab).
+ *
+ * Without a period it is one query. With a period it is two, added up: the tasks that go by the
+ * planned day (read through the index on the planned day) and those that go by the day of
+ * completing (read through the index on `completed_at`). The same numbers as one query with the
+ * "or" of both periods, but that one cannot use an index (the two conditions are on two tables) and
+ * read all 250 000 tasks of the volume seed: 160 to 195 ms on every page view, against some 10 ms.
+ */
+async function countPerStatus(
+  db: Pick<Database, "select">,
+  filters: TaskOverviewFilters,
+): Promise<Partial<Record<TaskStatus, number>>> {
+  const technician = filters.technician ? eq(tasks.assigneeId, filters.technician) : undefined;
+  const total = sql<number>`count(*)::int`;
+  let groups: StatusCount[][];
+  if (periodApplies(filters)) {
+    groups = await Promise.all([
+      db
+        .select({ status: tasks.status, total })
+        .from(tasks)
+        .where(
+          and(
+            technician,
+            notInArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
+            ...plannedDayConditions(filters),
+          ),
+        )
+        .groupBy(tasks.status),
+      db
+        .select({ status: tasks.status, total })
+        .from(tasks)
+        .innerJoin(taskCompletions, eq(taskCompletions.taskId, tasks.id))
+        .where(
+          and(
+            technician,
+            inArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
+            ...completedBetween(filters.from, filters.to),
+          ),
+        )
+        .groupBy(tasks.status),
+    ]);
+  } else {
+    groups = [
+      await db
+        .select({ status: tasks.status, total })
+        .from(tasks)
+        .where(technician)
+        .groupBy(tasks.status),
+    ];
+  }
+
+  const perStatus: Partial<Record<TaskStatus, number>> = {};
+  for (const { status, total: count } of groups.flat()) {
+    if (taskStatuses.includes(status)) {
+      perStatus[status] = (perStatus[status] ?? 0) + count;
+    }
+  }
+  return perStatus;
+}
+
+/**
+ * On the tabs Afgewerkt and Gefactureerd every task has a completion (design chapter 5), and the
+ * list is sorted by the moment of completing. Saying so ("has a completion") turns the left join
+ * into an inner join, which lets the database walk the index on `completed_at` and stop after one
+ * page. Without it, it joined and sorted all 235 000 invoiced tasks of the volume seed: 400 to
+ * 800 ms for the first page, against 6 ms now.
+ */
+function requiresCompletion(tab: TaskOverviewFilters["tab"]): SQL | undefined {
+  return tab === "completed" || tab === "invoiced" ? isNotNull(taskCompletions.taskId) : undefined;
 }
 
 function tabCondition(tab: TaskOverviewFilters["tab"]): SQL | undefined {
@@ -174,22 +270,10 @@ export async function queryTaskOverview(
 
   const assignee = alias(profiles, "assignee");
 
-  const [perStatus, anyTask] = await Promise.all([
-    db
-      .select({ status: tasks.status, total: sql<number>`count(*)::int` })
-      .from(tasks)
-      .leftJoin(taskCompletions, eq(taskCompletions.taskId, tasks.id))
-      .where(and(...extra))
-      .groupBy(tasks.status),
+  const [perStatusMap, anyTask] = await Promise.all([
+    countPerStatus(db, filters),
     db.select({ id: tasks.id }).from(tasks).limit(1),
   ]);
-
-  const perStatusMap: Partial<Record<TaskStatus, number>> = {};
-  for (const { status, total } of perStatus) {
-    if (taskStatuses.includes(status)) {
-      perStatusMap[status] = total;
-    }
-  }
   const counts = countsPerTab(perStatusMap);
 
   // A page that is too high (a bookmark, or tasks that were removed from the tab) shows the last one.
@@ -221,7 +305,7 @@ export async function queryTaskOverview(
     .innerJoin(customers, eq(customers.id, tasks.customerId))
     .leftJoin(assignee, eq(assignee.id, tasks.assigneeId))
     .leftJoin(taskCompletions, eq(taskCompletions.taskId, tasks.id))
-    .where(and(tabCondition(filters.tab), ...extra))
+    .where(and(tabCondition(filters.tab), requiresCompletion(filters.tab), ...extra))
     .orderBy(...orderBy(filters.tab))
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE);

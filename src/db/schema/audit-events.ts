@@ -49,6 +49,9 @@ export const auditEvents = pgTable(
     ),
     // Clean-up and overviews.
     index("audit_events_occurred_at_idx").on(table.occurredAt),
+    // "What happened of this kind?" (README, "Het auditlogboek raadplegen": auth_ban_repaired,
+    // session_expired, exports, access_denied). Without it these queries read the whole log.
+    index("audit_events_action_occurred_at_idx").on(table.action, table.occurredAt),
     // "What did this user do?"
     index("audit_events_actor_occurred_at_idx").on(table.actorId, table.occurredAt),
     // "What happened to this task?"
