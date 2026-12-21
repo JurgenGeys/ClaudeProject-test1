@@ -111,6 +111,12 @@ Meetdefinitie (reproduceerbaar via de API van sonarcloud.io; project `JurgenGeys
 - Schemawijzigingen enkel via Drizzle-migraties in de repository, nooit manueel in het Supabase-dashboard.
 - De service role key enkel server-side; nooit in client-code of in een `NEXT_PUBLIC_`-variabele.
 - Geen eigen loginsysteem: gebruikers en wachtwoorden via Supabase Auth.
+- Verbindingen: elke serverless-instantie opent een eigen pool, dus de pool is klein en begrensd (`DATABASE_POOL_OPTIONS` in
+  `src/db/client.ts`: hoogstens 5 verbindingen per instantie, een inactieve verbinding sluit na 20 seconden). Zonder grens
+  kan een piek aan instanties de verbindingslimiet van Supabase opgebruiken; de database zelf heeft ruim voldoende aan weinig
+  verbindingen. De limiet van het abonnement (transaction pooler) controleer je in het Supabase-dashboard.
+- Bovengrenzen op lijsten: het takenoverzicht toont hoogstens 2 000 taken (`MAX_OVERVIEW_ROWS`), een CSV-export hoogstens
+  20 000 rijen (`MAX_EXPORT_ROWS`). Boven de grens volgt een melding, geen stil afgekapt resultaat.
 - Ook de rechtstreekse weg naar de Auth-API volgt onze wachtwoordregels: in elk Supabase-project staat "Secure password
   change" aan en is de minimale wachtwoordlengte gelijk aan `PASSWORD_MIN_LENGTH` (12 tekens, ASVS 2.1.1, beslist door Jurgen op
   21/12/2026, issue #203; zie de README-checklist; lokaal in `supabase/config.toml`). Bestaande wachtwoorden die korter

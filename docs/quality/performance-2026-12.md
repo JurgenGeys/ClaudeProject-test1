@@ -76,21 +76,21 @@ de rijen groter, niet het aantal.
 Tijden in milliseconden, voor een scherm: alle queries samen, op één en dezelfde lokale machine (2 vCPU, PostgreSQL 16) voor en na.
 "CI" is de tijd na de aanpassing op de GitHub-runner (4 vCPU).
 
-| Scherm                                                   |        Voor | Na (lokaal) | Na (CI) | Aanpassing                                                                                                                  |
-| -------------------------------------------------------- | ----------: | ----------: | ------: | --------------------------------------------------------------------------------------------------------------------------- |
-| Takenoverzicht, tab Gefactureerd, pagina 1               |         376 |          33 |      15 | De lijst vereist een afmelding: de database loopt nu door de index op `completed_at` en stopt na een pagina (400 naar 2 ms) |
-| Idem, pagina 40                                          |         432 |          42 |      27 | Idem                                                                                                                        |
-| Idem, laatste pagina (offset 235 000)                    |         509 |  (begrensd) |       - | Een offset van 235 000 rijen is de kost van de laatste pagina; de grens in PR 2 laat dat niet meer toe                      |
-| Gefactureerd van één technieker                          |         122 |          20 |       5 | Idem                                                                                                                        |
-| Gefactureerd, één maand                                  |         309 |         121 |      49 | Idem, plus de tellingen apart per soort periode (hieronder)                                                                 |
-| Tellingen met een maand als periode (per paginaweergave) | 157 tot 174 |     5 tot 9 | 4 tot 8 | Eén query per soort periode (geplande dag, dag van afmelden) in plaats van één voorwaarde over twee tabellen                |
-| Geannuleerd, één jaar                                    |         165 |         106 |      50 | Idem                                                                                                                        |
-| Alle, één jaar (lijst niet aangepast)                    |         646 |         879 |     386 | De tellingen werden sneller (157 naar ± 10 ms), de lijst niet: ze schommelt tussen 560 en 700 ms lokaal (sectie 5, punt 1)  |
-| Klantenlijst, pagina 1                                   |         184 |          14 |       6 | Eerst de 50 klanten van de pagina, dan pas hun taken tellen (voorheen werden de taken van alle klanten geteld)              |
-| Klantenlijst, pagina 30                                  |         143 |          12 |       5 | Idem                                                                                                                        |
-| Klantenlijst met zoekterm                                |          55 |          19 |      17 | Idem                                                                                                                        |
-| Mijn taken, tab Afgewerkt (drukste technieker)           |          59 |          19 |      15 | De dag van afmelden wordt vergeleken als bereik, niet berekend op de kolom (zelfde Belgische dag, ook bij de klokwijziging) |
-| Vaste queries auditlogboek zonder tijdsgrens             |      6 a 13 |        0,05 |    0,05 | Nieuwe index `(action, occurred_at)`, migratie `0011` (voorheen las de query het hele logboek)                              |
+| Scherm                                                   |        Voor | Na (lokaal) | Na (CI) | Aanpassing                                                                                                                             |
+| -------------------------------------------------------- | ----------: | ----------: | ------: | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Takenoverzicht, tab Gefactureerd, pagina 1               |         376 |          33 |      15 | De lijst vereist een afmelding: de database loopt nu door de index op `completed_at` en stopt na een pagina (400 naar 2 ms)            |
+| Idem, pagina 40                                          |         432 |          42 |      27 | Idem                                                                                                                                   |
+| Idem, laatste pagina (offset 235 000)                    |         509 |  (begrensd) |       - | Een offset van 235 000 rijen is de kost van de laatste pagina; de bovengrens van 2 000 rijen (sectie 5, punt 5) laat dat niet meer toe |
+| Gefactureerd van één technieker                          |         122 |          20 |       5 | Idem                                                                                                                                   |
+| Gefactureerd, één maand                                  |         309 |         121 |      49 | Idem, plus de tellingen apart per soort periode (hieronder)                                                                            |
+| Tellingen met een maand als periode (per paginaweergave) | 157 tot 174 |     5 tot 9 | 4 tot 8 | Eén query per soort periode (geplande dag, dag van afmelden) in plaats van één voorwaarde over twee tabellen                           |
+| Geannuleerd, één jaar                                    |         165 |         106 |      50 | Idem                                                                                                                                   |
+| Alle, één jaar (lijst niet aangepast)                    |         646 |         879 |     386 | De tellingen werden sneller (157 naar ± 10 ms), de lijst niet: ze schommelt tussen 560 en 700 ms lokaal (sectie 5, punt 1)             |
+| Klantenlijst, pagina 1                                   |         184 |          14 |       6 | Eerst de 50 klanten van de pagina, dan pas hun taken tellen (voorheen werden de taken van alle klanten geteld)                         |
+| Klantenlijst, pagina 30                                  |         143 |          12 |       5 | Idem                                                                                                                                   |
+| Klantenlijst met zoekterm                                |          55 |          19 |      17 | Idem                                                                                                                                   |
+| Mijn taken, tab Afgewerkt (drukste technieker)           |          59 |          19 |      15 | De dag van afmelden wordt vergeleken als bereik, niet berekend op de kolom (zelfde Belgische dag, ook bij de klokwijziging)            |
+| Vaste queries auditlogboek zonder tijdsgrens             |      6 a 13 |        0,05 |    0,05 | Nieuwe index `(action, occurred_at)`, migratie `0011` (voorheen las de query het hele logboek)                                         |
 
 Niet veranderd, wel gemeten (lokaal / CI): taakdetail 3 / 2,5 ms; klanten zoeken 1 tot 7 / 1 tot 6 ms; mijn taken "Te doen" 2 / 1 ms; export van
 één maand (1 671 rijen) 17 / 16 ms.
@@ -149,8 +149,11 @@ Volledige tabel met elke query: log van de run, stap "Volume test of the queries
 3. **Klanten zoeken op "bevat"** leest alle klanten. Bij 3 000 klanten 5 ms, bij 12 000 klanten 20 ms; boven ± 10 000 klanten faalt de
    volumetest (scan van 10 000 rijen) en is `pg_trgm` (een extensie, dus een beslissing) het antwoord ([#233](https://github.com/JurgenGeys/ClaudeProject-test1/issues/233)).
 4. **Tellingen per tab lezen elke taak.** Op 250 000 taken 15 tot 50 ms per paginaweergave; lineair met het aantal taken (sectie 6).
-5. **Takenoverzicht zonder bovengrens en export zonder bovengrens.** In PR 2 begrensd (2 000 rijen in de lijst, 20 000 in de export).
-   De export van een heel jaar op deze data heeft 21 193 rijen: boven die grens (zie PR 2).
+5. **Takenoverzicht en export hadden geen bovengrens.** Nu begrensd (voorstel, door Jurgen goedgekeurd met de merge): het overzicht
+   toont hoogstens de eerste 2 000 taken (40 pagina's) met de melding "Er zijn meer dan 2 000 taken in deze periode. Kies een
+   kortere periode of een filter."; een export met meer dan 20 000 rijen geeft geen bestand maar dezelfde soort melding. Een
+   volledige jaarexport op deze data heeft 21 193 rijen en valt dus **boven de grens**: Jurgen beslist of 20 000 de juiste
+   waarde is (bij een kleiner bedrijf is een jaar ruim onder de grens). Ontwerp: `docs/design/taakplanning.md`, B1 en B4.
 
 ## 6. De grens van de huidige opzet
 
@@ -183,7 +186,9 @@ Query-tijden in ms, de zwaarste query van het scherm:
 - Het geheugen is geen probleem: de hele database is 196 MB bij 250 000 taken (739 MB bij 1 000 000), de warme index-delen enkele tientallen MB;
   dat past in de cache van de kleinste compute van Supabase (te controleren in het dashboard van het echte project).
 - **Verbindingen** zijn het eerste echte aandachtspunt van een serverless opstelling, niet de rekenkracht: elke instantie van Vercel
-  opent een eigen verbindingspool (zie de tweede pull request). Een grotere Supabase-compute is nodig als de CPU van de database
+  opent een eigen verbindingspool. Die is nu begrensd op 5 verbindingen per instantie, met een inactiviteitstime-out van 20 seconden
+  (`DATABASE_POOL_OPTIONS` in `src/db/client.ts`, `docs/tech-stack.md`); 20 gelijktijdige instanties gebruiken dan hoogstens 100 verbindingen, en dat
+  moet onder de limiet van de transaction pooler van het Supabase-abonnement blijven (te controleren in het dashboard). Een grotere Supabase-compute is nodig als de CPU van de database
   aanhoudend boven 70 % zit, of als het aantal gelijktijdige verbindingen de limiet van het abonnement raakt; het eerste staat in het
   dashboard van Supabase (Reports), het tweede in `pg_stat_activity`.
 - Een bedrijf met 5 techniekers komt in 10 jaar op ± 60 000 taken: 4 maal onder wat hier gemeten is.
