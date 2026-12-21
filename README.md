@@ -165,8 +165,9 @@ nonce; geprobeerd: geen enkele pagina werd interactief). Hashes kunnen niet, wan
 verzoek. Stijlen: `react-remove-scroll` (onder elke Radix-dialoog, 9 dialogen) zet bij het openen een `<style>` in de
 pagina met een inhoud die niet vastligt; zonder `'unsafe-inline'` in `style-src` zou dat in productie geblokkeerd
 worden. Naast het al toegelaten inline script is het extra risico van inline stijlen verwaarloosbaar. Dit is een
-beslissing van Jurgen: zo gemerged, en een strengere CSP wordt apart uitgezocht in
-[issue #127](https://github.com/JurgenGeys/ClaudeProject-test1/issues/127). ZAP meldt dit als "CSP: script-src
+beslissing van Jurgen: een strengere CSP is uitgezocht en verworpen om de snelheid te behouden, het
+restrisico is aanvaard ([ADR-0009](docs/adr/0009-strenge-csp.md),
+[issue #127](https://github.com/JurgenGeys/ClaudeProject-test1/issues/127)). ZAP meldt dit als "CSP: script-src
 unsafe-inline" en "CSP: style-src unsafe-inline" (regel 10055); precies die twee staan gemotiveerd in `.zap/rules.tsv`.
 
 _Zod zonder JIT._ Zod test bij het maken van een schema of `eval` mag (`new Function("")`); onder deze CSP meldt de

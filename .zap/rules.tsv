@@ -38,8 +38,8 @@
 # `credentialless`: then go back to `require-corp` or triage here.
 90004	FAIL	-	Insufficient Site Isolation Against Spectre Vulnerability (M3, #109)
 
-# CSP: unsafe-inline in script-src and style-src (rule 10055). Decision of Jurgen: accepted for now;
-# a stricter policy is investigated in issue #127.
+# CSP: unsafe-inline in script-src and style-src (rule 10055). Accepted risk (decision of Jurgen, 19/12/2026, ADR-0009,
+# issue #127 closed): a strict policy was investigated and rejected to keep the static shell and the speed.
 # - script-src: Next.js starts React with inline scripts, the nonce approach of the Next.js
 #   documentation does not work with `cacheComponents` (the prerendered shell has no nonce, so the
 #   browser blocks every script; tried in #109), and the inline scripts differ per request, so
