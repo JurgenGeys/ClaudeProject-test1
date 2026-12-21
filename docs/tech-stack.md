@@ -64,18 +64,29 @@ Beslist door Jurgen op 21/12/2026. Geldt voor elk project en elke pull request; 
   sturen), splits het.
 - **Afhankelijkheden in één richting**: UI-component, dan Server Action, dan domeinlogica in `src/lib`, dan database.
   Nooit omgekeerd: `src/lib` importeert niets uit `src/app` of uit een component.
-- **Geen kopie** van meer dan een handvol regels in app-code. Zoek eerst (grep) of een helper of component al bestaat;
-  bestaat die niet, maak dan een gedeelde in plaats van te kopiëren.
-- **Kleine functies** met namen die zeggen wat ze doen. Een functie die je niet in één adem kunt uitleggen, is te groot.
+- **Geen kopie** van meer dan 10 identieke regels in app-code (dat is ook ongeveer wat SonarQube als duplicaat meldt).
+  Zoek eerst (grep) of een helper of component al bestaat; bestaat die niet, maak dan een gedeelde in plaats van te kopiëren.
+- **Kleine functies** met namen die zeggen wat ze doen. Een functie van meer dan ongeveer 50 regels of met een cognitieve
+  complexiteit boven 15 splits je op. De naam beschrijft wat de functie doet, zonder "en" of "of".
 - **Geen dode of uitgecommentarieerde code.** Git bewaart de geschiedenis.
 - **Commentaar legt het waarom uit**, niet het wat.
 - **SOLID waar het zin heeft** in functionele React/TypeScript-code, vooral single responsibility en de richting van
   afhankelijkheden. Geen klassen of interfaces forceren om het patroon.
 
-Meetinstrument: SonarQube Cloud, voorlopig **informatief** (blokkeert geen pull request), voor duplicatie en cognitieve
-complexiteit. Stand op 21/12/2026: duplicatie in app-code 3,0 %; hoogste cognitieve complexiteit 108, in
-`technicians/actions.ts` (issue #209). Automatisch afdwingen via ESLint-grenzen volgt later, met grenzen op basis van
-deze meting. Grenzen worden enkel strenger, nooit soepeler. Zoiets in CI of lint zetten vraagt goedkeuring van Jurgen.
+Meetinstrument: SonarQube Cloud, voorlopig **informatief** (zie "Informatieve tweede opinie" onder de CI-pipeline), voor
+duplicatie en cognitieve complexiteit. Automatisch afdwingen via ESLint-grenzen volgt later, met grenzen op basis van
+de meting hieronder. Grenzen worden enkel strenger, nooit soepeler. Zoiets in CI of lint zetten vraagt goedkeuring van Jurgen.
+
+Meetdefinitie (reproduceerbaar via de API van sonarcloud.io, `api/measures/component_tree` met `qualifiers=FIL` voor
+de bestanden van `main`):
+
+- **Duplicatie in app-code**: som van `duplicated_lines` gedeeld door som van `lines` (gelijk aan
+  `duplicated_lines_density`), over de bestanden in `src/` zonder `*.test.*`. Tests worden apart gemeld. Nulmeting:
+  **nog te meten na de merge van #212**, die bepaalt welke bestanden als test tellen. Noteer er commit en datum bij.
+- **Cognitieve complexiteit**: metriek `cognitive_complexity`, een waarde **per bestand** (de som van de functies in
+  dat bestand; geen waarde per functie). Per functie is het signaal regel `typescript:S3776` (functie boven 15).
+  Stand 21/12/2026: hoogste bestand `technicians/actions.ts` met 108 (588 regels code, issue #209); de top 5 van
+  bestanden wordt vastgelegd bij de nulmeting.
 
 ### Database en authenticatie (zie ADR-0002)
 

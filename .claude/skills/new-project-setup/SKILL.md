@@ -114,7 +114,7 @@ verplichte controle en vervangen Semgrep en de audit niet. Agents stellen dit ni
       resultaten kunnen lezen voor review en kwaliteitsrapport.
 - [ ] Noteer de eerste meting (duplicatie, hoogste cognitieve complexiteit) in `docs/tech-stack.md`.
 
-## 5. Na de start## 5. Na de start
+## 5. Na de start
 
 - [ ] Eerste gebruiker via het seed-script of de workflow; daarna het tijdelijke seed-wachtwoord (secret)
       verwijderen en het wachtwoord wijzigen.

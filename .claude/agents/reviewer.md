@@ -99,8 +99,10 @@ Toets aan de richtlijn "Onderhoudbaarheid" in `docs/tech-stack.md`. Loop af:
 - Geen dode of uitgecommentarieerde code; commentaar legt het waarom uit.
 - **SonarQube Cloud**: lees de check-run van de PR
   (`gh api repos/<eigenaar>/<repo>/commits/<sha>/check-runs`, app `sonarqubecloud`) en vraag de API van sonarcloud.io
-  naar de nieuwe issues op de PR. Beoordeel nieuwe duplicatie en nieuwe complexiteit. De check is informatief:
-  een stijging is een bevinding (**Belangrijk**, of **Blokkerend** bij een grote kopie), geen automatische afkeuring.
+  naar de nieuwe issues op de PR. Beoordeel nieuwe duplicatie en nieuwe complexiteit. De Sonar-check zelf is
+  informatief en keurt een PR niet automatisch af; jij weegt de bevinding en deelt haar in zoals altijd (een kopie
+  van meer dan 10 regels of een nieuwe functie boven complexiteit 15 is minstens **Belangrijk**, en **Blokkerend**
+  als het om een grote kopie gaat; een blokkerende bevinding leidt tot "Niet goedgekeurd").
   Is sonarcloud.io niet bereikbaar, zeg dat dan eerlijk in je rapport in plaats van het over te slaan.
 
 ## Meerdere pull requests tegelijk

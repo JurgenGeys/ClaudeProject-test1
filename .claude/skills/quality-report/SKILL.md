@@ -49,11 +49,13 @@ Sjabloon: `docs/quality/templates/kwaliteitsrapport.md`. Resultaat: `docs/qualit
    beslissing blijft van Jurgen.
 
 10. **Onderhoudbaarheid**: haal de cijfers uit SonarQube Cloud (sonarcloud.io, API of dashboard) voor `main`:
-    duplicatie in app-code en in tests apart, de vijf functies met de hoogste cognitieve complexiteit, en het aantal
-    code smells. Noteer de link en de datum van de meting, en vergelijk met de stand in `docs/tech-stack.md`. Is
-    sonarcloud.io niet bereikbaar, zet het dan op "niet nagegaan" met de reden.
+    duplicatie in app-code en in tests apart (definitie in `docs/tech-stack.md`, "Onderhoudbaarheid"), de vijf
+    bestanden met de hoogste `cognitive_complexity` (`api/measures/component_tree`, per bestand), het aantal
+    issues `typescript:S3776` (functies boven 15) en het aantal code smells. Noteer de link en de datum van de meting,
+    en vergelijk met de nulmeting in `docs/tech-stack.md`. Is sonarcloud.io niet bereikbaar, zet het dan op
+    "niet nagegaan" met de reden.
 
-## Het rapport bevat## Het rapport bevat
+## Het rapport bevat
 
 - Overzicht (project, versie/commit, datum, wie).
 - Resultaat van de controles (lint, typecheck, tests, dekking, de zes verplichte controles) met link naar de run.
