@@ -22,20 +22,35 @@ de klantvragen (issues). Toon: bv. "je" of "u", formeel of informeel.>
 
 ## 2. Kleurtokens
 
-Waarden als CSS-variabelen voor `src/app/globals.css` (shadcn-thema), in `oklch()`; de bronwaarde van de klant (hex) staat in de laatste kolom.
+Waarden als CSS-variabelen voor `src/app/globals.css` (shadcn-thema), in `oklch()`; de bronwaarde van de klant (hex) staat in de kolom "Hex klant".
 
-| Token                                                                                                                                  | Licht (`oklch`) | Donker (`oklch`, indien gewenst) | Hex klant (ter info) | Gebruik |
-| -------------------------------------------------------------------------------------------------------------------------------------- | --------------- | -------------------------------- | -------------------- | ------- |
-| `--primary` / `--primary-foreground`                                                                                                   |                 |                                  |                      |         |
-| `--accent` / `--accent-foreground`                                                                                                     |                 |                                  |                      |         |
-| `--background` / `--foreground` (tekst)                                                                                                |                 |                                  |                      |         |
-| `--border`, `--input`, `--ring`                                                                                                        |                 |                                  |                      |         |
-| `--muted` / `--muted-foreground`                                                                                                       |                 |                                  |                      |         |
-| `--destructive` (fout)                                                                                                                 |                 |                                  |                      |         |
-| Waarschuwing                                                                                                                           |                 |                                  |                      |         |
-| Succes                                                                                                                                 |                 |                                  |                      |         |
-| Statuskleuren uit de analyse (voorbeeld testapp: Open, Toegewezen, Opgepikt, Afgewerkt, Gefactureerd, Geannuleerd): één rij per status |                 |                                  |                      |         |
-| `--radius` (afronding)                                                                                                                 |                 |                                  |                      |         |
+| Token                                   | Licht (`oklch`) | Donker (`oklch`, indien gewenst) | Hex klant (ter info) | Gebruik |
+| --------------------------------------- | --------------- | -------------------------------- | -------------------- | ------- |
+| `--primary` / `--primary-foreground`    |                 |                                  |                      |         |
+| `--accent` / `--accent-foreground`      |                 |                                  |                      |         |
+| `--background` / `--foreground` (tekst) |                 |                                  |                      |         |
+| `--border`, `--input`, `--ring`         |                 |                                  |                      |         |
+| `--muted` / `--muted-foreground`        |                 |                                  |                      |         |
+| `--destructive` (fout)                  |                 |                                  |                      |         |
+| Waarschuwing                            |                 |                                  |                      |         |
+| Succes                                  |                 |                                  |                      |         |
+
+### Statuskleuren
+
+Uit de analyse. Voorbeeld uit de testapp: Open, Toegewezen, Opgepikt, Afgewerkt, Gefactureerd, Geannuleerd. Het
+label toont altijd ook tekst, nooit enkel kleur.
+
+| Status        | Licht (`oklch`) | Donker (`oklch`, indien gewenst) | Hex klant (ter info) | Tekstkleur op het label |
+| ------------- | --------------- | -------------------------------- | -------------------- | ----------------------- |
+| Status <naam> |                 |                                  |                      |                         |
+
+### Overige tokens
+
+Geen kleuren.
+
+| Token      | Waarde (bv. `0.625rem`) | Gebruik |
+| ---------- | ----------------------- | ------- |
+| `--radius` |                         |         |
 
 ```css
 /* Klaar om over te nemen in src/app/globals.css */
@@ -62,17 +77,17 @@ Groottes en gewichten voor titel, tekst en kleine tekst.>
 ## 5. Supabase-e-mailsjablonen
 
 Enkel de mails die kunnen vertrekken (zelf aanmelden staat uit, dus geen "e-mail bevestigen"). Nederlands, in
-huisstijl, zonder externe afbeeldingen of lettertypen, voor `supabase/templates/`. Behoud de link
-`{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=…` (zie de README; `{{ .ConfirmationURL }}` werkt niet met
-onze stroom). Mailprogramma's kennen geen CSS-variabelen: gebruik vaste waarden uit de tokens. Een nieuw
+huisstijl, zonder externe afbeeldingen of lettertypen, voor `supabase/templates/`. Behoud per sjabloon de juiste
+plaatshouder (kolom "Link of code"): `/auth/confirm` aanvaardt enkel invite en recovery, dus e-mailadres wijzigen
+houdt de standaardlink van Supabase en reauthentication toont een code. Mailprogramma's kennen geen CSS-variabelen: gebruik vaste waarden uit de tokens. Een nieuw
 sjabloon vraagt een blok `[auth.email.template.*]` in `supabase/config.toml` en een regel in de README.
 
-| Sjabloon             | Bestand | Onderwerp van de mail | Tekst (kort) |
-| -------------------- | ------- | --------------------- | ------------ |
-| Uitnodiging          |         |                       |              |
-| Wachtwoord vergeten  |         |                       |              |
-| E-mailadres wijzigen |         |                       |              |
-| Reauthentication     |         |                       |              |
+| Sjabloon             | Bestand | Link of code                                                               | Onderwerp van de mail | Tekst (kort) |
+| -------------------- | ------- | -------------------------------------------------------------------------- | --------------------- | ------------ |
+| Uitnodiging          |         | link: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite`          |                       |              |
+| Wachtwoord vergeten  |         | link: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`        |                       |              |
+| E-mailadres wijzigen |         | link: `{{ .ConfirmationURL }}` (standaardlink van Supabase, niet wijzigen) |                       |              |
+| Reauthentication     |         | code: `{{ .Token }}` (geen link)                                           |                       |              |
 
 ## 6. Contrastcontrole (WCAG 2.1 AA)
 

@@ -38,11 +38,14 @@ duidelijk als voorstel markeert. Het bevat:
   beginscherm van de gsm.
 - **Supabase-e-mailsjablonen** voor de mails die echt kunnen vertrekken (zelf aanmelden staat uit, dus geen
   "e-mail bevestigen"): uitnodiging, wachtwoord vergeten, e-mailadres wijzigen en reauthentication. In het
-  Nederlands, in huisstijl, voor `supabase/templates/`. Behoud de link in de vorm
-  `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=…` (zie de README): het standaardsjabloon met
-  `{{ .ConfirmationURL }}` werkt met onze stroom niet. Een nieuw sjabloon vraagt ook een blok
-  `[auth.email.template.*]` in `supabase/config.toml` en een regel in de README-stap "Email Templates". Mailprogramma's tonen geen CSS-variabelen: gebruik daar vaste waarden
-  uit de tokens, en geen externe afbeeldingen of lettertypen.
+  Nederlands, in huisstijl, voor `supabase/templates/`. Behoud per sjabloon de juiste plaatshouder: uitnodiging en wachtwoord vergeten gebruiken
+  `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite` of `type=recovery` (zie de README; het
+  standaardsjabloon met `{{ .ConfirmationURL }}` werkt daar niet, want `/auth/confirm` aanvaardt enkel invite en
+  recovery); e-mailadres wijzigen behoudt `{{ .ConfirmationURL }}` (de standaardlink van Supabase, `/auth/v1/verify`;
+  een eigen route is een aparte bouwtaak); reauthentication bevat een code, geen link: `{{ .Token }}`.
+  Een nieuw sjabloon vraagt ook een blok `[auth.email.template.*]` in `supabase/config.toml` en een regel in
+  de README-stap "Email Templates". Mailprogramma's tonen geen CSS-variabelen: gebruik daar vaste waarden uit
+  de tokens, en geen externe afbeeldingen of lettertypen.
 - **Contrastcontrole** (WCAG 2.1 AA: 4,5 : 1 voor tekst, 3 : 1 voor grote tekst en voor UI-onderdelen zoals
   randen van invoervelden en de focusring), met **de gemeten verhoudingen** per paar, in licht en donker.
   `src/app/contrast.test.ts` meet enkel het blok `:root` (licht); donker meet je met de hand of met axe, en
