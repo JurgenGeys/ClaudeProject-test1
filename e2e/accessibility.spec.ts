@@ -218,11 +218,11 @@ test.describe("invited, choosing a password (G2)", () => {
       await page.locator('form[data-hydrated="true"]:visible').waitFor();
       await scan(page, "G2 choose a password");
 
-      await page.getByLabel("Nieuw wachtwoord", { exact: true }).fill("kort");
+      await page.getByLabel("Nieuw wachtwoord", { exact: true }).fill("n".repeat(11));
       await page.getByLabel("Herhaal wachtwoord").fill("anders");
       await page.getByRole("button", { name: "Wachtwoord bewaren" }).click();
       await expect(
-        visible(page.getByText("Je wachtwoord moet minstens 8 tekens hebben.")).first(),
+        visible(page.getByText("Je wachtwoord moet minstens 12 tekens hebben.")).first(),
       ).toBeVisible();
       await scan(page, "G2 choose a password, error");
     } finally {

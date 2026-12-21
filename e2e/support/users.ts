@@ -239,6 +239,27 @@ export async function ageAuthSessions(email: string, hours: number): Promise<num
 }
 
 /**
+ * Gives an existing user a password that is shorter than the current minimum, as an account
+ * from before the minimum was raised has: Auth checks the length only when a password is set
+ * or changed, so such a user can still sign in. The Auth API refuses to set a short password,
+ * so the hash is written directly (bcrypt, the same as Auth uses). Local Supabase only.
+ */
+export async function setLegacyPassword(email: string, password: string): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb(async (db) => {
+    const rows = await db.execute(sql`
+      update auth.users
+      set encrypted_password = extensions.crypt(${password}, extensions.gen_salt('bf'))
+      where lower(email) = ${email.toLowerCase()}
+      returning id
+    `);
+    if (rows.length !== 1) {
+      throw new Error(`Expected to update one user for ${email}, updated ${rows.length}.`);
+    }
+  });
+}
+
+/**
  * Gives a technician `count` open tasks (status Toegewezen), through Drizzle, with a customer of
  * its own. `createdByEmail` is the backoffice user the tasks are "created by". Returns nothing;
  * `removeTasksOf` cleans up (profiles cannot be removed while tasks refer to them).

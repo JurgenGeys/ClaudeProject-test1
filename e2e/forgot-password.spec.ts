@@ -172,11 +172,11 @@ for (const role of ["backoffice", "technician"] as const) {
         await page.locator('form[data-hydrated="true"]:visible').waitFor();
       });
 
-      await test.step("a short password and two different passwords are refused", async () => {
-        await choosePassword(page, "kort");
+      await test.step("a password of 11 characters and two different passwords are refused", async () => {
+        await choosePassword(page, "n".repeat(11));
         await expect(
           page.getByLabel("Nieuw wachtwoord", { exact: true }),
-        ).toHaveAccessibleDescription(/Je wachtwoord moet minstens 8 tekens hebben\./);
+        ).toHaveAccessibleDescription(/Je wachtwoord moet minstens 12 tekens hebben\./);
         await page.getByLabel("Nieuw wachtwoord", { exact: true }).fill(NEW_PASSWORD);
         await page.getByLabel("Herhaal wachtwoord").fill(`${NEW_PASSWORD}-anders`);
         await page.getByRole("button", { name: "Wachtwoord bewaren" }).click();
