@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 describe("T3: content", () => {
-  it("shows number, customer and day, the help text and the example text", () => {
+  it("US-05 AC-3: shows number, customer and day, the help text and the example text", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "Taak afmelden" })).toBeInTheDocument();
     expect(
@@ -87,7 +87,7 @@ describe("T3: content", () => {
 });
 
 describe("T3: the stepper", () => {
-  it("starts on 0u00 with minus off, steps per quarter, and stops at 16u00", () => {
+  it("US-05 AC-3: starts on 0u00 with minus off, steps per quarter, and stops at 16u00", () => {
     show();
     expect(hoursValue()).toHaveTextContent("0u00");
     expect(less()).toHaveAttribute("aria-disabled", "true");

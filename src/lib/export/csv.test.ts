@@ -66,7 +66,7 @@ describe("formatExportDate", () => {
 });
 
 describe("csvRow", () => {
-  it("writes the columns in order, with a plain task number and a decimal comma", () => {
+  it("US-13 AC-2: writes the columns in order, with a plain task number and a decimal comma", () => {
     expect(csvRow(row)).toBe(
       "1042;02/10/2026;Fam. Hermans;Kerkstraat 9, 2350 Vosselaar;Bram Claes;Nazicht;Nazicht buitenunit;1,25;Alles in orde;Afgewerkt",
     );
