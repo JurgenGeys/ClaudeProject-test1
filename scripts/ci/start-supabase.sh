@@ -20,7 +20,7 @@ reserve_ports() {
     return 0
   fi
   current="$(sysctl -n net.ipv4.ip_local_reserved_ports 2> /dev/null || true)"
-  if [ -n "$current" ]; then ports_value="$current,$ports"; else ports_value="$ports"; fi
+  if [[ -n "$current" ]]; then ports_value="$current,$ports"; else ports_value="$ports"; fi
   if sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=$ports_value" > /dev/null 2>&1; then
     echo "Reserved ports: $(sysctl -n net.ipv4.ip_local_reserved_ports)"
   else
@@ -50,7 +50,7 @@ attempt() {
   local started=$SECONDS status=0
   timeout "${SUPABASE_START_TIMEOUT:-300}" supabase start > "$log" 2>&1 || status=$?
   echo "supabase start attempt $1 took $((SECONDS - started)) s (exit code $status)."
-  if [ "$status" -eq 124 ]; then echo "::warning::supabase start timed out."; fi
+  if [[ "$status" -eq 124 ]]; then echo "::warning::supabase start timed out."; fi
   return "$status"
 }
 
