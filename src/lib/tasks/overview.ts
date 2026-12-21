@@ -114,8 +114,14 @@ export async function queryFilterTechnicians(
 /** Longest piece of the instructions that is read: lists only show the first line. */
 const INSTRUCTIONS_PREVIEW_LENGTH = 300;
 
-/** Statuses whose period is the day of completing; the other statuses use the planned day. */
+/**
+ * Every status but Gefactureerd. The unfiltered count of Gefactureerd is "all completions minus the
+ * completions of these statuses", so it must be all of them: a completion can sit on a task that was
+ * reset or cancelled, and that one must not be counted as invoiced.
+ */
 const statusesBesidesInvoiced = taskStatuses.filter((status) => status !== "invoiced");
+
+/** Statuses whose period is the day of completing; the other statuses use the planned day. */
 const COMPLETION_DAY_STATUSES = ["completed", "invoiced"] as const satisfies readonly TaskStatus[];
 
 /**
@@ -237,6 +243,8 @@ async function countPerStatus(
       plannedGroups,
       [
         { status: "completed", total: completedCount },
+        // The three counts run in parallel and are not one snapshot: a completion written in between
+        // could make the difference briefly negative. A count is never below zero.
         { status: "invoiced", total: Math.max(0, completions - others) },
       ],
     ];
