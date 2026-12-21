@@ -88,6 +88,82 @@ describe("parseAnalysis", () => {
     expect(parsed.problems.join("\n")).toContain("US-02 AC-1 stands under US-01");
   });
 
+  it("reads the priority as the first word between the brackets", () => {
+    const parsed = parseAnalysis(
+      "### US-01 A (Should, enkel als V41 = ja)\n\n- **US-01 AC-1:** **Gegeven** a\n\n### US-02 B (Must, optie A)\n\n- **US-02 AC-1:** **Gegeven** a\n",
+      "x.md",
+    );
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.criteria.map((c) => c.priority)).toEqual(["Should", "Must"]);
+  });
+
+  it.each([
+    ["a colon outside the stars", "- **US-01 AC-2**: **Gegeven** a"],
+    ["no colon", "- **US-01 AC-2** **Gegeven** a"],
+    ["a lowercase mark", "- **US-01 AC-2 (vervallen 05/01/2027):** **Gegeven** a"],
+    ["no bold", "- US-01 AC-2: **Gegeven** a"],
+    ["a space missing", "- **US-01 AC-2(Vervallen 05/01/2027):** **Gegeven** a"],
+  ])("reports a bullet that looks like a criterion but is malformed: %s", (_name, bullet) => {
+    const parsed = parseAnalysis(
+      `### US-01 A (Must)\n\n- **US-01 AC-1:** **Gegeven** a\n${bullet}\n`,
+      "x.md",
+    );
+    expect(parsed.problems).toHaveLength(1);
+    expect(parsed.problems[0]).toContain("does not match the format");
+    expect(parsed.criteria.map((c) => c.id)).toEqual(["US-01 AC-1"]);
+  });
+
+  it("reports a status line that stands after the criteria, instead of ignoring it", () => {
+    const parsed = parseAnalysis(
+      "### US-01 A (Must)\n\n- **US-01 AC-1:** **Gegeven** a\n\n**Status:** Vervallen sinds 05/01/2027.\n",
+      "x.md",
+    );
+    expect(parsed.problems.join("\n")).toContain("must stand right under its heading");
+    expect(parsed.obsolete).toEqual([]);
+    expect(parsed.criteria.map((c) => c.id)).toEqual(["US-01 AC-1"]);
+  });
+
+  it("reports an unknown status", () => {
+    const parsed = parseAnalysis(
+      "### US-01 A (Must)\n\n**Status:** Klaar.\n\n- **US-01 AC-1:** a\n",
+      "x.md",
+    );
+    expect(parsed.problems.join("\n")).toContain('unknown status "Klaar"');
+  });
+
+  it("puts the criteria of a Gepland story in the planned list, not in the checked list", () => {
+    const parsed = parseAnalysis(
+      "### US-05 New (Must)\n\n**Status:** Gepland (issue #231).\n\n- **US-05 AC-1:** **Gegeven** a\n",
+      "x.md",
+    );
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.criteria).toEqual([]);
+    expect(parsed.planned.map((c) => c.id)).toEqual(["US-05 AC-1"]);
+  });
+
+  it("puts a single Gepland criterion in the planned list and keeps the others checked", () => {
+    const parsed = parseAnalysis(
+      "### US-01 A (Must)\n\n- **US-01 AC-1:** **Gegeven** a\n- **US-01 AC-2 (Gepland #231):** **Gegeven** b\n",
+      "x.md",
+    );
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.criteria.map((c) => c.id)).toEqual(["US-01 AC-1"]);
+    expect(parsed.planned.map((c) => c.id)).toEqual(["US-01 AC-2"]);
+  });
+
+  it("wants an issue with Gepland, on a story and on a criterion", () => {
+    const story = parseAnalysis(
+      "### US-01 A (Must)\n\n**Status:** Gepland.\n\n- **US-01 AC-1:** a\n",
+      "x.md",
+    );
+    expect(story.problems.join("\n")).toContain("Gepland without an issue");
+    const criterion = parseAnalysis(
+      "### US-01 A (Must)\n\n- **US-01 AC-1 (Gepland):** a\n",
+      "x.md",
+    );
+    expect(criterion.problems.join("\n")).toContain("Gepland without an issue");
+  });
+
   it("wants a date with Vervallen", () => {
     const story = parseAnalysis("### US-01 A (Must)\n\n**Status:** Vervallen.\n", "x.md");
     expect(story.problems.join("\n")).toContain("Vervallen without a date");
@@ -129,6 +205,47 @@ describe("extractTestedIds", () => {
       test("outer", async () => { await test.step("US-01 AC-5", async () => {}); });
     `;
     expect(extractTestedIds("a.spec.ts", source)).toEqual([]);
+  });
+
+  it("does not count tests inside a skipped group", () => {
+    const source = `
+      describe.skip("group one", () => { it("US-01 AC-1", () => {}); });
+      test.describe.skip("group two", () => { test("US-01 AC-2", async () => {}); });
+      test.describe.fixme("group three", () => { test("US-01 AC-3", async () => {}); });
+      describe.skip("US-01 AC-4", () => {});
+      describe("group four", () => { describe.skip("inner", () => { it("US-01 AC-5", () => {}); }); });
+      describe("live group", () => { it("US-01 AC-6", () => {}); });
+    `;
+    expect(extractTestedIds("a.test.ts", source)).toEqual(["US-01 AC-6"]);
+  });
+
+  it("does not count a test that skips itself in its body", () => {
+    const source = `
+      test("US-01 AC-1", async () => { test.skip(); });
+      test("US-01 AC-2", async () => { test.skip(true, "later"); });
+      test("US-01 AC-3", async () => { await test.step("s", async () => { test.fixme(); }); });
+      test.describe("group", () => { test.skip(); test("US-01 AC-4", async () => {}); });
+    `;
+    expect(extractTestedIds("a.spec.ts", source)).toEqual([]);
+  });
+
+  it("counts a test that only skips on a condition, as the specs do on the desktop project", () => {
+    const source = `
+      test.beforeEach(({ isMobile }) => { test.skip(!isMobile, "phone only"); });
+      test("US-01 AC-1", async ({ isMobile }) => { test.skip(isMobile, "desktop only"); });
+      test.describe("group", () => { test("US-01 AC-2", async () => { test.skip(false, "never"); }); });
+    `;
+    expect(extractTestedIds("a.spec.ts", source).sort()).toEqual(["US-01 AC-1", "US-01 AC-2"]);
+  });
+
+  it("does not let a skipping test hide the next test in the same group", () => {
+    const source = `
+      describe("group", () => {
+        test("US-01 AC-1", async () => { test.skip(); });
+        test("US-01 AC-2", async () => {});
+      });
+    `;
+    expect(extractTestedIds("a.spec.ts", source)).toEqual(["US-01 AC-2"]);
   });
 
   it("counts a conditionally skipped test, which runs where its condition allows", () => {
@@ -252,6 +369,55 @@ describe("evaluate", () => {
     expect(result.warnings).toHaveLength(1);
   });
 
+  it("reports a planned criterion but does not fail for it", () => {
+    const result = evaluate(
+      input({
+        tested: new Map([["US-01 AC-1", ["a.test.ts"]]]),
+        planned: [criterion("US-05 AC-1", "Must")],
+      }),
+    );
+    expect(result.failures).toEqual([]);
+    expect(result.planned.map((c) => c.id)).toEqual(["US-05 AC-1"]);
+    expect(formatReport(result)).toContain("Gepland (approved, not built yet; not checked): 1");
+  });
+
+  it("fails for a test that names a planned criterion and says to remove Gepland", () => {
+    const result = evaluate(
+      input({
+        tested: new Map([
+          ["US-01 AC-1", ["a.test.ts"]],
+          ["US-05 AC-1", ["b.test.ts"]],
+        ]),
+        planned: [criterion("US-05 AC-1", "Must")],
+      }),
+    );
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]).toContain("verwijder (Gepland)");
+    expect(result.failures[0]).toContain("b.test.ts");
+  });
+
+  it("does not accept a baseline line for a planned criterion", () => {
+    const result = evaluate(
+      input({
+        tested: new Map([["US-01 AC-1", ["a.test.ts"]]]),
+        planned: [criterion("US-05 AC-1", "Must")],
+        baseline: [{ id: "US-05 AC-1", issue: 3, reason: "r" }],
+      }),
+    );
+    expect(result.failures.join("\n")).toContain("is Gepland");
+  });
+
+  it("checks what is not marked: an unmarked Must criterion of a new analysis still fails", () => {
+    const result = evaluate(
+      input({
+        criteria: [criterion("US-01 AC-1", "Must")],
+        planned: [criterion("US-05 AC-1", "Must")],
+      }),
+    );
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]).toContain("US-01 AC-1");
+  });
+
   it("passes on the problems of the analysis", () => {
     const result = evaluate(
       input({ tested: new Map([["US-01 AC-1", ["a.test.ts"]]]), problems: ["x.md: broken"] }),
@@ -311,6 +477,38 @@ describe("the command on a repository", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("OK:");
     expect(result.stdout).toContain("Should without a test");
+  });
+
+  it("passes for a Gepland story without tests, and fails when a test names it", () => {
+    writeFileSync(
+      path.join(root, "docs/analysis/y.md"),
+      "### US-09 Later (Must)\n\n**Status:** Gepland (issue #231).\n\n- **US-09 AC-1:** **Gegeven** a\n",
+    );
+    writeFileSync(
+      path.join(root, "src/a.test.ts"),
+      `it("US-01 AC-1, AC-2", () => {}); it("US-04 AC-2", () => {});`,
+    );
+    const planned = run();
+    expect(planned.status).toBe(0);
+    expect(planned.stdout).toContain("US-09 AC-1 (Must)");
+    writeFileSync(path.join(root, "src/b.test.ts"), `it("US-09 AC-1: built", () => {});`);
+    const built = run();
+    expect(built.status).toBe(1);
+    expect(built.stdout).toContain("verwijder (Gepland)");
+  });
+
+  it("fails for a malformed criterion in an analysis", () => {
+    writeFileSync(
+      path.join(root, "src/a.test.ts"),
+      `it("US-01 AC-1, AC-2", () => {}); it("US-04 AC-2", () => {});`,
+    );
+    writeFileSync(
+      path.join(root, "docs/analysis/y.md"),
+      "### US-09 Later (Must)\n\n- **US-09 AC-1**: **Gegeven** a\n",
+    );
+    const result = run();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("does not match the format");
   });
 
   it("finds tests in the e2e directory as well", () => {

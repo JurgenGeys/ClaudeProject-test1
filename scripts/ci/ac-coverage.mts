@@ -1,13 +1,22 @@
 // Links the acceptance criteria of the analyses (docs/analysis/*.md) to the test names.
 //
-// The analysis gives every acceptance criterion an id: a bullet that starts with `**US-06 AC-2:**`
-// (an obsolete criterion: `**US-06 AC-2 (Vervallen 05/01/2027):**`) under a story heading such as
-// `### US-06 Takenoverzicht en opvolging (Must)`. A story that no longer applies keeps its heading
-// and gets the line `**Status:** Vervallen sinds 05/01/2027.` right below it. Numbers are never reused.
-// A test that covers a criterion names it in its title: `test("US-06 AC-2: ...")` or in a `describe`.
+// Format of an analysis (the only format this script accepts; anything that looks like a criterion
+// but does not match is an error, so criteria can never disappear silently):
 //
-// Rules (see `evaluate`): a Must criterion without a test fails, unless it is in the baseline
-// (scripts/ci/ac-coverage-baseline.json, one issue per line). Should and Could are only reported.
+//   ### US-06 Takenoverzicht en opvolging (Must)          the first word in the brackets is the priority
+//   - **US-06 AC-2:** **Gegeven** ...                      an acceptance criterion with its id
+//   - **US-06 AC-3 (Vervallen 05/01/2027):** ...           an obsolete criterion (date dd/mm/jjjj)
+//   - **US-06 AC-4 (Gepland #231):** ...                   a criterion that is approved but not built yet
+//
+// A whole story can be marked with a line right under its heading:
+//   **Status:** Vervallen sinds 05/01/2027.                the story no longer applies
+//   **Status:** Gepland (issue #231).                      the story is approved but not built yet
+//
+// Numbers are never reused. Everything that is not marked is checked: a Must criterion needs a test
+// that names its id in its title, `test("US-06 AC-2: ...")` or in a `describe`. A planned criterion is
+// reported, does not fail the check, and must lose its mark in the pull request that builds it:
+// a test that names a planned criterion fails the check. Should and Could are only reported.
+// Known gaps live in scripts/ci/ac-coverage-baseline.json (one issue per line).
 // This file holds the logic; check-ac-coverage.mts is the command line.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -26,8 +35,10 @@ export interface Criterion {
 }
 
 export interface ParsedAnalysis {
-  /** Criteria that apply today. */
+  /** Criteria that apply today and are built: these are checked. */
   criteria: Criterion[];
+  /** Criteria that are approved but not built yet: reported, not checked. */
+  planned: Criterion[];
   /** Ids of obsolete criteria (kept in the analysis, never reused). */
   obsolete: string[];
   problems: string[];
@@ -40,102 +51,181 @@ export interface BaselineEntry {
 }
 
 export function canonicalId(story: number | string, criterion: number | string): string {
-  return `US-${String(Number(story)).padStart(2, "0")} AC-${Number(criterion)}`;
-}
-
-const STORY_HEADING = /^###\s+US-(\d+)\b(.*)$/;
-const OTHER_HEADING = /^#{1,3}\s/;
-const PRIORITY_IN_HEADING = /\((Must|Should|Could)\)/;
-const STORY_STATUS = /^\*\*Status:\*\*\s*Vervallen\b(.*)$/;
-const CRITERION = /^-\s+\*\*US-(\d+) AC-(\d+)(\s+\(Vervallen\b([^)]*)\))?:\*\*/;
-const UNNUMBERED_CRITERION = /^-\s+\*\*Gegeven\*\*/;
-const DUTCH_DATE = /\b\d{1,2}\/\d{1,2}\/\d{4}\b/;
-
-/** Reads the user stories and acceptance criteria of one analysis. */
-export function parseAnalysis(markdown: string, source: string): ParsedAnalysis {
-  const result: ParsedAnalysis = { criteria: [], obsolete: [], problems: [] };
-  const seen = new Set<string>();
-  let story: { number: number; label: string; priority?: Priority; obsolete: boolean } | undefined;
-  let criteriaInStory = 0;
-
-  const closeStory = () => {
-    if (story && !story.obsolete && criteriaInStory === 0) {
-      result.problems.push(`${source}: US-${pad(story.number)} has no acceptance criteria`);
-    }
-    story = undefined;
-  };
-
-  for (const line of markdown.split(/\r?\n/)) {
-    const heading = STORY_HEADING.exec(line);
-    if (heading) {
-      closeStory();
-      const number = Number(heading[1]);
-      const priority = PRIORITY_IN_HEADING.exec(heading[2] ?? "")?.[1] as Priority | undefined;
-      story = { number, label: `US-${pad(number)}`, priority, obsolete: false };
-      criteriaInStory = 0;
-      if (!priority) {
-        result.problems.push(
-          `${source}: ${story.label} has no priority (Must, Should or Could) in its heading`,
-        );
-      }
-      continue;
-    }
-    if (OTHER_HEADING.test(line)) {
-      closeStory();
-      continue;
-    }
-    if (!story) continue;
-
-    const status = STORY_STATUS.exec(line);
-    if (status) {
-      story.obsolete = true;
-      if (!DUTCH_DATE.test(status[1] ?? "")) {
-        result.problems.push(`${source}: ${story.label} is Vervallen without a date (dd/mm/jjjj)`);
-      }
-      continue;
-    }
-
-    const criterion = CRITERION.exec(line);
-    if (!criterion) {
-      if (UNNUMBERED_CRITERION.test(line)) {
-        result.problems.push(
-          `${source}: a criterion of ${story.label} has no id; start the bullet with **${story.label} AC-<n>:**`,
-        );
-      }
-      continue;
-    }
-    criteriaInStory += 1;
-    const id = canonicalId(criterion[1] ?? "", criterion[2] ?? "");
-    if (Number(criterion[1]) !== story.number) {
-      result.problems.push(`${source}: ${id} stands under ${story.label}`);
-      continue;
-    }
-    if (seen.has(id)) {
-      result.problems.push(`${source}: ${id} is used twice (numbers are never reused)`);
-      continue;
-    }
-    seen.add(id);
-    const obsoleteCriterion = criterion[3] !== undefined;
-    if (obsoleteCriterion && !DUTCH_DATE.test(criterion[4] ?? "")) {
-      result.problems.push(`${source}: ${id} is Vervallen without a date (dd/mm/jjjj)`);
-    }
-    if (story.obsolete || obsoleteCriterion) {
-      result.obsolete.push(id);
-    } else if (story.priority) {
-      result.criteria.push({ id, story: story.label, priority: story.priority, source });
-    }
-  }
-  closeStory();
-  return result;
+  return `US-${pad(Number(story))} AC-${Number(criterion)}`;
 }
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-// Test functions of Vitest and Playwright. Everything else (`test.step`, `test.skip`, `test.fixme`,
-// `it.todo`, `beforeEach`, ...) never counts as a test that covers a criterion.
+// ---------------------------------------------------------------------------------------------
+// Reading an analysis
+// ---------------------------------------------------------------------------------------------
+
+const STORY_HEADING = /^###\s+US-(\d+)\b(.*)$/;
+const OTHER_HEADING = /^#{1,3}\s/;
+const PRIORITY_IN_HEADING = /\((Must|Should|Could)\b[^)]*\)/;
+const STATUS_LINE = /^\*\*Status:\*\*\s*(\p{L}*)(.*)$/u;
+// Anything that starts like a criterion; the strict form below must then match.
+const LOOSE_CRITERION = /^-\s+[*_`\s]*US-\d+\s*AC-\d+/i;
+const CRITERION = /^-\s+\*\*US-(\d+) AC-(\d+)(?: \((Vervallen|Gepland)\b([^)]*)\))?:\*\*/;
+const UNNUMBERED_CRITERION = /^-\s+\*\*Gegeven\*\*/;
+const DUTCH_DATE = /\b\d{1,2}\/\d{1,2}\/\d{4}\b/;
+const ISSUE_REFERENCE = /#(\d+)/;
+
+type StoryStatus = "active" | "obsolete" | "planned";
+
+interface Story {
+  number: number;
+  label: string;
+  priority?: Priority;
+  status: StoryStatus;
+  criteria: number;
+}
+
+interface ParseContext {
+  source: string;
+  result: ParsedAnalysis;
+  seen: Set<string>;
+  story?: Story;
+}
+
+/** Reads the user stories and acceptance criteria of one analysis. */
+export function parseAnalysis(markdown: string, source: string): ParsedAnalysis {
+  const context: ParseContext = {
+    source,
+    result: { criteria: [], planned: [], obsolete: [], problems: [] },
+    seen: new Set(),
+  };
+  for (const line of markdown.split(/\r?\n/)) readLine(context, line);
+  closeStory(context);
+  return context.result;
+}
+
+function problem(context: ParseContext, text: string): void {
+  context.result.problems.push(`${context.source}: ${text}`);
+}
+
+function readLine(context: ParseContext, line: string): void {
+  const heading = STORY_HEADING.exec(line);
+  if (heading) return openStory(context, Number(heading[1]), heading[2] ?? "");
+  if (OTHER_HEADING.test(line)) return closeStory(context);
+  if (!context.story) return;
+  if (STATUS_LINE.test(line)) return readStatus(context, context.story, line);
+  if (LOOSE_CRITERION.test(line)) return readCriterion(context, context.story, line);
+  if (UNNUMBERED_CRITERION.test(line)) {
+    problem(
+      context,
+      `a criterion of ${context.story.label} has no id; start the bullet with **${context.story.label} AC-<n>:**`,
+    );
+  }
+}
+
+function openStory(context: ParseContext, number: number, rest: string): void {
+  closeStory(context);
+  const priority = PRIORITY_IN_HEADING.exec(rest)?.[1] as Priority | undefined;
+  const story: Story = {
+    number,
+    label: `US-${pad(number)}`,
+    priority,
+    status: "active",
+    criteria: 0,
+  };
+  context.story = story;
+  if (!priority) {
+    problem(context, `${story.label} has no priority (Must, Should or Could) in its heading`);
+  }
+}
+
+function closeStory(context: ParseContext): void {
+  const story = context.story;
+  if (story && story.status !== "obsolete" && story.criteria === 0) {
+    problem(context, `${story.label} has no acceptance criteria`);
+  }
+  context.story = undefined;
+}
+
+function readStatus(context: ParseContext, story: Story, line: string): void {
+  const match = STATUS_LINE.exec(line);
+  const word = match?.[1] ?? "";
+  const rest = match?.[2] ?? "";
+  if (story.criteria > 0) {
+    problem(
+      context,
+      `the status line of ${story.label} must stand right under its heading, before the criteria`,
+    );
+  } else if (word === "Vervallen") {
+    story.status = "obsolete";
+    if (!DUTCH_DATE.test(rest)) {
+      problem(context, `${story.label} is Vervallen without a date (dd/mm/jjjj)`);
+    }
+  } else if (word === "Gepland") {
+    story.status = "planned";
+    if (!ISSUE_REFERENCE.test(rest)) {
+      problem(context, `${story.label} is Gepland without an issue (#nn)`);
+    }
+  } else {
+    problem(context, `${story.label}: unknown status "${word}" (use Vervallen or Gepland)`);
+  }
+}
+
+function readCriterion(context: ParseContext, story: Story, line: string): void {
+  const match = CRITERION.exec(line);
+  if (!match) {
+    problem(
+      context,
+      `"${line.slice(0, 60)}" looks like a criterion of ${story.label} but does not match the format **US-xx AC-n:** (or **US-xx AC-n (Vervallen dd/mm/jjjj):**, **US-xx AC-n (Gepland #nn):**)`,
+    );
+    return;
+  }
+  story.criteria += 1;
+  const id = canonicalId(match[1] ?? "", match[2] ?? "");
+  if (Number(match[1]) !== story.number) {
+    problem(context, `${id} stands under ${story.label}`);
+  } else if (context.seen.has(id)) {
+    problem(context, `${id} is used twice (numbers are never reused)`);
+  } else {
+    context.seen.add(id);
+    classifyCriterion(context, story, id, match[3], match[4] ?? "");
+  }
+}
+
+function classifyCriterion(
+  context: ParseContext,
+  story: Story,
+  id: string,
+  mark: string | undefined,
+  markRest: string,
+): void {
+  if (mark === "Vervallen" && !DUTCH_DATE.test(markRest)) {
+    problem(context, `${id} is Vervallen without a date (dd/mm/jjjj)`);
+  }
+  if (mark === "Gepland" && !ISSUE_REFERENCE.test(markRest)) {
+    problem(context, `${id} is Gepland without an issue (write (Gepland #nn))`);
+  }
+  if (story.status === "obsolete" || mark === "Vervallen") {
+    context.result.obsolete.push(id);
+    return;
+  }
+  if (!story.priority) return;
+  const criterion: Criterion = {
+    id,
+    story: story.label,
+    priority: story.priority,
+    source: context.source,
+  };
+  const planned = story.status === "planned" || mark === "Gepland";
+  (planned ? context.result.planned : context.result.criteria).push(criterion);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reading the test names
+// ---------------------------------------------------------------------------------------------
+
+// Test functions of Vitest and Playwright. Everything else (`test.step`, `beforeEach`, `configure`, ...)
+// is not a test and never covers a criterion.
 const TEST_ROOTS = new Set(["it", "test", "describe", "suite"]);
+const GROUP_ROOTS = new Set(["describe", "suite"]);
 const COUNTING_MODIFIERS = new Set([
   "each",
   "for",
@@ -148,6 +238,8 @@ const COUNTING_MODIFIERS = new Set([
   "serial",
   "parallel",
 ]);
+// A skipped test (or a test inside a skipped group) runs nowhere, so it covers nothing.
+const SKIP_MODIFIERS = new Set(["skip", "fixme", "todo"]);
 
 function calleeParts(node: ts.Expression): { root: string; modifiers: string[] } | undefined {
   const modifiers: string[] = [];
@@ -179,46 +271,97 @@ function titleText(node: ts.Expression): string | undefined {
   return undefined;
 }
 
+function isFunctionLike(node: ts.Node): node is ts.ArrowFunction | ts.FunctionExpression {
+  return ts.isArrowFunction(node) || ts.isFunctionExpression(node);
+}
+
+function callbackOf(call: ts.CallExpression): ts.ArrowFunction | ts.FunctionExpression | undefined {
+  return [...call.arguments].reverse().find(isFunctionLike);
+}
+
+/** `test.skip()` and `test.skip(true, ...)` (also `fixme`) skip the test or group they stand in. */
+function isUnconditionalSkip(call: ts.CallExpression): boolean {
+  const parts = calleeParts(call.expression);
+  if (!parts || (parts.root !== "test" && parts.root !== "it")) return false;
+  if (parts.modifiers.length !== 1 || !["skip", "fixme"].includes(parts.modifiers[0] ?? "")) {
+    return false;
+  }
+  const first = call.arguments[0];
+  return first === undefined || first.kind === ts.SyntaxKind.TrueKeyword;
+}
+
+/** Looks for an unconditional skip; a group only counts its own body, not the tests inside it. */
+function containsUnconditionalSkip(body: ts.Node, intoFunctions: boolean): boolean {
+  const search = (node: ts.Node): boolean => {
+    if (ts.isCallExpression(node) && isUnconditionalSkip(node)) return true;
+    if (!intoFunctions && isFunctionLike(node)) return false;
+    return ts.forEachChild(node, search) === true;
+  };
+  return ts.forEachChild(body, search) === true;
+}
+
 const ID_IN_TITLE = /US-(\d+)\s+(AC-\d+(?:\s*[,/]\s*AC-\d+)*)/g;
+
+function idsInTitle(title: string): string[] {
+  const ids: string[] = [];
+  for (const match of title.matchAll(ID_IN_TITLE)) {
+    for (const criterion of (match[2] ?? "").matchAll(/AC-(\d+)/g)) {
+      ids.push(canonicalId(match[1] ?? "", criterion[1] ?? ""));
+    }
+  }
+  return ids;
+}
+
+/** Handles one call; returns whether everything inside it is skipped. */
+function readTestCall(call: ts.CallExpression, skipped: boolean, ids: Set<string>): boolean {
+  const parts = calleeParts(call.expression);
+  if (!parts || !TEST_ROOTS.has(parts.root)) return skipped;
+  const known = parts.modifiers.every((m) => COUNTING_MODIFIERS.has(m) || SKIP_MODIFIERS.has(m));
+  if (!known) return skipped;
+
+  const isGroup = GROUP_ROOTS.has(parts.root) || parts.modifiers.includes("describe");
+  const callback = callbackOf(call);
+  const blocked =
+    skipped ||
+    parts.modifiers.some((m) => SKIP_MODIFIERS.has(m)) ||
+    (callback !== undefined && containsUnconditionalSkip(callback, !isGroup));
+  const title = call.arguments[0] ? titleText(call.arguments[0]) : undefined;
+  if (!blocked && title !== undefined) {
+    for (const id of idsInTitle(title)) ids.add(id);
+  }
+  return blocked;
+}
 
 /** The criterion ids that the titles of the tests (and describe blocks) in one file name. */
 export function extractTestedIds(fileName: string, source: string): string[] {
   const kind = fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind);
   const ids = new Set<string>();
-
-  const visit = (node: ts.Node) => {
-    if (ts.isCallExpression(node) && node.arguments.length > 0) {
-      const parts = calleeParts(node.expression);
-      const title = node.arguments[0] ? titleText(node.arguments[0]) : undefined;
-      if (
-        parts &&
-        title !== undefined &&
-        TEST_ROOTS.has(parts.root) &&
-        parts.modifiers.every((m) => COUNTING_MODIFIERS.has(m))
-      ) {
-        for (const match of title.matchAll(ID_IN_TITLE)) {
-          for (const criterion of (match[2] ?? "").matchAll(/AC-(\d+)/g)) {
-            ids.add(canonicalId(match[1] ?? "", criterion[1] ?? ""));
-          }
-        }
-      }
-    }
-    ts.forEachChild(node, visit);
+  const visit = (node: ts.Node, skipped: boolean) => {
+    const inside = ts.isCallExpression(node) ? readTestCall(node, skipped, ids) : skipped;
+    ts.forEachChild(node, (child) => visit(child, inside));
   };
-  visit(file);
+  visit(file, false);
   return [...ids];
 }
+
+// ---------------------------------------------------------------------------------------------
+// Judging the result
+// ---------------------------------------------------------------------------------------------
+
+type Bucket = { total: number; covered: number; uncovered: Criterion[] };
 
 export interface Evaluation {
   failures: string[];
   warnings: string[];
-  perPriority: Record<Priority, { total: number; covered: number; uncovered: Criterion[] }>;
+  perPriority: Record<Priority, Bucket>;
   baselined: string[];
+  planned: Criterion[];
 }
 
 export interface EvaluationInput {
   criteria: Criterion[];
+  planned?: Criterion[];
   obsolete: string[];
   problems: string[];
   /** Criterion id to the test files that name it. */
@@ -229,69 +372,108 @@ export interface EvaluationInput {
 export function evaluate(input: EvaluationInput): Evaluation {
   const failures = [...input.problems];
   const warnings: string[] = [];
+  const planned = input.planned ?? [];
   const known = new Map(input.criteria.map((c) => [c.id, c]));
-  const obsolete = new Set(input.obsolete);
-  const baselineById = new Map<string, BaselineEntry>();
+  const plannedIds = new Set(planned.map((c) => c.id));
+  const baselineIds = checkBaseline(input, known, plannedIds, failures);
+  checkNamedIds(input, known, plannedIds, failures, warnings);
+  const { perPriority, baselined } = measure(input, baselineIds, failures);
+  return { failures, warnings, perPriority, baselined, planned };
+}
 
+function baselineProblems(
+  entry: BaselineEntry,
+  criterion: Criterion | undefined,
+  planned: boolean,
+  tested: boolean,
+): string[] {
+  const found: string[] = [];
+  if (!Number.isInteger(entry.issue) || entry.issue <= 0) {
+    found.push("every line needs the number of an issue");
+  }
+  if (!entry.reason || entry.reason.trim() === "") found.push("every line needs a reason");
+  if (planned) {
+    found.push("this criterion is Gepland; a planned criterion needs no baseline line");
+  } else if (!criterion) {
+    found.push("this criterion does not exist (any more); remove the line");
+  } else if (criterion.priority !== "Must") {
+    found.push("only Must criteria belong in the baseline");
+  } else if (tested) {
+    found.push("now has a test; remove the line so the gap cannot come back");
+  }
+  return found;
+}
+
+function checkBaseline(
+  input: EvaluationInput,
+  known: Map<string, Criterion>,
+  plannedIds: Set<string>,
+  failures: string[],
+): Set<string> {
+  const ids = new Set<string>();
   for (const entry of input.baseline) {
-    const where = `baseline ${entry.id}`;
-    if (!Number.isInteger(entry.issue) || entry.issue <= 0) {
-      failures.push(`${where}: every line needs the number of an issue`);
-    }
-    if (!entry.reason || entry.reason.trim() === "") {
-      failures.push(`${where}: every line needs a reason`);
-    }
-    if (baselineById.has(entry.id)) failures.push(`${where}: listed twice`);
-    baselineById.set(entry.id, entry);
-    const criterion = known.get(entry.id);
-    if (!criterion) {
-      failures.push(`${where}: this criterion does not exist (any more); remove the line`);
-    } else if (criterion.priority !== "Must") {
-      failures.push(`${where}: only Must criteria belong in the baseline`);
-    } else if (input.tested.has(entry.id)) {
-      failures.push(`${where}: now has a test; remove the line so the gap cannot come back`);
-    }
+    if (ids.has(entry.id)) failures.push(`baseline ${entry.id}: listed twice`);
+    ids.add(entry.id);
+    const found = baselineProblems(
+      entry,
+      known.get(entry.id),
+      plannedIds.has(entry.id),
+      input.tested.has(entry.id),
+    );
+    for (const text of found) failures.push(`baseline ${entry.id}: ${text}`);
   }
+  return ids;
+}
 
+function checkNamedIds(
+  input: EvaluationInput,
+  known: Map<string, Criterion>,
+  plannedIds: Set<string>,
+  failures: string[],
+  warnings: string[],
+): void {
+  const obsolete = new Set(input.obsolete);
   for (const [id, files] of input.tested) {
+    const where = files.join(", ");
     if (known.has(id)) continue;
-    if (obsolete.has(id)) {
-      warnings.push(`${id} is Vervallen but ${files.join(", ")} still names it`);
+    if (plannedIds.has(id)) {
+      failures.push(
+        `${where} names ${id}, which is still marked Gepland: verwijder (Gepland) from the analysis in the pull request that builds it`,
+      );
+    } else if (obsolete.has(id)) {
+      warnings.push(`${id} is Vervallen but ${where} still names it`);
     } else {
-      failures.push(`${files.join(", ")} names ${id}, which is not in any analysis (typo?)`);
+      failures.push(`${where} names ${id}, which is not in any analysis (typo?)`);
     }
   }
+}
 
-  const emptyBucket = (): Evaluation["perPriority"][Priority] => ({
-    total: 0,
-    covered: 0,
-    uncovered: [],
-  });
-  const perPriority: Evaluation["perPriority"] = {
-    Must: emptyBucket(),
-    Should: emptyBucket(),
-    Could: emptyBucket(),
-  };
+function measure(
+  input: EvaluationInput,
+  baselineIds: Set<string>,
+  failures: string[],
+): { perPriority: Evaluation["perPriority"]; baselined: string[] } {
+  const bucket = (): Bucket => ({ total: 0, covered: 0, uncovered: [] });
+  const perPriority = { Must: bucket(), Should: bucket(), Could: bucket() };
   const baselined: string[] = [];
-
   for (const criterion of input.criteria) {
-    const bucket = perPriority[criterion.priority];
-    bucket.total += 1;
+    const entry = perPriority[criterion.priority];
+    entry.total += 1;
     if (input.tested.has(criterion.id)) {
-      bucket.covered += 1;
+      entry.covered += 1;
       continue;
     }
-    bucket.uncovered.push(criterion);
+    entry.uncovered.push(criterion);
     if (criterion.priority !== "Must") continue;
-    if (baselineById.has(criterion.id)) {
+    if (baselineIds.has(criterion.id)) {
       baselined.push(criterion.id);
     } else {
       failures.push(
-        `${criterion.id} (Must, ${criterion.source}) has no test; name it in a test title, for example test("${criterion.id}: ...")`,
+        `${criterion.id} (Must, ${criterion.source}) has no test; name it in a test title, for example test("${criterion.id}: ..."), or mark it Gepland (#nn) while it is not built`,
       );
     }
   }
-  return { failures, warnings, perPriority, baselined };
+  return { perPriority, baselined };
 }
 
 export function parseBaseline(json: string): BaselineEntry[] {
@@ -308,6 +490,10 @@ export function parseBaseline(json: string): BaselineEntry[] {
     };
   });
 }
+
+// ---------------------------------------------------------------------------------------------
+// Reading the repository
+// ---------------------------------------------------------------------------------------------
 
 const SKIPPED_DIRECTORIES = new Set(["node_modules", ".next", "coverage", ".git"]);
 const TEST_FILE = /\.(test|spec)\.(ts|tsx|mts)$/;
@@ -339,51 +525,64 @@ export interface Options {
   baselineFile?: string;
 }
 
-/** Reads the analyses, the tests and the baseline below `root`, and evaluates them. */
-export function checkRepository(root: string, options: Options = {}): Evaluation {
-  const analysisDirectory = options.analysisDirectory ?? "docs/analysis";
-  const baselineFile = options.baselineFile ?? "scripts/ci/ac-coverage-baseline.json";
-
-  const criteria: Criterion[] = [];
-  const obsolete: string[] = [];
-  const problems: string[] = [];
+function readAnalyses(root: string, directory: string): ParsedAnalysis {
+  const all: ParsedAnalysis = { criteria: [], planned: [], obsolete: [], problems: [] };
   const owner = new Map<string, string>();
-  const analyses = readdirSync(path.join(root, analysisDirectory))
+  const names = readdirSync(path.join(root, directory))
     .filter((name) => name.endsWith(".md"))
     .sort((a, b) => a.localeCompare(b));
-  for (const name of analyses) {
-    const source = path.posix.join(analysisDirectory, name);
+  for (const name of names) {
+    const source = path.posix.join(directory, name);
     const parsed = parseAnalysis(readFileSync(path.join(root, source), "utf8"), source);
-    problems.push(...parsed.problems);
-    for (const id of [...parsed.criteria.map((c) => c.id), ...parsed.obsolete]) {
+    const ids = [...parsed.criteria, ...parsed.planned].map((c) => c.id).concat(parsed.obsolete);
+    for (const id of ids) {
       const other = owner.get(id);
       if (other && other !== source) {
-        problems.push(
+        all.problems.push(
           `${id} is used in ${other} and in ${source}; ids are unique over all analyses`,
         );
       }
       owner.set(id, source);
     }
-    criteria.push(...parsed.criteria);
-    obsolete.push(...parsed.obsolete);
+    all.criteria.push(...parsed.criteria);
+    all.planned.push(...parsed.planned);
+    all.obsolete.push(...parsed.obsolete);
+    all.problems.push(...parsed.problems);
   }
+  return all;
+}
 
+function readTestedIds(root: string): Map<string, string[]> {
   const tested = new Map<string, string[]>();
   for (const file of listTestFiles(root)) {
     for (const id of extractTestedIds(file, readFileSync(path.join(root, file), "utf8"))) {
       tested.set(id, [...(tested.get(id) ?? []), file]);
     }
   }
+  return tested;
+}
 
+/** Reads the analyses, the tests and the baseline below `root`, and evaluates them. */
+export function checkRepository(root: string, options: Options = {}): Evaluation {
+  const analyses = readAnalyses(root, options.analysisDirectory ?? "docs/analysis");
+  const baselineFile = options.baselineFile ?? "scripts/ci/ac-coverage-baseline.json";
   let baseline: BaselineEntry[] = [];
   try {
     baseline = parseBaseline(readFileSync(path.join(root, baselineFile), "utf8"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      problems.push(`${baselineFile}: ${error instanceof Error ? error.message : "not readable"}`);
+      analyses.problems.push(
+        `${baselineFile}: ${error instanceof Error ? error.message : "not readable"}`,
+      );
     }
   }
-  return evaluate({ criteria, obsolete, problems, tested, baseline });
+  return evaluate({ ...analyses, tested: readTestedIds(root), baseline });
+}
+
+function appendList(lines: string[], heading: string, items: string[]): void {
+  if (items.length === 0) return;
+  lines.push("", heading);
+  for (const item of items) lines.push(`  ${item}`);
 }
 
 /** The text that the command prints. */
@@ -399,20 +598,20 @@ export function formatReport(result: Evaluation): string {
       `In the baseline (known gaps, each with an issue): ${result.baselined.join(", ")}`,
     );
   }
+  if (result.planned.length > 0) {
+    lines.push("", `Gepland (approved, not built yet; not checked): ${result.planned.length}`);
+    for (const criterion of result.planned) lines.push(`  ${criterion.id} (${criterion.priority})`);
+  }
   for (const priority of ["Should", "Could"] as const) {
-    const { uncovered } = result.perPriority[priority];
-    if (uncovered.length > 0) {
-      lines.push("", `${priority} without a test (reported only):`);
-      for (const criterion of uncovered) lines.push(`  ${criterion.id}`);
-    }
+    appendList(
+      lines,
+      `${priority} without a test (reported only):`,
+      result.perPriority[priority].uncovered.map((c) => c.id),
+    );
   }
-  if (result.warnings.length > 0) {
-    lines.push("", "Warnings:");
-    for (const warning of result.warnings) lines.push(`  ${warning}`);
-  }
+  appendList(lines, "Warnings:", result.warnings);
   if (result.failures.length > 0) {
-    lines.push("", "FAILED:");
-    for (const failure of result.failures) lines.push(`  ${failure}`);
+    appendList(lines, "FAILED:", result.failures);
   } else {
     lines.push("", "OK: every Must criterion has a test or a baseline line.");
   }
