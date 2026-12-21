@@ -164,6 +164,8 @@ export function writeReport(name: string, title: string, measurements: QueryMeas
   writeFileSync(join(directory, `${name}.json`), JSON.stringify(measurements, null, 2));
   const markdown = toMarkdown(title, measurements);
   writeFileSync(join(directory, `${name}.md`), markdown);
+  // Also in the log of the run: the summary of the job is easy to miss, the artifact needs a download.
+  process.stdout.write(`\n${markdown}\n`);
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary) {
     writeFileSync(summary, `${markdown}\n`, { flag: "a" });

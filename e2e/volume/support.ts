@@ -131,6 +131,8 @@ export function writeE2eReport(): void {
       : []),
   ].join("\n");
   writeFileSync(join(RESULTS_DIRECTORY, "e2e-timings.md"), markdown);
+  // Also in the log of the run: the summary of the job is easy to miss, the artifact needs a download.
+  process.stdout.write(`\n${markdown}\n`);
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary) {
     appendFileSync(summary, `${markdown}\n`);
