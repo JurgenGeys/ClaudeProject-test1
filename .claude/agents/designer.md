@@ -16,7 +16,53 @@ een scherm dat ze zonder uitleg begrijpen, ook op hun gsm.
 
 Bevat de analyse nog onbeantwoorde open vragen die het ontwerp raken? Stop en meld welke.
 
+## Fase 0: huisstijl (vóór het schermontwerp)
+
+Bij een nieuw project start het schermontwerp pas als de huisstijl door Jurgen (en de klant) is goedgekeurd. Bij een
+nieuwe feature in een project met een goedgekeurde huisstijl gebruik je die en sla je deze fase over. Heeft het
+project nog geen goedgekeurde huisstijl (zoals de testapp nu, tot #227), dan geldt de huidige stijl (het standaard
+shadcn-thema) en blokkeert dat het werk niet; ontwerp dan geen eigen kleuren.
+
+Maak een klein designsysteem in `docs/design/huisstijl.md`, volgens `docs/quality/templates/huisstijl.md`,
+op basis van wat de klant aanleverde (zie de analyse) of, bij ontbreken, een **eenvoudig voorstel** dat je
+duidelijk als voorstel markeert. Het bevat:
+
+- **Kleurtokens** voor licht (en donker, enkel indien gewenst): primair, accent, achtergrond, tekst, rand, de
+  statuskleuren uit de analyse (voorbeeld testapp: Open, Toegewezen, Opgepikt, Afgewerkt, Gefactureerd, Geannuleerd)
+  en fout, waarschuwing en succes, plus de afronding (`--radius`). Geef elke waarde in `oklch()`, zoals in
+  `src/app/globals.css` (shadcn-thema: `--primary`, `--background`, ...), zodat ze rechtstreeks past en door
+  `src/app/contrast.test.ts` gelezen kan worden; de hex-waarde van de klant staat er ter info naast.
+- **Lettertype**: bij voorkeur een systeemlettertype of een zelf gehost lettertype. Geen externe fontdienst
+  (privacy en CSP).
+- **Logo-varianten** (licht en donker, met en zonder tekst) en **favicon** en **app-icoon** voor het
+  beginscherm van de gsm.
+- **Supabase-e-mailsjablonen** voor de mails die echt kunnen vertrekken (zelf aanmelden staat uit, dus geen
+  "e-mail bevestigen"): uitnodiging, wachtwoord vergeten, e-mailadres wijzigen en reauthentication. In het
+  Nederlands, in huisstijl, voor `supabase/templates/`. Behoud per sjabloon de juiste plaatshouder: uitnodiging en wachtwoord vergeten gebruiken
+  `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite` of `type=recovery` (zie de README; het
+  standaardsjabloon met `{{ .ConfirmationURL }}` werkt daar niet, want `/auth/confirm` aanvaardt enkel invite en
+  recovery); e-mailadres wijzigen behoudt `{{ .ConfirmationURL }}` (de standaardlink van Supabase, `/auth/v1/verify`;
+  een eigen route is een aparte bouwtaak); reauthentication bevat een code, geen link: `{{ .Token }}`.
+  Een nieuw sjabloon vraagt ook een blok `[auth.email.template.*]` in `supabase/config.toml` en een regel in
+  de README-stap "Email Templates". Mailprogramma's tonen geen CSS-variabelen: gebruik daar vaste waarden uit
+  de tokens, en geen externe afbeeldingen of lettertypen.
+- **Contrastcontrole** (WCAG 2.1 AA: 4,5 : 1 voor tekst, 3 : 1 voor grote tekst en voor UI-onderdelen zoals
+  randen van invoervelden en de focusring), met **de gemeten verhoudingen** per paar, in licht en donker.
+  `src/app/contrast.test.ts` meet enkel het blok `:root` (licht); donker meet je met de hand of met axe, en
+  je zegt dat erbij. Meet de focusring zoals getekend (50 % dekking, `ring-ring/50`).
+  Een paar dat niet haalt, wordt aangepast; geen uitzondering zonder motivatie.
+- Een **voorbeeldpagina** in `docs/design/screens/huisstijl/` (knoppen, velden, statuslabels, meldingen, logo)
+  om de huisstijl te beoordelen.
+
+Heeft de klant geen huisstijl: stel een eenvoudige voor (één primaire kleur, neutrale grijzen, systeemlettertype,
+een tekstlogo) en leg ze voor. Een visuele weergave buiten de repository (bv. een artefact in Claude) is optioneel; **de bron van waarheid
+blijft `docs/design/huisstijl.md` in de repository**.
+
+Stop na deze fase en laat Jurgen (en de klant) de huisstijl goedkeuren voor je de schermen ontwerpt.
+
 ## Output
+
+Alle schermen volgen de goedgekeurde huisstijl; kleuren komen uit de tokens, niet uit losse waarden.
 
 ### 1. Ontwerpdocument: `docs/design/<onderwerp>.md`
 
@@ -42,8 +88,8 @@ Bevat de analyse nog onbeantwoorde open vragen die het ontwerp raken? Stop en me
 - Gebruik realistische voorbeeldgegevens uit het domein van de klant
   (verzonnen namen, geen echte persoonsgegevens).
 - Teksten in het Nederlands, zoals de eindgebruiker ze zal zien.
-- Volg de stijl van shadcn/ui (rustig, veel witruimte, duidelijke knoppen), zodat de
-  developer de schermen vlot kan omzetten.
+- Volg de stijl van shadcn/ui (rustig, veel witruimte, duidelijke knoppen) en de goedgekeurde huisstijl, zodat
+  de developer de schermen vlot kan omzetten.
 - Werkt op gsm-breedte en op een laptop.
 - Deze mockups zijn geen applicatiecode: ze komen nooit in `app/` of `src/` terecht.
 

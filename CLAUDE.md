@@ -21,16 +21,21 @@ Werk wordt door gespecialiseerde agents (`.claude/agents/`) in deze volgorde ged
 
 1. **analyst**: ruwe input (`docs/input/`) → functionele analyse (`docs/analysis/`)
 2. _Jurgen keurt de analyse goed en beantwoordt open vragen (met de klant)_
-3. **designer**: analyse → ontwerp en klikbare schermmockups (`docs/design/`)
-4. _Jurgen keurt het ontwerp goed (eventueel samen met de klant)_
-5. **developer**: bouwt per bouwtaak uit het ontwerp, met tests
-6. **tester**: test vanuit de gebruiker en vult tests aan
-7. **reviewer**: beoordeelt de pull request; Jurgen merget
+3. **designer, huisstijl**: een klein designsysteem (kleuren, lettertype, logo, icoon, e-mailsjablonen)
+   in `docs/design/huisstijl.md`, op basis van wat de klant aanleverde
+4. _Jurgen en de klant keuren de huisstijl goed_
+5. **designer, ontwerp**: analyse → ontwerp en klikbare schermmockups (`docs/design/`), in die huisstijl
+6. _Jurgen keurt het ontwerp goed (eventueel samen met de klant)_
+7. **developer**: bouwt per bouwtaak uit het ontwerp, met tests; huisstijl enkel via de tokens
+8. **tester**: test vanuit de gebruiker en vult tests aan
+9. **reviewer**: beoordeelt de pull request; Jurgen merget
 
 Daarnaast is er de **security-auditor**: een onafhankelijke beveiligingsaudit (OWASP ASVS 4.0.3 niveau 2),
 verplicht vóór de eerste klantlevering, na grote wijzigingen en periodiek. Hij lost zelf niets op.
 
-Sla geen stap over. Begint een taak zonder goedgekeurde analyse of ontwerp, meld dat eerst.
+Sla geen stap over. Begint een taak zonder goedgekeurde analyse, huisstijl of ontwerp, meld dat eerst.
+Uitzondering huisstijl: heeft een bestaand project nog geen goedgekeurde huisstijl (zoals de testapp nu, tot #227),
+dan geldt de huidige stijl (het standaard shadcn-thema) en blokkeert dat geen werk.
 
 ## Wat eerst goedkeuring van Jurgen vraagt
 
@@ -78,7 +83,7 @@ Niets wat nog moet gebeuren, blijft enkel in een chat, een PR-beschrijving of ee
 
 - Labels: `bouwtaak` (bouwtaak uit het ontwerp), `opvolgpunt` (uit een review of tijdens het bouwen,
   niet in deze PR opgelost), `beslissing` (open keuze voor Jurgen), `klantvraag` (navragen bij de klant),
-  `later` (bewust niet in deze versie). Bouwtaken krijgen ook `prio: must`, `prio: should` of `prio: could`.
+  `later` (bewust niet in deze versie), `actie: Jurgen` (alleen Jurgen kan het; zie Acties voor Jurgen). Bouwtaken krijgen ook `prio: must`, `prio: should` of `prio: could`.
 - Een nieuw opvolgpunt, een nieuwe open beslissing of een nieuwe klantvraag wordt meteen een issue.
 - Een pull request verwijst naar zijn issue met `Closes #<nummer>` in de beschrijving.
 - Beslist Jurgen iets, dan komt de beslissing als commentaar op het issue en wordt het issue gesloten

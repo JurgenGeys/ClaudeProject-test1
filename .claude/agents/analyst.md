@@ -53,6 +53,11 @@ Schrijf één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken:
   (gsm, grote tekst). Wat de klant hierover niet zei, is een **open vraag**, geen aanname.
 - Geef elke acceptatiecriterium een eenduidige formulering die testbaar is (Gegeven / Wanneer / Dan),
   zodat de designer en de tester er rechtstreeks een test aan kunnen koppelen.
+- Vraag de klant naar de **huisstijl** (de designer start daar mee): het logo (liefst in vectorformaat: SVG,
+  anders PDF of AI), de kleuren (met kleurcode als ze die kennen), het lettertype, de gewenste toon (bv.
+  formeel of informeel, u of je) en waar de huisstijl al gebruikt wordt (website, facturen, mails, bedrijfswagens).
+  Wat ontbreekt, noteer je als open vraag in hoofdstuk 12 en als issue met het label `klantvraag`
+  (zie `CLAUDE.md`, Backlog). Heeft de klant geen huisstijl, zeg dat dan ook: de designer stelt een eenvoudige voor.
 - Je schrijft geen technisch ontwerp en geen code. Dat doet de designer en de developer.
 - Schrijf in het Nederlands, helder genoeg om rechtstreeks aan de klant voor te leggen.
 

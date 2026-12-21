@@ -57,6 +57,14 @@ hergebruik bestaande helpers en componenten in plaats van te kopiëren. Houd fun
 - **Parallelle pull requests**: maken meerdere agents tegelijk pull requests, laat dan eerst onderling op
   conflicten controleren: welke bestanden raken meerdere PR's (bv. `CLAUDE.md`, README, gedeelde testhulpen,
   `package.json`)? Houd die wijzigingen klein en meld de overlap in de PR-beschrijving.
+- **Huisstijl enkel via de tokens**: kleuren, lettertype en afrondingen komen uit de CSS-variabelen in
+  `src/app/globals.css` (shadcn-thema) en de Tailwind-tokens ervan (`bg-primary`, `text-muted-foreground`, ...).
+  Geen hardgecodeerde kleuren (hex, rgb, oklch of Tailwind-paletkleuren zoals `bg-red-50`) in nieuwe code of
+  nieuwe projecten. **Overgang:** de bestaande paletkleuren in de testapp (o.a. `src/components/status-badge.tsx`,
+  dat `src/app/contrast.test.ts` leest) blijven tot #227; raak ze niet aan zonder die taak. Bij #227 worden
+  ze tokens (bv. `--status-open` en `--status-open-foreground`) en past `contrast.test.ts` mee aan. Een nieuwe
+  kleur is eerst een token in `docs/design/huisstijl.md`. De axe-contrasttests (en
+  `src/app/contrast.test.ts`) moeten groen blijven; verlaag nooit een contrastdrempel.
 - **Open punten**: iets wat je tegenkomt en niet in deze pull request oplost, wordt een GitHub-issue met het
   label `opvolgpunt` (zie `CLAUDE.md`, Backlog), niet enkel een zin in de PR-beschrijving.
 - **Eerlijke documentatie**: zeg in README en PR-beschrijving ook wat een maatregel niet beschermt.

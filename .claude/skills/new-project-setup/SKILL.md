@@ -27,6 +27,30 @@ README en meld je het verschil.
 - [ ] Node-LTS: `engines.node`, `.nvmrc` en `node-version` in alle workflows gelijk op de huidige LTS-major
       (zie `docs/tech-stack.md`); `@types/node` volgt dezelfde major.
 - [ ] Open keuzes in `docs/tech-stack.md` beslist (en in een ADR) voor het bouwen begint.
+- [ ] **Huisstijl** (zie `CLAUDE.md`: een vaste stap tussen analyse en ontwerp), zie sectie 0a.
+
+### 0a. Huisstijl
+
+De designer maakt na de goedgekeurde analyse een klein designsysteem (`docs/design/huisstijl.md`, volgens
+`docs/quality/templates/huisstijl.md`). Het sjabloon start met de **Elmija-basisstijl** zodra die bestaat;
+tot dan is het huidige standaard shadcn-thema (zwart en grijs) het vertrekpunt. De klant past dat aan met zijn eigen huisstijl.
+
+- [ ] **Aan te leveren door Jurgen en de klant** (issue met label `actie: Jurgen`, en `klantvraag` voor wat
+      de klant moet leveren): logo in vectorformaat (SVG), kleuren (kleurcodes), lettertype (en of de
+      licentie zelf hosten toelaat), gewenste toon, en waar de huisstijl al gebruikt wordt (website, facturen).
+      Heeft de klant niets, dan keurt Jurgen een eenvoudig voorstel van de designer goed.
+- [ ] Huisstijl goedgekeurd door Jurgen (en de klant) vóór het schermontwerp start.
+- [ ] Tokens overgenomen in `src/app/globals.css` (licht, en donker indien gewenst); contrastcontrole met de
+      gemeten verhoudingen in `docs/design/huisstijl.md`; `src/app/contrast.test.ts` en de axe-tests groen.
+- [ ] Favicon en app-icoon voor het beginscherm van de gsm geleverd; geen standaard Next.js-favicon meer.
+- [ ] **Supabase-e-mailsjablonen** voor de mails die kunnen vertrekken (uitnodiging, wachtwoord vergeten,
+      e-mailadres wijzigen, reauthentication; niet "e-mail bevestigen", want zelf aanmelden staat uit) in het
+      Nederlands en in huisstijl in `supabase/templates/`, met per sjabloon de juiste plaatshouder behouden
+      (uitnodiging en wachtwoord vergeten: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=…`;
+      e-mailadres wijzigen: `{{ .ConfirmationURL }}`; reauthentication: de code `{{ .Token }}`; zie de README en
+      `docs/quality/templates/huisstijl.md`), een blok `[auth.email.template.*]` in `supabase/config.toml` per sjabloon en een
+      README-regel; en **per Supabase-project** ingesteld (zie sectie 2): het
+      dashboard van elk klantproject heeft eigen sjablonen, ze volgen niet automatisch uit de repository.
 
 ## 1. GitHub-instellingen (Jurgen)
 
@@ -51,8 +75,8 @@ README en meld je het verschil.
 - [ ] E-mailmeldingen voor Actions aan (een mislukte geplande scan wordt gemaild); let op: geplande workflows
       stoppen na 60 dagen zonder activiteit.
 - [ ] Environments met geheimen (bv. `test`) beperkt tot de branch `main`.
-- [ ] Labels aanmaken: `bouwtaak`, `opvolgpunt`, `beslissing`, `klantvraag`, `later`, `prio: must`,
-      `prio: should`, `prio: could`.
+- [ ] Labels aanmaken: `bouwtaak`, `opvolgpunt`, `beslissing`, `klantvraag`, `later`, `actie: Jurgen`,
+      `prio: must`, `prio: should`, `prio: could`.
 
 ## 2. Supabase: eigen project per klant (Jurgen)
 
@@ -69,7 +93,7 @@ Elke klant krijgt een **eigen Supabase-project** (zie ADR-0002).
 - [ ] Wachtwoord- en e-mailinstellingen (Secure password change, minimale lengte en samenstelling, Secure email
       change, Confirm email): exact zoals de README voorschrijft.
 - [ ] Site URL en Redirect URLs: exact `<SITE_URL>/auth/confirm`, **geen wildcards**. Mailsjablonen uit
-      `supabase/templates/`. Email OTP-geldigheid ingesteld. Eigen SMTP voor echt gebruik (de ingebouwde
+      `supabase/templates/` (in huisstijl, Nederlands; ingesteld in dit project, zie sectie 0a). Email OTP-geldigheid ingesteld. Eigen SMTP voor echt gebruik (de ingebouwde
       mailserver is enkel voor testen).
 - [ ] Rol in `DATABASE_URL` kan `auth.users` lezen (controle uit de README).
 - [ ] Migraties enkel via de GitHub-workflow "Deploy database", nooit met de hand in het dashboard.
