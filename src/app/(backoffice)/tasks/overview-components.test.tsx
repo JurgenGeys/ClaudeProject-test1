@@ -281,6 +281,20 @@ describe("TaskPagination", () => {
     expect(nav.querySelector("[aria-disabled]")).toBeNull();
   });
 
+  it("counts against the limit when the list is cut off", () => {
+    render(
+      <TaskPagination
+        filters={{ ...none, tab: "invoiced", page: 3 }}
+        pageCount={40}
+        total={235_003}
+        truncated
+      />,
+    );
+    expect(screen.getByRole("navigation", { name: "Paginering" })).toHaveTextContent(
+      "Taken 101 tot 150 van de eerste 2 000 (pagina 3 van 40)",
+    );
+  });
+
   it("links back to page 1 without ?page= from page 2", () => {
     render(<TaskPagination filters={{ ...none, page: 2 }} pageCount={3} total={120} />);
     expect(screen.getByRole("link", { name: "Vorige" })).toHaveAttribute("href", "/tasks");

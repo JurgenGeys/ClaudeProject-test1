@@ -622,4 +622,61 @@ describe("queryTaskOverview", () => {
       expect(fine.periodReversed).toBe(false);
     });
   });
+  describe("the upper limit of the list", () => {
+    /** `count` assigned tasks of one new technician, in one statement. Returns the technician. */
+    async function bulkTasks(tx: Tx, count: number): Promise<string> {
+      const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
+      const tech = await createProfile(tx, "Bulk Techniek");
+      const [customer] = await tx.execute<{ id: string }>(sql`
+        insert into public.customers (name, created_by) values (${CUSTOMER}, ${office}) returning id
+      `);
+      await tx.execute(sql`
+        insert into public.tasks (
+          customer_id, location_street, location_postal_code, location_city, work_type,
+          instructions, scheduled_date, start_time, assignee_id, status, created_by, updated_by
+        )
+        select ${customer.id}, 'Straat 1', '9000', 'Gent', 'maintenance', 'Onderhoud',
+               date '2033-03-01' + (g % 300), '09:00', ${tech}, 'assigned', ${office}, ${office}
+        from generate_series(1, ${count}::int) g
+      `);
+      return tech;
+    }
+
+    it("stops at 2000 tasks: 40 pages, the notice flag, and a page beyond that is the last one", async () => {
+      await inRolledBackTransaction(async (tx) => {
+        const technician = await bulkTasks(tx, 2050);
+        const first = await queryTaskOverview(tx as unknown as Database, {
+          ...noFilters,
+          technician,
+        });
+        expect(first.truncated).toBe(true);
+        expect(first.pageCount).toBe(40);
+        expect(first.rows).toHaveLength(50);
+        // The tab itself still counts everything: the limit is on what the list shows.
+        expect(first.counts.active).toBe(2050);
+
+        const beyond = await queryTaskOverview(tx as unknown as Database, {
+          ...noFilters,
+          technician,
+          page: 4000,
+        });
+        expect(beyond.page).toBe(40);
+        expect(beyond.rows).toHaveLength(50);
+      });
+    });
+
+    it("does not cut off a list of exactly 2000 tasks", async () => {
+      await inRolledBackTransaction(async (tx) => {
+        const technician = await bulkTasks(tx, 2000);
+        const result = await queryTaskOverview(tx as unknown as Database, {
+          ...noFilters,
+          technician,
+          page: 40,
+        });
+        expect(result.truncated).toBe(false);
+        expect(result.pageCount).toBe(40);
+        expect(result.rows).toHaveLength(50);
+      });
+    });
+  });
 });

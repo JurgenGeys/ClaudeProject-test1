@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { OVERVIEW_LIMIT_MESSAGES } from "@/lib/tasks/overview-messages";
 import {
   PAGE_SIZE,
   taskOverviewHref,
@@ -16,10 +17,13 @@ export function TaskPagination({
   filters,
   pageCount,
   total,
+  truncated = false,
 }: {
   filters: TaskOverviewFilters;
   pageCount: number;
   total: number;
+  /** The list holds more than the overview shows: the line says "van de eerste 2 000" (design B1, "Bovengrens"). */
+  truncated?: boolean;
 }) {
   if (pageCount <= 1) {
     return null;
@@ -36,7 +40,9 @@ export function TaskPagination({
       className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm"
     >
       <p>
-        Taken {first} tot {last} van {total} (pagina {page} van {pageCount})
+        {truncated
+          ? OVERVIEW_LIMIT_MESSAGES.range(first, last, page, pageCount)
+          : `Taken ${first} tot ${last} van ${total} (pagina ${page} van ${pageCount})`}
       </p>
       <div className="flex gap-2">
         {page > 1 ? (

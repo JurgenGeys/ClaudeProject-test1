@@ -43,6 +43,7 @@ function overview(overrides: Partial<TaskOverview> = {}): TaskOverview {
     rows: [aRow],
     page: 1,
     pageCount: 1,
+    truncated: false,
     periodReversed: false,
     hasAnyTask: true,
     ...overrides,
@@ -188,6 +189,47 @@ describe("the tasks page (B1)", () => {
       "href",
       "/tasks?page=3",
     );
+  });
+
+  describe("a list with more tasks than the overview shows", () => {
+    const truncatedOverview = (filters: Partial<TaskOverview["filters"]> = {}) =>
+      overview({
+        page: 40,
+        pageCount: 40,
+        truncated: true,
+        counts: countsPerTab({ invoiced: 235_003 }),
+        filters: { tab: "invoiced", technician: null, from: null, to: null, page: 40, ...filters },
+      });
+
+    it("says that the rest is cut off and what to do about it", async () => {
+      getTaskOverview.mockResolvedValue(truncatedOverview());
+      await renderPage({ status: "invoiced" });
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Er zijn meer dan 2 000 taken in dit overzicht. Kies een kortere periode of een filter.",
+      );
+    });
+
+    it("talks about the period when one is set", async () => {
+      getTaskOverview.mockResolvedValue(truncatedOverview({ from: "2025-01-01" }));
+      await renderPage({ status: "invoiced", from: "2025-01-01" });
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Er zijn meer dan 2 000 taken in deze periode.",
+      );
+    });
+
+    it("counts the pages of what is shown, not of the 235 003 tasks of the tab", async () => {
+      getTaskOverview.mockResolvedValue(truncatedOverview());
+      await renderPage({ status: "invoiced", page: "40" });
+      expect(screen.getByRole("navigation", { name: "Paginering" })).toHaveTextContent(
+        "Taken 1951 tot 2000 van de eerste 2 000 (pagina 40 van 40)",
+      );
+      expect(screen.queryByRole("link", { name: "Volgende" })).not.toBeInTheDocument();
+    });
+
+    it("shows no notice for a list that fits", async () => {
+      await renderPage();
+      expect(screen.queryByText(/Er zijn meer dan/)).not.toBeInTheDocument();
+    });
   });
 
   it("shows no pagination for one page", async () => {

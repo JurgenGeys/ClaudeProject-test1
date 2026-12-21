@@ -12,6 +12,7 @@ import { hasExtraFilters, taskOverviewHref } from "@/lib/validation/task-overvie
 
 import { StatusTabs } from "./status-tabs";
 import { TaskFilters } from "./task-filters";
+import { TaskLimitNotice } from "./task-limit-notice";
 import { InvoicingNoticeProvider } from "./invoicing-notice";
 import { SelectableTaskList } from "./selectable-task-list";
 import { TaskList } from "./task-list";
@@ -45,13 +46,18 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
     return null; // The layout shows the "not for you" or "unavailable" message.
   }
   const params = await searchParams;
-  const { filters, technicians, counts, rows, hasAnyTask, pageCount, periodReversed } =
+  const { filters, technicians, counts, rows, hasAnyTask, pageCount, truncated, periodReversed } =
     await getTaskOverview(params);
   // Cancelled has its own message when nothing else narrows the list down.
   const noCancelledTasks = filters.tab === "cancelled" && !hasExtraFilters(filters);
 
   const pagination = (
-    <TaskPagination filters={filters} pageCount={pageCount} total={counts[filters.tab]} />
+    <TaskPagination
+      filters={filters}
+      pageCount={pageCount}
+      total={counts[filters.tab]}
+      truncated={truncated}
+    />
   );
 
   const newTaskButton = (
@@ -100,6 +106,9 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
             technicians={technicians}
             periodReversed={periodReversed}
           />
+          {truncated ? (
+            <TaskLimitNotice withPeriod={filters.from !== null || filters.to !== null} />
+          ) : null}
           {rows.length === 0 ? (
             <div className="mt-6 rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center">
               <p className="font-medium">
