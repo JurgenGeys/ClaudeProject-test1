@@ -13,8 +13,13 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mts"],
-    // Database tests need a real database; they run via `pnpm test:db`.
-    exclude: [...configDefaults.exclude, "src/**/*.db.test.{ts,tsx}"],
+    // Database tests need a real database; they run via `pnpm test:db`. Volume tests need the
+    // volume seed on top of that; they run via `pnpm test:volume`.
+    exclude: [
+      ...configDefaults.exclude,
+      "src/**/*.db.test.{ts,tsx}",
+      "src/**/*.volume.test.{ts,tsx}",
+    ],
     // Only measured with `pnpm test:coverage` (CI); `pnpm test` stays fast.
     coverage: {
       provider: "v8",
