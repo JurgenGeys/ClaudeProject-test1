@@ -123,7 +123,7 @@ async function setUp(tx: Tx) {
 }
 
 describe("pickUpTaskInTransaction", () => {
-  it("makes the task Opgepikt with the time of the database and the technician as updater", async () => {
+  it("US-11 AC-1: makes the task Opgepikt with the time of the database and the technician as updater", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, customerId } = await setUp(tx);
       const task = await seedTask(tx, office, customerId, { assignee: kevin });
@@ -176,7 +176,7 @@ describe("pickUpTaskInTransaction", () => {
     });
   });
 
-  it("refuses a task of a colleague, an open task and a number that does not exist, all alike", async () => {
+  it("US-11 AC-3: refuses a task of a colleague, an open task and a number that does not exist, all alike", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, jens, customerId } = await setUp(tx);
       const hers = await seedTask(tx, office, customerId, { assignee: jens });

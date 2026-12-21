@@ -120,7 +120,7 @@ const CHANGED = {
 };
 
 describe("resetTask: who may do it", () => {
-  it("requires the backoffice role before it reads the form or touches the database", async () => {
+  it("US-11 AC-4: requires the backoffice role before it reads the form or touches the database", async () => {
     const refusal = new AuthError("forbidden", "t1");
     requireRole.mockRejectedValue(refusal);
     const { result } = await run();

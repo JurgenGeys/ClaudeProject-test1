@@ -126,7 +126,7 @@ describe("deactivateTechnicianProfile", () => {
     });
   });
 
-  it("keeps finished work: completed, invoiced and cancelled tasks do not block and stay as they are", async () => {
+  it("US-08 AC-2: keeps finished work: completed, invoiced and cancelled tasks do not block and stay as they are", async () => {
     await inRolledBackTransaction(async (tx) => {
       const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
       const bram = await createProfile(tx, "Bram Claes");
@@ -145,7 +145,7 @@ describe("deactivateTechnicianProfile", () => {
     });
   });
 
-  it("refuses with the number of Toegewezen and Opgepikt tasks, and changes nothing", async () => {
+  it("US-08 AC-3: refuses with the number of Toegewezen and Opgepikt tasks, and changes nothing", async () => {
     await inRolledBackTransaction(async (tx) => {
       const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
       const kevin = await createProfile(tx, "Kevin Wouters");

@@ -1,0 +1,10 @@
+{
+  "description": "Must acceptance criteria without a test on the day the check started (21/12/2026). Each line needs an issue and a reason. The list can only shrink: a line whose criterion now has a test must be removed. A new gap in the baseline needs an issue and the approval of Jurgen. A criterion that is approved but not built yet is not a gap: mark it Gepland in the analysis instead. See scripts/ci/ac-coverage.mts.",
+  "entries": [
+    {
+      "id": "US-03 AC-4",
+      "issue": 230,
+      "reason": "Only indirect evidence: tap targets of 44 px and an axe scan on the phone viewport. Nothing proves that the text is readable without zooming (e2e/accessibility.spec.ts says zoom is not covered)."
+    }
+  ]
+}

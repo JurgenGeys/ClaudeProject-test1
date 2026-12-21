@@ -134,7 +134,7 @@ async function customerOf(token: string, name: string): Promise<string> {
 }
 
 test.describe("Oppikken (T2)", () => {
-  test("asks for confirmation, then picks the task up; Annuleren and Escape change nothing", async ({
+  test("US-11 AC-1: asks for confirmation, then picks the task up; Annuleren and Escape change nothing", async ({
     page,
     token,
     technicians: { kevin },
@@ -376,7 +376,7 @@ test.describe("Oppikken (T2)", () => {
     expect(await readTaskPickUp(number)).toMatchObject({ status: "assigned", pickedUpAt: null });
   });
 
-  test("a colleague's task number gives the same page as one that does not exist, without a button", async ({
+  test("US-11 AC-3: a colleague's task number gives the same page as one that does not exist, without a button", async ({
     page,
     token,
     technicians: { kevin, jens },

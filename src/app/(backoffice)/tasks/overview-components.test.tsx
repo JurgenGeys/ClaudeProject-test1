@@ -311,7 +311,7 @@ describe("TaskList", () => {
     ).toEqual(["Nr.", "Gepland", "Klant", "Soort", "Instructies", "Technieker", "Status", "Uren"]);
   });
 
-  it("shows number, date and start time, customer and city, kind of work and first line", () => {
+  it("US-06 AC-1: shows number, date and start time, customer and city, kind of work and first line", () => {
     render(<TaskList rows={[row()]} />);
     const cells = within(screen.getByRole("table")).getAllByRole("row")[1];
     expect(cells).toHaveTextContent("#1042");
@@ -336,7 +336,7 @@ describe("TaskList", () => {
     expect(within(screen.getByRole("table")).getByText("Nog niet toegewezen")).toBeInTheDocument();
   });
 
-  it("shows since when a picked-up task is picked up, in Belgian time", () => {
+  it("US-06 AC-2: shows since when a picked-up task is picked up, in Belgian time", () => {
     render(
       <TaskList
         rows={[row({ status: "picked_up", pickedUpAt: new Date("2026-11-23T06:48:00Z") })]}
