@@ -124,6 +124,13 @@ export function ExportForm({
           </AlertDescription>
         </Alert>
       ) : null}
+      {problem === "toomany" ? (
+        <Alert>
+          <AlertDescription>
+            <p className="font-medium text-foreground">{M.tooMany}</p>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {failed ? (
         <Alert variant="destructive">
           <AlertDescription>{M.failed}</AlertDescription>

@@ -5,7 +5,7 @@ import { recordAccessDenied, recordAuditEvent, tryRecordAuditEvent } from "@/lib
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
 import { buildCsv, exportFilename } from "@/lib/export/csv";
 import { queryExportRows } from "@/lib/export/query";
-import { exportPageHref, parseExportParams } from "@/lib/validation/export";
+import { exportPageHref, MAX_EXPORT_ROWS, parseExportParams } from "@/lib/validation/export";
 import { EXPORT_MESSAGES } from "@/lib/export/messages";
 import { describeError } from "@/lib/describe-error";
 
@@ -28,7 +28,7 @@ function param(url: URL, key: string): string | string[] | undefined {
  * 1. `requireRole("backoffice")` first (ADR-0002, rule 3); no data is read before;
  * 2. Zod validation of the parameters;
  * 3. one read through Drizzle, on the server;
- * 4. an invalid or empty request goes back to the export page (a fixed path, only validated
+ * 4. an invalid, empty or too large (`MAX_EXPORT_ROWS`) request goes back to the export page (a fixed path, only validated
  *    values in the query: there is no open redirect) with `?problem=`; otherwise the file.
  * The file name is built from validated dates only. Nothing personal is logged.
  *
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
 
   let rows;
   try {
-    rows = await queryExportRows(getDb(), parsed.params);
+    rows = await queryExportRows(getDb(), parsed.params, MAX_EXPORT_ROWS);
   } catch (error) {
     console.error(`Export failed: ${describeError(error)}`);
     await tryRecordAuditEvent(getDb(), {
@@ -81,6 +81,14 @@ export async function GET(request: NextRequest) {
       details: { from: parsed.params.from, to: parsed.params.to, scope: parsed.params.scope },
     });
     return text(500, EXPORT_MESSAGES.failed);
+  }
+
+  if (rows.length > MAX_EXPORT_ROWS) {
+    // No file, and no success event: nothing left the application.
+    return NextResponse.redirect(
+      new URL(exportPageHref({ ...parsed.params, problem: "toomany" }), request.url),
+      303,
+    );
   }
 
   if (rows.length === 0) {

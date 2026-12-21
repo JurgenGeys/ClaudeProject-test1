@@ -1,3 +1,6 @@
+import { formatCount } from "@/lib/format-count";
+import { MAX_EXPORT_ROWS } from "@/lib/validation/export";
+
 import { formatExportDate } from "./csv";
 
 /** Texts of the export (design B4). Dutch, for end users. */
@@ -24,6 +27,8 @@ export const EXPORT_MESSAGES = {
   scopeProblem: "Kies welke taken je wilt exporteren.",
   empty: (from: string, to: string) =>
     `Er zijn geen afgewerkte taken tussen ${formatExportDate(from)} en ${formatExportDate(to)}. Er is niets te exporteren.`,
+  // The text of the limit as agreed in design B4; the file is not cut off, it is not made.
+  tooMany: `Er zijn meer dan ${formatCount(MAX_EXPORT_ROWS)} taken in deze periode. Kies een kortere periode of een filter.`,
   emptyAdvice: "Kies een andere periode.",
   failed: "Het bestand kon niet worden gemaakt. Probeer het opnieuw.",
   downloaded: (count: number, filename: string) =>

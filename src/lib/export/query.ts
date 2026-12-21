@@ -29,12 +29,14 @@ import type { ExportRow } from "./csv";
 export async function queryExportRows(
   db: Pick<Database, "select">,
   { from, to, scope }: ExportParams,
+  /** Reads at most `limit + 1` rows: one more than allowed is enough to know it is too many. */
+  limit?: number,
 ): Promise<ExportRow[]> {
   const assignee = alias(profiles, "assignee");
   const statuses =
     scope === "all" ? (["completed", "invoiced"] as const) : (["completed"] as const);
 
-  const rows = await db
+  const query = db
     .select({
       number: tasks.number,
       completedDay,
@@ -54,7 +56,9 @@ export async function queryExportRows(
     .innerJoin(customers, eq(customers.id, tasks.customerId))
     .leftJoin(assignee, eq(assignee.id, tasks.assigneeId))
     .where(and(inArray(tasks.status, [...statuses]), ...completedBetween(from, to)))
-    .orderBy(asc(completedDay), asc(tasks.number));
+    .orderBy(asc(completedDay), asc(tasks.number))
+    .$dynamic();
+  const rows = await (limit === undefined ? query : query.limit(limit + 1));
 
   return rows.map((row) => ({
     ...row,

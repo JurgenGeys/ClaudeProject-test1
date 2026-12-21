@@ -101,6 +101,13 @@ describe("the export page (B4)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Er is niets te exporteren.");
   });
 
+  it("shows 'too many' for a valid period, and not for an invalid one", async () => {
+    await renderPage({ from: "2026-11-01", to: "2026-11-30", problem: "toomany" });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Er zijn meer dan 20 000 taken in deze periode. Kies een kortere periode of een filter.",
+    );
+  });
+
   it("ignores an unknown problem value", async () => {
     await renderPage({ from: "2026-11-01", to: "2026-11-30", problem: "<b>x</b>" });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
