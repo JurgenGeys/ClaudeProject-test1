@@ -12,7 +12,7 @@
 
 **Met 10 jaar aan gegevens van een bedrijf met 20 techniekers (250 000 taken, 3 000 klanten) blijft de toepassing bruikbaar.**
 In een echte browser staat elke gemeten pagina na 0,3 tot 0,8 seconde met gegevens op het scherm (grens in de test: 3 seconden; de
-meeste pagina's 0,35 tot 0,65 s, het klantdetail van de drukste klant 0,56 tot 0,73 s en "Alle, één jaar" 0,53 tot 0,64 s). Daarvan is
+meeste pagina's 0,35 tot 0,65 s, het klantdetail van de drukste klant 0,56 tot 0,73 s (runs A tot C; een latere run: 0,73 s) en "Alle, één jaar" 0,53 tot 0,64 s). Daarvan is
 ± 0,3 s de vaste kost van aanmelding en pagina; de database zelf is het kleinere deel.
 
 Tijd in de database per scherm (alle queries samen, na de aanpassingen; lokaal = 2 vCPU, CI = GitHub-runner):
@@ -41,7 +41,7 @@ tellingen met een periodefilter alle taken. Na de aanpassingen (sectie 4) is dat
 - **"Alle, één jaar" werd niet sneller, en in een meting trager** (646 ms voor, 879 ms in een eerdere meting na, 535 tot 638 ms in de
   laatste; CI 386 tot 451 ms): de tellingen werden sneller, de lijst niet, en de lijst schommelt tussen 530 en 880 ms op deze
   machine. Een index kan dat niet oplossen (sectie 5). Het blijft onder de grens van 1,5 s van de test, maar het is het traagste scherm.
-- Het **klantdetail** van de drukste klant (2 880 taken) toont alle taken op één pagina: 20 000 elementen, 0,56 tot 0,73 s in de browser.
+- Het **klantdetail** van de drukste klant (2 880 taken) toont alle taken op één pagina: 20 000 elementen, 0,56 tot 0,73 s in de browser (runs A tot C, sectie 4.2; een latere run, 50880585887: 0,73 s).
 - Een **CSV-export van een heel jaar** (21 000 rijen) duurt 0,1 tot 0,2 seconde in de database; het bestand is ± 5 MB.
 - De **tellingen** op de tabs Afgewerkt en Gefactureerd tellen nu via de afmelding (zodat het getal op een tab altijd overeenkomt met
   wat de tab toont). Dat kost bij 250 000 taken ± 10 ms extra per paginaweergave, bij 1 000 000 taken ± 100 ms (sectie 6).
@@ -113,6 +113,8 @@ Tijden in milliseconden, voor een scherm: alle queries samen, op één en dezelf
 | Mijn taken, tab Afgewerkt (drukste technieker)           |          59 |                                      24 |                            8 | De dag van afmelden wordt vergeleken als bereik, niet berekend op de kolom (zelfde Belgische dag, ook bij de klokwijziging)                               |
 | Vaste queries auditlogboek zonder tijdsgrens             |    6 tot 13 |                                    0,05 |                         0,05 | Nieuwe index `(action, occurred_at)`, migratie `0011` (voorheen las de query het hele logboek)                                                            |
 
+De waarden "Voor" zijn lokale metingen met de code van `main` vóór deze pull request (de eerste lokale volumeruns, zelfde machine); in CI is "voor" niet gemeten, behalve de tellingen zonder periode (± 15 ms in run A, 50824137117). "Na (CI)" komt uit run 50847597574.
+
 Niet veranderd, wel gemeten (lokaal / CI): taakdetail 3 / 2,5 ms; klanten zoeken 1 tot 7 / 1 tot 6 ms; mijn taken "Te doen" 2 / 1 ms; export van
 één maand (1 671 rijen) 17 / 16 ms.
 
@@ -142,7 +144,7 @@ echt: dezelfde pagina verschilt tot ± 100 ms, een koude eerste pagina kan er 0,
 | Mijn taken, Afgewerkt (gsm)                 |         349 |         367 |         351 |                  1 066 |
 | CSV-export, één maand (1 672 rijen, 388 kB) |          45 |          92 |          38 |                      - |
 
-Het klantdetail schommelt dus tussen 560 en 730 ms en de CSV-download tussen 38 en 92 ms. Alle waarden blijven ver onder de grenzen van de test (3 s, 6 s).
+In de runs A tot C schommelt het klantdetail tussen 560 en 730 ms en de CSV-download tussen 38 en 92 ms. Een latere run (50880585887) gaf 726 ms voor het klantdetail en 99 ms voor de CSV: dezelfde reeks, de CSV-download schommelt dus tussen 38 en 99 ms. Alle waarden blijven ver onder de grenzen van de test (3 s, 6 s).
 
 De ± 0,3 seconde die elke pagina nodig heeft, is de vaste kost van aanmelding, verversen van de sessie en het schil van de pagina; de
 gegevens zelf zijn het kleine deel. Het antwoord van de server begint na 4 tot 11 ms (de pagina stroomt binnen).

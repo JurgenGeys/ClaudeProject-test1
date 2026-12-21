@@ -728,6 +728,7 @@ describe("queryTaskOverview", () => {
       }
     });
   });
+
   it("counts Gefactureerd the same with and without a filter, also with a completion on a task of another status", async () => {
     await inRolledBackTransaction(async (tx) => {
       const before = await queryTaskOverview(tx as unknown as Database, noFilters);
@@ -737,8 +738,9 @@ describe("queryTaskOverview", () => {
         insert into public.customers (name, created_by) values (${CUSTOMER}, ${office}) returning id
       `);
       const base = { assignee: kevin, date: "2026-11-23" };
-      // Two invoiced tasks, and a completion left behind on a task that is assigned (reset) and on
-      // one that is cancelled: those completions are not Gefactureerd.
+      // Two invoiced tasks, and a completion on a task that is assigned and on one that is
+      // cancelled. The application cannot make those (the database does not forbid them, #253); the
+      // count must not call such a completion Gefactureerd.
       for (const spec of [
         { status: "invoiced", worked: 60 },
         { status: "invoiced", worked: 30 },
