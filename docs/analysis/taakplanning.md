@@ -1,24 +1,41 @@
 # Functionele analyse: Taakplanning
 
-|               |                                                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Onderwerp** | taakplanning                                                                                                                                                        |
-| **Status**    | Versie 2: klaar voor ontwerp, met aannames die nog bevestigd moeten worden                                                                                          |
-| **Bronnen**   | Eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen) |
-| **Datum**     | 23/11/2026                                                                                                                                                          |
+|               |                                                                                                                                                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Onderwerp** | taakplanning                                                                                                                                                                                                                                                    |
+| **Status**    | Versie 3: wijziging "offline raadplegen" ter goedkeuring door Jurgen. Versie 2 (de basis van het huidige ontwerp en de gebouwde toepassing) blijft geldig.                                                                                                      |
+| **Bronnen**   | Eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijziging offline, 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-offline.txt`) |
+| **Datum**     | 21/12/2026 (versie 2: 23/11/2026)                                                                                                                                                                                                                               |
 
-> **Lees dit eerst.** De input voor deze analyse komt uit twee korte gesprekken.
-> Alles wat niet letterlijk door de klant gezegd is, staat in dit document als **aanname**
+## Wijzigingslog
+
+Dit document is een levende specificatie: elke wijziging krijgt hier een regel, en wat verandert,
+is in de hoofdstukken gemarkeerd met _nieuw in versie 3_, _gewijzigd in versie 3_ of _vervallen in versie 3_.
+
+| Versie | Datum      | Wat veranderde                                                                                                                                                                                                                                                                                                                           | Bron                                                                                     |
+| ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1      | 23/11/2026 | Eerste analyse: US-01 tot US-10, A1 tot A11, V1 tot V19                                                                                                                                                                                                                                                                                  | Eerste gesprek, 23/11/2026                                                               |
+| 2      | 23/11/2026 | Oppikken, uren, facturatie: US-11 tot US-14, A12 tot A22, V20 tot V24                                                                                                                                                                                                                                                                    | Tweede gesprek, 23/11/2026                                                               |
+| 3      | 21/12/2026 | **Offline raadplegen door de technieker.** Nieuw: US-40 tot US-48, A40 tot A47, V40 tot V55, hoofdstuk 13 (kwaliteits- en beveiligingseisen) en hoofdstuk 14 (aandachtspunten voor ontwerp). Gewijzigd: samenvatting, begrippen, knelpunten, to-be, rollen, US-03, US-05, US-08, US-11, gegevens, niet in scope. Geen stories vervallen. | Jurgen, chat van 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-offline.txt`) |
+
+**Nummering in versie 3.** Een parallelle wijziging ("kalenderplanning", op een andere branch) voegt mogelijk ook
+nieuwe stories, aannames en vragen toe. Om botsingen te vermijden beginnen de nieuwe nummers van deze wijziging
+bij **US-40**, **A40** en **V40**. De nummers US-15 tot US-39, A23 tot A39 en V25 tot V39 zijn hier bewust niet gebruikt.
+Wordt de kalenderplanning eerst samengevoegd, dan kan dit versienummer bij het samenvoegen 4 worden; de nummers van de stories blijven dan gelijk.
+
+> **Lees dit eerst.** De input voor deze analyse komt uit twee korte gesprekken en één korte wijzigingsvraag van Jurgen.
+> Alles wat niet letterlijk door de klant of door Jurgen gezegd is, staat in dit document als **aanname**
 > (hoofdstuk 11) of als **open vraag** (hoofdstuk 12), nooit als feit.
-> Er zijn **geen blokkerende vragen** meer: de vroegere blokkerende vragen zijn vervangen
-> door een bescheiden aanname (A12 tot A22), zodat de designer kan starten.
-> Die aannames moeten nog wel bij de klant bevestigd worden.
+> Voor versie 2 zijn er **geen blokkerende vragen** meer: die zijn vervangen door een bescheiden aanname
+> (A12 tot A22), en het ontwerp en de bouw zijn daarop gebaseerd.
+> **Voor de wijziging van versie 3 (offline) zijn er wel blokkerende vragen** (hoofdstuk 12, "Offline"):
+> die moeten beantwoord zijn voor de designer het offline-deel ontwerpt.
 
 ---
 
 ## 1. Samenvatting
 
-Het bedrijf doet nazicht en onderhoud van aircos en geeft opdrachten vandaag via papieren bonnen door aan de techniekers. Dat werkt te traag (tweede gesprek, 23/11/2026). De klant wil een toepassing waarin de backoffice-medewerker taken inplant met instructies, locatie en klantinformatie, en elke taak toewijst aan één technieker (eerste gesprek, 23/11/2026). De technieker laat weten wanneer hij vertrekt ("oppikken") en meldt de taak af met de gewerkte uren en notities. De backoffice ziet dat en gebruikt de uren om te factureren (tweede gesprek). We stellen een kleine eerste versie voor die de papieren bon vervangt en een export van de gewerkte uren voor de facturatie geeft, zonder koppeling met andere software.
+Het bedrijf doet nazicht en onderhoud van aircos en gaf opdrachten via papieren bonnen door aan de techniekers, wat te traag werkte (tweede gesprek, 23/11/2026). De toepassing laat de backoffice taken inplannen en toewijzen aan één technieker, die de taak oppikt en afmeldt met gewerkte uren en notities; de backoffice gebruikt die uren om te factureren (eerste en tweede gesprek). De eerste versie vervangt de papieren bon en geeft een export van de gewerkte uren, zonder koppeling met andere software. _Nieuw in versie 3:_ de technieker moet zijn taken ook zonder internetverbinding kunnen raadplegen, met gegevens die op de gsm bewaard en bijgewerkt worden zodra er weer verbinding is (wijziging van Jurgen, 21/12/2026). We stellen voor eerst enkel het **raadplegen** offline te maken; oppikken en afmelden zonder verbinding is een mogelijke tweede stap, afhankelijk van de antwoorden op de open vragen (V41).
 
 ---
 
@@ -48,11 +65,16 @@ Het bedrijf doet nazicht en onderhoud van aircos en geeft opdrachten vandaag via
 - **Inplannen**: een taak aanmaken en in de tijd zetten. De klant plant "in uren" (tweede gesprek). Wij lezen dat als een datum met een startuur (A22).
 - **Oppikken**: de technieker geeft aan dat hij aan de taak begint: hij rijdt eerst naar de klant en voert dan het werk uit (tweede gesprek, 23/11/2026).
 - **Afmelden** (onze term): de technieker geeft aan dat de taak gedaan is, met gewerkte uren en notities (eerste gesprek).
+- **Offline** (_nieuw in versie 3_, woord van Jurgen, 21/12/2026): de gsm heeft geen bruikbare internetverbinding. Waar en hoe vaak dat voorkomt, is niet gekend (V17, V40).
+- **Raadplegen** (Jurgen, 21/12/2026): bekijken, zonder iets te wijzigen.
+- **Synchroniseren** (Jurgen schrijft "syncroniseren", 21/12/2026): zodra er weer verbinding is, de gegevens op de gsm gelijk brengen met die van de toepassing. Voor het raadplegen betekent dat: de nieuwste stand van de eigen taken ophalen. Of Jurgen er ook mee bedoelt dat offline gedane handelingen (oppikken, afmelden) later doorgestuurd worden, staat niet in de input (V41).
+- **App-versie** (Jurgen, 21/12/2026): Jurgen schrijft "de app-versie moet dus de data lokaal kunnen bewaren". Vandaag is de toepassing een website die de technieker opent in de browser van zijn gsm; er is geen aparte app uit de App Store of Play Store. Wat Jurgen met "app-versie" bedoelt, is een open vraag (V49).
 
 ### Huidige tools
 
 - **Papieren bonnen** (tweede gesprek, 23/11/2026).
 - Er zijn geen andere tools genoemd. Het boekhoud- of facturatieprogramma is niet gekend (V12).
+- _Nieuw in versie 3:_ de **eigen toepassing** (versie 2, gebouwd): de technieker gebruikt ze in de browser van zijn gsm en ze werkt vandaag **enkel met internet** (ontwerp `docs/design/taakplanning.md`, bij V17). Welke gsm's en browsers de techniekers hebben, is niet gekend (V49).
 
 ---
 
@@ -96,6 +118,11 @@ Mogelijke knelpunten die hieruit volgen, nog te bevestigen bij de klant (V4):
 - De backoffice weet niet wie onderweg is of aan een taak bezig is.
 - De uren van de bon moeten overgetypt worden om te factureren. Daarbij kunnen fouten gebeuren, of een bon kan zoekraken (dan wordt het werk niet gefactureerd).
 - Een handgeschreven bon kan slecht leesbaar of onvolledig zijn.
+
+_Nieuw in versie 3_ (wijziging van Jurgen, 21/12/2026):
+
+- In de huidige toepassing kan de technieker **zonder internetverbinding zijn taken niet openen**: de toepassing werkt enkel met internet (ontwerp, bij V17). Hij ziet dan geen adres, telefoonnummer of instructies. Jurgen wil dat hij zijn taken ook offline kan raadplegen.
+- Waarom en waar de techniekers zonder verbinding zitten (kelders, technische ruimtes, gebieden met slecht bereik?), staat niet in de input. Dat bepaalt mee hoeveel en welke gegevens op de gsm moeten (V40, V42, V43).
 
 ---
 
@@ -161,31 +188,97 @@ flowchart LR
 Er is geen status "Niet afgewerkt": volgens de klant raakt een taak in één keer af (tweede gesprek).
 Lukt het toch eens niet, dan zet de backoffice de taak terug op Toegewezen (A21).
 
+_Opmerking bij versie 3:_ het ontwerp voegde met Jurgens goedkeuring een zesde status **Geannuleerd** toe (ontwerp, voorstel P2).
+Die status komt hieronder terug, omdat een annulering terwijl de technieker offline is een van de gevallen is waar de gsm verouderde gegevens toont.
+
+### Offline raadplegen (_nieuw in versie 3_)
+
+Bron: wijziging van Jurgen, 21/12/2026: "ik wil dat de technieker ook offline zijn taken kan raadplegen. De app-versie moet dus de data lokaal kunnen bewaren en syncroniseren wanneer er connectie is."
+
+We onderscheiden twee dingen:
+
+- **(a) Offline raadplegen**: de technieker bekijkt zonder verbinding zijn taken en hun details. Dat vraagt Jurgen letterlijk. **In scope** (US-40 tot US-43, Must).
+- **(b) Offline handelen**: de technieker pikt zonder verbinding een taak op of meldt ze af met uren en notities, en de gsm stuurt dat later door. Dat vraagt Jurgen **niet** letterlijk: hij schrijft "raadplegen", maar ook "synchroniseren". Daarom is dit een open vraag (V41) en zijn de stories US-44 tot US-47 **Should** of **Could**, enkel als het antwoord ja is.
+
+Voorstel voor de **eerste stap** (A45): enkel (a). Oppikken en afmelden blijven, zoals vandaag, enkel mogelijk met verbinding.
+
+| #   | Stap                                                                                                                                | Wie                    | Bron                                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------- |
+| 1   | De technieker opent Mijn taken met verbinding; de gsm bewaart zijn taken uit "Te doen" en hun details                               | Technieker, toepassing | Wijziging 21/12; welke: A40, A41                          |
+| 2   | Kantoor wijzigt, herplant, geeft een taak aan een collega of annuleert ze; de gsm weet dat nog niet zolang hij offline is           | Backoffice             | Afgeleid (A42)                                            |
+| 3   | Zonder verbinding opent de technieker Mijn taken en de details; hij ziet dat hij offline is en van wanneer de gegevens zijn         | Technieker             | Wijziging 21/12; A42                                      |
+| 4   | Oppikken en afmelden kunnen niet zonder verbinding (eerste stap); de toepassing zegt dat duidelijk                                  | Technieker             | A45, V41                                                  |
+| 5   | Zodra er weer verbinding is, haalt de gsm automatisch de nieuwste stand op; taken die niet meer van hem zijn, verdwijnen van de gsm | Toepassing             | Wijziging 21/12 ("syncroniseren wanneer er connectie is") |
+| 6   | Bij uitloggen, een verlopen sessie of een uitgeschakeld account worden de bewaarde gegevens gewist                                  | Toepassing             | Afgeleid (A43), GDPR                                      |
+
+```mermaid
+sequenceDiagram
+    actor Te as Technieker
+    participant G as Gsm (bewaarde kopie)
+    participant S as Toepassing (server)
+    actor B as Backoffice
+
+    Te->>S: Mijn taken openen (met verbinding)
+    S-->>G: Eigen taken en details bewaren, met tijdstip
+    Note over Te,G: Geen verbinding
+    B->>S: Taak herplannen, aan collega geven of annuleren
+    Te->>G: Mijn taken en taakdetail openen
+    G-->>Te: Laatst bewaarde stand + "Offline, bijgewerkt om 07:45"
+    Note over Te,G: Oppikken en afmelden: enkel met verbinding (eerste stap)
+    Note over G,S: Verbinding terug
+    G->>S: Nieuwste stand vragen
+    S-->>G: Bijgewerkte eigen taken (taken van collega's of geannuleerde niet)
+    G-->>Te: Lijst en details zoals op de server
+```
+
+**Mogelijke tweede stap: offline handelen** (enkel als V41 "ja" is; US-44 tot US-47). De gsm bewaart dan een
+oppik- of afmeldhandeling als "nog niet verstuurd" en stuurt ze door zodra er verbinding is. **De server beslist** of de
+handeling nog past: de gsm beslist nooit zelf.
+
+```mermaid
+flowchart LR
+    A[Technieker pikt op of meldt af<br/>zonder verbinding] --> B[Gsm bewaart:<br/>nog niet verstuurd]
+    B -->|verbinding terug| C{Server controleert:<br/>eigen taak, status, account actief,<br/>sessie geldig}
+    C -->|past| D[Aanvaard, met tijdstip op gsm<br/>en tijdstip van ontvangst]
+    C -->|past niet, bv. geannuleerd<br/>of aan collega gegeven| E[Geweigerd volgens regel V48;<br/>uren en notities gaan niet stil verloren]
+    D --> F[Kantoor ziet de taak als<br/>Opgepikt of Afgewerkt]
+    E --> G[Technieker en kantoor zien<br/>wat er gebeurde]
+```
+
 ---
 
 ## 6. Rollen en rechten
 
 Voorstel voor de eerste versie (A5, A15). Nog te bevestigen door de klant (V6, V7).
 
-| Actie                                                 | Backoffice-medewerker (en zaakvoerder) | Technieker                      |
-| ----------------------------------------------------- | -------------------------------------- | ------------------------------- |
-| Taak aanmaken, wijzigen, toewijzen, opnieuw toewijzen | Ja, zolang de taak niet afgewerkt is   | Nee                             |
-| Opgepikte taak terugzetten naar Toegewezen            | Ja                                     | Nee                             |
-| Alle taken zien                                       | Ja                                     | Nee                             |
-| Eigen toegewezen taken zien                           | n.v.t.                                 | Ja                              |
-| Taken van andere techniekers zien                     | Ja                                     | Nee (V7)                        |
-| Taak oppikken                                         | Nee                                    | Ja, enkel eigen taken           |
-| Taak afmelden (uren, notities)                        | Nee (V10)                              | Ja, enkel eigen opgepikte taken |
-| Gewerkte uren wijzigen na afmelding                   | Ja, tot de taak gefactureerd is (A19)  | Nee                             |
-| Afgewerkte taken exporteren                           | Ja                                     | Nee                             |
-| Taak markeren als gefactureerd                        | Ja                                     | Nee                             |
-| Klanten beheren                                       | Ja                                     | Nee                             |
-| Gebruikers (techniekers) beheren                      | Ja (A15)                               | Nee                             |
+| Actie                                                                    | Backoffice-medewerker (en zaakvoerder) | Technieker                                                                                  |
+| ------------------------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Taak aanmaken, wijzigen, toewijzen, opnieuw toewijzen                    | Ja, zolang de taak niet afgewerkt is   | Nee                                                                                         |
+| Opgepikte taak terugzetten naar Toegewezen                               | Ja                                     | Nee                                                                                         |
+| Alle taken zien                                                          | Ja                                     | Nee                                                                                         |
+| Eigen toegewezen taken zien                                              | n.v.t.                                 | Ja                                                                                          |
+| Taken van andere techniekers zien                                        | Ja                                     | Nee (V7)                                                                                    |
+| Taak oppikken                                                            | Nee                                    | Ja, enkel eigen taken                                                                       |
+| Taak afmelden (uren, notities)                                           | Nee (V10)                              | Ja, enkel eigen opgepikte taken                                                             |
+| Gewerkte uren wijzigen na afmelding                                      | Ja, tot de taak gefactureerd is (A19)  | Nee                                                                                         |
+| Afgewerkte taken exporteren                                              | Ja                                     | Nee                                                                                         |
+| Taak markeren als gefactureerd                                           | Ja                                     | Nee                                                                                         |
+| Klanten beheren                                                          | Ja                                     | Nee                                                                                         |
+| Gebruikers (techniekers) beheren                                         | Ja (A15)                               | Nee                                                                                         |
+| _Nieuw in versie 3:_ eigen taken raadplegen zonder internetverbinding    | Nee: de backoffice werkt online (A44)  | Ja, enkel de eigen taken die op zijn gsm bewaard zijn (US-40)                               |
+| _Nieuw in versie 3:_ taak oppikken of afmelden zonder internetverbinding | Nee                                    | Enkel als US-44 en US-45 gebouwd worden (V41); de server beslist bij het doorsturen (US-46) |
+
+**Rechten blijven op de server** (_nieuw in versie 3_): wat op de gsm bewaard staat, is een kopie om te lezen. Elke
+handeling die de gsm doorstuurt, wordt door de server opnieuw gecontroleerd met dezelfde regels als online (rol,
+eigen taak, status, account actief, sessie niet ouder dan 7 dagen volgens ADR-0008). Zie hoofdstuk 13.
 
 **Vervanging bij afwezigheid** (A15):
 
 - Als de backoffice-medewerker afwezig is, neemt de zaakvoerder over. Die heeft dezelfde rechten.
 - Als een technieker ziek is, wijst de backoffice zijn taken toe aan een andere technieker (US-04).
+- _Nieuw in versie 3:_ geeft de backoffice een taak aan een collega terwijl de eerste technieker offline is, dan ziet
+  die eerste technieker de taak nog op zijn gsm tot zijn volgende synchronisatie, en de collega pas na zijn eigen
+  synchronisatie (US-41). Of kantoor in zo'n geval moet bellen, is een vraag aan de klant (V48, V55).
 
 ---
 
@@ -196,6 +289,27 @@ Prioriteit: **Must** = nodig in de eerste versie, **Should** = liefst in de eers
 
 De nummering van versie 1 blijft behouden. De nieuwe stories uit het tweede gesprek hebben
 nummer US-11 tot US-14. Volgorde in de flow: US-01, US-02, US-03, **US-11**, US-05, US-06, **US-12**, **US-13**, **US-14**.
+
+_Versie 3:_ de stories voor offline werken hebben nummer **US-40 tot US-48** (zie de nummering in het wijzigingslog).
+Vanaf versie 3 hebben acceptatiecriteria een id (`US-xx AC-n`). Bij de oudere stories tellen de criteria in de volgorde
+waarin ze staan: het eerste criterium van US-05 is US-05 AC-1. Een criterium dat in versie 3 bij een oudere story
+bijkomt, krijgt het volgende vrije nummer en staat er met id bij. **Geen enkele story vervalt** in versie 3.
+
+| Story | Wat in versie 3                                              | Prioriteit                 |
+| ----- | ------------------------------------------------------------ | -------------------------- |
+| US-03 | Gewijzigd: verwijzing naar offline raadplegen                | Must (ongewijzigd)         |
+| US-05 | Gewijzigd: enkel met verbinding, tenzij US-44 gebouwd wordt  | Must (ongewijzigd)         |
+| US-08 | Gewijzigd: AC-4, bewaarde gegevens wissen bij uitschakelen   | Must (ongewijzigd)         |
+| US-11 | Gewijzigd: enkel met verbinding, tenzij US-45 gebouwd wordt  | Must (ongewijzigd)         |
+| US-40 | Nieuw: mijn taken raadplegen zonder internetverbinding       | Must                       |
+| US-41 | Nieuw: bewaarde gegevens bijwerken zodra er verbinding is    | Must                       |
+| US-42 | Nieuw: zien dat ik offline ben en hoe oud de gegevens zijn   | Must                       |
+| US-43 | Nieuw: bewaarde gegevens beperken en wissen                  | Must                       |
+| US-44 | Nieuw: taak afmelden zonder internetverbinding               | Should, enkel als V41 = ja |
+| US-45 | Nieuw: taak oppikken zonder internetverbinding               | Could, enkel als V41 = ja  |
+| US-46 | Nieuw: conflicten bij het doorsturen van offline handelingen | Should, enkel met US-44/45 |
+| US-47 | Nieuw: kantoor ziet wat offline gebeurde                     | Should, enkel met US-44/45 |
+| US-48 | Nieuw: de toepassing als app op het beginscherm zetten       | Could                      |
 
 ### US-01 Taak aanmaken (Must)
 
@@ -228,6 +342,9 @@ Bron: eerste gesprek, 23/11/2026; één technieker per taak, geen teams: tweede 
 
 **Als** technieker **wil ik** op mijn gsm een lijst van mijn taken zien **zodat** ik weet wat ik moet doen.
 Bron: eerste gesprek, 23/11/2026; gsm-gebruik: A4.
+
+_Gewijzigd in versie 3:_ de criteria hieronder gelden **met** verbinding. Het raadplegen **zonder** verbinding staat in
+US-40 tot US-43 (wijziging van Jurgen, 21/12/2026). De tekst van de criteria zelf verandert niet.
 
 - **Gegeven** ik ben aangemeld als technieker en er zijn drie taken aan mij toegewezen
   **Wanneer** ik "Mijn taken" open
@@ -263,6 +380,9 @@ Bron: A7 (afwezigheid) en A21 (uitzonderingen).
 Bron: eerste gesprek, 23/11/2026; uren en facturatie: tweede gesprek, 23/11/2026; vorm van de uren: A17; zonder verplaatsing: A16.
 
 _Gewijzigd t.o.v. versie 1:_ afmelden kan enkel na het oppikken. Afmelden betekent altijd "gedaan", want een taak raakt in één keer af (tweede gesprek). De uren worden ingevuld per kwartier.
+
+_Gewijzigd in versie 3:_ afmelden blijft **enkel met verbinding** mogelijk (A45; zie US-40 AC-3). Afmelden zonder
+verbinding is een aparte story (US-44, Should), die enkel gebouwd wordt als het antwoord op V41 "ja" is. De criteria hieronder blijven gelden.
 
 - **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen
   **Wanneer** ik "Afmelden" kies, de gewerkte uren invul (bv. 1u30) en bevestig
@@ -327,6 +447,11 @@ Bron: A15; nodig om taken te kunnen toewijzen.
 - **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
   **Wanneer** ik die uitschakel
   **Dan** krijg ik een melding dat die taken eerst opnieuw toegewezen moeten worden.
+- _Nieuw in versie 3,_ **US-08 AC-4**:
+  **Gegeven** een technieker die taken op zijn gsm bewaard heeft (US-40)
+  **Wanneer** ik die technieker uitschakel
+  **Dan** worden de bewaarde gegevens op zijn gsm gewist zodra die gsm nog eens contact maakt met de toepassing, en kan hij ze vanaf dan ook offline niet meer openen.
+  _Beperking:_ zolang de gsm offline blijft, kan de toepassing niets wissen. Hoe lang de gegevens dan hoogstens blijven staan, volgt uit A43 (V44, V50).
 
 ### US-09 Locatie openen in navigatie (Could)
 
@@ -350,6 +475,9 @@ Bron: niet gevraagd; enkel als de klant dit wil (V13).
 
 **Als** technieker **wil ik** aangeven dat ik aan een taak begin **zodat** de backoffice weet dat ik onderweg of bezig ben.
 Bron: tweede gesprek, 23/11/2026 ("aangeven dat die technieker er aan gaat starten; eerst er naartoe rijden en dan het werk uitvoeren").
+
+_Gewijzigd in versie 3:_ oppikken blijft **enkel met verbinding** mogelijk (A45; zie US-40 AC-3). Oppikken zonder
+verbinding is een aparte story (US-45, Could), enkel als het antwoord op V41 "ja" is. De criteria hieronder blijven gelden.
 
 - **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen
   **Wanneer** ik "Oppikken" kies
@@ -408,6 +536,235 @@ Bron: A20; volgt uit het gebruik van de uren voor de facturatie (tweede gesprek)
 - **Gegeven** een taak die per vergissing op "Gefactureerd" staat
   **Wanneer** ik "Markering ongedaan maken" kies
   **Dan** staat de taak terug op "Afgewerkt".
+
+### Offline (_nieuw in versie 3_)
+
+Bron van het geheel: wijziging van Jurgen, 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-offline.txt`).
+US-40 tot US-43 horen bij **(a) offline raadplegen** (gevraagd). US-44 tot US-47 horen bij **(b) offline handelen**
+(niet letterlijk gevraagd, V41). US-48 hangt af van wat Jurgen met "app-versie" bedoelt (V49).
+De meldingen tussen aanhalingstekens zijn voorbeelden; de definitieve tekst kiest de designer.
+
+### US-40 Mijn taken raadplegen zonder internetverbinding (Must) _nieuw_
+
+**Als** technieker **wil ik** mijn taken en hun details ook zonder internetverbinding kunnen openen **zodat** ik weet wat ik waar en voor wie moet doen, ook als ik geen bereik heb.
+Bron: wijziging 21/12/2026 ("offline zijn taken kan raadplegen", "data lokaal kunnen bewaren"). Welke taken: A40 (V42). Welke gegevens: A41 (V43).
+
+- **US-40 AC-1**
+  **Gegeven** ik heb sinds mijn aanmelding Mijn taken minstens één keer met verbinding geopend
+  **Wanneer** ik zonder verbinding de toepassing op mijn gsm open
+  **Dan** zie ik Mijn taken, tab "Te doen", met mijn taken (Toegewezen en Opgepikt) zoals ze waren bij de laatste synchronisatie, in dezelfde volgorde als online.
+- **US-40 AC-2**
+  **Gegeven** ik ben offline en mijn taken zijn bewaard
+  **Wanneer** ik een taak open
+  **Dan** zie ik dezelfde gegevens als online in het taakdetail: taaknummer, status, klantnaam, soort werk, datum en startuur, geschatte duur, adres, telefoon, opmerkingen van de klant en de volledige instructies (A41).
+- **US-40 AC-3**
+  **Gegeven** ik ben offline
+  **Wanneer** ik een taak open die ik zou kunnen oppikken of afmelden
+  **Dan** zie ik in tekst dat oppikken en afmelden pas kan met verbinding (bv. "Je bent offline. Oppikken en afmelden kan pas als je weer verbinding hebt."), en kan ik niet op een knop tikken die stil mislukt. _(Vervalt voor de handeling die door US-44 of US-45 offline mogelijk wordt.)_
+- **US-40 AC-4**
+  **Gegeven** ik ben offline
+  **Wanneer** ik iets open dat niet op mijn gsm bewaard is (bv. de tab "Afgewerkt", A40, of een taak die na mijn laatste synchronisatie toegewezen werd)
+  **Dan** zie ik een melding van de toepassing dat dit niet beschikbaar is zonder verbinding, en geen foutpagina van de browser.
+- **US-40 AC-5**
+  **Gegeven** er is op deze gsm nog niets bewaard (bv. de eerste keer na aanmelden is de verbinding meteen weg)
+  **Wanneer** ik offline Mijn taken open
+  **Dan** zie ik dat er nog geen taken op dit toestel staan en dat ik de toepassing eens met verbinding moet openen.
+- **US-40 AC-6**
+  **Gegeven** ik ben offline in een taakdetail
+  **Wanneer** ik op het telefoonnummer of het adres tik
+  **Dan** opent, zoals online, de bel-app of de kaarten-app van mijn gsm. Of de kaarten-app zonder internet werkt, hangt af van die app en valt buiten de toepassing.
+- **US-40 AC-7**
+  **Gegeven** ik gebruik een gsm
+  **Wanneer** ik offline de lijst en het detail bekijk
+  **Dan** is alles even leesbaar en bruikbaar als online, zonder in te zoomen (zoals US-03).
+
+### US-41 Bewaarde gegevens bijwerken zodra er verbinding is (Must) _nieuw_
+
+**Als** technieker **wil ik** dat mijn gsm de bewaarde taken vanzelf bijwerkt zodra er weer verbinding is **zodat** ik offline zo weinig mogelijk met verouderde gegevens werk.
+Bron: wijziging 21/12/2026 ("syncroniseren wanneer er connectie is").
+
+- **US-41 AC-1**
+  **Gegeven** ik heb taken op mijn gsm bewaard en was offline
+  **Wanneer** mijn gsm weer verbinding heeft terwijl de toepassing open is
+  **Dan** worden de bewaarde gegevens automatisch bijgewerkt, zonder dat ik iets moet doen, en verandert het tijdstip van de laatste synchronisatie (US-42).
+- **US-41 AC-2**
+  **Gegeven** kantoor heeft intussen een van mijn taken aan een collega gegeven, teruggezet naar Open of geannuleerd
+  **Wanneer** mijn gsm synchroniseert
+  **Dan** verdwijnt die taak, met de klantgegevens erbij, van mijn gsm en uit mijn lijst, zoals online.
+- **US-41 AC-3**
+  **Gegeven** kantoor heeft de datum, het startuur, het adres of de instructies van een van mijn taken gewijzigd
+  **Wanneer** mijn gsm synchroniseert
+  **Dan** zie ik de nieuwe gegevens. Of de toepassing ook moet aanduiden wát er veranderde, is een vraag aan de klant (V47).
+- **US-41 AC-4**
+  **Gegeven** ik heb verbinding
+  **Wanneer** ik Mijn taken of een taak open
+  **Dan** zie ik de stand van de server, niet een oudere bewaarde kopie: met verbinding gaat de server altijd voor.
+- **US-41 AC-5**
+  **Gegeven** de synchronisatie mislukt (bv. zwak bereik)
+  **Wanneer** ik verder werk
+  **Dan** blijven de vorige bewaarde gegevens bruikbaar, verandert het tijdstip van de laatste synchronisatie niet, en probeert de toepassing het later opnieuw.
+
+### US-42 Zien dat ik offline ben en hoe oud de gegevens zijn (Must) _nieuw_
+
+**Als** technieker **wil ik** zien dat ik offline werk en van wanneer de gegevens zijn **zodat** ik niet naar een afspraak rijd die kantoor intussen verplaatst of geannuleerd heeft zonder het te weten.
+Bron: afgeleid uit de wijziging van 21/12/2026 (A42). Wat precies tonen en vanaf wanneer waarschuwen: V47.
+
+- **US-42 AC-1**
+  **Gegeven** ik ben offline
+  **Wanneer** ik Mijn taken of een taak bekijk
+  **Dan** zie ik bovenaan, in tekst en niet enkel met een kleur of icoon, dat ik offline ben en wanneer de gegevens laatst bijgewerkt zijn (bv. "Offline · bijgewerkt vandaag om 07:45").
+- **US-42 AC-2**
+  **Gegeven** de laatste synchronisatie is langer geleden dan de grens uit V47
+  **Wanneer** ik offline een taak bekijk
+  **Dan** zie ik een duidelijke waarschuwing dat de gegevens mogelijk niet meer kloppen, met de raad kantoor te bellen (en het kantoornummer als dat ingesteld is, zoals in het ontwerp).
+- **US-42 AC-3**
+  **Gegeven** ik ben offline
+  **Wanneer** de verbinding terugkomt en de synchronisatie lukt
+  **Dan** verdwijnt de offline-melding; een schermlezer leest de verandering voor zonder dat de focus verspringt.
+- **US-42 AC-4**
+  **Gegeven** ik heb verbinding en de gegevens zijn bijgewerkt
+  **Wanneer** ik Mijn taken bekijk
+  **Dan** zie ik geen offline-melding.
+
+### US-43 Bewaarde gegevens beperken en wissen (Must) _nieuw_
+
+**Als** zaakvoerder **wil ik** dat klantgegevens niet langer en niet op meer toestellen staan dan nodig **zodat** een verloren, gestolen of gedeelde gsm zo weinig mogelijk klantgegevens prijsgeeft.
+Bron: GDPR (hoofdstuk 8, "Persoonsgegevens en GDPR"; `docs/tech-stack.md`: "persoonsgegevens enkel opslaan als het nodig is"), maximale sessieduur van 7 dagen (ADR-0008); invulling: A43 (V44, V45, V46).
+
+- **US-43 AC-1**
+  **Gegeven** ik ben technieker en er zijn taken op mijn gsm bewaard
+  **Wanneer** ik uitlog
+  **Dan** worden alle bewaarde taak- en klantgegevens van dit toestel gewist, en ziet wie daarna de gsm gebruikt er niets meer van, ook offline niet. _(Als US-44 of US-45 gebouwd wordt: zie US-44 AC-5 voor nog niet verstuurde handelingen.)_
+- **US-43 AC-2**
+  **Gegeven** mijn aanmelding is meer dan 7 dagen geleden (ADR-0008)
+  **Wanneer** ik de toepassing open, met of zonder verbinding
+  **Dan** kan ik de bewaarde gegevens niet meer openen en moet ik opnieuw aanmelden; de bewaarde gegevens worden gewist.
+- **US-43 AC-3**
+  **Gegeven** mijn account is uitgeschakeld (US-08 AC-4)
+  **Wanneer** mijn gsm nog eens contact maakt met de toepassing
+  **Dan** worden de bewaarde gegevens gewist en zie ik het aanmeldscherm met de gewone melding voor een uitgeschakeld account.
+- **US-43 AC-4**
+  **Gegeven** een taak is niet meer aan mij toegewezen of is geannuleerd
+  **Wanneer** mijn gsm synchroniseert
+  **Dan** verdwijnen de klantgegevens van die taak van mijn gsm (zoals US-41 AC-2).
+- **US-43 AC-5**
+  **Gegeven** de toepassing bewaart gegevens op mijn gsm
+  **Wanneer** iemand nagaat wat er op het toestel staat
+  **Dan** staat er enkel wat Mijn taken (tab "Te doen") en de taakdetails tonen (A40, A41): geen taken of uren van collega's, geen klantenlijst, geen exports en geen wachtwoord.
+- **US-43 AC-6**
+  **Gegeven** een andere technieker meldt zich aan op dezelfde gsm
+  **Wanneer** hij Mijn taken opent, met of zonder verbinding
+  **Dan** ziet hij enkel zijn eigen taken, nooit die van de vorige gebruiker.
+
+### US-44 Taak afmelden zonder internetverbinding (Should, enkel als V41 = ja) _nieuw_
+
+**Als** technieker **wil ik** een opgepikte taak ook zonder verbinding kunnen afmelden met uren en notities **zodat** ik dat niet moet onthouden tot ik weer bereik heb.
+Bron: **niet letterlijk gevraagd.** Jurgen vraagt "raadplegen", maar schrijft ook "synchroniseren" (21/12/2026). Of dat afmelden omvat, is open (V41). Is het antwoord nee, dan vervalt deze story.
+
+- **US-44 AC-1**
+  **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen, en ik ben offline
+  **Wanneer** ik afmeld met uren en notities en bevestig
+  **Dan** bewaart de gsm de afmelding, staat de taak in mijn lijst in tekst als "Afgemeld, nog niet verstuurd", en gaat de afmelding niet verloren als ik de toepassing sluit of de gsm herstart.
+- **US-44 AC-2**
+  **Gegeven** een afmelding die nog niet verstuurd is
+  **Wanneer** de verbinding terugkomt
+  **Dan** wordt ze automatisch doorgestuurd; aanvaardt de server ze, dan krijgt de taak status "Afgewerkt" en zie ik dat de afmelding verstuurd is.
+- **US-44 AC-3**
+  **Gegeven** ik meld offline af
+  **Wanneer** ik de uren of notities invul
+  **Dan** gelden dezelfde regels als online (per kwartier, minstens 0u15, hoogstens 16u00, notitie hoogstens 2000 tekens), en controleert de server ze bij het doorsturen opnieuw.
+- **US-44 AC-4**
+  **Gegeven** de server weigert de afmelding bij het doorsturen (US-46)
+  **Wanneer** ik de taak open
+  **Dan** zie ik waarom, blijven mijn ingevulde uren en notities zichtbaar, en krijg ik de raad kantoor te bellen. Niets verdwijnt stil.
+- **US-44 AC-5**
+  **Gegeven** er staat nog een niet verstuurde afmelding op mijn gsm
+  **Wanneer** ik wil uitloggen of mijn sessie verloopt (7 dagen, ADR-0008)
+  **Dan** waarschuwt de toepassing mij vooraf dat er nog iets niet verstuurd is. Wat er daarna met die afmelding gebeurt, volgt uit V51 en V52.
+- **US-44 AC-6**
+  **Gegeven** een afmelding wordt door een zwakke verbinding twee keer doorgestuurd
+  **Wanneer** de server ze ontvangt
+  **Dan** is er maar één afmelding (zoals de bestaande "stille bevestiging" bij dubbel afmelden in het ontwerp).
+- **US-44 AC-7**
+  **Gegeven** ik meld offline af
+  **Wanneer** de afmelding later aanvaard wordt
+  **Dan** worden zowel het tijdstip van afmelden op mijn gsm als het tijdstip van ontvangst door de server bewaard (US-47).
+
+### US-45 Taak oppikken zonder internetverbinding (Could, enkel als V41 = ja) _nieuw_
+
+**Als** technieker **wil ik** een taak ook zonder verbinding kunnen oppikken **zodat** ik ze daarna ook offline kan afmelden.
+Bron: niet letterlijk gevraagd (V41). Lagere prioriteit dan US-44 omdat de technieker bij het vertrekken vermoedelijk vaker verbinding heeft dan ter plaatse (aanname, V40).
+
+- **US-45 AC-1**
+  **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen, en ik ben offline
+  **Wanneer** ik "Oppikken" kies en bevestig
+  **Dan** staat de taak op mijn gsm als "Opgepikt, nog niet verstuurd", en kan ik ze daarna ook offline afmelden (US-44).
+- **US-45 AC-2**
+  **Gegeven** ik heb offline een taak opgepikt
+  **Wanneer** kantoor de taak bekijkt voor mijn gsm gesynchroniseerd heeft
+  **Dan** ziet kantoor de taak nog als "Toegewezen": kantoor weet dus niet dat ik onderweg ben.
+- **US-45 AC-3**
+  **Gegeven** een offline oppikking en een offline afmelding van dezelfde taak
+  **Wanneer** de gsm ze doorstuurt
+  **Dan** gebeurt dat in de juiste volgorde (eerst oppikken, dan afmelden), elk met het tijdstip op de gsm.
+- **US-45 AC-4**
+  **Gegeven** de server weigert de oppikking (US-46)
+  **Wanneer** ik de taak open
+  **Dan** zie ik waarom, en wordt een offline afmelding van die taak ook niet stil aanvaard of weggegooid (US-46).
+
+### US-46 Conflicten bij het doorsturen van offline handelingen (Should, enkel samen met US-44 of US-45) _nieuw_
+
+**Als** technieker en als backoffice-medewerker **wil ik** dat de server beslist wat er gebeurt met een offline handeling die intussen niet meer past **zodat** er geen uren verloren gaan en niets stil overschreven wordt.
+Bron: afgeleid. De regels zelf zijn een vraag aan de klant (V48).
+
+- **US-46 AC-1**
+  **Gegeven** kantoor heeft een taak geannuleerd, teruggezet of aan een collega gegeven terwijl ik ze offline afmeldde
+  **Wanneer** mijn gsm de afmelding doorstuurt
+  **Dan** beslist de server volgens de regel uit V48. In elk geval gaan mijn ingevulde uren en notities niet stil verloren, en zie ik wat er met mijn afmelding gebeurde.
+- **US-46 AC-2**
+  **Gegeven** kantoor heeft enkel de datum, het startuur, het adres of de instructies gewijzigd, en de taak is nog aan mij toegewezen en opgepikt
+  **Wanneer** mijn gsm een offline afmelding doorstuurt
+  **Dan** volgt de server de regel uit V48. _Voorstel (A46):_ de afmelding wordt aanvaard, want het werk is gedaan; online geeft zo'n wijziging vandaag "Deze taak is intussen gewijzigd" (ontwerp, versiecontrole).
+- **US-46 AC-3**
+  **Gegeven** mijn account is intussen uitgeschakeld, of mijn sessie is ouder dan 7 dagen
+  **Wanneer** mijn gsm een offline handeling doorstuurt
+  **Dan** weigert de server die, en gaan de uren niet stil verloren (V50, V51).
+- **US-46 AC-4**
+  **Gegeven** een doorgestuurde handeling
+  **Wanneer** de server ze verwerkt
+  **Dan** controleert hij dezelfde regels als online (rol, eigen taak, toegelaten statusovergang, actief account, geldige sessie, geldige invoer). Wat op de gsm staat, is nooit een beslissing.
+
+### US-47 Kantoor ziet wat offline gebeurde (Should, enkel samen met US-44 of US-45) _nieuw_
+
+**Als** backoffice-medewerker **wil ik** zien dat een taak offline opgepikt of afgemeld werd, en wanneer **zodat** ik de uren en de facturatie juist kan opvolgen.
+Bron: afgeleid; uren dienen voor de facturatie (tweede gesprek, 23/11/2026).
+
+- **US-47 AC-1**
+  **Gegeven** een taak die offline afgemeld werd
+  **Wanneer** ik ze in het taakdetail open
+  **Dan** zie ik in de tijdlijn dat de afmelding offline gebeurde, met het tijdstip op de gsm van de technieker en het tijdstip waarop de toepassing ze ontving.
+- **US-47 AC-2**
+  **Gegeven** een taak die op 30/11 offline afgemeld werd en pas op 01/12 ontvangen
+  **Wanneer** ik de afgewerkte taken van november exporteer
+  **Dan** volgt de export de regel uit V53 (datum op de gsm of datum van ontvangst).
+- **US-47 AC-3**
+  **Gegeven** een offline handeling werd aanvaard of geweigerd
+  **Wanneer** iemand achteraf het auditlogboek nakijkt (ADR-0007)
+  **Dan** staat er een gebeurtenis met het tijdstip van ontvangst, met de aanduiding dat het om een offline handeling ging en het tijdstip dat de gsm opgaf, zonder extra persoonsgegevens.
+
+### US-48 De toepassing als app op het beginscherm zetten (Could) _nieuw_
+
+**Als** technieker **wil ik** de toepassing als icoon op het beginscherm van mijn gsm zetten **zodat** ik ze snel open, ook zonder verbinding.
+Bron: Jurgen spreekt van "de app-versie" (21/12/2026); wat hij bedoelt is open (V49). Op een iPhone kan dit nodig zijn om de bewaarde gegevens betrouwbaar te houden (hoofdstuk 14, punt 1); dan stijgt de prioriteit.
+
+- **US-48 AC-1**
+  **Gegeven** ik open de toepassing in de browser van mijn gsm
+  **Wanneer** ik via de browser kies om ze op het beginscherm te zetten
+  **Dan** staat er een icoon met de naam van de toepassing op mijn beginscherm, en opent de toepassing van daaruit zonder adresbalk.
+- **US-48 AC-2**
+  **Gegeven** de toepassing staat op mijn beginscherm en ik ben offline
+  **Wanneer** ik het icoon aantik
+  **Dan** werkt het raadplegen zoals in US-40.
 
 ---
 
@@ -468,6 +825,37 @@ Gegevens over de airco-toestellen zelf (merk, type, plaats) zitten niet in de ee
 - Een **taak** hoort bij precies één **klant** en is toegewezen aan hoogstens één **technieker** (geen teams, tweede gesprek).
 - Een **taak** heeft hoogstens één **afmelding** (in één keer af, tweede gesprek).
 
+### Bewaarde gegevens op de gsm (_nieuw in versie 3_)
+
+Een kopie om te lezen, per gebruiker en per toestel. De gegevens op de server blijven de enige echte bron.
+
+| Wat                                                   | Toelichting                                                                                                                 | Bron                      |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Eigen taken uit "Te doen"                             | Taken met status Toegewezen of Opgepikt die aan deze technieker zijn toegewezen, met de velden van het taakdetail           | Wijziging 21/12; A40, A41 |
+| Klantgegevens bij die taken                           | Naam, adres (werklocatie), telefoon, opmerkingen; enkel van klanten van die taken                                           | A41 (V43)                 |
+| Tijdstip van de laatste geslaagde synchronisatie      | Om te tonen hoe oud de gegevens zijn                                                                                        | US-42                     |
+| Van wie de gegevens zijn                              | De aangemelde technieker; gegevens van een vorige gebruiker zijn er nooit                                                   | US-43 AC-6                |
+| Wanneer de gegevens ten laatste vervallen             | Volgt uit het aanmeldmoment (7 dagen, ADR-0008)                                                                             | A43                       |
+| _Enkel met US-44/45:_ nog niet verstuurde handelingen | Soort (oppikken of afmelden), taak, uren, notities, tijdstip op de gsm, en de versie van de taak die de technieker toen zag | US-44, US-45, US-46       |
+
+**Niet op de gsm**: taken van collega's, de tab "Afgewerkt" (A40), de klantenlijst, exports, wachtwoorden.
+
+_Enkel als US-44 of US-45 gebouwd wordt_, krijgen de **taak** (oppikken) en de **afmelding** er velden bij:
+
+| Veld                   | Toelichting                                                                            | Bron                   |
+| ---------------------- | -------------------------------------------------------------------------------------- | ---------------------- |
+| Offline gedaan ja/nee  | Of de handeling zonder verbinding gebeurde                                             | US-47                  |
+| Tijdstip op de gsm     | Wanneer de technieker het deed, volgens de klok van zijn gsm (niet gegarandeerd juist) | US-44 AC-7, US-45 AC-3 |
+| Tijdstip van ontvangst | Wanneer de toepassing het ontving (klok van de server)                                 | US-47                  |
+
+### Persoonsgegevens op de gsm (_nieuw in versie 3_)
+
+- Op de gsm staan voortaan **klantgegevens** (naam, adres, telefoon, opmerkingen zoals "sleutel bij de buren"). Bij particulieren zijn dat persoonsgegevens, en een opmerking als "sleutel bij de buren" is bij verlies van de gsm extra gevoelig.
+- Daarom: zo weinig mogelijk bewaren (A41), zo kort mogelijk (A43), wissen bij uitloggen, verlopen sessie en uitgeschakeld account (US-43), en per gebruiker gescheiden (gedeelde toestellen, V46).
+- Een verloren of gestolen gsm met klantgegevens kan een **datalek** zijn dat de klant (verwerkingsverantwoordelijke) moet beoordelen. Hoe de klant dat wil opvolgen, is een vraag (V45).
+- De bewaring op het toestel moet in de privacydocumentatie van de klant (issue #88) staan: welke gegevens, hoe lang, en hoe ze gewist worden.
+- Bevat het toestel ook offline handelingen (US-44/45), dan zijn de tijdstippen van oppikken en afmelden persoonsgegevens van de technieker (zoals in versie 2, V14).
+
 ### Persoonsgegevens en GDPR
 
 - Klantgegevens (naam, adres, telefoon, e-mail) zijn **persoonsgegevens** als het om particulieren gaat. We bewaren enkel wat nodig is om de taak uit te voeren en te factureren.
@@ -491,6 +879,9 @@ In de gesprekken wordt **geen koppeling** gevraagd. Wel worden de uren gebruikt 
 | Agenda (Google, Outlook)                 | Toepassing → agenda     | Niet                                          | Na te vragen                                                 |
 | E-mail                                   | Toepassing → technieker | Enkel de uitnodiging om aan te melden (US-08) | Melding bij een nieuwe taak (V10)                            |
 
+_Versie 3:_ offline raadplegen voegt **geen koppeling met een andere tool** toe. De synchronisatie gebeurt enkel tussen
+de gsm van de technieker en de eigen toepassing (toepassing → gsm; met US-44/45 ook gsm → toepassing).
+
 ---
 
 ## 10. Niet in scope (eerste versie)
@@ -505,7 +896,14 @@ Voorstel; de klant kan items naar voren halen.
 - Materiaal- of voorraadbeheer (gebruikte onderdelen, koelmiddel).
 - Handtekening van de klant bij afmelding.
 - Kalenderweergave met slepen, routeplanning.
-- Werken zonder internetverbinding (offline).
+- ~~Werken zonder internetverbinding (offline).~~ _Gewijzigd in versie 3:_ het **offline raadplegen** van de eigen taken door de technieker valt nu **in scope** (US-40 tot US-43; wijziging van Jurgen, 21/12/2026; vroeger bewust uitgesteld, issue #60). **Buiten scope blijven**:
+  - offline **oppikken en afmelden**, zolang V41 niet met "ja" beantwoord is (US-44 tot US-47 zijn Should of Could en worden enkel dan gebouwd);
+  - offline werken voor de **backoffice** (taken aanmaken, overzicht, uren corrigeren, export) (A44);
+  - de tab **"Afgewerkt"**, taken van collega's en de klantenlijst offline (A40);
+  - **foto's** offline (US-10 blijft Could en is niet gebouwd);
+  - **kaarten** offline: het adres opent de kaarten-app van de gsm; of die zonder internet werkt, valt buiten de toepassing;
+  - een **aparte app** in de App Store of Play Store (V49; US-48 gaat enkel over het icoon op het beginscherm via de browser);
+  - een melding (pushbericht) aan de technieker als kantoor een taak wijzigt terwijl hij offline is (zie ook "Meldingen per sms of pushbericht").
 - Klanten die zelf taken aanvragen of de status opvolgen.
 - Meldingen per sms of pushbericht.
 - Foto's bij afmelding (US-10, Could).
@@ -546,6 +944,22 @@ Voorstel; de klant kan items naar voren halen.
 | A21 | Er is **geen status "Niet afgewerkt"**. Lukt een taak uitzonderlijk niet (bv. klant niet thuis), dan belt de technieker naar kantoor en zet de backoffice de taak terug op Toegewezen. Oppikken is verplicht vóór afmelden, en een technieker kan het oppikken niet zelf ongedaan maken.   | V9 (deels), V8         | V23                   |
 | A22 | "**In uren gepland**" betekent: een taak krijgt een datum en een startuur, en eventueel een geschatte duur in uren.                                                                                                                                                                        | Nieuw (tweede gesprek) | V24                   |
 
+### Nieuwe aannames in versie 3 (offline)
+
+A4 ("techniekers gebruiken de toepassing op hun gsm, onderweg") wordt door de wijziging van Jurgen waarschijnlijker,
+maar blijft een aanname (V17).
+
+| #   | Aanname (bescheiden keuze om de analyse rond te krijgen)                                                                                                                                                                                                                                                                                                                                                                           | Nog te bevestigen via |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| A40 | **Welke taken offline**: alle eigen taken uit de tab "Te doen" (status Toegewezen of Opgepikt), zonder grens op de datum, zoals de tab vandaag online toont. De tab "Afgewerkt" (laatste 30 dagen) is offline niet beschikbaar. Bij minder dan 10 techniekers (A12) gaat het om weinig gegevens.                                                                                                                                   | V42                   |
+| A41 | **Welke gegevens offline**: precies wat het taakdetail van de technieker vandaag toont (taaknummer, status, klantnaam, soort werk, datum en startuur, geschatte duur, adres, telefoon, opmerkingen, instructies), niets meer. Geen historiek van vorige bezoeken.                                                                                                                                                                  | V43                   |
+| A42 | Wie offline raadpleegt, moet **zien dat hij offline is en hoe oud de gegevens zijn**; anders rijdt hij mogelijk naar een afspraak die intussen verplaatst of geannuleerd is. Niet letterlijk gevraagd, wel nodig om het raadplegen veilig te maken.                                                                                                                                                                                | V47                   |
+| A43 | **Bewaartermijn op de gsm**: hoogstens zolang de aanmelding geldig is, dus ten laatste 7 dagen na het aanmelden (ADR-0008). Gewist bij uitloggen, bij een verlopen sessie, bij een uitgeschakeld account (bij het volgende contact) en per taak zodra die niet meer van de technieker is.                                                                                                                                          | V44, V50              |
+| A44 | Enkel de **technieker** raadpleegt offline. De backoffice werkt op kantoor, met verbinding.                                                                                                                                                                                                                                                                                                                                        | V40                   |
+| A45 | **Eerste stap = enkel raadplegen.** Oppikken en afmelden blijven enkel met verbinding. Reden: Jurgen schrijft "raadplegen"; offline handelen vraagt conflictregels en raakt de facturatie. Komt offline handelen er toch, dan eerst afmelden (US-44, Should) en pas daarna oppikken (US-45, Could), omdat de technieker bij het vertrekken vermoedelijk vaker verbinding heeft dan ter plaatse in een kelder of technische ruimte. | V41, V40              |
+| A46 | **Conflictregel bij offline afmelden (enkel als US-44 gebouwd wordt)**: is de taak nog aan dezelfde technieker toegewezen en opgepikt, dan wordt een offline afmelding aanvaard, ook als kantoor intussen datum, adres of instructies wijzigde. Is ze geannuleerd, teruggezet of aan een collega gegeven, dan wordt ze niet automatisch aanvaard en ziet kantoor de ingevulde uren.                                                | V48                   |
+| A47 | De toepassing moet veilig zijn op **gedeelde toestellen** (meerdere techniekers op één gsm), ook als de meeste techniekers een eigen gsm hebben. Daarom wissen bij uitloggen en gegevens per gebruiker gescheiden. De techniekers blijven de toepassing in de browser gebruiken; er komt geen aparte app uit een store.                                                                                                            | V46, V49              |
+
 ---
 
 ## 12. Open vragen voor de klant
@@ -585,3 +999,97 @@ met de klant; als een antwoord afwijkt van de aanname, wordt het ontwerp bijgest
 **Overige** 13. Wil de technieker foto's kunnen toevoegen bij een afmelding? Is een handtekening van de klant nodig? 14. Weten de techniekers dat hun gewerkte uren en het tijdstip van vertrekken en afmelden geregistreerd worden, en dat dit dient voor de facturatie? 15. Hoe lang wilt u afgewerkte taken en klantgegevens bijhouden? Voor facturatiegegevens geldt vaak een wettelijke bewaartermijn; wat zegt uw boekhouder? 16. Is er een klantenlijst die we in het begin moeten overnemen? In welke vorm (Excel, boekhoudprogramma, ...)? 17. Hebben alle techniekers een smartphone van het werk, en is er ter plaatse meestal internet (gsm-bereik), ook in technische ruimtes of kelders? 18. Wanneer wilt u de eerste versie gebruiken, en is er een rustige periode om te starten?
 
 _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De nummers van versie 1 blijven behouden, zodat eerdere verwijzingen kloppen._
+
+### Offline (_nieuw in versie 3_)
+
+Vraag 17 (smartphone en bereik) hoort hier ook bij: de wijziging van Jurgen doet vermoeden dat er plaatsen zonder bereik zijn,
+maar zegt niet waar. **Blokkerend** betekent: de designer kan het offline-deel niet ontwerpen zonder antwoord.
+Bij de niet-blokkerende vragen staat de aanname waarmee we verder kunnen.
+
+**Wat moet er offline kunnen?**
+
+40. Waar zitten de techniekers zonder verbinding: in kelders of technische ruimtes, in bepaalde gemeenten, of vooral onderweg? Hoe vaak gebeurt dat, en hoe lang duurt het (minuten, uren)? Werkt de backoffice ook soms zonder verbinding? _(Aanname A44: enkel de technieker.)_
+41. **Blokkerend.** U vraagt dat de technieker zijn taken offline kan **raadplegen**. Moet hij zonder verbinding ook een taak kunnen **oppikken** of **afmelden** met uren en notities, die de gsm later doorstuurt? Of volstaat het dat hij ze kan bekijken, en oppikt en afmeldt zodra hij weer bereik heeft? _(Aanname A45: enkel bekijken in een eerste stap.)_
+42. **Blokkerend.** Welke taken moeten offline op de gsm staan: enkel die van vandaag, die van deze week, of al zijn toegewezen taken? Ook zijn afgewerkte taken van de laatste 30 dagen? _(Aanname A40: alle taken uit "Te doen", niet de afgewerkte.)_
+43. **Blokkerend.** Welke gegevens heeft de technieker offline nodig: adres, telefoonnummer van de klant, opmerkingen (bv. "sleutel bij de buren"), de instructies, en ook wat er bij vorige bezoeken aan die klant gedaan werd (historiek)? _(Aanname A41: wat het taakdetail nu toont, zonder historiek.)_
+
+**Veiligheid en privacy op de gsm**
+
+44. **Blokkerend.** Hoe lang mogen de gegevens op de gsm blijven als de technieker geen verbinding meer maakt? Wij stellen voor: hoogstens 7 dagen na het aanmelden (zo lang blijft iemand nu ook aangemeld). _(Aanname A43.)_
+45. **Blokkerend.** Wat als een gsm verloren of gestolen wordt, met klantgegevens erop? Hebben alle gsm's een schermvergrendeling (code, vingerafdruk), en mag de toepassing dat als voorwaarde stellen? Wie verwittigt kantoor, en wat doet kantoor dan (de technieker uitschakelen, het wachtwoord laten wijzigen)? Een verloren gsm met klantgegevens kan een datalek zijn: weet u wie dat bij u opvolgt?
+46. **Blokkerend.** Heeft elke technieker een eigen gsm, gebruiken ze hun privégsm, of delen ze soms een toestel? _(Aanname A47: de toepassing moet ook op een gedeeld toestel veilig zijn.)_
+47. Wat moet de technieker zien als de gegevens oud zijn: enkel het tijdstip van de laatste bijwerking, of ook een waarschuwing vanaf een bepaald moment (bv. als de gegevens niet van vandaag zijn)? Moet de toepassing ook tonen wát kantoor intussen veranderde (bv. "startuur gewijzigd")? _(Aanname A42: tijdstip en waarschuwing; de grens kiest u.)_
+48. Wat moet er gebeuren als kantoor een taak herplant, aan een collega geeft of annuleert terwijl de technieker ze offline afmeldt? Moeten zijn uren dan toch bewaard worden, en wie beslist? _(Enkel als vraag 41 "ja" is; dan blokkerend. Aanname A46.)_
+49. **Blokkerend.** Welke gsm's gebruiken de techniekers: iPhone, Android, of beide, en welke browser? Wat bedoelt u met "de app-versie": de toepassing zoals nu in de browser, een icoon op het beginscherm van de gsm, of een echte app uit de App Store of Play Store? Is het goed dat de techniekers de toepassing eenmalig op hun beginscherm zetten (op een iPhone kan dat nodig zijn om de gegevens betrouwbaar te bewaren)? _(Aanname A47: geen app uit een store.)_
+50. Als u een technieker uitschakelt terwijl zijn gsm offline is, blijven de gegevens op zijn gsm staan tot die gsm nog eens verbinding maakt (of tot de 7 dagen voorbij zijn). Is dat aanvaardbaar? _(Aanname A43.)_
+51. Wat moet er gebeuren als de aanmelding van een technieker verloopt (na 7 dagen) terwijl er nog een afmelding op zijn gsm staat die niet verstuurd is? Mag die na opnieuw aanmelden nog verstuurd worden? _(Enkel als vraag 41 "ja" is.)_
+52. Wat als een technieker uitlogt terwijl er nog iets niet verstuurd is: mag dat niet, of wordt het gewist na een waarschuwing? _(Enkel als vraag 41 "ja" is.)_
+53. Voor de facturatie: welke datum telt bij een taak die offline afgemeld werd en pas later doorgestuurd: de datum waarop de technieker afmeldde, of de datum waarop kantoor het ontving? _(Enkel als vraag 41 "ja" is.)_
+54. Wil kantoor kunnen zien wanneer de gsm van een technieker voor het laatst bijgewerkt werd, om te weten of hij een wijziging al gezien heeft? _(Niet in de voorgestelde versie.)_
+55. Als kantoor een taak herplant (ook via de nieuwe kalenderplanning) terwijl de technieker offline is, ziet hij het oude uur tot zijn gsm weer verbinding heeft. Belt kantoor dan zelf de technieker, zoals bij een dringende wijziging op papier? _(Geen aanname: graag uw werkwijze.)_
+
+---
+
+## 13. Kwaliteits- en beveiligingseisen voor offline (_nieuw in versie 3_)
+
+Functionele eisen, geen technische keuzes. Ze gelden voor US-40 tot US-48. Ze volgen uit `docs/tech-stack.md`
+("persoonsgegevens enkel opslaan als het nodig is", "autorisatie in elke Server Action"), ADR-0002, ADR-0007 en ADR-0008.
+
+| #     | Eis                                                                                                                                                                                                                                                                                                                                                                                                                                 | Hoort bij         |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| KO-1  | **Minimaal bewaren.** Op de gsm staat enkel wat nodig is om de eigen taken te raadplegen (A40, A41). Geen gegevens van collega's, geen klantenlijst, geen exports, geen wachtwoord.                                                                                                                                                                                                                                                 | US-43 AC-5        |
+| KO-2  | **Versleuteld waar mogelijk.** De bewaarde gegevens zijn minstens beschermd door de versleuteling en de schermvergrendeling van de gsm zelf (V45). Eerlijk gezegd: een extra versleuteling door de toepassing, met een sleutel op hetzelfde toestel, beschermt weinig tegen iemand die de ontgrendelde gsm in handen heeft. Of en hoe het toch zinvol kan, onderzoekt het ontwerp.                                                  | US-43             |
+| KO-3  | **Wissen.** Bij uitloggen, bij een sessie ouder dan 7 dagen (ADR-0008, ook offline: de gsm kent het aanmeldmoment), bij een uitgeschakeld account (bij het volgende contact) en per taak die niet meer van de technieker is. Wissen gebeurt volledig, ook uit tussentijdse opslag van de browser.                                                                                                                                   | US-43, US-08 AC-4 |
+| KO-4  | **Gescheiden per gebruiker.** Op een gedeelde gsm ziet een technieker nooit gegevens of niet verstuurde handelingen van een ander (A47).                                                                                                                                                                                                                                                                                            | US-43 AC-6        |
+| KO-5  | **De server blijft beslissen.** Elke handeling die de gsm doorstuurt, loopt via de server (Server Action of route handler, nooit rechtstreeks naar de database), met dezelfde controles als online: aangemeld, rol, eigen taak, toegelaten overgang, actief account, sessie niet ouder dan 7 dagen, invoer gevalideerd met Zod. Row Level Security blijft het tweede vangnet. Een status die de gsm toont, is nooit een beslissing. | US-46 AC-4        |
+| KO-6  | **Auditlogboek** (ADR-0007). Een offline gedane handeling geeft een gebeurtenis met het tijdstip van ontvangst (klok van de database, zoals ADR-0007 vraagt), met de aanduiding "offline" en het tijdstip dat de gsm opgaf als aparte, niet vertrouwde waarde. Ook een geweigerde handeling wordt gelogd. Geen extra persoonsgegevens (geen uren-notities, geen adressen). Dit vraagt een aanvulling op ADR-0007.                   | US-47 AC-3        |
+| KO-7  | **Niets gaat stil verloren.** Uren en notities die de technieker invulde, verdwijnen nooit zonder dat hij het ziet (enkel met US-44/45).                                                                                                                                                                                                                                                                                            | US-44 AC-4, US-46 |
+| KO-8  | **Toegankelijkheid**, op hetzelfde niveau als de bestaande schermen: de offline-status en de ouderdom van de gegevens staan in tekst (niet enkel kleur of icoon); een verandering wordt door een schermlezer voorgelezen zonder dat de focus verspringt; een knop die offline niet werkt, is herkenbaar uitgeschakeld en legt uit waarom; aantikbare zones blijven minstens even groot als nu.                                      | US-40, US-42      |
+| KO-9  | **Gsm eerst.** Offline raadplegen werkt op de gsm's en browsers die de klant noemt (V49); met verbinding verandert er niets aan snelheid of werking.                                                                                                                                                                                                                                                                                | US-40, US-41      |
+| KO-10 | **Privacydocumentatie** (issue #88): de bewaring op de gsm (welke gegevens, hoe lang, hoe gewist) wordt opgenomen.                                                                                                                                                                                                                                                                                                                  | Hoofdstuk 8       |
+| KO-11 | **Beveiligingsaudit.** Offline bewaren van klantgegevens is een grote wijziging; volgens `CLAUDE.md` volgt na de bouw een audit door de security-auditor.                                                                                                                                                                                                                                                                           | Alle              |
+
+---
+
+## 14. Aandachtspunten voor ontwerp (_nieuw in versie 3_)
+
+Dit zijn punten die de designer moet bekijken. **Het zijn geen keuzes**: een structurele keuze wordt een voorstel voor
+een nieuwe ADR, en een nieuwe dependency of een wijziging aan de beveiligingsinstellingen vraagt de goedkeuring van Jurgen (`CLAUDE.md`).
+
+1. **Installeerbare webtoepassing, service worker en lokale opslag.** Offline raadplegen in een webtoepassing vraagt
+   doorgaans een service worker, een manifest (voor het icoon op het beginscherm, US-48) en opslag in de browser.
+   Welke opslag, welke bibliotheek (of geen) en hoe dat zich verhoudt tot de regel "data lezen enkel via Drizzle, vanuit
+   server-code" (ADR-0002) is een structurele keuze: een nieuwe ADR. Na te gaan (niet geverifieerd): op een iPhone kan
+   Safari opgeslagen gegevens van een website wissen als die een tijd niet gebruikt wordt, tenzij de toepassing op het
+   beginscherm staat; dat bepaalt de prioriteit van US-48 (V49). Ook de vraag om "blijvende opslag" bij de browser hoort hierbij.
+2. **Content-Security-Policy.** De CSP blijft zoals beslist (ADR-0009); ze bevat `connect-src 'self'`, dus synchroniseren
+   met de eigen toepassing past daarbinnen. Na te gaan in `src/lib/security-headers.ts` of een service worker of manifest
+   een extra richtlijn vraagt (bv. voor workers of het manifest). Elke wijziging aan de CSP vraagt de goedkeuring van Jurgen.
+3. **`cacheComponents` en de statische schil** (ADR-0004, ADR-0009). De pagina-schil wordt vooraf gerenderd en de gegevens
+   per verzoek. Een service worker die pagina's of antwoorden bewaart, mag geen gegevens van de ene gebruiker aan de andere
+   tonen, geen verouderde schil na een nieuwe release blijven tonen, en geen antwoorden van Server Actions bewaren.
+   Offline kan de server de sessiecontrole van `getAuthState` (ADR-0008) niet doen: de gsm moet zelf de 7 dagen bewaken (KO-3).
+4. **Uitschakelen en sessies offline.** Uitschakelen en het intrekken van een sessie werken pas bij het volgende contact
+   met de server (ADR-0008, rest-risico). Het ontwerp beschrijft wat de gsm tot dan toont en wanneer hij zelf wist (A43, V50).
+5. **Conflictafhandeling** (enkel bij US-44/45). Oppikken en afmelden gebruiken nu een versiecontrole: een gewijzigde taak geeft
+   online "Deze taak is intussen gewijzigd". Een offline handeling met een oude versie zou zo altijd geweigerd worden;
+   het ontwerp moet de regels uit V48 en A46 vertalen (welke wijziging is een conflict, welke niet). Verder: geen dubbele
+   afmelding bij een tweede verzending (bestaande "stille bevestiging" en de unieke afmelding per taak), en de juiste volgorde van oppikken en afmelden.
+6. **Tijd.** ADR-0007 en de bestaande acties gebruiken de klok van de database. De klok van een gsm kan fout staan. Het ontwerp
+   bepaalt hoe het tijdstip op de gsm bewaard en getoond wordt naast het tijdstip van ontvangst (US-47, V53), en wat dat
+   betekent voor de export, die nu op de dag van afmelden filtert.
+7. **Auditlogboek.** `pickUpTask` staat nu op de uitzonderingenlijst van het auditlogboek (ADR-0007). Komt offline oppikken
+   er (US-45), dan moet dat herbekeken worden. Een nieuwe synchronisatie-actie of -route valt onder de bestaande guardtests
+   (autorisatie en auditlogboek).
+8. **Testbaarheid.** End-to-end tests met Playwright moeten offline kunnen gaan (de browser offline zetten), op de bestaande
+   desktop- en gsm-projecten, met een service worker die in de test actief is. Synchronisatie- en conflictregels horen in
+   zuivere functies met unit tests; de controle bij het doorsturen in actie- en databasetests. Een test op een echte iPhone
+   en Android-gsm (manueel, door Jurgen) is nodig, omdat de opslag per browser verschilt. De passieve ZAP-scan moet de nieuwe
+   bestanden (service worker, manifest) mee bekijken.
+9. **Interactie met de parallelle wijziging "kalenderplanning".** Herplant kantoor een taak (bv. door ze in een kalender te
+   verschuiven) terwijl de technieker offline is, dan toont zijn gsm het oude uur tot de volgende synchronisatie (US-41, US-42, V55).
+   Hoe vaker er herpland wordt, hoe belangrijker de waarschuwing bij oude gegevens. Bij het samenvoegen van beide analyses:
+   nummers controleren (deze wijziging gebruikt US-40 en hoger, A40 en hoger, V40 en hoger) en het versienummer afstemmen.
+10. **Bestaande teksten.** Het ontwerp zegt nu bij V17 "offline werken zit niet in scope", en toont bij geen verbinding
+    "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw." Beide moeten herbekeken worden voor de schermen van de technieker.
+11. **Huisstijl.** Het icoon en de naam op het beginscherm (US-48) hangen af van de huisstijl (issue #227); tot die goedgekeurd is, geldt de huidige stijl.
