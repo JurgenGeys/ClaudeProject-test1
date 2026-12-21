@@ -73,6 +73,12 @@ const COUNT_THROUGH_COMPLETIONS: AcceptedScan[] = [
     reason:
       "All completions are counted, to get the number of Gefactureerd without joining 235 000 invoiced tasks.",
   },
+  {
+    query: /^select "tasks"\."status", count\(\*\)::int from "tasks" inner join "task_completions"/,
+    table: "task_completions",
+    reason:
+      "The 15 000 tasks that are not invoiced are joined with their completions: the planner may look each one up in the index (a few ms) or read all completions once in a hash join (about 20 ms); both are cheap, and which one it takes depends on the machine.",
+  },
 ];
 
 const TECHNICIAN_COMPLETIONS: AcceptedScan = {
