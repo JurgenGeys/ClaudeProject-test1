@@ -140,6 +140,15 @@ test.describe("creating a task", () => {
         createdByEmail: BACKOFFICE.email,
       });
       expect(task.updatedBy).toBe(task.createdBy);
+
+      // The overview lists it as Open (a filter on its own day keeps it on the first page).
+      await page.goto("/tasks?status=open&from=2030-03-15&to=2030-03-15");
+      await expect(
+        page
+          .getByRole("link", { name: new RegExp(`#${number}(?!\\d)`) })
+          .filter({ visible: true })
+          .first(),
+      ).toBeVisible();
     });
   });
 
