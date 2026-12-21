@@ -1,9 +1,9 @@
 # Functionele analyse: Taakplanning
 
 - **Onderwerp**: taakplanning
-- **Status**: Versie 3.3: uitbreiding "planning op een kalender", met de antwoorden van Jurgen (ook op V28 en
-  V49) en de opmerkingen van de review van PR #236 verwerkt. **Ter goedkeuring door Jurgen.** Te bevestigen, maar niet
-  blokkerend voor het ontwerp: A25 (via V47 en V48), A30 (via V50), A38 (via V51), A41 en A42. A31 en A39 steunen
+- **Status**: Versie 3.4: uitbreiding "planning op een kalender", met de antwoorden van Jurgen (ook op V28 en
+  V49) en de opmerkingen van beide reviews van PR #236 verwerkt. **Ter goedkeuring door Jurgen.** Te bevestigen, maar
+  niet blokkerend voor het ontwerp: A25 (via V47 en V48), A30 (via V50), A38 (via V51), A41, A42 en A43. A31 en A39 steunen
   nu op de antwoorden op V34, V49 en V28. A40 heeft geen aparte vraag: het volgt rechtstreeks uit het antwoord op V26.
 - **Bronnen**: eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede
   gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijzigingsvraag van Jurgen,
@@ -14,6 +14,17 @@
 
 ## Wijzigingslog
 
+- **Versie 3.4, 21/12/2026**. Bron: herreview van PR #236 (goedgekeurd, kleine punten). Samenvatting:
+  - US-22 AC-3 en het stroomschema van deel 3: vastgezette taken enkel "als US-26 gebouwd is" (US-26 is Could).
+  - US-22 AC-4: een technieker vertrekt "ten vroegste op zijn startuur" op het depot.
+  - US-22 AC-7: een toegewezen taak die niet in de periode past, blijft op haar plaats en staat als "niet ingepland"
+    (nieuwe aanname A43).
+  - US-23 AC-2: het auditlogboek volgens ADR-0007 geldt altijd, los van US-21. US-21 AC-2: ook open taken die via een
+    aanvaard voorstel toegewezen worden.
+  - KB-02 toetsbaar: geen id of naam van de technieker naar de externe dienst. De herleidbaarheid van de dagroute is
+    een aandachtspunt in hoofdstuk 14.
+  - "Afgeleid uit V28, A39" bij tijdvensters (gegevens en "Niet in scope").
+  - Versies in de koppen van US-15, US-16, US-18, US-21, US-22 en US-23 rechtgezet.
 - **Versie 3.3, 21/12/2026**. Bron: antwoorden van Jurgen op V28 en V49, 21/12/2026 16:30
   (`docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`, ook op issue #235). Samenvatting:
   - **V28 "Nee"**: er zijn geen vaste afspraken met klanten die de planning niet mag verschuiven. US-26 (vastzetten)
@@ -324,7 +335,7 @@ flowchart TD
     P --> D{Backoffice beslist}
     D -->|aanvaarden| A[Planning aangepast,<br/>vastgelegd in auditlogboek]
     D -->|verwerpen| N[Niets verandert]
-    A --> K[Opgepikte, vastgezette en<br/>afgewerkte taken bleven op hun plaats]
+    A --> K[Opgepikte en afgewerkte taken bleven op hun plaats,<br/>vastgezette ook als US-26 gebouwd is]
 ```
 
 **Bouwvolgorde** (voorstel; alle drie de delen zijn Must, de volgorde is voor de klant niet belangrijk, antwoord op
@@ -404,6 +415,8 @@ Versie 3.2 (review van PR #236): gewijzigd US-15, US-16, US-18, US-19 (verduidel
 Should), US-22, US-23, US-27. Nieuw criterium: US-22 AC-7. Vervallen: geen.
 
 Versie 3.3 (antwoorden op V28 en V49): nieuw criterium US-22 AC-8; US-26 van Should naar Could. Vervallen: geen.
+
+Versie 3.4 (herreview van PR #236): gewijzigd US-21 AC-2, US-22 AC-3, AC-4 en AC-7, US-23 AC-2. Vervallen: geen.
 
 **Woordgebruik in deel 1 tot 3.** Het "startuur" van een **taak** (veld in het formulier) is het geplande
 **aankomstuur bij de klant**. Het "startuur" van een **technieker** is het vroegste vertrek op het depot (A25, US-27).
@@ -654,7 +667,7 @@ Bron: A20; volgt uit het gebruik van de uren voor de facturatie (tweede gesprek)
 
 ### Deel 1 (versie 3): kalender per technieker
 
-### US-15 Planning per technieker op een kalender bekijken (Must) _nieuw in versie 3, gewijzigd in 3.1_
+### US-15 Planning per technieker op een kalender bekijken (Must) _nieuw in versie 3, gewijzigd in 3.1 en 3.2_
 
 **Als** backoffice-medewerker **wil ik** de taken per technieker op een kalender zien, als blokken zo lang als de geschatte duur plus de reistijd **zodat** ik in één oogopslag zie wie wanneer waar is en of de dag vol zit.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken visueel kunnen plannen op een kalender ... volgens de voorzien duur van de taak inclusief de tijd die nodig is om er naartoe te rijden"). Dag- en weekweergave: A28. Depot en startuur: antwoorden op V26 en V29, 21/12/2026.
@@ -690,7 +703,7 @@ vertrektijd van zijn eerste rit.
   **Dan** zie ik bij 07:30 "startuur depot", vertrekt zijn eerste rit om 09:35 vanaf het depot, en eindigt zijn dag
   na de laatste taak met de rit terug naar het depot en het verwachte uur van aankomst op het depot (A25, A26).
 
-### US-16 Reistijd naar elke taak berekenen en tonen (Must) _nieuw in versie 3, gewijzigd in 3.1_
+### US-16 Reistijd naar elke taak berekenen en tonen (Must) _nieuw in versie 3, gewijzigd in 3.1 en 3.2_
 
 **Als** backoffice-medewerker **wil ik** dat de toepassing de rijtijd naar elke taak berekent, met de verwachte drukte op dat moment **zodat** ik realistisch plan en niet zelf rijtijden moet schatten.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("inclusief de tijd die nodig is om er naartoe te rijden"; "verwachte file op het moment van de ritten"). Vertrek en einde op het depot: antwoord op V26, 21/12/2026. Hoort bij stap 2.
@@ -740,7 +753,7 @@ Bron: afgeleid van "taken visueel kunnen plannen" (wijzigingsvraag, 21/12/2026);
   **Wanneer** ik ze op een technieker en een tijdstip sleep
   **Dan** krijgt de taak die technieker, die datum en dat startuur, en status "Toegewezen" (zoals US-02).
 
-### US-18 Overlap en een te volle dag zien (Should) _nieuw in versie 3, gewijzigd in 3.1_
+### US-18 Overlap en een te volle dag zien (Should) _nieuw in versie 3, gewijzigd in 3.1 en 3.2_
 
 **Als** backoffice-medewerker **wil ik** een waarschuwing zien als taken van een technieker elkaar overlappen, inclusief reistijd **zodat** ik geen onmogelijke planning doorgeef.
 Bron: afgeleid uit de blokken met reistijd (wijzigingsvraag, 21/12/2026); A28. Werkuren: V27.
@@ -831,7 +844,7 @@ aanname A41, niet op V34. De criteria blijven gelijk.
   **Wanneer** de verplaatsing bewaard is
   **Dan** worden de reistijden van de dag bij beide techniekers opnieuw berekend.
 
-### US-21 Herplanning wordt vastgelegd (Should) _nieuw in versie 3, gewijzigd in 3.2_
+### US-21 Herplanning wordt vastgelegd (Should) _nieuw in versie 3, gewijzigd in 3.2 en 3.4_
 
 **Als** zaakvoerder **wil ik** dat elke verplaatsing van een taak vastgelegd wordt met wie, wanneer en wat **zodat** we achteraf kunnen nagaan waarom een afspraak veranderde.
 Bron: ADR-0007 (auditlogboek, beslist door Jurgen op 16/12/2026: elke wijziging van een taak komt in het logboek); A34.
@@ -845,17 +858,17 @@ voorstel als één herkenbare gebeurtenis).
   **Wanneer** de verplaatsing bewaard is
   **Dan** staat in het auditlogboek wie het deed, wanneer, welke taak, en welke velden veranderden (datum, startuur,
   technieker), zonder adressen, namen of vrije tekst (ADR-0007).
-- **US-21 AC-2**: **Gegeven** ik aanvaard een automatisch voorstel (US-23)
+- **US-21 AC-2** _(gewijzigd in 3.4)_: **Gegeven** ik aanvaard een automatisch voorstel (US-23)
   **Wanneer** de planning aangepast is
   **Dan** staat in het auditlogboek dat de wijziging uit een aanvaard voorstel komt, wie het aanvaardde, wanneer, en
-  welke taken verplaatst werden.
+  welke taken verplaatst werden en welke open taken daarbij aan een technieker toegewezen werden (US-22 AC-8).
 - **US-21 AC-3**: **Gegeven** een verplaatsing mislukt (bv. "intussen gewijzigd")
   **Wanneer** er niets bewaard wordt
   **Dan** staat er ook geen herplanning in het auditlogboek.
 
 ### Deel 3 (versie 3): automatische planning
 
-### US-22 Automatisch planningsvoorstel (Must) _nieuw in versie 3, gewijzigd in 3.1_
+### US-22 Automatisch planningsvoorstel (Must) _nieuw in versie 3, gewijzigd in 3.1, 3.2, 3.3 en 3.4_
 
 **Als** kantoormedewerker **wil ik** voor een periode een voorstel vragen dat de taken over de techniekers en dagen verdeelt en per technieker per dag in een volgorde zet met zo weinig mogelijk reistijd **zodat** de techniekers minder rijden en meer bij klanten zijn.
 Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("een 'auto' functie ... die taken automatisch optimaal inplant per technieker rekening houdend met de reistijd ... zo weinig mogelijk reistijd"). Wie start: kantoormedewerker (antwoord op V33). Verschuiven naar andere technieker of dag mag (antwoord op V34). Hoort bij stap 3.
@@ -877,12 +890,13 @@ _Gewijzigd in versie 3.3:_ AC-8 nieuw: het voorstel mag ook taken toewijzen die 
 - **US-22 AC-2** _(gewijzigd in 3.1)_: **Gegeven** taken met een adres dat niet gevonden wordt
   **Wanneer** ik een voorstel vraag
   **Dan** blijven die taken op hun plaats, en zegt het voorstel welke taken niet meegenomen zijn en waarom.
-- **US-22 AC-3**: **Gegeven** een taak met status "Opgepikt", "Afgewerkt" of "Gefactureerd", of een vastgezette taak (US-26)
+- **US-22 AC-3** _(gewijzigd in 3.4)_: **Gegeven** een taak met status "Opgepikt", "Afgewerkt" of "Gefactureerd", of een
+  vastgezette taak (als US-26 gebouwd is)
   **Wanneer** ik een voorstel vraag
   **Dan** blijft die taak op haar plaats, en houdt het voorstel er wel rekening mee (de technieker is daar op dat moment).
-- **US-22 AC-4** _(gewijzigd in 3.1)_: **Gegeven** een voorstel
+- **US-22 AC-4** _(gewijzigd in 3.1 en 3.4)_: **Gegeven** een voorstel
   **Wanneer** het klaar is
-  **Dan** start elke dag van een technieker met zijn vertrek op het depot (US-27), eindigt ze met de rit terug naar het
+  **Dan** vertrekt elke technieker ten vroegste op zijn startuur op het depot (US-27), eindigt zijn dag met de rit terug naar het
   depot, en blijven alle taken binnen de werkuren van de technieker (zodra die gekend zijn, V27, A37).
 - **US-22 AC-5**: **Gegeven** het berekenen duurt even
   **Wanneer** ik wacht
@@ -895,7 +909,9 @@ _Gewijzigd in versie 3.3:_ AC-8 nieuw: het voorstel mag ook taken toewijzen die 
   op het depot moeten zijn
   **Wanneer** het voorstel klaar is
   **Dan** komt geen enkele technieker in het voorstel na 17:00 terug op het depot, en zegt het voorstel welke taken
-  daardoor niet ingepland konden worden (A37).
+  daardoor niet ingepland konden worden (A37). _(Aangevuld in 3.4, aanname A43:)_ een toegewezen taak die niet in de
+  periode past, blijft op haar huidige plaats (technieker, dag en uur) en staat in het voorstel als "niet ingepland";
+  een open taak blijft Open.
 - **US-22 AC-8** _(nieuw in 3.3)_: **Gegeven** er is een taak met status "Open" (nog aan niemand toegewezen) met een
   datum in de gekozen periode
   **Wanneer** ik een voorstel vraag
@@ -903,7 +919,7 @@ _Gewijzigd in versie 3.3:_ AC-8 nieuw: het voorstel mag ook taken toewijzen die 
   in het voorstel staat ze als "nu: niet toegewezen", en na aanvaarden (US-23) krijgt ze status "Toegewezen" en
   verschijnt ze in "Mijn taken" van die technieker (antwoord op V49, A31).
 
-### US-23 Voorstel bekijken en aanvaarden of verwerpen (Must) _nieuw in versie 3, gewijzigd in 3.1_
+### US-23 Voorstel bekijken en aanvaarden of verwerpen (Must) _nieuw in versie 3, gewijzigd in 3.1, 3.2 en 3.4_
 
 **Als** kantoormedewerker **wil ik** het voorstel eerst naast de huidige planning zien en het dan aanvaarden of verwerpen **zodat** er niets verandert zonder dat ik het goedkeur.
 Bron: kantoormedewerker start de planning (antwoord op V33, 21/12/2026); dat het eerst een voorstel is dat kantoor
@@ -916,10 +932,12 @@ _Gewijzigd in versie 3.2 (review):_ AC-2: bij aanvaarden veranderen ook techniek
   **Wanneer** ik het bekijk
   **Dan** zie ik per taak de huidige en de voorgestelde technieker, dag en gepland uur, met de verschoven taken
   duidelijk aangeduid, en de totale reistijd nu en volgens het voorstel (bv. "4u10 nu, 2u55 met dit voorstel").
-- **US-23 AC-2** _(gewijzigd in 3.2)_: **Gegeven** het voorstel
+- **US-23 AC-2** _(gewijzigd in 3.2 en 3.4)_: **Gegeven** het voorstel
   **Wanneer** ik "Aanvaarden" kies
   **Dan** krijgen de taken de voorgestelde technieker, dag en aankomstuur, verschijnen verschoven taken bij de nieuwe
-  technieker in "Mijn taken", en is dat vastgelegd zoals US-21 AC-2.
+  technieker in "Mijn taken", en staat elke gewijzigde taak in het auditlogboek volgens ADR-0007. Dat geldt altijd,
+  ook als US-21 (Should) niet gebouwd is; US-21 AC-2 voegt daar enkel de herkenbare gebeurtenis "aanvaard voorstel" aan
+  toe.
 - **US-23 AC-3**: **Gegeven** het voorstel
   **Wanneer** ik "Verwerpen" kies of het venster sluit
   **Dan** verandert er niets aan de planning.
@@ -1001,7 +1019,7 @@ Nieuw bij de taak in versie 3:
 - **Plaats op de kaart** van de locatie (berekend uit het adres, niet door de gebruiker ingevuld), met de vermelding
   of het adres gevonden werd. Nodig voor de reistijd (US-16). Bron: wijzigingsvraag, 21/12/2026.
 - **Vastgezet ja/nee** (US-26, Could).
-- **Tijdvenster of vaste afspraak** (bv. "enkel voormiddag"): niet nodig, geen veld (antwoord op V28, A39).
+- **Tijdvenster of vaste afspraak** (bv. "enkel voormiddag"): niet nodig, geen veld (afgeleid uit V28, A39).
 - **Dringendheid of prioriteit**: enkel als "her-prioritiseren" dat betekent (V30). Nog geen veld.
 - Datum, startuur en geschatte duur blijven de bestaande velden; slepen en het voorstel wijzigen die velden.
 - Sinds versie 3.1: het **startuur** van een taak betekent het geplande uur van **aankomst bij de klant** (A25, V47), en
@@ -1164,7 +1182,7 @@ Bewust niet in versie 3 (voorstel, tenzij de klant het anders wil):
 - **Een kalender voor de technieker** op de gsm (V39). Hij behoudt "Mijn taken".
 - **Een kaart** met de route van de dag. Niet gevraagd; enkel de reistijd in de blokken.
 - **Vaardigheden en dringendheid** in de automatische planning, tot de klant zegt dat ze nodig zijn (V30, V31).
-- **Tijdvensters of vaste afspraken met klanten**: niet nodig (antwoord op V28, A39).
+- **Tijdvensters of vaste afspraken met klanten**: niet nodig (afgeleid uit V28, A39).
 - **Een scherm met de geschiedenis** van verplaatsingen. Het auditlogboek legt ze vast, maar is in deze versie enkel via
   de database te lezen (ADR-0007, V44).
 
@@ -1275,6 +1293,10 @@ bevestigt of vervangt.
   techniekers mag, staat niet letterlijk in de input. Het antwoord op V34 ging over de automatische planning.
 - **A42** _(nieuw in 3.2)_ Het startuur van een technieker kan voor één dag afwijken van zijn standaard startuur
   (US-27 AC-2), bv. bij een doktersafspraak. Niet gevraagd; te bevestigen samen met de werkuren (V27).
+- **A43** _(nieuw in 3.4)_ Een toegewezen taak die de automatische planning niet in de gekozen periode krijgt (bv.
+  door het einduur, US-22 AC-7), blijft op haar huidige plaats: dezelfde technieker, dag en uur. Ze staat in het
+  voorstel als "niet ingepland". Een open taak die niet past, blijft Open. Voorstel van de review van PR #236, te
+  bevestigen door Jurgen.
 
 ### Effect van versie 3 op bestaande aannames
 
@@ -1475,10 +1497,10 @@ Deze eisen gelden voor de uitbreiding van versie 3, naast wat al geldt in `docs/
   geldig doorgiftemechanisme" geschrapt.
 - **KB-02** **Dataminimalisatie**: naar de dienst gaat enkel wat nodig is om een plaats te vinden en een rijtijd te
   berekenen (adres of plaats op de kaart, vertrekuur). Nooit klantnaam, telefoon, e-mail, instructies, notities,
-  taaknummer of naam van de technieker. _Aangevuld in 3.2:_ ook zonder naam vormt een **reeks adressen met
-  vertrekuren** van één dag de dagroute van één persoon, de technieker. Vragen aan de dienst worden daarom zo gesteld
-  dat de dienst geen volledige dagroute per technieker kan samenstellen waar dat kan (bv. geen technieker-id meesturen),
-  en de techniekers worden geïnformeerd (V14).
+  taaknummer, **en geen id of naam van de technieker** (te toetsen: geen enkel verzoek aan de dienst bevat een van deze
+  gegevens). _Aangevuld in 3.2, toetsbaar gemaakt in 3.4:_ ook zonder naam vormt een reeks adressen met vertrekuren van
+  één dag de dagroute van één persoon, de technieker. De techniekers worden daarover geïnformeerd (V14). Hoe die
+  dagroute zo weinig mogelijk herleidbaar wordt, is een aandachtspunt voor het ontwerp (hoofdstuk 14).
 - **KB-03** _(vervallen in 3.1)_ Ging over een thuisadres van een technieker als vertrekpunt. Iedereen vertrekt en
   eindigt op het depot (antwoord op V26, 21/12/2026), dus er worden geen thuisadressen van techniekers bewaard of
   doorgegeven. _Genuanceerd in 3.2:_ het depot is meestal een bedrijfsadres, maar in een klein bedrijf kan het ook het
@@ -1534,6 +1556,10 @@ eventueel een ADR, volgens CLAUDE.md).
   dag (V46) blijft dat klein, maar het bepaalt de kost. Bewaren van eerder berekende rijtijden kan helpen, als de
   voorwaarden het toelaten.
 - Eventuele kaarten of scripts van een dienst in de browser raken de CSP (ADR-0009); een kaart is niet gevraagd.
+- **Herleidbaarheid van de dagroute** (KB-02, nieuw in 3.4): ook zonder id of naam kan een reeks vragen met adressen en
+  vertrekuren de dagroute van één technieker tonen. Uit te zoeken hoe de vragen aan de dienst zo gesteld worden dat de
+  dienst die dagroute zo weinig mogelijk kan samenstellen (bv. adressen en paren van verschillende techniekers en dagen
+  door elkaar, of eerder berekende rijtijden hergebruiken), en wat dat kost aan nauwkeurigheid en prijs.
 
 **De automatische planning**
 
