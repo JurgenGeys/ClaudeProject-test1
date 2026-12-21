@@ -26,7 +26,7 @@ de bestanden die naar de browser gaan. Een uitgeschakelde technieker verliest me
 2. **Er is geen eigen bescherming tegen het raden van wachtwoorden.** De applicatie leunt op de limiet van
    Supabase, maar omdat alle aanmeldingen via de server van de applicatie lopen, telt Supabase die per server
    en niet per aanvaller. Gevolg: één aanvaller kan het aanmelden voor iedereen tijdelijk blokkeren, en er is
-   geen blokkering per account, geen tweede factor en een minimum van 8 tekens zonder controle op gelekte
+   geen blokkering per account, geen tweede factor en (bij de audit; sinds PR #205: 12) een minimum van 8 tekens zonder controle op gelekte
    wachtwoorden.
 3. **Sessies zijn te ruim.** Het aanmeldkoekje is leesbaar voor JavaScript, mist de vlag "enkel via https"
    en blijft tot 400 dagen staan; er is geen automatische afmelding na een periode. Wie een sessie te pakken
@@ -300,7 +300,7 @@ Geen.
   (`src/app/forgot-password/actions.ts:63`) roepen Supabase Auth aan **vanaf de server**. Supabase ziet dus
   het IP-adres van Vercel, niet dat van de bezoeker; er wordt geen `X-Forwarded-For` doorgegeven. Er is geen
   applicatielimiet, geen captcha, geen blokkering per account (Supabase kent die niet), geen MFA, en het
-  minimum is 8 tekens zonder controle op gelekte wachtwoorden (`password.ts:6`).
+  minimum is (bij de audit; sinds PR #205: 12) 8 tekens zonder controle op gelekte wachtwoorden (bij de audit `password.ts:6`; nu `password-limits.ts`).
 - **Impact.**
   1. _Beschikbaarheid_: zolang Vercel weinig uitgaande IP-adressen gebruikt, kan één aanvaller met ongeveer 30
      mislukte pogingen per 5 minuten (Supabase-standaard `sign_in_sign_ups`) iedereen laten vastlopen op "Te
