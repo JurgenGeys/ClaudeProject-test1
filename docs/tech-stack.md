@@ -77,16 +77,25 @@ Meetinstrument: SonarQube Cloud, voorlopig **informatief** (zie "Informatieve tw
 duplicatie en cognitieve complexiteit. Automatisch afdwingen via ESLint-grenzen volgt later, met grenzen op basis van
 de meting hieronder. Grenzen worden enkel strenger, nooit soepeler. Zoiets in CI of lint zetten vraagt goedkeuring van Jurgen.
 
-Meetdefinitie (reproduceerbaar via de API van sonarcloud.io, `api/measures/component_tree` met `qualifiers=FIL` voor
-de bestanden van `main`):
+Meetdefinitie (reproduceerbaar via de API van sonarcloud.io; project `JurgenGeys_ClaudeProject-test1`, branch `main`):
 
-- **Duplicatie in app-code**: som van `duplicated_lines` gedeeld door som van `lines` (gelijk aan
-  `duplicated_lines_density`), over de bestanden in `src/` zonder `*.test.*`. Tests worden apart gemeld. Nulmeting:
-  **nog te meten na de merge van #212**, die bepaalt welke bestanden als test tellen. Noteer er commit en datum bij.
+- **Duplicatie in app-code**: `duplicated_lines_density` van het project
+  (`api/measures/component?metricKeys=duplicated_lines_density`) = som van `duplicated_lines` gedeeld door som van
+  `lines` over de bronbestanden (`api/measures/component_tree?qualifiers=FIL&strategy=all`; `.sonarcloud.properties`
+  bepaalt welke bestanden bron zijn: alles behalve `docs/`, testbestanden en gegenereerde bestanden). Duplicatie in
+  testbestanden rapporteert SonarQube Cloud niet; die wordt dus niet gemeten.
 - **Cognitieve complexiteit**: metriek `cognitive_complexity`, een waarde **per bestand** (de som van de functies in
-  dat bestand; geen waarde per functie). Per functie is het signaal regel `typescript:S3776` (functie boven 15).
-  Stand 21/12/2026: hoogste bestand `technicians/actions.ts` met 108 (588 regels code, issue #209); de top 5 van
-  bestanden wordt vastgelegd bij de nulmeting.
+  dat bestand; geen waarde per functie), uit dezelfde `component_tree`. Per functie is het signaal regel
+  `typescript:S3776` (functie boven 15; `api/issues/search?rules=typescript:S3776`).
+
+**Nulmeting op `main`, commit `9e22d11`, 21/12/2026** (analyse van 13:12 UTC; 290 bronbestanden, 231 testbestanden):
+
+- Duplicatie: **1,4 %** (461 van 33 741 regels). Alle gedupliceerde regels zitten in `src/` (2,1 % van de
+  21 934 regels daar).
+- Issues `typescript:S3776` (functies boven 15): **0**. Code smells: 1.
+- Top 5 cognitieve complexiteit per bestand: `src/app/(backoffice)/technicians/actions.ts` 108 (588 regels code, issue
+  #209); `scripts/seed-backoffice.mts` 82; `src/app/set-password/actions.ts` 56;
+  `src/app/(backoffice)/tasks/actions.ts` 54; `src/app/(backoffice)/tasks/customer-picker.tsx` 48.
 
 ### Database en authenticatie (zie ADR-0002)
 

@@ -68,7 +68,6 @@ Bron: <link naar het SonarQube-dashboard of de API-aanroep>, gemeten op <dd maan
 | Meting                                         | Waarde | Vorige meting |
 | ---------------------------------------------- | ------ | ------------- |
 | Duplicatie app-code (%)                        |        |               |
-| Duplicatie tests (%)                           |        |               |
 | Code smells (aantal)                           |        |               |
 | Functies boven 15 (`typescript:S3776`, aantal) |        |               |
 
