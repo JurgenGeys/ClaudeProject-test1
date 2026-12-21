@@ -42,7 +42,8 @@ wijziging samen kunnen lezen (beslist door Jurgen, 21/12/2026):
   aandachtspunten voor die wijziging. Het verwijst naar de basisanalyse en naar het epic-issue (labels `bouwtaak` en `prio:`); het
   basisdocument heeft bovenaan een lijst **Epics** met links.
 - Een gewijzigd of nieuw criterium van een **bestaande** story staat in het basisdocument bij zijn story
-  (met `(Gepland #<epic-issue>)`); het epic-bestand noemt die wijzigingen in een sectie "Wijzigingen aan bestaande
+  (een nieuw criterium met `(Gepland #<epic-issue>)`; een gewijzigd criterium behoudt zijn id zonder markering, zie
+  `analyst.md`); het epic-bestand noemt die wijzigingen in een tabel onder de kop "Wijzigingen aan bestaande
   stories". Elk id staat zo op één plaats.
 - Het **epic-issue** krijgt een leesbaar overzicht: link naar het epic-bestand, samenvatting en de lijst met stories.
 
