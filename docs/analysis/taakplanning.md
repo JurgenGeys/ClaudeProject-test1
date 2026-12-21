@@ -1,15 +1,33 @@
 # Functionele analyse: Taakplanning
 
 - **Onderwerp**: taakplanning
-- **Status**: Versie 3: uitbreiding "planning op een kalender" toegevoegd, **ter goedkeuring door Jurgen**. De
-  open vragen gemarkeerd met "(nodig voor ontwerp)" moeten eerst beantwoord worden (zie "Lees dit eerst").
+- **Status**: Versie 3.1: uitbreiding "planning op een kalender", met de antwoorden van Jurgen op de zes
+  blokkerende vragen verwerkt. **Ter goedkeuring door Jurgen.** De interpretaties A25 en A30 en de nieuwe aannames
+  A38 tot A40 moeten nog bevestigd worden (V47 tot V51), maar blokkeren het ontwerp niet.
 - **Bronnen**: eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede
   gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijzigingsvraag van Jurgen,
-  21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-kalenderplanning.txt`)
+  21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-kalenderplanning.txt`); antwoorden van Jurgen op V25, V26,
+  V29, V32, V33 en V34, 21/12/2026 (commentaar op issue #235)
 - **Datum**: 21/12/2026 (versie 2: 23/11/2026)
 
 ## Wijzigingslog
 
+- **Versie 3.1, 21/12/2026**. Bron: antwoorden van Jurgen op de zes blokkerende vragen (commentaar op issue #235).
+  Samenvatting:
+  - **V25**: alle drie de functies zijn gewenst, de volgorde is niet belangrijk. Alle drie zijn nu **Must**; het
+    stappenvoorstel blijft enkel als bouwvolgorde. US-20 wordt Must.
+  - **V26**: een technieker vertrekt en eindigt altijd op het **depot/kantoor** (één locatie). Geen vertrekpunt per
+    technieker meer, geen thuisadres. Aangepast: A26, US-16, rechten, gegevens, KB-03 (vervallen), V37, V42.
+  - **V29**: het startuur is het **vertrek van de technieker op het depot**. Interpretatie (aanname A25, te bevestigen
+    via V47): het geplande uur van een taak is de aankomst bij de klant, afgeleid uit het vertrek plus de reistijden.
+    Aangepast: US-15, US-16, US-18, A25, A37; nieuwe story US-27 (vertrekuur per technieker per dag).
+  - **V32**: de geschatte duur is aanpasbaar, **standaard 45 minuten**. Er bestaat geen taak meer zonder duur.
+    Aangepast: US-01 (AC-3 gewijzigd, AC-5 vervallen, AC-6 nieuw), US-15 (AC-3 vervallen), US-22 (AC-2 gewijzigd), A27.
+  - **V33**: de **kantoormedewerker** start "automatisch plannen". A30 (eerst een voorstel, kantoor aanvaardt) blijft een
+    aanname.
+  - **V34**: de automatische planning mag taken naar **een andere technieker of een andere dag** verschuiven.
+    Aangepast: US-20 (Must), US-22 (AC-4 gewijzigd, AC-6 nieuw), US-23, A31, "Niet in scope", hoofdstuk 14.
+  - Nieuwe aannames A38 tot A40, nieuwe open vragen V47 tot V51. Een story of criterium dat vervalt, behoudt zijn nummer.
 - **Versie 3, 21/12/2026**. Bron: wijzigingsvraag van Jurgen, 21/12/2026 (letterlijk in
   `docs/input/taakplanning/2026-12-21-wijziging-kalenderplanning.txt`). Samenvatting:
   - Nieuw, in drie delen: (1) een **kalender** met de planning per technieker, waarin elke taak een blok is van
@@ -30,10 +48,11 @@
 >
 > - Alles wat niet letterlijk in de input staat, staat in dit document als **aanname** (hoofdstuk 11) of als
 >   **open vraag** (hoofdstuk 12), nooit als feit.
-> - **De wijziging van versie 3 komt van Jurgen, niet rechtstreeks van de klant.** Of de klant dit zo wil, is nog niet
->   gevraagd (A23, V25).
-> - Voor versie 2 waren er geen blokkerende vragen meer. Voor de uitbreiding van versie 3 zijn er wel vragen die eerst
->   beantwoord moeten worden; ze staan in hoofdstuk 12 gemarkeerd met **(nodig voor ontwerp)**.
+> - **De wijziging van versie 3 komt van Jurgen, niet rechtstreeks van de klant.** Jurgen bevestigde op 21/12/2026
+>   dat alle drie de functies gewenst zijn (V25).
+> - De zes blokkerende vragen van versie 3 (V25, V26, V29, V32, V33, V34) zijn beantwoord door Jurgen op 21/12/2026
+>   (issue #235). Er zijn **geen blokkerende vragen meer** voor het ontwerp. De vragen V47 tot V51 vragen enkel een
+>   bevestiging van hoe we de antwoorden lezen, of gaan over details.
 > - Dit document gebruikt de statussen van de analyse. Het ontwerp voegde de status **Geannuleerd** toe (voorstel P2,
 >   goedgekeurd door Jurgen op 24/11/2026, `docs/design/taakplanning.md`). Geannuleerde taken staan niet op de kalender.
 
@@ -43,7 +62,7 @@
 
 Het bedrijf doet nazicht en onderhoud van aircos en geeft opdrachten vandaag via papieren bonnen door aan de techniekers. Dat werkt te traag (tweede gesprek, 23/11/2026). De klant wil een toepassing waarin de backoffice-medewerker taken inplant met instructies, locatie en klantinformatie, en elke taak toewijst aan één technieker (eerste gesprek, 23/11/2026). De technieker laat weten wanneer hij vertrekt ("oppikken") en meldt de taak af met de gewerkte uren en notities. De backoffice ziet dat en gebruikt de uren om te factureren (tweede gesprek). We stellen een kleine eerste versie voor die de papieren bon vervangt en een export van de gewerkte uren voor de facturatie geeft, zonder koppeling met andere software.
 
-**Uitbreiding van versie 3** (wijzigingsvraag van Jurgen, 21/12/2026): de backoffice plant de taken op een kalender per technieker, waarin elke taak zo lang is als de geschatte duur plus de rijtijd ernaartoe, en verplaatst taken door ze te verslepen. Een automatische functie stelt per technieker een volgorde voor met zo weinig mogelijk reistijd, rekening houdend met de verwachte file. We stellen voor dit in kleine stappen te bouwen: eerst de kalender met slepen, dan de reistijd, en pas daarna de automatische planning (zie hoofdstuk 5).
+**Uitbreiding van versie 3** (wijzigingsvraag van Jurgen, 21/12/2026; antwoorden 21/12/2026): de backoffice plant de taken op een kalender per technieker, waarin elke taak zo lang is als de geschatte duur (standaard 45 minuten) plus de rijtijd ernaartoe. Elke technieker vertrekt en eindigt op het depot. Taken worden verplaatst door ze te verslepen, ook naar een andere technieker. Een automatische functie stelt een planning voor met zo weinig mogelijk reistijd, rekening houdend met de verwachte file, en mag taken daarvoor ook naar een andere technieker of dag verschuiven. Alle drie de delen zijn nodig; we stellen voor ze in die volgorde te bouwen: eerst de kalender met slepen, dan de reistijd, dan de automatische planning (zie hoofdstuk 5).
 
 ---
 
@@ -64,8 +83,9 @@ Het bedrijf doet nazicht en onderhoud van aircos en geeft opdrachten vandaag via
 | **Backoffice-medewerker**       | Plant taken in, wijst ze toe aan een technieker, bekijkt de afmeldingen en gebruikt de uren voor de facturatie.                                            | Eerste en tweede gesprek, 23/11/2026          |
 | **Technieker**                  | Krijgt taken toegewezen, pikt een taak op (vertrekt ernaartoe), voert ze uit, meldt af met gewerkte uren en notities. Werkt alleen.                        | Eerste en tweede gesprek, 23/11/2026          |
 
-Bij versie 3: wie de kalender gebruikt, staat niet in de wijzigingsvraag ("ik wil taken visueel kunnen plannen"). We
-gaan ervan uit dat het de backoffice-medewerker en de zaakvoerder zijn (A24, V33).
+Bij versie 3: de **kantoormedewerker** (backoffice) start "automatisch plannen" (antwoord op V33, 21/12/2026). Dat
+de zaakvoerder dezelfde rechten heeft, volgt uit A15. Dat ook de kalender en het slepen voor hen zijn, blijft een
+aanname (A24).
 
 ### Begrippen van de klant
 
@@ -79,8 +99,12 @@ gaan ervan uit dat het de backoffice-medewerker en de zaakvoerder zijn (A24, V33
 
 Nieuw in versie 3 (wijzigingsvraag van Jurgen, 21/12/2026):
 
-- **Voorziene duur**: hoe lang een taak ongeveer duurt. In de toepassing heet dat al "geschatte duur" en is het niet
-  verplicht (A14, A22).
+- **Voorziene duur**: hoe lang een taak ongeveer duurt. In de toepassing heet dat "geschatte duur". Sinds 21/12/2026:
+  aanpasbaar, standaard 45 minuten (antwoord op V32).
+- **Depot/kantoor**: de ene plaats waar elke technieker 's morgens vertrekt en 's avonds eindigt (antwoord op V26,
+  21/12/2026).
+- **Startuur van de technieker**: het uur waarop de technieker op het depot vertrekt (antwoord op V29, 21/12/2026).
+  Niet te verwarren met het geplande uur van een taak, dat de aankomst bij de klant is (A25).
 - **Reistijd** (in de wijzigingsvraag: "de tijd die nodig is om er naartoe te rijden"): de berekende rijtijd naar een
   taak. Het is een schatting, geen gemeten tijd (A33).
 - **Herplannen / her-prioritiseren**: een taak naar een ander moment verplaatsen, of de volgorde van de taken van een
@@ -223,20 +247,23 @@ Het ontwerp voegde de status **Geannuleerd** toe (vanuit Open of Toegewezen; P2,
 
 Bron: wijzigingsvraag van Jurgen, 21/12/2026. De statussen veranderen niet. De drie delen kunnen apart gebouwd worden.
 
-**Deel 1: kalender per technieker.** De backoffice opent naast de lijst (US-06) een kalender. Per technieker staat elke
-taak als een blok op zijn datum en startuur. Het blok bestaat uit twee stukken: de **reistijd** ernaartoe en de
-**geschatte duur** van de taak (US-15, US-16). Taken zonder technieker of zonder datum staan in een lijst naast de
-kalender (US-17).
+**Deel 1: kalender per technieker.** De backoffice opent naast de lijst (US-06) een kalender. De dag van een technieker
+begint met zijn vertrek op het depot (zijn startuur, US-27) en eindigt met de rit terug naar het depot. Elke taak staat
+als een blok op zijn datum en gepland uur (de aankomst bij de klant, A25). Het blok bestaat uit twee stukken: de
+**reistijd** ernaartoe en de **geschatte duur** van de taak, standaard 45 minuten (US-15, US-16). Taken zonder
+technieker staan in een lijst naast de kalender (US-17).
 
 **Deel 2: verslepen.** De backoffice sleept een blok naar een ander uur of een andere dag (US-19), en eventueel naar
-een andere technieker (US-20). De toepassing past datum, startuur en technieker aan, berekent de reistijd opnieuw en
+een andere technieker (US-20). De toepassing past datum, gepland uur en technieker aan, berekent de reistijd opnieuw en
 noteert wie wat verplaatste (US-21). Het blijven dezelfde regels als bij het formulier: een opgepikte, afgewerkte of
 gefactureerde taak versleep je niet (A29).
 
-**Deel 3: automatische planning.** De backoffice kiest een dag (en een of meer techniekers) en vraagt een voorstel. De
-toepassing zoekt per technieker een volgorde en starturen met zo weinig mogelijk reistijd, met de verwachte file op het
-moment van elke rit (US-22, US-24). De backoffice bekijkt het voorstel naast de huidige planning, met de reistijd voor
-en na, en aanvaardt of verwerpt het (US-23, A30). Pas na aanvaarden verandert de planning.
+**Deel 3: automatische planning.** De kantoormedewerker kiest een periode (een of meer dagen) en een of meer
+techniekers en vraagt een voorstel (antwoord op V33). De toepassing verdeelt de taken over de techniekers en dagen en
+zoekt per technieker per dag een volgorde met zo weinig mogelijk reistijd, vanaf het depot en terug, met de verwachte
+file op het moment van elke rit (US-22, US-24). Ze mag taken daarvoor naar een andere technieker of dag verschuiven
+(antwoord op V34). De kantoormedewerker bekijkt het voorstel naast de huidige planning, met de reistijd voor en na, en
+aanvaardt of verwerpt het (US-23, A30). Pas na aanvaarden verandert de planning.
 
 ```mermaid
 sequenceDiagram
@@ -259,10 +286,10 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    S[Backoffice kiest dag<br/>en technieker of techniekers] --> V{Alle taken hebben<br/>adres en geschatte duur?}
+    S[Kantoormedewerker kiest periode<br/>en technieker of techniekers] --> V{Alle taken hebben<br/>een gevonden adres?}
     V -->|nee| L[Toepassing toont welke taken<br/>niet meegenomen worden en waarom]
     V -->|ja| C
-    L --> C[Toepassing berekent voorstel:<br/>volgorde en startuur per technieker,<br/>met verwachte file per rit]
+    L --> C[Toepassing berekent voorstel:<br/>technieker, dag en volgorde per taak,<br/>vanaf en terug naar het depot,<br/>met verwachte file per rit]
     C --> P[Voorstel naast huidige planning,<br/>met totale reistijd voor en na]
     P --> D{Backoffice beslist}
     D -->|aanvaarden| A[Planning aangepast,<br/>vastgelegd in auditlogboek]
@@ -270,14 +297,15 @@ flowchart TD
     A --> K[Opgepikte, vastgezette en<br/>afgewerkte taken bleven op hun plaats]
 ```
 
-**Voorstel om klein te beginnen** (Jurgen beslist):
+**Bouwvolgorde** (voorstel; alle drie de delen zijn Must, de volgorde is voor de klant niet belangrijk, antwoord op
+V25, 21/12/2026). Elke stap is apart bruikbaar en apart te testen:
 
 - **Stap 1**: deel 1 en 2 zonder externe dienst: kalender met blokken van de geschatte duur, slepen binnen en tussen
   techniekers. Geen nieuwe leverancier, geen doorgifte van adressen.
-- **Stap 2**: reistijd in de blokken, met een externe route-/verkeersdienst (US-16). Hier begint de doorgifte van
-  adressen (hoofdstuk 13).
-- **Stap 3**: de automatische planning met verwachte file (US-22 tot US-26), pas als stap 1 en 2 een tijd in gebruik zijn
-  en de vragen over werkuren, vertrekpunt en vaste afspraken beantwoord zijn.
+- **Stap 2**: reistijd in de blokken, vanaf en terug naar het depot, met een externe route-/verkeersdienst (US-16). Hier
+  begint de doorgifte van adressen (hoofdstuk 13).
+- **Stap 3**: de automatische planning met verwachte file (US-22 tot US-26). De vragen over werkuren (V27) en vaste
+  afspraken met klanten (V28) zijn best beantwoord voor deze stap gebouwd wordt.
 
 ---
 
@@ -300,16 +328,20 @@ Voorstel voor de eerste versie (A5, A15). Nog te bevestigen door de klant (V6, V
 | Klanten beheren                                       | Ja                                     | Nee                             |
 | Gebruikers (techniekers) beheren                      | Ja (A15)                               | Nee                             |
 
-**Nieuw in versie 3** (A24, nog te bevestigen via V33 en V39):
+**Nieuw in versie 3** (antwoord op V33, 21/12/2026: de kantoormedewerker start de automatische planning; de rest
+volgt A15 en A24, en V39 voor de technieker):
 
 - **Kalender bekijken** (alle techniekers): backoffice en zaakvoerder ja; technieker nee. Hij ziet zijn taken zoals nu
   in "Mijn taken", met de nieuwe tijden. Of hij een eigen dagplanning met reistijd moet zien: V39.
 - **Taak verslepen** (ander uur, dag of technieker): backoffice en zaakvoerder, met dezelfde regels als "Taak wijzigen,
   toewijzen" hierboven. Technieker nee.
-- **Automatische planning vragen, voorstel aanvaarden of verwerpen**: backoffice en zaakvoerder. Technieker nee.
+- **Automatische planning vragen, voorstel aanvaarden of verwerpen**: de kantoormedewerker (antwoord op V33), en de
+  zaakvoerder met dezelfde rechten (A15). Technieker nee.
 - **Taak vastzetten** (niet laten verschuiven door de automatische planning, US-26): backoffice en zaakvoerder.
-- **Vertrekpunt, werkuren en eventuele vaardigheden van een technieker instellen** (alleen als de klant die nodig vindt,
-  V26, V27, V31): backoffice en zaakvoerder. Een thuisadres van een technieker is enkel zichtbaar voor hen.
+- **Adres van het depot instellen** (één adres voor het bedrijf, A40) en het **startuur van een technieker** (US-27):
+  backoffice en zaakvoerder.
+- **Werkuren en eventuele vaardigheden van een technieker instellen** (alleen als de klant die nodig vindt, V27, V31):
+  backoffice en zaakvoerder.
 - **Zien wie een taak verplaatste**: vastgelegd in het auditlogboek (ADR-0007). Dat is in deze versie enkel via de
   database te lezen, niet op een scherm (V44).
 
@@ -333,16 +365,23 @@ nummer US-11 tot US-14. Volgorde in de flow: US-01, US-02, US-03, **US-11**, US-
 Nieuw in versie 3: US-15 tot US-26, in drie delen (zie het einde van dit hoofdstuk). Gewijzigd: US-01, US-04, US-06.
 Vervallen: geen. Nummers worden nooit hergebruikt.
 
-### US-01 Taak aanmaken (Must) _gewijzigd in versie 3_
+Versie 3.1 (antwoorden van Jurgen, 21/12/2026): nieuw US-27. Gewijzigd: US-01, US-15, US-16, US-18, US-20 (nu Must),
+US-22, US-23. Vervallen criteria: US-01 AC-5, US-15 AC-3. Vervallen stories: geen.
+
+### US-01 Taak aanmaken (Must) _gewijzigd in versie 3 en 3.1_
 
 **Als** backoffice-medewerker **wil ik** een taak aanmaken met klant, locatie, instructies, datum en startuur **zodat** de technieker weet wat er waar en wanneer moet gebeuren.
-Bron: eerste gesprek, 23/11/2026; "in uren gepland": tweede gesprek, 23/11/2026; verplichte velden: A14.
+Bron: eerste gesprek, 23/11/2026; "in uren gepland": tweede gesprek, 23/11/2026; verplichte velden: A14; geschatte duur standaard 45 minuten: antwoord op V32, 21/12/2026.
 
 _Gewijzigd in versie 3 (21/12/2026):_ AC-4 en AC-5 zijn nieuw. **Wat**: de toepassing controleert of het adres op een
 kaart te vinden is, en wijst erop dat een taak zonder geschatte duur niet goed op de kalender en niet in de
 automatische planning komt. **Waarom**: de reistijd (US-16) en de automatische planning (US-22) hebben een gevonden
-adres en een duur nodig (wijzigingsvraag van Jurgen, 21/12/2026). De geschatte duur blijft **niet verplicht** tot de
-klant iets anders beslist (V32). AC-4 hoort bij stap 2 (reistijd), AC-5 bij stap 1.
+adres en een duur nodig (wijzigingsvraag van Jurgen, 21/12/2026). AC-4 hoort bij stap 2 (reistijd).
+
+_Gewijzigd in versie 3.1 (21/12/2026):_ AC-3 gewijzigd, AC-5 vervallen, AC-6 nieuw. **Wat**: de geschatte duur staat
+standaard op 45 minuten en is aanpasbaar; er bestaat geen taak meer zonder duur. **Waarom**: antwoord van Jurgen op V32.
+Het startuur in het formulier is het geplande uur van aankomst bij de klant (A25, V47); of kantoor dat uur nog zelf
+moet invullen, is V48.
 
 - **US-01 AC-1**: **Gegeven** ik ben aangemeld als backoffice-medewerker
   **Wanneer** ik een nieuwe taak aanmaak met klant, locatie, instructies, datum en startuur, en bewaar
@@ -350,17 +389,17 @@ klant iets anders beslist (V32). AC-4 hoort bij stap 2 (reistijd), AC-5 bij stap
 - **US-01 AC-2**: **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** ik bewaar terwijl klant, locatie, instructies, datum of startuur ontbreekt
   **Dan** krijg ik een melding welk veld ontbreekt en wordt de taak niet bewaard.
-- **US-01 AC-3**: **Gegeven** ik maak een nieuwe taak aan
-  **Wanneer** ik een geschatte duur in uren invul (niet verplicht)
-  **Dan** wordt die duur bij de taak getoond.
+- **US-01 AC-3** _(gewijzigd in 3.1)_: **Gegeven** ik maak een nieuwe taak aan
+  **Wanneer** ik de geschatte duur aanpas (bv. naar 1u30) en bewaar
+  **Dan** wordt die duur bij de taak bewaard en getoond.
 - **US-01 AC-4** _(nieuw)_: **Gegeven** ik bewaar een taak met een adres dat de toepassing niet op de kaart kan vinden
   **Wanneer** de taak bewaard wordt
   **Dan** wordt de taak toch bewaard, en zie ik de melding dat de reistijd voor dit adres niet berekend kan worden,
   met de vraag het adres na te kijken (A35).
-- **US-01 AC-5** _(nieuw)_: **Gegeven** ik bewaar een taak zonder geschatte duur
-  **Wanneer** de taak bewaard wordt
-  **Dan** wordt de taak bewaard, en zie ik bij het veld de uitleg dat de taak zonder duur op de kalender als
-  "duur niet ingevuld" staat en niet mee kan in de automatische planning (A27).
+- **US-01 AC-5** _(vervallen in 3.1)_: ging over een taak zonder geschatte duur. Die bestaat niet meer (antwoord op V32).
+- **US-01 AC-6** _(nieuw in 3.1)_: **Gegeven** ik maak een nieuwe taak aan
+  **Wanneer** het formulier opent
+  **Dan** staat de geschatte duur al op 0u45, kan ik die per kwartier aanpassen, en kan ik ze niet leeg laten (A27).
 
 ### US-02 Taak toewijzen aan een technieker (Must)
 
@@ -575,10 +614,13 @@ Bron: A20; volgt uit het gebruik van de uren voor de facturatie (tweede gesprek)
 
 ### Deel 1 (versie 3): kalender per technieker
 
-### US-15 Planning per technieker op een kalender bekijken (Must) _nieuw in versie 3_
+### US-15 Planning per technieker op een kalender bekijken (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
 **Als** backoffice-medewerker **wil ik** de taken per technieker op een kalender zien, als blokken zo lang als de geschatte duur plus de reistijd **zodat** ik in één oogopslag zie wie wanneer waar is en of de dag vol zit.
-Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken visueel kunnen plannen op een kalender ... volgens de voorziene duur van de taak inclusief de tijd die nodig is om er naartoe te rijden"). Dag- en weekweergave: A28.
+Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken visueel kunnen plannen op een kalender ... volgens de voorziene duur van de taak inclusief de tijd die nodig is om er naartoe te rijden"). Dag- en weekweergave: A28. Depot en startuur: antwoorden op V26 en V29, 21/12/2026.
+
+_Gewijzigd in versie 3.1:_ AC-3 vervallen (er is geen taak meer zonder duur, V32), AC-7 nieuw (vertrek en terugkeer op
+het depot, V26 en V29).
 
 - **US-15 AC-1**: **Gegeven** technieker Kevin heeft dinsdag een toegewezen taak om 10:00 met een geschatte duur van 1u30
   **Wanneer** ik de kalender van dinsdag open
@@ -588,9 +630,7 @@ Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken visueel kunnen plannen op e
   **Wanneer** ik het blok bekijk
   **Dan** staat vóór het startuur een apart, anders getekend stuk van 25 minuten met "reistijd", zodat het blok van
   09:35 tot 11:30 loopt en de taak zelf om 10:00 start (A25).
-- **US-15 AC-3**: **Gegeven** een taak zonder geschatte duur
-  **Wanneer** ze op de kalender staat
-  **Dan** heeft het blok een vaste, kleine hoogte en het label "duur niet ingevuld" (A27).
+- **US-15 AC-3** _(vervallen in 3.1)_: ging over een taak zonder geschatte duur. Die bestaat niet meer (V32, A27, A38).
 - **US-15 AC-4**: **Gegeven** taken met status Toegewezen, Opgepikt, Afgewerkt, Gefactureerd en Geannuleerd
   **Wanneer** ik de kalender bekijk
   **Dan** zie ik alle taken behalve de geannuleerde, elk met zijn statuslabel in tekst (niet enkel met kleur).
@@ -600,20 +640,30 @@ Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken visueel kunnen plannen op e
 - **US-15 AC-6**: **Gegeven** ik klik op een blok
   **Wanneer** het detail opent
   **Dan** kom ik in de bestaande taakpagina, met dezelfde acties als vanuit de lijst.
+- **US-15 AC-7** _(nieuw in 3.1)_: **Gegeven** Kevin vertrekt dinsdag om 07:30 op het depot en heeft twee taken
+  **Wanneer** ik de kalender van dinsdag bekijk
+  **Dan** begint zijn dag met "vertrek depot 07:30", en eindigt ze na de laatste taak met de rit terug naar het depot
+  en het verwachte uur van aankomst op het depot (A26).
 
-### US-16 Reistijd naar elke taak berekenen en tonen (Must) _nieuw in versie 3_
+### US-16 Reistijd naar elke taak berekenen en tonen (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
 **Als** backoffice-medewerker **wil ik** dat de toepassing de rijtijd naar elke taak berekent, met de verwachte drukte op dat moment **zodat** ik realistisch plan en niet zelf rijtijden moet schatten.
-Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("inclusief de tijd die nodig is om er naartoe te rijden"; "verwachte file op het moment van de ritten"). Vertrekpunt van de eerste rit: A26, V26. Hoort bij stap 2.
+Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("inclusief de tijd die nodig is om er naartoe te rijden"; "verwachte file op het moment van de ritten"). Vertrek en einde op het depot: antwoord op V26, 21/12/2026. Hoort bij stap 2.
+
+_Gewijzigd in versie 3.1:_ AC-2 gewijzigd en AC-6 nieuw. **Wat**: de eerste rit vertrekt altijd op het depot, en de
+dag eindigt met de rit terug naar het depot; er is geen vertrekpunt per technieker. **Waarom**: antwoord op V26.
 
 - **US-16 AC-1**: **Gegeven** Kevin heeft dinsdag eerst een taak in Turnhout tot 11:30 en daarna een taak in Geel om 13:00
   **Wanneer** de kalender de reistijd berekent
   **Dan** is de reistijd van de taak in Geel de rijtijd van het adres in Turnhout naar het adres in Geel, voor een
   vertrek rond 11:30.
-- **US-16 AC-2**: **Gegeven** de eerste taak van de dag van een technieker
-  **Wanneer** er voor die technieker een vertrekpunt is ingesteld
-  **Dan** is de reistijd de rijtijd van dat vertrekpunt naar de eerste taak; zonder vertrekpunt staat er "geen
-  reistijd: vertrekpunt onbekend" (A26).
+- **US-16 AC-2** _(gewijzigd in 3.1)_: **Gegeven** de eerste taak van de dag van een technieker die om 07:30 vertrekt
+  **Wanneer** de kalender de reistijd berekent
+  **Dan** is de reistijd de rijtijd van het depot naar die taak, voor een vertrek om 07:30, en is het verwachte uur van
+  aankomst bij de klant 07:30 plus die reistijd (A25, A26).
+- **US-16 AC-6** _(nieuw in 3.1)_: **Gegeven** het adres van het depot is nog niet ingesteld
+  **Wanneer** de kalender de reistijd van de eerste en de laatste rit zou tonen
+  **Dan** staat er "reistijd onbekend: adres van het depot ontbreekt", met een link naar de instelling (A40).
 - **US-16 AC-3**: **Gegeven** een adres dat niet op de kaart gevonden wordt, of de route-/verkeersdienst is niet bereikbaar
   **Wanneer** de kalender de reistijd zou tonen
   **Dan** staat er "reistijd onbekend" en blijft de kalender verder bruikbaar (A35).
@@ -637,10 +687,13 @@ Bron: afgeleid van "taken visueel kunnen plannen" (wijzigingsvraag, 21/12/2026);
   **Wanneer** ik ze op een technieker en een tijdstip sleep
   **Dan** krijgt de taak die technieker, die datum en dat startuur, en status "Toegewezen" (zoals US-02).
 
-### US-18 Overlap en een te volle dag zien (Should) _nieuw in versie 3_
+### US-18 Overlap en een te volle dag zien (Should) _nieuw in versie 3, gewijzigd in 3.1_
 
 **Als** backoffice-medewerker **wil ik** een waarschuwing zien als taken van een technieker elkaar overlappen, inclusief reistijd **zodat** ik geen onmogelijke planning doorgeef.
 Bron: afgeleid uit de blokken met reistijd (wijzigingsvraag, 21/12/2026); A28. Werkuren: V27.
+
+_Gewijzigd in versie 3.1:_ AC-3 nieuw. **Waarom**: de dag start met het vertrek op het depot (antwoord op V29), dus een
+taak kan niet vroeger beginnen dan vertrek plus reistijd.
 
 - **US-18 AC-1**: **Gegeven** Kevin heeft een taak tot 11:30 en de volgende start om 11:45, met 25 minuten reistijd
   **Wanneer** ik de kalender bekijk
@@ -648,6 +701,27 @@ Bron: afgeleid uit de blokken met reistijd (wijzigingsvraag, 21/12/2026); A28. W
 - **US-18 AC-2**: **Gegeven** een overlap
   **Wanneer** ik toch zo plan
   **Dan** mag dat: de waarschuwing blokkeert niets (A28).
+- **US-18 AC-3** _(nieuw in 3.1)_: **Gegeven** Kevin vertrekt om 07:30 op het depot en de rit naar zijn eerste taak duurt
+  40 minuten
+  **Wanneer** ik die taak om 08:00 plan
+  **Dan** is het blok gemarkeerd met "niet haalbaar: vroegste aankomst 08:10".
+
+### US-27 Startuur van een technieker op het depot (Must) _nieuw in versie 3.1_
+
+**Als** backoffice-medewerker **wil ik** per technieker per dag het uur instellen waarop hij op het depot vertrekt **zodat** de kalender en de automatische planning weten wanneer zijn dag begint.
+Bron: antwoord van Jurgen op V29, 21/12/2026 ("het startuur van de technieker is het vertrek op het depot"); V26 (depot). Standaard en werkuren: A37, V27; interpretatie te bevestigen: V47.
+
+- **US-27 AC-1**: **Gegeven** een technieker
+  **Wanneer** ik zijn standaard startuur instel (bv. 07:30)
+  **Dan** begint elke werkdag van die technieker op de kalender met "vertrek depot 07:30".
+- **US-27 AC-2**: **Gegeven** Kevin vertrekt donderdag uitzonderlijk om 09:00
+  **Wanneer** ik voor die dag een ander startuur instel
+  **Dan** geldt 09:00 enkel voor donderdag, en worden de reistijden en de vroegste aankomsttijden van die dag opnieuw
+  berekend.
+- **US-27 AC-3**: **Gegeven** het startuur van een dag wijzigt
+  **Wanneer** er al taken op die dag gepland zijn
+  **Dan** blijven hun geplande uren staan, en zie ik een waarschuwing als een taak daardoor niet meer haalbaar is
+  (US-18 AC-3).
 
 ### Deel 2 (versie 3): verslepen om te herplannen
 
@@ -679,11 +753,13 @@ Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("taken over de kalender kunnen ver
   **Wanneer** hij daarna "Mijn taken" opent
   **Dan** ziet hij de nieuwe datum en het nieuwe startuur. Hij krijgt geen melding (A36, V36).
 
-### US-20 Taak naar een andere technieker slepen (Should) _nieuw in versie 3_
+### US-20 Taak naar een andere technieker slepen (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
 **Als** backoffice-medewerker **wil ik** een taak naar de rij of kolom van een andere technieker slepen **zodat** ik bij ziekte of drukte snel werk kan verschuiven.
-Bron: vraag van Jurgen bij de analyseopdracht ("tussen techniekers?", 21/12/2026); de wijzigingsvraag zelf zegt het
-niet. Daarom Should, tot V34 beantwoord is.
+Bron: vraag van Jurgen bij de analyseopdracht ("tussen techniekers?", 21/12/2026); antwoord op V34, 21/12/2026:
+verschuiven naar een andere technieker of dag mag.
+
+_Gewijzigd in versie 3.1:_ prioriteit van Should naar **Must** (antwoord op V34). De criteria blijven gelijk.
 
 - **US-20 AC-1**: **Gegeven** een taak met status "Toegewezen" aan Kevin
   **Wanneer** ik ze naar de rij van Sarah sleep
@@ -714,38 +790,49 @@ Bron: opdracht van Jurgen (auditlog van herplanning); ADR-0007 (auditlogboek, be
 
 ### Deel 3 (versie 3): automatische planning
 
-### US-22 Automatisch planningsvoorstel per technieker (Must) _nieuw in versie 3_
+### US-22 Automatisch planningsvoorstel (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
-**Als** backoffice-medewerker **wil ik** voor een dag een voorstel vragen dat de taken per technieker in een volgorde zet met zo weinig mogelijk reistijd **zodat** de techniekers minder rijden en meer bij klanten zijn.
-Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("een 'auto' functie ... die taken automatisch optimaal inplant per technieker rekening houdend met de reistijd ... zo weinig mogelijk reistijd"). Wat het voorstel mag verschuiven: A31, V34. Hoort bij stap 3.
+**Als** kantoormedewerker **wil ik** voor een periode een voorstel vragen dat de taken over de techniekers en dagen verdeelt en per technieker per dag in een volgorde zet met zo weinig mogelijk reistijd **zodat** de techniekers minder rijden en meer bij klanten zijn.
+Bron: wijzigingsvraag van Jurgen, 21/12/2026 ("een 'auto' functie ... die taken automatisch optimaal inplant per technieker rekening houdend met de reistijd ... zo weinig mogelijk reistijd"). Wie start: kantoormedewerker (antwoord op V33). Verschuiven naar andere technieker of dag mag (antwoord op V34). Hoort bij stap 3.
+
+_Gewijzigd in versie 3.1:_ AC-2 en AC-4 gewijzigd, AC-6 nieuw. **Wat**: elke taak heeft een duur, dus enkel een niet
+gevonden adres houdt een taak buiten het voorstel; het voorstel mag taken naar een andere technieker of dag
+verschuiven; ritten starten en eindigen op het depot. **Waarom**: antwoorden op V26, V32 en V34.
 
 - **US-22 AC-1**: **Gegeven** Kevin heeft dinsdag vier toegewezen taken met adres en geschatte duur
   **Wanneer** ik "Automatisch plannen" kies voor dinsdag en Kevin
   **Dan** krijg ik een voorstel met een volgorde en een startuur per taak, waarin de totale reistijd van Kevin die dag
   niet groter is dan in de huidige planning.
-- **US-22 AC-2**: **Gegeven** taken zonder geschatte duur of met een adres dat niet gevonden wordt
+- **US-22 AC-2** _(gewijzigd in 3.1)_: **Gegeven** taken met een adres dat niet gevonden wordt
   **Wanneer** ik een voorstel vraag
-  **Dan** blijven die taken op hun plaats, en zegt het voorstel welke taken niet meegenomen zijn en waarom (A27).
+  **Dan** blijven die taken op hun plaats, en zegt het voorstel welke taken niet meegenomen zijn en waarom.
 - **US-22 AC-3**: **Gegeven** een taak met status "Opgepikt", "Afgewerkt" of "Gefactureerd", of een vastgezette taak (US-26)
   **Wanneer** ik een voorstel vraag
   **Dan** blijft die taak op haar plaats, en houdt het voorstel er wel rekening mee (de technieker is daar op dat moment).
-- **US-22 AC-4**: **Gegeven** een voorstel
+- **US-22 AC-4** _(gewijzigd in 3.1)_: **Gegeven** een voorstel
   **Wanneer** het klaar is
-  **Dan** blijven alle taken binnen de werkuren van de technieker (zodra die gekend zijn, V27, A37), en verplaatst het
-  voorstel geen taak naar een andere dag of een andere technieker (A31).
+  **Dan** start elke dag van een technieker met zijn vertrek op het depot (US-27), eindigt ze met de rit terug naar het
+  depot, en blijven alle taken binnen de werkuren van de technieker (zodra die gekend zijn, V27, A37).
+- **US-22 AC-6** _(nieuw in 3.1)_: **Gegeven** ik vraag een voorstel voor dinsdag en woensdag, voor Kevin en Sarah
+  **Wanneer** een taak van Kevin op dinsdag minder rijden geeft bij Sarah op woensdag
+  **Dan** mag het voorstel die taak naar Sarah op woensdag verschuiven, binnen de gekozen periode en techniekers, en
+  nooit naar een uitgeschakelde technieker (A31).
 - **US-22 AC-5**: **Gegeven** het berekenen duurt even
   **Wanneer** ik wacht
   **Dan** zie ik dat het voorstel berekend wordt, en kan ik intussen de kalender gewoon bekijken.
 
-### US-23 Voorstel bekijken en aanvaarden of verwerpen (Must) _nieuw in versie 3_
+### US-23 Voorstel bekijken en aanvaarden of verwerpen (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
-**Als** backoffice-medewerker **wil ik** het voorstel eerst naast de huidige planning zien en het dan aanvaarden of verwerpen **zodat** er niets verandert zonder dat ik het goedkeur.
-Bron: A30 (de wijzigingsvraag zegt niet of het voorstel eerst bevestigd moet worden, V33).
+**Als** kantoormedewerker **wil ik** het voorstel eerst naast de huidige planning zien en het dan aanvaarden of verwerpen **zodat** er niets verandert zonder dat ik het goedkeur.
+Bron: kantoormedewerker start de planning (antwoord op V33, 21/12/2026); dat het eerst een voorstel is dat kantoor
+aanvaardt, blijft een aanname (A30), te bevestigen door Jurgen.
 
-- **US-23 AC-1**: **Gegeven** een voorstel voor Kevin op dinsdag
+_Gewijzigd in versie 3.1:_ AC-1 toont ook technieker en dag, omdat het voorstel die mag veranderen (antwoord op V34).
+
+- **US-23 AC-1** _(gewijzigd in 3.1)_: **Gegeven** een voorstel voor Kevin en Sarah op dinsdag en woensdag
   **Wanneer** ik het bekijk
-  **Dan** zie ik per taak het huidige en het voorgestelde startuur, en de totale reistijd nu en volgens het voorstel
-  (bv. "2u10 nu, 1u25 met dit voorstel").
+  **Dan** zie ik per taak de huidige en de voorgestelde technieker, dag en gepland uur, met de verschoven taken
+  duidelijk aangeduid, en de totale reistijd nu en volgens het voorstel (bv. "4u10 nu, 2u55 met dit voorstel").
 - **US-23 AC-2**: **Gegeven** het voorstel
   **Wanneer** ik "Aanvaarden" kies
   **Dan** krijgen de taken de voorgestelde starturen, en is dat vastgelegd zoals US-21 AC-2.
@@ -789,6 +876,8 @@ Bron: wijzigingsvraag van Jurgen ("mbv een AI agent?"); zie hoofdstuk 14 over de
 
 **Als** backoffice-medewerker **wil ik** een taak vastzetten op haar uur **zodat** de automatische planning een met de klant afgesproken tijdstip niet verschuift.
 Bron: afgeleid; de wijzigingsvraag zegt niets over afspraken met klanten. Of er vaste afspraken of tijdvensters zijn: V28.
+Sinds versie 3.1 mag het voorstel taken naar een andere dag of technieker verschuiven (V34). Zolang V28 niet beantwoord
+is, is vastzetten de enige manier om een met de klant afgesproken dag en uur te beschermen. Te heroverwegen als Must.
 
 - **US-26 AC-1**: **Gegeven** een taak die ik vastzet
   **Wanneer** ik de kalender bekijk
@@ -814,7 +903,7 @@ Functionele beschrijving, geen databaseontwerp.
 | Locatie                            | Adres waar het werk gebeurt                         | Eerste gesprek                                    |
 | Klant                              | Voor wie het werk is                                | Eerste gesprek                                    |
 | Geplande datum en startuur         | Wanneer de taak moet gebeuren; verplicht            | "in uren gepland", tweede gesprek; invulling: A22 |
-| Geschatte duur                     | In uren; niet verplicht                             | A22                                               |
+| Geschatte duur                     | In uren; standaard 0u45                             | A22                                               |
 | Toegewezen technieker              | Precies één technieker                              | Eerste en tweede gesprek ("geen teams")           |
 | Status                             | Open, Toegewezen, Opgepikt, Afgewerkt, Gefactureerd | Opgepikt: tweede gesprek; Gefactureerd: A20       |
 | Opgepikt op                        | Tijdstip van oppikken (automatisch)                 | Tweede gesprek; tijdstip bewaren: A16             |
@@ -829,6 +918,8 @@ Nieuw bij de taak in versie 3:
 - **Tijdvenster of vaste afspraak** (bv. "enkel voormiddag"): enkel als de klant dat nodig heeft (V28). Nog geen veld.
 - **Dringendheid of prioriteit**: enkel als "her-prioritiseren" dat betekent (V30). Nog geen veld.
 - Datum, startuur en geschatte duur blijven de bestaande velden; slepen en het voorstel wijzigen die velden.
+- Sinds versie 3.1: het **startuur** van een taak betekent het geplande uur van **aankomst bij de klant** (A25, V47), en
+  de **geschatte duur** is altijd ingevuld, standaard 45 minuten (antwoord op V32). Bestaande taken zonder duur: A38.
 
 ### Afmelding (hoort bij één taak)
 
@@ -862,19 +953,32 @@ Gegevens over de airco-toestellen zelf (merk, type, plaats) zitten niet in de ee
 | Rol               | Backoffice (ook voor de zaakvoerder, A15) of technieker   |
 | Actief ja/nee     | Uitgeschakelde gebruikers kunnen zich niet meer aanmelden |
 
-Nieuw bij een technieker in versie 3, **alleen als de klant ze nodig vindt**:
+Nieuw bij een technieker in versie 3.1:
 
-- **Vertrekpunt en eindpunt** van de werkdag (bv. depot of thuis), V26. Is het een thuisadres, dan is dat een
-  persoonsgegeven van de werknemer (hoofdstuk 13).
+- **Startuur**: het uur waarop hij op het depot vertrekt, standaard per technieker, met een afwijking per dag mogelijk
+  (US-27; antwoord op V29; A37, V49).
+
+Alleen als de klant ze nodig vindt:
+
 - **Werkuren en pauze**, en **afwezigheden** (verlof, ziekte), V27.
 - **Vaardigheden of bevoegdheden** (welke soorten werk hij mag doen), V31.
+
+Een vertrek- of eindpunt per technieker is **niet** nodig: iedereen vertrekt en eindigt op het depot (antwoord op V26,
+21/12/2026).
+
+### Nieuw in versie 3.1: depot
+
+- **Adres van het depot/kantoor**: één adres voor het hele bedrijf, vertrek- en eindpunt van elke technieker (antwoord
+  op V26). Ingesteld door backoffice of zaakvoerder (A40). Dat is een bedrijfsadres, geen persoonsgegeven van een
+  werknemer.
 
 ### Nieuw in versie 3: planningsvoorstel
 
 Een voorstel van de automatische planning (US-22, US-23):
 
-- Voor welke dag en welke techniekers, gevraagd door wie en wanneer.
-- Per taak: huidig en voorgesteld startuur, en of de taak meegenomen werd (met reden als dat niet zo is).
+- Voor welke periode (een of meer dagen) en welke techniekers, gevraagd door wie en wanneer.
+- Per taak: huidige en voorgestelde technieker, dag en gepland uur, en of de taak meegenomen werd (met reden als dat
+  niet zo is).
 - Totale reistijd nu en volgens het voorstel, per technieker.
 - Uitkomst: aanvaard (door wie, wanneer), verworpen, of vervallen (intussen gewijzigd).
 - Of een verworpen of vervallen voorstel bewaard moet worden, is een keuze voor het ontwerp; functioneel is enkel
@@ -891,8 +995,9 @@ worden, hangt ook af van de voorwaarden van de gekozen dienst (hoofdstuk 14).
 - Een **klant** heeft nul of meer **taken**.
 - Een **taak** hoort bij precies één **klant** en is toegewezen aan hoogstens één **technieker** (geen teams, tweede gesprek).
 - Een **taak** heeft hoogstens één **afmelding** (in één keer af, tweede gesprek).
-- Versie 3: een **planningsvoorstel** gaat over één dag en één of meer **techniekers**, en bevat een of meer **taken**.
-  Een **reistijd** hoort bij twee opeenvolgende plaatsen in de dag van een technieker.
+- Versie 3: een **planningsvoorstel** gaat over een of meer dagen en een of meer **techniekers**, en bevat een of meer
+  **taken**. Een **reistijd** hoort bij twee opeenvolgende plaatsen in de dag van een technieker (het depot of een
+  taak). Er is precies één **depot**.
 
 ### Persoonsgegevens en GDPR
 
@@ -900,11 +1005,12 @@ worden, hangt ook af van de voorwaarden van de gekozen dienst (hoofdstuk 14).
 - Gegevens van techniekers zijn ook persoonsgegevens: naam, e-mail, gewerkte uren en de tijdstippen van oppikken en afmelden. Die tijdstippen tonen wanneer iemand vertrekt en klaar is. De klant moet de techniekers informeren dat dit geregistreerd wordt en waarvoor (facturatie, tweede gesprek; zie V14).
 - Omdat de uren voor de facturatie dienen, moeten afgewerkte taken waarschijnlijk minstens zo lang bewaard worden als de boekhouding vraagt. De klant beslist de bewaartermijn (V15).
 - Data wordt in de EU bewaard (volgens de technologiekeuzes van het project).
-- **Nieuw in versie 3**: de reistijd vraagt dat adressen van klanten (en eventueel het vertrekpunt van een technieker)
+- **Nieuw in versie 3**: de reistijd vraagt dat adressen van klanten (en het adres van het depot, een bedrijfsadres)
   naar een externe route-/verkeersdienst gaan. Dat is een **nieuwe doorgifte van persoonsgegevens aan een nieuwe
   subverwerker**. De eisen staan in hoofdstuk 13; de klant moet ermee akkoord gaan (V42).
-- Een planning met reistijden en een vertrekpunt toont waar een technieker op elk moment van de dag zou zijn. Ook dat
-  moet in de informatie aan de techniekers staan (V14). De toepassing volgt techniekers **niet** live (A33).
+- Een planning met reistijden toont waar een technieker op elk moment van de dag zou zijn. Ook dat moet in de
+  informatie aan de techniekers staan (V14). De toepassing volgt techniekers **niet** live (A33). Thuisadressen van
+  techniekers zijn niet nodig en worden niet bewaard (antwoord op V26).
 
 ---
 
@@ -925,8 +1031,8 @@ In de gesprekken wordt **geen koppeling** gevraagd. Wel worden de uren gebruikt 
 Nieuw in versie 3 (wijzigingsvraag van Jurgen, 21/12/2026):
 
 - **Route- en verkeersdienst** (extern, nog te kiezen, hoofdstuk 14). Nodig vanaf stap 2.
-  - Toepassing → dienst: een adres (of plaats op de kaart) om het op de kaart te vinden; daarna paren van plaatsen met
-    een vertrekuur. Geen klantnaam, telefoon, instructies, notities of taaknummer (hoofdstuk 13).
+  - Toepassing → dienst: een adres (van een klant of van het depot) om het op de kaart te vinden; daarna paren van
+    plaatsen met een vertrekuur. Geen klantnaam, telefoon, instructies, notities of taaknummer (hoofdstuk 13).
   - Dienst → toepassing: de plaats op de kaart van een adres, en de verwachte rijtijd voor een vertrekuur.
 - **AI-dienst voor de uitleg** (US-25, Could): enkel als die story gekozen wordt. Toepassing → dienst: gemeenten,
   tijden, reistijden, taaknummers; dienst → toepassing: een korte tekst. Ook dat is een nieuwe subverwerker.
@@ -957,6 +1063,9 @@ Voorstel; de klant kan items naar voren halen.
 _Uit deze lijst gehaald in versie 3:_ "Kalenderweergave met slepen, routeplanning". Dat zit nu in hoofdstuk 7 (US-15 tot
 US-26).
 
+_Uit deze lijst gehaald in versie 3.1:_ "Automatische planning over meerdere dagen of over techniekers heen". Dat valt
+nu binnen scope (antwoord op V34, 21/12/2026; US-22 AC-6).
+
 Bewust niet in versie 3 (voorstel, tenzij de klant het anders wil):
 
 - **Live volgen** waar een technieker is (GPS), of de werkelijke rijtijd meten. De reistijd is een berekening (A33).
@@ -965,8 +1074,8 @@ Bewust niet in versie 3 (voorstel, tenzij de klant het anders wil):
 - **De technieker een melding sturen** bij herplanning (A36, V36).
 - **Een kalender voor de technieker** op de gsm (V39). Hij behoudt "Mijn taken".
 - **Een kaart** met de route van de dag. Niet gevraagd; enkel de reistijd in de blokken.
-- **Automatische planning over meerdere dagen of over techniekers heen** (taken naar een andere dag of technieker
-  verschuiven); in versie 3 enkel volgorde en uren binnen één dag per technieker (A31, V34).
+- **Open taken automatisch toewijzen** in de automatische planning (taken zonder technieker), tot V49 beantwoord is
+  (A31).
 - **Vaardigheden, tijdvensters en dringendheid** in de automatische planning, tot de klant zegt dat ze nodig zijn
   (V28, V30, V31).
 - **Een scherm met de geschiedenis** van verplaatsingen. Het auditlogboek legt ze vast, maar is in deze versie enkel via
@@ -1014,27 +1123,32 @@ Elk van deze aannames is een bescheiden keuze om het ontwerp te kunnen voorberei
 bevestigt of vervangt.
 
 - **A23** De wijzigingsvraag van Jurgen (21/12/2026) beschrijft een behoefte van de klant, ook al komt ze niet
-  rechtstreeks van de klant. (V25)
+  rechtstreeks van de klant. **Bevestigd in 3.1**: alle drie de functies zijn gewenst (antwoord op V25, 21/12/2026).
 - **A24** De kalender is voor de backoffice-medewerker en de zaakvoerder, op een laptop. De technieker blijft op zijn
-  gsm "Mijn taken" gebruiken, zonder kalender. De lijst (US-06) blijft naast de kalender bestaan. (V33, V39)
-- **A25** Het **startuur** van een taak is het uur waarop het werk bij de klant begint (de aankomst). De reistijd staat
-  op de kalender vóór het startuur. Het startuur verschuift dus niet door de reistijd. (V29)
-- **A26** De reistijd van een taak is de rit vanaf de vorige taak van dezelfde technieker op dezelfde dag. Voor de
-  eerste taak van de dag is er enkel een reistijd als er een vertrekpunt voor die technieker is ingesteld. De rit naar
-  huis of het depot na de laatste taak telt in versie 3 niet mee in de kalender, wel in de automatische planning als
-  er een eindpunt is. (V26, V37)
-- **A27** De geschatte duur blijft **niet verplicht**. Een taak zonder duur staat op de kalender met een kleine, vaste
-  hoogte en het label "duur niet ingevuld", en gaat niet mee in de automatische planning. Er is geen standaardduur per
-  soort werk. (V32)
+  gsm "Mijn taken" gebruiken, zonder kalender. De lijst (US-06) blijft naast de kalender bestaan. (V39; dat de
+  kantoormedewerker de automatische planning start, is beantwoord in V33)
+- **A25** _(gewijzigd in 3.1, te bevestigen door Jurgen)_ Jurgen antwoordde: "het startuur van de technieker is het
+  vertrek op het depot" (V29). Onze lezing: de werkdag van een technieker start met zijn vertrek op het depot (US-27).
+  Het geplande uur van een taak is de **aankomst bij de klant**, afgeleid uit dat vertrek plus de reistijden en de duur
+  van de vorige taken. Op de kalender staat de reistijd vóór het uur van aankomst. Plant kantoor een taak later dan de
+  vroegste aankomst, dan is er wachttijd; vroeger geeft een waarschuwing (US-18 AC-3). (V47, V48)
+- **A26** _(gewijzigd in 3.1)_ De reistijd van een taak is de rit vanaf de vorige taak van dezelfde technieker op
+  dezelfde dag, of vanaf het **depot** voor de eerste taak. Na de laatste taak volgt de rit terug naar het depot; die
+  staat op de kalender en telt mee in de automatische planning. Basis: antwoord op V26 (vertrek en einde op het depot).
+  Welke ritten de klant precies wil zien: V37.
+- **A27** _(gewijzigd in 3.1)_ De geschatte duur is **altijd ingevuld**: standaard 45 minuten, aanpasbaar per kwartier
+  (antwoord op V32). Er is geen aparte standaardduur per soort werk. Bestaande taken zonder duur: A38.
 - **A28** Slepen werkt in stappen van een kwartier, zoals het startuur in het formulier. Er is een dag- en een
   weekweergave. Overlap geeft een waarschuwing, geen blokkering. Een verplaatsing kan meteen ongedaan gemaakt worden.
 - **A29** Enkel taken met status **Open** of **Toegewezen** kunnen versleept of door de automatische planning verschoven
   worden. Opgepikte, afgewerkte en gefactureerde taken staan op de kalender maar liggen vast; geannuleerde taken staan
   er niet op. Dat volgt de bestaande regels van US-04 en het ontwerp. (V35)
-- **A30** De automatische planning maakt een **voorstel**. Er verandert niets tot de backoffice het aanvaardt. (V33)
-- **A31** De automatische planning verandert in versie 3 enkel de **volgorde en de starturen binnen één dag, per
-  technieker** ("per technieker", wijzigingsvraag). Ze verschuift geen taken naar een andere dag of een andere
-  technieker en wijst geen open taken toe. (V34)
+- **A30** _(blijft een aanname, te bevestigen door Jurgen)_ De automatische planning maakt een **voorstel**. Er
+  verandert niets tot de kantoormedewerker het aanvaardt. Beantwoord is enkel dat de kantoormedewerker de planning
+  start (V33). (V50)
+- **A31** _(gewijzigd in 3.1)_ De automatische planning mag toegewezen taken naar **een andere technieker of een andere
+  dag** verschuiven (antwoord op V34), maar enkel binnen de periode en de techniekers die kantoor koos, en nooit naar
+  een uitgeschakelde technieker. Taken met status Open (zonder technieker) neemt ze niet mee tot V49 beantwoord is.
 - **A32** De berekende reistijd wordt niet gefactureerd en niet opgeteld bij de gewerkte uren. A16 blijft gelden. (V9, V37)
 - **A33** Techniekers worden niet live gevolgd. De reistijd is een berekende verwachting, geen gemeten tijd.
 - **A34** Een verplaatsing (slepen of een aanvaard voorstel) is een wijziging van de taak en wordt in het bestaande
@@ -1044,14 +1158,23 @@ bevestigt of vervangt.
   en de kalender en het slepen blijven werken, met "reistijd onbekend".
 - **A36** Bij een herplanning krijgen de technieker en de eindklant **geen automatische melding**. De technieker ziet de
   nieuwe tijd in "Mijn taken"; voor een taak van vandaag belt kantoor hem, zoals nu. (V36)
-- **A37** Zolang werkuren per technieker niet gekend zijn, kiest de backoffice bij het vragen van een voorstel zelf het
-  begin- en einduur van de werkdag. Er zijn geen pauzes in de berekening. (V27)
+- **A37** _(gewijzigd in 3.1)_ Het begin van de werkdag is het **startuur van de technieker** (vertrek op het depot,
+  US-27). Zolang werkuren niet gekend zijn, kiest kantoor bij het vragen van een voorstel het uur waarop de techniekers
+  uiterlijk terug op het depot moeten zijn. Er zijn geen pauzes in de berekening. (V27)
+- **A38** _(nieuw in 3.1)_ Bestaande taken die al zonder geschatte duur bewaard werden, krijgen 45 minuten, zodat er
+  nergens meer een taak zonder duur is. (V51)
+- **A39** _(nieuw in 3.1)_ Een met de klant afgesproken dag of uur beschermt kantoor door de taak vast te zetten
+  (US-26). Zonder vastzetten mag het voorstel de taak verschuiven (V34). (V28)
+- **A40** _(nieuw in 3.1)_ Er is één adres van het depot/kantoor voor het hele bedrijf, ingesteld door backoffice of
+  zaakvoerder. Basis: antwoord op V26 ("één locatie").
 
 ### Effect van versie 3 op bestaande aannames
 
-- **A14** (geschatte duur niet verplicht): blijft, maar wordt belangrijker. Zie A27 en V32.
+- **A14** (geschatte duur niet verplicht): **gewijzigd in 3.1**. De duur is altijd ingevuld, standaard 45 minuten en
+  aanpasbaar (antwoord op V32, A27). De andere verplichte velden blijven.
 - **A16** (verplaatsing niet geregistreerd): blijft. De reistijd wordt berekend om te plannen, niet geregistreerd (A32).
-- **A22** (datum en startuur): blijft. Wat het startuur precies is (aankomst of vertrek), wordt nu belangrijk: A25, V29.
+- **A22** (datum en startuur): blijft, met de lezing van A25: het startuur van een taak is het geplande uur van
+  aankomst bij de klant; het vertrek op het depot is het startuur van de technieker (V29, V47).
 
 ---
 
@@ -1060,9 +1183,24 @@ bevestigt of vervangt.
 Voor versie 2 waren er geen blokkerende vragen meer: de vragen die vroeger blokkerend waren, zijn vervangen door een
 aanname (zie hoofdstuk 11). Jurgen bevestigt ze later met de klant.
 
-Voor de uitbreiding van versie 3 (V25 tot V46) zijn de vragen met **(nodig voor ontwerp)** eerst te beantwoorden,
-omdat het antwoord de schermen of de berekening verandert. Bij elke vraag staat tussen haakjes de aanname die nu
-geldt.
+Voor de uitbreiding van versie 3 (V25 tot V46) waren de vragen met **(nodig voor ontwerp)** blokkerend. Ze zijn op
+21/12/2026 door Jurgen beantwoord (commentaar op issue #235); zie de tabel hieronder. Bij elke andere vraag staat tussen
+haakjes de aanname die nu geldt.
+
+### Beantwoord door Jurgen (21/12/2026, issue #235)
+
+- **V25** Kalender, slepen en automatische planning gewenst? **Beantwoord**: alle drie; de volgorde is niet
+  belangrijk. Alle drie Must; het stappenvoorstel blijft als bouwvolgorde.
+- **V26** Waar vertrekt en eindigt een technieker? **Beantwoord**: op het depot/kantoor, één locatie voor iedereen.
+  Geen thuisadres nodig.
+- **V29** Is het startuur de aankomst bij de klant of het vertrek? **Beantwoord**: "het startuur van de technieker is
+  het vertrek op het depot". Onze lezing (het uur van een taak is de aankomst, afgeleid uit vertrek en reistijden) is
+  aanname A25, te bevestigen via V47.
+- **V32** Geschatte duur verplicht, of een standaard? **Beantwoord**: aanpasbaar, standaard 45 minuten. Geen taak
+  zonder duur.
+- **V33** Wie mag automatisch plannen, en altijd eerst een voorstel? **Beantwoord**: de kantoormedewerker start
+  "automatisch plannen". Dat het eerst een voorstel is dat kantoor aanvaardt, blijft aanname A30, te bevestigen via V50.
+- **V34** Mag de planning taken naar een andere technieker of dag verschuiven? **Beantwoord**: ja.
 
 ### Beantwoord in het tweede gesprek (23/11/2026)
 
@@ -1112,7 +1250,7 @@ geldt.
 **Overige**
 
 - **V13** Wil de technieker foto's kunnen toevoegen bij een afmelding? Is een handtekening van de klant nodig?
-- **V14** Weten de techniekers dat hun gewerkte uren en het tijdstip van vertrekken en afmelden geregistreerd worden, en dat dit dient voor de facturatie? _(Bij versie 3 komt daar de planning met reistijden en eventueel hun vertrekpunt bij.)_
+- **V14** Weten de techniekers dat hun gewerkte uren en het tijdstip van vertrekken en afmelden geregistreerd worden, en dat dit dient voor de facturatie? _(Bij versie 3 komt daar de planning met reistijden en hun vertrekuur op het depot bij.)_
 - **V15** Hoe lang wilt u afgewerkte taken en klantgegevens bijhouden? Voor facturatiegegevens geldt vaak een wettelijke bewaartermijn; wat zegt uw boekhouder?
 - **V16** Is er een klantenlijst die we in het begin moeten overnemen? In welke vorm (Excel, boekhoudprogramma, ...)?
 - **V17** Hebben alle techniekers een smartphone van het werk, en is er ter plaatse meestal internet (gsm-bereik), ook in technische ruimtes of kelders?
@@ -1124,9 +1262,9 @@ _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De numm
 
 **Over de wens zelf**
 
-- **V25** **(nodig voor ontwerp)** Wilt u de planning van uw techniekers op een kalender zien, taken kunnen verslepen, en
-  de toepassing een volgorde laten voorstellen met zo weinig mogelijk rijden? Welk van de drie is voor u het
-  belangrijkst? _(Aanname A23: ja, alle drie; wij stellen voor te beginnen met de kalender en het slepen.)_
+- **V25** _(beantwoord 21/12/2026, zie hierboven)_ Wilt u de planning van uw techniekers op een kalender zien, taken
+  kunnen verslepen, en de toepassing een volgorde laten voorstellen met zo weinig mogelijk rijden? Welk van de drie is
+  voor u het belangrijkst?
 - **V45** Hoe maakt u vandaag de planning: in een agenda, op papier, of in uw hoofd? Wie bepaalt in welke volgorde een
   technieker zijn klanten afrijdt: kantoor of de technieker zelf?
 - **V46** Hoeveel tijd zit een technieker op een gewone dag ongeveer in de auto? En hoeveel taken doet hij gemiddeld per
@@ -1134,9 +1272,8 @@ _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De numm
 
 **Over de werkdag van een technieker**
 
-- **V26** **(nodig voor ontwerp)** Waar vertrekt een technieker 's morgens: thuis, aan het depot of op kantoor? En waar
-  eindigt hij 's avonds? Is dat voor elke technieker hetzelfde? _(Aanname A26: zonder vertrekpunt geen reistijd voor de
-  eerste taak.)_
+- **V26** _(beantwoord 21/12/2026, zie hierboven)_ Waar vertrekt een technieker 's morgens: thuis, aan het depot of op
+  kantoor? En waar eindigt hij 's avonds? Is dat voor elke technieker hetzelfde?
 - **V27** **(nodig voor de automatische planning)** Hebben de techniekers vaste werkuren en een vaste middagpauze? Hoe
   weet kantoor vandaag wie met verlof of ziek is? _(Aanname A37: kantoor kiest het begin- en einduur bij elk voorstel;
   geen pauzes.)_
@@ -1147,9 +1284,10 @@ _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De numm
 
 - **V28** **(nodig voor de automatische planning)** Spreekt u met klanten een vast uur af, of een periode zoals "enkel in
   de voormiddag" of "tussen 13 en 16 uur"? Mag de toepassing zo'n afspraak verschuiven als dat rijtijd spaart? _(Nu:
-  geen tijdvensters; een vast uur kan kantoor vastzetten, US-26.)_
-- **V29** **(nodig voor ontwerp)** Is het startuur van een taak het uur waarop de technieker bij de klant aankomt, of het
-  uur waarop hij vertrekt? _(Aanname A25: het uur van aankomst bij de klant.)_
+  geen tijdvensters; een vast uur of een vaste dag kan kantoor vastzetten, US-26, A39. Sinds 3.1 belangrijker, omdat het
+  voorstel taken naar een andere dag mag verschuiven.)_
+- **V29** _(beantwoord 21/12/2026, zie hierboven)_ Is het startuur van een taak het uur waarop de technieker bij de
+  klant aankomt, of het uur waarop hij vertrekt?
 - **V30** Wat bedoelt u met "her-prioritiseren": de volgorde van de dag veranderen, of zijn er ook dringende taken (bv.
   een airco die uitvalt tijdens een hittegolf) die voorgaan op andere? _(Nu: geen veld voor dringendheid.)_
 - **V36** Als kantoor een taak naar een ander uur verplaatst: moet de technieker dan een melding krijgen? En moet de
@@ -1157,12 +1295,11 @@ _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De numm
 
 **Over de duur en de reistijd**
 
-- **V32** **(nodig voor ontwerp)** Weet kantoor bij het inplannen meestal hoe lang een taak ongeveer duurt? Mogen we de
-  geschatte duur verplicht maken, of liever een vaste duur per soort werk (bv. onderhoud altijd 1 uur) die u kan
-  aanpassen? _(Aanname A27: niet verplicht, geen vaste duur.)_
-- **V37** Welke ritten wilt u zien: alleen de rit tussen twee klanten, ook de rit van thuis of het depot naar de eerste
-  klant, en ook de rit terug na de laatste klant? Moet de reistijd ooit gebruikt worden voor de facturatie of de
-  lonen? _(Aanname A26 en A32: rit naar de eerste klant als er een vertrekpunt is; niet gefactureerd.)_
+- **V32** _(beantwoord 21/12/2026, zie hierboven)_ Weet kantoor bij het inplannen meestal hoe lang een taak ongeveer
+  duurt? Mogen we de geschatte duur verplicht maken, of liever een vaste duur per soort werk?
+- **V37** Wilt u op de kalender ook de rit van het depot naar de eerste klant en de rit terug naar het depot zien, of
+  enkel de ritten tussen klanten? Moet de reistijd ooit gebruikt worden voor de facturatie of de lonen? _(Aanname A26 en
+  A32: alle ritten, ook van en naar het depot; niet gefactureerd.)_
 - **V38** Hoe ver vooruit plant u: de dag ervoor, een week, of maanden (bv. jaarlijks onderhoud)? _(De verwachte file is
   enkel voor de nabije toekomst nauwkeurig.)_
 - **V40** Zijn de adressen van uw klanten meestal volledig (straat, nummer, postcode)? Zijn er werven of
@@ -1170,12 +1307,10 @@ _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De numm
 
 **Over wie wat mag**
 
-- **V33** **(nodig voor ontwerp)** Wie mag de automatische planning gebruiken: enkel kantoor, of ook u als zaakvoerder?
-  Wilt u het voorstel altijd eerst zien voor het doorgevoerd wordt? _(Aanname A24 en A30: kantoor en zaakvoerder; altijd
-  eerst een voorstel.)_
-- **V34** **(nodig voor ontwerp)** Mag de toepassing taken ook naar een andere technieker of een andere dag verschuiven,
-  of enkel de volgorde van de dag van elke technieker veranderen? Mag kantoor een taak naar een andere technieker
-  slepen? _(Aanname A31: enkel de volgorde binnen de dag; slepen naar een collega mag wel, US-20.)_
+- **V33** _(beantwoord 21/12/2026, zie hierboven)_ Wie mag de automatische planning gebruiken? Wilt u het voorstel
+  altijd eerst zien voor het doorgevoerd wordt?
+- **V34** _(beantwoord 21/12/2026, zie hierboven)_ Mag de toepassing taken ook naar een andere technieker of een andere
+  dag verschuiven? Mag kantoor een taak naar een andere technieker slepen?
 - **V35** Een taak die een technieker al opgepikt heeft, ligt vast en kan niet versleept worden. Is dat goed? _(Aanname A29.)_
 - **V39** Wil een technieker op zijn gsm zijn dagplanning zien met de rijtijden en wanneer hij moet vertrekken, of
   volstaat de lijst "Mijn taken" zoals nu? _(Aanname A24: de lijst volstaat.)_
@@ -1188,11 +1323,25 @@ _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De numm
   per berekening of per maand. Hoeveel mag dat u ongeveer per maand kosten? _(Jurgen zoekt eerst uit wat het kost, zie
   hoofdstuk 14.)_
 - **V42** **(nodig voor stap 2 en 3)** Voor die berekening sturen we de adressen van uw klanten (zonder naam of
-  telefoonnummer) naar die externe dienst, en eventueel het vertrekpunt van een technieker. Gaat u daarmee akkoord, en
-  mag die dienst in de afspraken over persoonsgegevens met u opgenomen worden? Is het vertrekpunt van een technieker zijn
-  thuisadres, weet hij dan dat het daarvoor gebruikt wordt? _(Hoofdstuk 13.)_
+  telefoonnummer) en het adres van uw depot naar die externe dienst. Gaat u daarmee akkoord, en mag die dienst in de
+  afspraken over persoonsgegevens met u opgenomen worden? _(Hoofdstuk 13.)_
 - **V43** Mag de uitleg bij het voorstel (US-25) door een AI-dienst gemaakt worden, die dan gemeenten, uren en
   taaknummers krijgt (geen namen)? Of hebt u liever geen uitleg? _(Could, enkel als u dat wilt.)_
+
+### Nieuw bij versie 3.1: bevestigen hoe we de antwoorden lezen
+
+Geen van deze vragen blokkeert het ontwerp; de aanname tussen haakjes geldt tot er een antwoord is.
+
+- **V47** **(te bevestigen door Jurgen)** U zei dat het startuur van de technieker het vertrek op het depot is. Klopt
+  het dat het uur bij een taak dan het uur is waarop hij bij de klant aankomt, berekend uit zijn vertrek plus de
+  rijtijden en de duur van de taken ervoor? _(Aanname A25.)_
+- **V48** Moet kantoor bij een nieuwe taak nog zelf een uur invullen, of volstaat een datum en berekent de planning het
+  uur van aankomst? _(Nu: kantoor vult het uur in, zoals vandaag; de planning kan het daarna verschuiven.)_
+- **V49** Mag de automatische planning ook taken die nog aan niemand zijn toegewezen zelf aan een technieker geven? _(Aanname
+  A31: nee, enkel al toegewezen taken.)_
+- **V50** **(te bevestigen door Jurgen)** Klopt het dat de automatische planning eerst een voorstel toont, en dat er
+  pas iets verandert als de kantoormedewerker het aanvaardt? _(Aanname A30.)_
+- **V51** Taken die al bewaard zijn zonder geschatte duur: mogen die 45 minuten krijgen? _(Aanname A38.)_
 
 ---
 
@@ -1210,8 +1359,9 @@ Deze eisen gelden voor de uitbreiding van versie 3, naast wat al geldt in `docs/
 - **KB-02** **Dataminimalisatie**: naar de dienst gaat enkel wat nodig is om een plaats te vinden en een rijtijd te
   berekenen (adres of plaats op de kaart, vertrekuur). Nooit klantnaam, telefoon, e-mail, instructies, notities,
   taaknummer of naam van de technieker.
-- **KB-03** Een **vertrekpunt dat een thuisadres** is, is een persoonsgegeven van een werknemer: enkel zichtbaar voor
-  backoffice en zaakvoerder, enkel gebruikt voor de reistijd, en de technieker weet het (V14, V42).
+- **KB-03** _(vervallen in 3.1)_ Ging over een thuisadres van een technieker als vertrekpunt. Iedereen vertrekt en
+  eindigt op het depot (antwoord op V26, 21/12/2026), dus er worden geen thuisadressen van techniekers bewaard of
+  doorgegeven. Het adres van het depot is een bedrijfsadres.
 - **KB-04** Berekende plaatsen op de kaart en reistijden worden niet langer bewaard dan nodig, en in de EU
   (`docs/tech-stack.md`). De bewaartermijn volgt die van de taken (V15) of korter, en de voorwaarden van de dienst.
 - **KB-05** Geen live locatie van techniekers (A33).
@@ -1266,16 +1416,20 @@ eventueel een ADR, volgens CLAUDE.md).
 
 **De automatische planning**
 
-- Wat gevraagd wordt is een bekend probleem: routeplanning voor meerdere voertuigen, eventueel met tijdvensters en met
-  rijtijden die van het uur afhangen. Daar bestaan klassieke rekenmethodes voor, die voor deze kleine aantallen snel,
-  herhaalbaar en testbaar zijn.
+- Wat gevraagd wordt is een bekend probleem: routeplanning voor meerdere voertuigen, met één depot als vertrek- en
+  eindpunt, eventueel met tijdvensters en met rijtijden die van het uur afhangen. Sinds 3.1 (V34) verdeelt de planning
+  taken ook over techniekers en over meerdere dagen; dat maakt het probleem groter dan "de beste volgorde van één dag".
+  Daar bestaan klassieke rekenmethodes voor, die voor deze kleine aantallen snel, herhaalbaar en testbaar zijn.
+- Het voorstel mag taken naar een andere dag schuiven, maar kent nog geen afspraken met klanten (V28). Hoe het
+  voorstel verschoven taken duidelijk toont, en hoe kantoor vastgezette taken (US-26) beschermt, verdient aandacht in
+  het ontwerp.
 - Jurgen vraagt "mbv een AI agent?". Een taalmodel is geen betrouwbare manier om de kortste volgorde te berekenen:
   het resultaat is niet altijd hetzelfde en moeilijk te controleren. Een taalmodel kan wel nuttig zijn om het voorstel
   in gewone taal uit te leggen (US-25), op basis van wat de berekening gaf. De designer zet beide opties met voor- en
   nadelen naast elkaar; Jurgen beslist.
 - Rijtijd hangt af van het vertrekuur, en het vertrekuur hangt af van de volgorde. De berekening moet daarmee omgaan.
 - Wat "optimaal" is, moet vastgelegd worden: de kleinste totale reistijd per technieker (wijzigingsvraag), binnen de
-  werkuren, met vaste taken op hun plaats. Wat als niet alles in de dag past?
+  werkuren, met vaste taken op hun plaats. Wat als niet alles in de gekozen periode past?
 - Het voorstel moet uitlegbaar en controleerbaar zijn (reistijd voor en na, US-23) en testbaar met vaste voorbeelden.
 
 **De kalender**
