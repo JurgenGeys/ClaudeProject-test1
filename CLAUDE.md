@@ -15,17 +15,47 @@ Lees bij elke taak ook de technologiekeuzes:
 - Twijfel je over een vereiste of ontbreekt er iets (toegang, secret, info)?
   Stop en stel een vraag. Gok niet, en vervang niets door een mock of workaround.
 
+## Triage van een wijziging
+
+Vóór een taak start, bepaalt de agent of het een **grote** of een **kleine** wijziging is, en zet het resultaat
+(met de reden in één zin) in het issue. Dit geldt voor de eerste versie én voor elke latere wijziging.
+
+- **Groot** (de volledige weg hieronder: analyse, eventueel huisstijl, ontwerp met prototype, goedkeuring, bouwen):
+  een nieuwe functie; een nieuwe rol of nieuwe rechten; een wijziging aan het datamodel; alles wat de klant of
+  gebruiker ziet en dat anders gaat werken.
+- **Klein** (rechtstreeks naar de developer, met tests): een bugfix zonder gedragswijziging, een technische
+  verbetering, het bijwerken van afhankelijkheden, een tekstcorrectie.
+- **Twijfel?** Dan beslist Jurgen: het issue krijgt het label `beslissing` en de agent wacht. Een grote wijziging
+  als klein behandelen is erger dan omgekeerd.
+- Blijkt een kleine wijziging tijdens het bouwen toch het gedrag te veranderen, stop dan, werk de triage in het
+  issue bij en volg de grote weg.
+
+## Levende specificatie
+
+`docs/analysis/<onderwerp>.md` en `docs/design/<onderwerp>.md` beschrijven **altijd hoe de app vandaag werkt**. Een
+grote wijziging maakt geen nieuw document, maar werkt het bestaande bij:
+
+- De **analist** voegt nieuwe stories toe, wijzigt bestaande en laat vervallen stories staan met de status
+  "Vervallen" en de datum. Nummers (US-xx en AC-n) worden **nooit hergebruikt**. Bovenaan staat een
+  **wijzigingslog** (versie, datum, issue, samenvatting).
+- De **designer** werkt ontwerp, mockups en traceerbaarheid bij, met dezelfde versie en datum.
+- Elk acceptatiecriterium heeft een **id** (`US-06 AC-2`). Een test die een criterium afdekt, noemt dat id in zijn
+  naam (`test("US-06 AC-2: ...")`, of in het `describe`). Het script `scripts/ci/check-ac-coverage.mts` (stap in de
+  CI-job "Lint, typecheck, unit tests, audit") faalt als een **Must**-criterium geen test heeft; Should en Could worden
+  gerapporteerd. Een bekend gat staat in `scripts/ci/ac-coverage-baseline.json`, met per regel een issue; de lijst
+  kan enkel krimpen. Een nieuw gat in de baseline zetten vraagt goedkeuring van Jurgen.
+
 ## Rollen en volgorde
 
 Werk wordt door gespecialiseerde agents (`.claude/agents/`) in deze volgorde gedaan:
 
-1. **analyst**: ruwe input (`docs/input/`) → functionele analyse (`docs/analysis/`)
+1. **analyst**: ruwe input (`docs/input/`) → functionele analyse (`docs/analysis/`); bij een wijziging werkt hij de bestaande analyse bij
 2. _Jurgen keurt de analyse goed en beantwoordt open vragen (met de klant)_
 3. **designer, huisstijl**: een klein designsysteem (kleuren, lettertype, logo, icoon, e-mailsjablonen)
    in `docs/design/huisstijl.md`, op basis van wat de klant aanleverde
 4. _Jurgen en de klant keuren de huisstijl goed_
-5. **designer, ontwerp**: analyse → ontwerp en klikbare schermmockups (`docs/design/`), in die huisstijl
-6. _Jurgen keurt het ontwerp goed (eventueel samen met de klant)_
+5. **designer, ontwerp**: analyse → ontwerp en klikbaar prototype (`docs/design/`), in die huisstijl
+6. _Jurgen keurt het ontwerp goed, nadat de klant het prototype kon bekijken (zie Prototype delen met de klant)_
 7. **developer**: bouwt per bouwtaak uit het ontwerp, met tests; huisstijl enkel via de tokens
 8. **tester**: test vanuit de gebruiker en vult tests aan
 9. **reviewer**: beoordeelt de pull request; Jurgen merget
@@ -36,6 +66,19 @@ verplicht vóór de eerste klantlevering, na grote wijzigingen en periodiek. Hij
 Sla geen stap over. Begint een taak zonder goedgekeurde analyse, huisstijl of ontwerp, meld dat eerst.
 Uitzondering huisstijl: heeft een bestaand project nog geen goedgekeurde huisstijl (zoals de testapp nu, tot #227),
 dan geldt de huidige stijl (het standaard shadcn-thema) en blokkeert dat geen werk.
+
+## Prototype delen met de klant
+
+De klikbare mockups staan in `docs/design/screens/<onderwerp>/`. Een agent in een subsessie kan ze niet publiceren:
+
+- De **hoofdsessie (Claude)** publiceert ze als **privé-artefact** en geeft Jurgen de link. Een privé-artefact is
+  alleen voor Jurgen zichtbaar.
+- **Jurgen beslist** of hij de link met de klant deelt. Claude deelt zelf niets.
+- Feedback van de klant wordt telkens een issue met het label `klantvraag`.
+- Het ontwerp is pas **goedgekeurd** als die `klantvraag`-issues beantwoord zijn (en de antwoorden in het ontwerp
+  verwerkt zijn).
+- **Geen publieke hosting** (geen GitHub Pages of andere openbare site) zonder beslissing van Jurgen. De mockups bevatten
+  verzonnen gegevens, maar blijven bij een klantproject toch privé tot Jurgen anders beslist.
 
 ## Wat eerst goedkeuring van Jurgen vraagt
 
@@ -54,6 +97,8 @@ Vóór een pull request klaar is:
   request: "Lint, typecheck, unit tests, audit", "End-to-end tests", "Security scan (Semgrep)",
   "Secret scan (gitleaks)", "Database tests" en "OWASP ZAP passive scan" (die slaat zichzelf over bij enkel
   documentatie).
+- Elk acceptatiecriterium van een Must-story heeft een test met zijn id in de naam (`scripts/ci/check-ac-coverage.mts`,
+  onderdeel van de eerste controle); bij een grote wijziging is de specificatie (analyse, ontwerp en wijzigingslog) bijgewerkt.
 - Er is een review door de **reviewer**, met de beveiligingschecklist (skill `security-review`).
 - Elk open punt is een issue (zie Backlog); geen merge door een agent.
 
