@@ -14,15 +14,18 @@ pnpm dev          # applicatie starten op http://localhost:3000
 
 ## Controles
 
-| Commando             | Wat het doet                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------- |
-| `pnpm lint`          | ESLint en Prettier (formatting)                                                                   |
-| `pnpm format`        | Formatting automatisch rechtzetten                                                                |
-| `pnpm typecheck`     | TypeScript-controle                                                                               |
-| `pnpm test`          | Unit- en componenttests (Vitest)                                                                  |
-| `pnpm test:coverage` | Idem, met codedekking en drempels (rapport in `coverage/`)                                        |
-| `pnpm test:db`       | Databasetests (Vitest) tegen de lokale Supabase; zie [Database](#database)                        |
-| `pnpm test:e2e`      | End-to-end-tests (Playwright) tegen de lokale Supabase; zie [End-to-end tests](#end-to-end-tests) |
+| Commando               | Wat het doet                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm lint`            | ESLint en Prettier (formatting)                                                                   |
+| `pnpm format`          | Formatting automatisch rechtzetten                                                                |
+| `pnpm typecheck`       | TypeScript-controle                                                                               |
+| `pnpm test`            | Unit- en componenttests (Vitest)                                                                  |
+| `pnpm test:coverage`   | Idem, met codedekking en drempels (rapport in `coverage/`)                                        |
+| `pnpm test:db`         | Databasetests (Vitest) tegen de lokale Supabase; zie [Database](#database)                        |
+| `pnpm test:e2e`        | End-to-end-tests (Playwright) tegen de lokale Supabase; zie [End-to-end tests](#end-to-end-tests) |
+| `pnpm volume:seed`     | Verzonnen data in de grootte van een druk bedrijf (250 000 taken); zie [Volumetest](#volumetest)  |
+| `pnpm test:volume`     | Volumetest van de zwaarste queries (EXPLAIN ANALYZE); zie [Volumetest](#volumetest)               |
+| `pnpm test:e2e:volume` | Laadtijd van de pagina's in een echte browser op die data; zie [Volumetest](#volumetest)          |
 
 Dezelfde controles draaien automatisch bij elke pull request (`.github/workflows/`; DAST: zie hieronder).
 
@@ -1000,6 +1003,37 @@ Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan
   database door de workflow opnieuw te starten (zonder het vinkje voor de backoffice-gebruiker).
 - **Logs en privacy**: zoektermen staan in de URL (bv. `?q=Peeters`) en kunnen in de logs van Vercel belanden. Gebruik in de testomgeving dus
   geen echte persoonsgegevens.
+
+## Volumetest
+
+Bewijs dat de toepassing vlot blijft met de gegevens van een druk bedrijf: 10 jaar, 250 000 taken, 3 000 klanten,
+20 techniekers en 3 kantoorgebruikers, met een auditlogboek van 12 maanden (de bewaartermijn). De resultaten en de
+conclusie staan in [`docs/quality/performance-2026-12.md`](docs/quality/performance-2026-12.md).
+
+```bash
+supabase start && pnpm db:migrate     # een verse lokale database (`supabase db reset` maakt hem leeg)
+pnpm volume:seed                      # ± 20 seconden; `-- --tasks=5000` voor een klein proefrun
+pnpm test:volume                      # EXPLAIN (ANALYZE, BUFFERS) van de zwaarste queries
+pnpm test:e2e:volume                  # laadtijd van de pagina's in een echte browser (productiebouwsel)
+```
+
+- **De seed is enkel voor lokale databases.** Hij weigert elke `DATABASE_URL` die niet naar `127.0.0.1` of `localhost`
+  wijst (ook als de host in de query van de URL staat) en elke database die al taken of klanten bevat. Het
+  auditlogboek kan niet leeggemaakt worden (append-only), dus seed nooit een database die je wilt houden.
+- **`pnpm test:volume`** voert de echte queryfuncties van de toepassing uit (takenoverzicht per tab en filter, mijn taken,
+  klanten zoeken en de klantenlijst, taakdetail, de CSV-export en de vaste queries uit
+  [Het auditlogboek raadplegen](#het-auditlogboek-raadplegen)), legt de SQL vast die Drizzle verstuurt en draait daar
+  `EXPLAIN (ANALYZE, BUFFERS)` op. Hij faalt bij een sequentiële scan van 10 000 rijen of meer waar een index hoort (een
+  aanvaarde uitzondering staat in de test, met reden) en bij een query boven de tijdsgrens (200 ms; 1,5 s voor het bekende
+  zware periodefilter van Actief en Alle). De tabel met tijden en plannen staat in het logboek en in de samenvatting van de run.
+- **`pnpm test:e2e:volume`** meet in Chromium hoe lang een pagina erover doet tot de eerste rij gegevens zichtbaar is
+  (mediaan van vijf keer, na een opwarmronde), en een CSV-download van één maand. Grenzen: 3 s (mediaan) en 6 s (traagste).
+  Ontbreekt de volumedata, dan maakt de setup ze zelf aan. De technieker van de tests krijgt het werk van de drukste
+  technieker van de seed, zodat "Mijn taken" met de zwaarste realistische geschiedenis gemeten wordt.
+- **In CI** staat dit in een eigen workflow, `volume.yml` ("Volume tests"), **geen verplichte controle**: de zes verplichte
+  controles blijven even snel. Hij draait op een pull request die queries, schema of pagina's raakt, op elke push naar `main`,
+  elke maandag en met "Run workflow". Een rode run betekent: een query of pagina is veel trager geworden dan de grenzen. Lees
+  eerst de samenvatting van de run.
 
 ## CI
 
