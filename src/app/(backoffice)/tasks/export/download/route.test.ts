@@ -40,7 +40,7 @@ vi.mock("@/lib/export/query", () => ({ queryExportRows }));
 vi.mock("@/db/client", () => ({ getDb: () => ({}) }));
 
 import { AuthError, type AuthErrorCode } from "@/lib/auth/session";
-import { buildCsv, type ExportRow } from "@/lib/export/csv";
+import { buildCsv, CSV_BOM, EXPORT_COLUMNS, type ExportRow } from "@/lib/export/csv";
 
 import { GET } from "./route";
 
@@ -93,7 +93,7 @@ describe("GET /tasks/export/download", () => {
     expect(queryExportRows).not.toHaveBeenCalled();
   });
 
-  it("answers with a stream, without a Content-Length, and the same bytes as buildCsv", async () => {
+  it("answers with a stream: the first read holds only the BOM and the header line, the rest follows later", async () => {
     const many = Array.from({ length: 1200 }, (_, i) => ({
       ...row,
       number: 5000 + i,
@@ -102,11 +102,36 @@ describe("GET /tasks/export/download", () => {
     queryExportRows.mockResolvedValue(many);
     const response = await call(GOOD);
     expect(response.status).toBe(200);
-    expect(response.body).toBeInstanceOf(ReadableStream);
     expect(response.headers.get("content-length")).toBeNull();
     expect(response.headers.get("x-export-count")).toBe("1200");
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    expect(Buffer.from(bytes).equals(Buffer.from(buildCsv(many), "utf8"))).toBe(true);
+
+    // A buffered answer has the whole file in its first read; a stream does not.
+    const reader = response.body!.getReader();
+    const first = await reader.read();
+    const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
+    expect(decoder.decode(first.value)).toBe(`${CSV_BOM}${EXPORT_COLUMNS.join(";")}\r\n`);
+    const parts: Uint8Array[] = [first.value!];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+    }
+    expect(parts.length).toBeGreaterThan(2);
+    const bytes = Buffer.concat(parts);
+    expect(bytes.equals(Buffer.from(buildCsv(many), "utf8"))).toBe(true);
+  });
+
+  it("ends the stream with an error, and logs it without the data, when a row cannot be written", async () => {
+    queryExportRows.mockResolvedValue([
+      row,
+      { ...row, completedDay: "geen datum", customerName: "Geheim" },
+    ]);
+    const response = await call(GOOD);
+    const reader = response.body!.getReader();
+    await reader.read(); // the header line comes out
+    await expect(reader.read()).rejects.toThrow(/Invalid date/);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("Export stream failed"));
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("Geheim");
   });
 
   it("writes the audit event before the first byte is read", async () => {

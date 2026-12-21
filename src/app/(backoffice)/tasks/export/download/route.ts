@@ -42,6 +42,12 @@ function param(url: URL, key: string): string | string[] | undefined {
  * event is still written before the first byte, on purpose: written afterwards, a download that
  * is aborted halfway (or a failing log) would leave data out without a trace. The price: the event
  * says "success" with the number of rows that were meant to go out, also if the client aborts.
+ *
+ * Once the first byte is out, the status (200) cannot change any more. A failure on the server
+ * halfway (a row that cannot be written, a timeout, the memory limit of the function) ends the
+ * stream with an error or cuts the connection: the browser sees a failed download, not a short
+ * file that looks complete. The page then shows "Het bestand kon niet worden gemaakt"; the audit
+ * event is already there (see above) and says "success". A failure in the stream is logged.
  */
 export async function GET(request: NextRequest) {
   let actor: CurrentUser;
@@ -115,14 +121,19 @@ export async function GET(request: NextRequest) {
 
   const filename = exportFilename(parsed.params.from, parsed.params.to);
   // A stream, without Content-Length: a non-streamed answer above 4.5 MB fails on Vercel.
-  return new Response(csvByteStream(rows), {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-      // For the page, which shows "Het bestand met 12 taken is gedownload".
-      "X-Export-Count": String(rows.length),
+  return new Response(
+    csvByteStream(rows, undefined, (error) =>
+      console.error(`Export stream failed: ${describeError(error)}`),
+    ),
+    {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        // For the page, which shows "Het bestand met 12 taken is gedownload".
+        "X-Export-Count": String(rows.length),
+      },
     },
-  });
+  );
 }

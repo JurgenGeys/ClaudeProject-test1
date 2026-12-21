@@ -216,3 +216,21 @@ describe("csvByteStream", () => {
     expect(decoder.decode(second.value).split("\r\n").length - 1).toBe(2);
   });
 });
+
+describe("the block size", () => {
+  it.each([0, -1, 1.5, Number.NaN])("refuses %s rows per block", (chunkRows) => {
+    expect(() => [...csvChunks(wide, chunkRows)]).toThrow(RangeError);
+    expect(() => csvByteStream(wide, chunkRows)).toThrow(RangeError);
+  });
+});
+
+describe("a failing row in the stream", () => {
+  it("reports the error to onError and ends the stream with it", async () => {
+    const seen: unknown[] = [];
+    const stream = csvByteStream([{ ...row, completedDay: "geen datum" }], 1, (e) => seen.push(e));
+    const reader = stream.getReader();
+    await reader.read(); // the header line
+    await expect(reader.read()).rejects.toThrow(RangeError);
+    expect(seen).toHaveLength(1);
+  });
+});
