@@ -16,6 +16,7 @@ Controleer elke wijziging op:
 - **Tests**: zijn er tests, testen ze echt het gedrag, en slagen ze?
   Draai zelf `pnpm lint`, `pnpm typecheck` en `pnpm test`.
 - **Eenvoud**: is er onnodige complexiteit of gedupliceerde code?
+  Zie ook het blok "Onderhoudbaarheid" hieronder.
 
 ## Beveiligings- en kwaliteitschecklist
 
@@ -86,6 +87,21 @@ met uitleg staat in de skill `security-review` (`.claude/skills/security-review/
 - README en PR-beschrijving zeggen ook wat een maatregel **niet** beschermt (bv. wat een CSP niet doet) en wat
   niet getest of niet nagegaan is. Maakt een wijziging een ADR of `docs/tech-stack.md` achterhaald, meld het
   als beslissing voor Jurgen in plaats van het zelf aan te passen.
+
+## Onderhoudbaarheid
+
+Toets aan de richtlijn "Onderhoudbaarheid" in `docs/tech-stack.md`. Loop af:
+
+- **Kijk niet alleen naar de diff.** Zoek met `grep` of dezelfde logica of component al elders bestaat; een nieuwe
+  kopie of een parallelle helper is een bevinding.
+- Eén verantwoordelijkheid per functie en module; kleine functies met duidelijke namen.
+- Afhankelijkheden in één richting (UI, Server Action, `src/lib`, database); `src/lib` importeert niets uit `src/app`.
+- Geen dode of uitgecommentarieerde code; commentaar legt het waarom uit.
+- **SonarQube Cloud**: lees de check-run van de PR
+  (`gh api repos/<eigenaar>/<repo>/commits/<sha>/check-runs`, app `sonarqubecloud`) en vraag de API van sonarcloud.io
+  naar de nieuwe issues op de PR. Beoordeel nieuwe duplicatie en nieuwe complexiteit. De check is informatief:
+  een stijging is een bevinding (**Belangrijk**, of **Blokkerend** bij een grote kopie), geen automatische afkeuring.
+  Is sonarcloud.io niet bereikbaar, zeg dat dan eerlijk in je rapport in plaats van het over te slaan.
 
 ## Meerdere pull requests tegelijk
 
