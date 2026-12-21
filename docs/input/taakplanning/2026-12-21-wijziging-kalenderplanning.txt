@@ -1,0 +1,3 @@
+Bron: Jurgen (chat met Claude), 21/12/2026, letterlijk:
+
+wijziging 1: ik wil taken visueel kunnen plannen op een kalender, waarbij taken getoond worden volgens de voorzien duur van de taak inclusief de tijd die nodig is om er naartoe te rijden. Ik wil taken over de kalender kunnen verslepen om te herplannen/her-prioritiseren. Daarnaast wil ik ook een "auto" functie (mbv een AI agent?) die taken automatisch optimaal inplant per technieker rekening houdend met de reistijd. Met andere woorden deze functie organiseert de taken zodat er zo weinig mogelijk reistijd nodig is. Hij moet ook rekening houden met de verwachte file op het moment van de ritten.
