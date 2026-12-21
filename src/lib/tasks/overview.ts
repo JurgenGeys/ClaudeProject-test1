@@ -116,8 +116,10 @@ const INSTRUCTIONS_PREVIEW_LENGTH = 300;
 
 /**
  * Every status but Gefactureerd. The unfiltered count of Gefactureerd is "all completions minus the
- * completions of these statuses", so it must be all of them: a completion can sit on a task that was
- * reset or cancelled, and that one must not be counted as invoiced.
+ * completions of these statuses", so it must be all of them. The application never leaves a
+ * completion on a task of another status (resetting and cancelling are refused for a completed
+ * task), but the database does not enforce that (issue #253); a stray completion must not be
+ * counted as invoiced, so the count does not rely on it.
  */
 const statusesBesidesInvoiced = taskStatuses.filter((status) => status !== "invoiced");
 
