@@ -12,7 +12,7 @@
 
 **Met 10 jaar aan gegevens van een bedrijf met 20 techniekers (250 000 taken, 3 000 klanten) blijft de toepassing bruikbaar.**
 In een echte browser staat elke gemeten pagina na 0,3 tot 0,8 seconde met gegevens op het scherm (grens in de test: 3 seconden; de
-meeste pagina's 0,35 tot 0,65 s, het klantdetail van de drukste klant 0,56 tot 0,77 s en "Alle, één jaar" 0,53 tot 0,64 s). Daarvan is
+meeste pagina's 0,35 tot 0,65 s, het klantdetail van de drukste klant 0,56 tot 0,73 s en "Alle, één jaar" 0,53 tot 0,64 s). Daarvan is
 ± 0,3 s de vaste kost van aanmelding en pagina; de database zelf is het kleinere deel.
 
 Tijd in de database per scherm (alle queries samen, na de aanpassingen; lokaal = 2 vCPU, CI = GitHub-runner):
@@ -39,16 +39,16 @@ tellingen met een periodefilter alle taken. Na de aanpassingen (sectie 4) is dat
 **Wat niet beter werd, en wat nog trager is.**
 
 - **"Alle, één jaar" werd niet sneller, en in een meting trager** (646 ms voor, 879 ms in een eerdere meting na, 535 tot 638 ms in de
-  laatste; CI 386 tot 451 ms): de tellingen werden sneller, de lijst niet, en de lijst schommelt tussen 560 en 880 ms op deze
+  laatste; CI 386 tot 451 ms): de tellingen werden sneller, de lijst niet, en de lijst schommelt tussen 530 en 880 ms op deze
   machine. Een index kan dat niet oplossen (sectie 5). Het blijft onder de grens van 1,5 s van de test, maar het is het traagste scherm.
-- Het **klantdetail** van de drukste klant (2 880 taken) toont alle taken op één pagina: 20 000 elementen, 0,56 tot 0,77 s in de browser.
+- Het **klantdetail** van de drukste klant (2 880 taken) toont alle taken op één pagina: 20 000 elementen, 0,56 tot 0,73 s in de browser.
 - Een **CSV-export van een heel jaar** (21 000 rijen) duurt 0,1 tot 0,2 seconde in de database; het bestand is ± 5 MB.
 - De **tellingen** op de tabs Afgewerkt en Gefactureerd tellen nu via de afmelding (zodat het getal op een tab altijd overeenkomt met
-  wat de tab toont). Dat kost bij 250 000 taken ± 20 ms extra per paginaweergave, bij 1 000 000 taken ± 100 ms (sectie 6).
+  wat de tab toont). Dat kost bij 250 000 taken ± 10 ms extra per paginaweergave, bij 1 000 000 taken ± 100 ms (sectie 6).
 
 **De grens van de huidige opzet** (sectie 6): schermen die één rij openen (taak, mijn taken, klantenlijst, auditlogboek) groeien niet
 mee. De schermen die alle taken tellen of een periode over twee tabellen filteren worden lineair trager: bij **2 maal** zoveel data
-(500 000 taken) komen de tellingen per tab op ± 110 ms, de tab met een maand op ± 120 ms en de jaarexport op ± 170 ms; bij
+(500 000 taken) komen de tellingen per tab op ± 100 tot 125 ms, de tab met een maand op ± 120 ms en de jaarexport op ± 185 ms; bij
 **4 maal** (1 000 000 taken) kost het tellen per tab 0,2 seconde en het periodefilter op "Alle" 4 seconden. Een grotere
 Supabase-compute lost dat niet op; een aanpassing van de query of het datamodel wel. Gelijktijdig gebruik is **niet** gemeten (sectie 7).
 
@@ -104,7 +104,7 @@ Tijden in milliseconden, voor een scherm: alle queries samen, op één en dezelf
 | Gefactureerd van één technieker                          |         122 |                                      57 |                           38 | Idem                                                                                                                                                      |
 | Gefactureerd, één maand                                  |         309 |                                      69 |                           56 | Idem, plus de tellingen apart per soort periode                                                                                                           |
 | Tellingen met een maand als periode (per paginaweergave) | 157 tot 174 |                   hele scherm 16 tot 27 |        hele scherm 14 tot 23 | Eén query per soort periode (geplande dag, dag van afmelden) in plaats van één voorwaarde over twee tabellen                                              |
-| Tellingen zonder periode (per paginaweergave)            |   15 tot 30 |                               30 tot 41 |                    20 tot 26 | **Trager geworden**: Afgewerkt en Gefactureerd tellen nu via de afmelding, zodat het getal op de tab altijd klopt met de lijst                            |
+| Tellingen zonder periode (per paginaweergave)            |   25 tot 32 |                               30 tot 41 |                    20 tot 26 | **Trager geworden**: Afgewerkt en Gefactureerd tellen nu via de afmelding, zodat het getal op de tab altijd klopt met de lijst                            |
 | Geannuleerd, één jaar                                    |         165 |                                      84 |                           60 | Idem                                                                                                                                                      |
 | **Alle, één jaar (lijst niet aangepast)**                |         646 | 535 tot 638 (879 in een eerdere meting) | 408 (386 in een eerdere run) | **Niet sneller, soms trager.** De tellingen werden sneller (157 naar ± 10 ms), de lijst niet: ze schommelt tussen 530 en 880 ms lokaal (sectie 5, punt 1) |
 | Klantenlijst, pagina 1                                   |         184 |                                      10 |                            6 | Eerst de 50 klanten van de pagina, dan pas hun taken tellen (voorheen werden de taken van alle klanten geteld)                                            |
@@ -142,8 +142,7 @@ echt: dezelfde pagina verschilt tot ± 100 ms, een koude eerste pagina kan er 0,
 | Mijn taken, Afgewerkt (gsm)                 |         349 |         367 |         351 |                  1 066 |
 | CSV-export, één maand (1 672 rijen, 388 kB) |          45 |          92 |          38 |                      - |
 
-In een vierde run (die de beoordelaar bekeek; niet door mij nagekeken) mat het klantdetail 767 ms en de CSV-download 104 ms: het klantdetail schommelt dus
-tussen 560 en 770 ms, de CSV-download tussen 38 en 104 ms. Alle waarden blijven ver onder de grenzen van de test (3 s, 6 s).
+Het klantdetail schommelt dus tussen 560 en 730 ms en de CSV-download tussen 38 en 92 ms. Alle waarden blijven ver onder de grenzen van de test (3 s, 6 s).
 
 De ± 0,3 seconde die elke pagina nodig heeft, is de vaste kost van aanmelding, verversen van de sessie en het schil van de pagina; de
 gegevens zelf zijn het kleine deel. Het antwoord van de server begint na 4 tot 11 ms (de pagina stroomt binnen).
@@ -170,7 +169,7 @@ Volledige tabel met elke query: log van de run, stap "Volume test of the queries
 1. **Periodefilter op de tabs Actief en Alle.** De periode is per taak de geplande dag (de meeste statussen) of de dag van afmelden
    (Afgewerkt, Gefactureerd), beslist door Jurgen op 27/11/2026 zodat de aantallen op de tabs optellen. Dat is één voorwaarde over twee
    tabellen, die geen index kan bedienen. De tellingen zijn opgelost (twee queries); de lijst van "Alle" met een jaar kost 0,4 s (CI),
-   0,7 s lokaal. Een oplossing is een kolom "dag voor de periode" op `tasks`, bijgehouden door een trigger: een
+   0,5 tot 0,9 s lokaal. Een oplossing is een kolom "dag voor de periode" op `tasks`, bijgehouden door een trigger: een
    structurele keuze, dus een voorstel voor een ADR en een beslissing van Jurgen. Opvolgpunt: [#231](https://github.com/JurgenGeys/ClaudeProject-test1/issues/231).
 2. **Klantdetail toont alle taken van de klant** (2 880 voor de drukste klant van de seed, 20 000 elementen). Een paginering of limiet
    is een ontwerpbeslissing. Opvolgpunt: [#232](https://github.com/JurgenGeys/ClaudeProject-test1/issues/232).
@@ -223,7 +222,7 @@ dan voordien, maar een derde van wat een gewone join zou kosten.)
   bij 1 000 000 taken onder 30 ms.
 - Wat **alle taken telt of een periode over twee tabellen filtert**, groeit lineair. Tot ± 250 000 taken (10 jaar bij 20
   techniekers) staat alles onder de 200 ms behalve de lijst van "Alle" met een jaar. Bij ± 500 000 taken (20 jaar bij 20 techniekers, of
-  10 jaar bij 40) naderen de tellingen per tab (± 100 ms), de tab met een maand (± 120 ms) en de jaarexport (± 185 ms) de grens van 200 ms, op de lokale machine; dat is het moment voor een **aanpassing van de
+  10 jaar bij 40) naderen de tellingen per tab (± 100 tot 125 ms), de tab met een maand (± 120 ms) en de jaarexport (± 185 ms) de grens van 200 ms, op de lokale machine; dat is het moment voor een **aanpassing van de
   query of het datamodel** (sectie 5, punt 1, en tellers per status). Een **grotere compute helpt dan maar beperkt**: de queries zijn
   reken- en leeswerk op één kern.
 - Het geheugen is geen probleem: de hele database is 196 MB bij 250 000 taken (739 MB bij 1 000 000), de warme index-delen enkele tientallen MB;

@@ -728,6 +728,35 @@ describe("queryTaskOverview", () => {
       }
     });
   });
+  it("counts Gefactureerd the same with and without a filter, also with a completion on a task of another status", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const before = await queryTaskOverview(tx as unknown as Database, noFilters);
+      const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
+      const kevin = await createProfile(tx, "Kevin Wouters");
+      const [customer] = await tx.execute<{ id: string }>(sql`
+        insert into public.customers (name, created_by) values (${CUSTOMER}, ${office}) returning id
+      `);
+      const base = { assignee: kevin, date: "2026-11-23" };
+      // Two invoiced tasks, and a completion left behind on a task that is assigned (reset) and on
+      // one that is cancelled: those completions are not Gefactureerd.
+      for (const spec of [
+        { status: "invoiced", worked: 60 },
+        { status: "invoiced", worked: 30 },
+        { status: "assigned", worked: 45 },
+        { status: "cancelled", worked: 45 },
+      ]) {
+        await createTask(tx, office, customer.id, { ...base, ...spec });
+      }
+      const unfiltered = await queryTaskOverview(tx as unknown as Database, noFilters);
+      const filtered = await queryTaskOverview(tx as unknown as Database, {
+        ...noFilters,
+        technician: kevin,
+      });
+      expect(filtered.counts.invoiced).toBe(2);
+      expect(unfiltered.counts.invoiced - before.counts.invoiced).toBe(2);
+    });
+  });
+
   it("gives the same counts without a filter, from the cheaper count of all completions", async () => {
     await inRolledBackTransaction(async (tx) => {
       const before = await queryTaskOverview(tx as unknown as Database, noFilters);
