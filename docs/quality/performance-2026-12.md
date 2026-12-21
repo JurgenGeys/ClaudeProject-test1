@@ -153,7 +153,7 @@ Volledige tabel met elke query: log van de run, stap "Volume test of the queries
    toont hoogstens de eerste 2 000 taken (40 pagina's) met de melding "Er zijn meer dan 2 000 taken in deze periode. Kies een
    kortere periode of een filter."; een export met meer dan 20 000 rijen geeft geen bestand maar dezelfde soort melding. Een
    volledige jaarexport op deze data heeft 21 193 rijen en valt dus **boven de grens**: Jurgen beslist of 20 000 de juiste
-   waarde is (bij een kleiner bedrijf is een jaar ruim onder de grens). Ontwerp: `docs/design/taakplanning.md`, B1 en B4.
+   waarde is (bij een kleiner bedrijf is een jaar ruim onder de grens). Pull request [#240](https://github.com/JurgenGeys/ClaudeProject-test1/pull/240); ontwerp: `docs/design/taakplanning.md`, B1 en B4.
 
 ## 6. De grens van de huidige opzet
 
