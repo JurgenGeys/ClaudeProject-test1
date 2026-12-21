@@ -1,9 +1,9 @@
 # ADR-0011: Omgevingen en releaseproces
 
-- **Status**: Voorgesteld
+- **Status**: Aanvaard (beslist door Jurgen 21/12/2026)
 - **Datum**: 2026-12-21
-- **Beslist door**: Jurgen (nog te beslissen; zie "Open beslissingen")
-- **Issues**: bouwplan #222; beslissingen #214, #215, #216, #217, #218, #220 en #221. Bouwt voort op ADR-0002 (Supabase en Drizzle) en ADR-0004 (hosting op Vercel). Optie B2 wijkt af van een zin in ADR-0004 (zie "Het kernprobleem").
+- **Beslist door**: Jurgen, 21/12/2026 (alle zeven aanbevelingen gevolgd; commentaren op #214, #215, #216, #221, #220, #218 en #217)
+- **Issues**: bouwplan #222; beslissingen #214, #215, #216, #217, #218, #220 en #221 (beslist); nog te kiezen: #224 (opslagdienst) en #225 (uptime-dienst). Bouwt voort op ADR-0002 (Supabase en Drizzle) en ADR-0004 (hosting op Vercel). Optie B2 wijkt af van een zin in ADR-0004; **ADR-0004 wordt niet nu aangepast maar aangevuld na een geslaagde B2-proef** (bouwplan stap 3).
 
 ## Samenvatting voor Jurgen
 
@@ -11,13 +11,13 @@ Drie woorden die je hieronder tegenkomt: een **workflow** is een automatisch dra
 
 - **Wat dit regelt:** hoe een wijziging van de computer van een agent bij een echte klant terechtkomt, zonder dat er onderweg gegevens verloren gaan of dat iets live gaat zonder dat jij het weet. Het is enkel een voorstel in woorden; er is niets gebouwd.
 - **Drie omgevingen:** ontwikkeling (waar de agents werken), test/acceptatie (online, nooit met echte klantdata) en productie (per klant een eigen Vercel- en Supabase-project, op het domein van de klant, in Frankfurt).
-- **Releaseproces in het kort:** een wijziging wordt gemerged, komt automatisch op test, jij of de klant keurt ze goed, ze krijgt een versienummer (`v1.2.0`) met een uitleg in gewone taal, en jij start de productiestap. Die doet een back-up, de databasewijziging, de nieuwe app en een rooktest (aanmelden en de takenlijst openen). Faalt iets, dan stopt het en krijg je een melding.
+- **Releaseproces in het kort:** een wijziging wordt gemerged, komt automatisch op test, jij of de klant keurt ze goed, ze krijgt een versienummer (`v1.2.0`) met een uitleg in gewone taal, en jij start de productiestap. Die doet een back-up, de databasewijziging, de nieuwe app en een rooktest (op test: aanmelden en de takenlijst openen; op productie een lichte controle zonder aanmelden). Faalt iets, dan stopt het en krijg je een melding.
 - **Terugdraaien:** de app kan met één klik terug naar de vorige versie. De database gaat nooit achteruit: wijzigingen moeten zo gemaakt zijn dat de vorige app ook met het nieuwe schema werkt.
 - **Het eerlijke kernprobleem:** er is geen technische slagboom die enkel jij kunt openen. GitHub biedt "verplichte goedkeurders" voor privérepositories enkel met Enterprise Cloud, en alle agents werken met jouw GitHub-account. Wat een agent kan, kan dus technisch ook "jij": mergen, een workflow wijzigen en zelfs instellingen van een environment aanpassen. Het echte risico is dan **toegang tot de productiedatabase en willekeurige SQL op echte klantdata**, niet enkel "een te vroege migratie".
-- **Aanbeveling (je beslist in #214):** eerst **optie B2** uitproberen in een proef-productie: per klant een apart Vercel-productieproject waarvan automatische builds uitstaan, met de databasesleutel enkel in Vercel. Een build, en dus de migratie, start dan enkel door jouw klik in het Vercel-dashboard. Een **apart account voor Claude (optie C)** blijft het einddoel, want enkel dat sluit ook het gat dat een agent code kan mergen die jij daarna bouwt. Werkt B2 niet, dan geldt een terugvaloptie met strenge voorwaarden.
-- **Back-ups:** de dagelijkse back-ups van Supabase Pro (7 dagen) plus een eigen versleutelde kopie in Europese opslag, nooit via een GitHub-runner zonder dat de verwerkersovereenkomst daarop aangepast wordt. Point-in-Time Recovery ($100 per maand per project) enkel voor klanten waarvoor een dag gegevens verliezen onaanvaardbaar is.
+- **Beslist (21/12/2026, #214):** eerst **optie B2** uitproberen in een proef-productie: per klant een apart Vercel-productieproject waarvan automatische builds uitstaan, met de databasesleutel enkel in Vercel. Een build, en dus de migratie, start dan enkel door jouw klik in het Vercel-dashboard. Vóór de eerste echte klant komt daarnaast **optie C**: een apart GitHub-account voor Claude met beperkte rechten en een regel op `main` die voor elke merge jouw goedkeuring vraagt. Dat sluit ook het gat dat een agent code kan mergen die jij daarna bouwt.
+- **Back-ups (beslist, #216):** de dagelijkse back-ups van Supabase Pro (7 dagen), wekelijks een eigen versleutelde kopie bij een Europese opslagdienst en een verse kopie vlak vóór elke productiemigratie, gemaakt door een taak in de EU (niet op een GitHub-runner). Point-in-Time Recovery ($100 per maand per project) enkel voor een klant die geen dag gegevens mag verliezen.
 - **Kosten:** een vaste basis van circa $45 per maand voor Elmija (Vercel Pro $20 plus Supabase Pro $25) en circa $10 per maand per extra Supabase-project (alles na te kijken bij aankoop).
-- **Zeven beslissingen voor jou** staan onderaan, in aanbevolen volgorde, elk met een eigen issue, en het bouwplan staat in #222. Het begint met een proef-productie op een wegwerpomgeving.
+- **Alle zeven beslissingen zijn genomen** (zie "Beslissing"). Er blijven twee keuzes over: de Europese opslagdienst voor back-ups (#224) en de uptime-dienst (#225). Het bouwplan staat in #222 en begint met een proef-productie op een wegwerpomgeving.
 
 ## Context
 
@@ -35,14 +35,19 @@ Randvoorwaarden:
 
 ## Beslissing
 
-Voorgesteld (nog niet aanvaard):
+Aanvaard door Jurgen op 21/12/2026. Hij volgde alle zeven aanbevelingen; de keuzes staan hieronder zoals genoteerd op de issues, en het voorstel in de rest van deze ADR is de uitwerking ervan.
 
-1. **Drie omgevingen** met gescheiden geheimen, en per klant **twee Vercel-projecten** (test en productie), zoals hieronder beschreven.
-2. **Een releaseproces** met testen, goedkeuren, een versietag en een productiestap met back-up, migraties, rooktest en stoppen bij falen.
-3. **Databasewijzigingen voorwaarts**, zo gemaakt dat de vorige app-versie met het nieuwe schema blijft werken (expand/contract), met een automatische controle in CI.
-4. **De goedkeuringspoort**: aanbeveling eerst B2 testen, C als einddoel (zie "Het kernprobleem"). De keuze ligt bij Jurgen (#214).
-5. **Back-ups**: Supabase-back-ups plus een eigen versleutelde kopie in EU-opslag, met een geteste terugzetting.
-6. **Een sjabloon-repository** met een lijst van sjabloonbestanden en periodieke pull requests naar de klantrepo's.
+1. **Goedkeuringspoort (#214):** eerst optie B2 testen in de proef-productie (productiebuild en migratie enkel na een klik van Jurgen in Vercel; databasesleutel enkel in Vercel). Vóór de eerste echte klant daarnaast optie C: een apart GitHub-account voor Claude met beperkte rechten, en een regel op `main` die voor elke merge een goedkeuring van Jurgen vraagt.
+2. **Eigendom (#215):** Elmija is eigenaar van de Supabase-organisatie, het Vercel-team en een GitHub-organisatie "Elmija" (plan Team), met per klant een privérepo. In het contract staat dat de klant bij stopzetting de code en een export van de data krijgt. Mee na te kijken door de jurist (#206).
+3. **Back-ups (#216):** standaard de dagelijkse back-ups van Supabase Pro (7 dagen); daarbovenop wekelijks een eigen versleutelde kopie bij een Europese opslagdienst en een verse kopie vlak vóór elke productiemigratie, gemaakt door een taak die in de EU draait (niet op een GitHub-runner). Point-in-Time Recovery ($100 per maand per project per 7 dagen) enkel voor een klant die geen dag gegevens mag verliezen. Nog te kiezen: welke Europese opslagdienst (#224).
+4. **Testproject (#221):** een eigen Supabase-testproject per klant (ongeveer $10 per maand extra).
+5. **Sjabloon (#220):** een sjabloonrepository met een lijst van sjabloonbestanden (manifest) en periodiek per klantrepo een pull request die enkel die bestanden bijwerkt, door Jurgen te mergen. In het sjabloon: aanmelden, gebruikersbeheer, auditlogboek, beveiliging, CI, agents en skills. Per klant: de eigen functionaliteit (hier taakplanning en klantenlijst).
+6. **Rooktest in productie (#218):** enkel een lichte controle zonder aanmelden (pagina opent, database bereikbaar); bij de acceptatie meldt Jurgen of de klant één keer zelf aan. Geen rooktestaccount in productie.
+7. **Monitoring (#217):** voorlopig de logs van Vercel en Supabase plus één gratis uptime-controle met melding, bij voorkeur bij een Europese aanbieder (keuze dienst: #225). Nog geen foutopvolgingsdienst; opnieuw bekijken na de eerste klant.
+
+Daarnaast blijft staan wat Jurgen al op 21/12/2026 beslist had: een repository per klant vanuit een sjabloon, per klant een eigen Supabase-project en een eigen Vercel-project, productie in Frankfurt.
+
+**ADR-0004** wordt hier niet aangepast. Is de B2-proef geslaagd, dan wordt ADR-0004 aangevuld (migraties voor productie lopen in de productiebuild van een apart Vercel-project, enkel na een klik van Jurgen).
 
 ## De drie omgevingen
 
@@ -61,7 +66,7 @@ Beide Vercel-projecten komen uit dezelfde klantrepository:
 | `<klant>-test`      | Automatische builds aan. Productiebranch `main`: elke merge geeft een nieuwe testversie. Elke pull request geeft een preview.                           | Enkel de waarden van het Supabase-testproject, enkel op Production (zoals nu in de README); een preview toont een configuratiefout en raakt geen data. | Test en acceptatie.                    |
 | `<klant>-productie` | **Automatische Git-builds uit** (in het dashboard; niet via `vercel.json`, want een agent kan dat bestand wijzigen). Een build start enkel door Jurgen. | Enkel de waarden van het productieproject; de databasesleutel staat **enkel hier**.                                                                    | Productie, op het domein van de klant. |
 
-Het testproject staat in dezelfde regio als productie, zodat gedrag en snelheid vergelijkbaar zijn. Of dit per klant een eigen Supabase-testproject is of een gedeeld project, is beslissing 4 (#221); de aanbeveling is **per klant**, omdat elke klantrepo een eigen schema en migraties heeft. Een extra Vercel-project kost niets extra (de prijs hangt aan de seat, na te kijken bij aankoop).
+Het testproject staat in dezelfde regio als productie, zodat gedrag en snelheid vergelijkbaar zijn. Of dit per klant een eigen Supabase-testproject is of een gedeeld project, is beslist (#221): **per klant**, omdat elke klantrepo een eigen schema en migraties heeft. Een extra Vercel-project kost niets extra (de prijs hangt aan de seat, na te kijken bij aankoop).
 
 ### Wat "dezelfde build" betekent
 
@@ -98,7 +103,7 @@ De variabelen met `NEXT_PUBLIC_` worden bij het **bouwen** in de app vastgelegd 
    1. **Back-up** vóór er iets verandert (zie "Back-ups"). Mislukt de back-up, dan stopt het proces.
    2. **Migraties** (Drizzle; alle openstaande migraties lopen in één transactie, zodat een mislukte migratie de database ongewijzigd laat).
    3. **App**: dezelfde commit als de tag, gebouwd met de productievariabelen.
-   4. **Rooktest** op de productie-app.
+   4. **Rooktest** op de productie-app (licht, zonder aanmelden; zie "Monitoring en rooktest").
    5. **Bij falen**: stoppen en melden aan Jurgen (de run faalt zichtbaar en GitHub of Vercel mailt). De samenvatting van een run bevat **geen geheimen en geen persoonsgegevens**: Postgres-foutmeldingen kunnen waarden bevatten (bv. `Key (email)=(...) already exists`) en worden dus gefilterd voor ze in een log of samenvatting komen. Er wordt niet automatisch iets teruggedraaid dat gegevens kan raken.
 6. **Terugdraaien**:
    - **App**: in Vercel (_Deployments_) de vorige deployment terugzetten met **Instant Rollback** (staat al in de README). Dat duurt seconden en raakt geen data. Let op: een teruggezette deployment gebruikt de omgevingsvariabelen van toen. Na het vernieuwen van een sleutel draait een rollback dus met de oude, ingetrokken sleutel; vernieuw dan opnieuw. Of Vercel het automatisch koppelen van het productiedomein na een rollback uitzet, is niet geverifieerd (proef-productie).
@@ -161,7 +166,7 @@ Zolang productiegeheimen of een productieworkflow in GitHub bestaan:
 
 Een workflow in het environment `production` die enkel `workflow_dispatch` heeft, enkel op `main` draait en door Jurgen gestart wordt, met de vereisten onder punt 1 en 2 hierboven. De productiegeheimen staan dan wel in GitHub. Het restrisico (agent kan de workflow wijzigen en starten, dus willekeurige SQL op productie) moet Jurgen dan expliciet aanvaarden, en C wordt een **voorwaarde vóór de eerste klant**, niet pas later.
 
-### Aanbeveling (Jurgen beslist, #214)
+### Aanbeveling, door Jurgen gevolgd (#214)
 
 1. **Eerst B2 testen in de proef-productie** (een wegwerpproject, zonder echte data). Het is de eenvoudigste echte poort voor app en database met één identiteit. Werkt het, dan zijn productiegeheimen in GitHub niet nodig (op de back-upstap na).
 2. **C als einddoel**, vóór meer dan de eerste klant of vóór gevoelige gegevens, samen met een ruleset op `main` die 1 goedkeuring vraagt. Enkel C sluit het gat dat een agent code naar `main` brengt.
@@ -188,48 +193,44 @@ De back-up vóór de migratie moet bestaan, maar **waar die draait is een GDPR-v
 - Voor de **proef-productie** (geen echte data) mag een GitHub-runner gebruikt worden om de procedure te oefenen.
 - Wat de jurist (#206) moet weten: de gekozen EU-opslag en een eventuele back-upmachine zijn (mogelijke) subverwerkers; de bewaartermijn van de eigen kopie is 30 dagen (voorstel); bij het einde van het contract worden ze gewist.
 
-### Aanbeveling per klantgrootte (Jurgen beslist, #216)
+### Beslist niveau (#216)
 
-| Klant                                                                                    | Supabase Pro-back-ups | Eigen versleutelde kopie     | PITR                      |
-| ---------------------------------------------------------------------------------------- | --------------------- | ---------------------------- | ------------------------- |
-| **Klein** (enkele gebruikers, weinig invoer per dag, een dag werk herinvoeren kan)       | Ja                    | Dagelijks, bewaring 30 dagen | Nee                       |
-| **Middelgroot of kritisch** (veel invoer per dag; facturatie of planning hangt ervan af) | Ja                    | Dagelijks, bewaring 30 dagen | **Ja** (kost doorrekenen) |
+| Wat                                       | Standaard voor elke klant                                        | Enkel voor een klant die geen dag gegevens mag verliezen |
+| ----------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| Supabase Pro-back-ups                     | Ja (dagelijks, 7 dagen)                                          | Ja                                                       |
+| Eigen versleutelde kopie, Europese opslag | Wekelijks, plus een verse kopie vlak vóór elke productiemigratie | Idem                                                     |
+| Waar de taak draait                       | In de EU, niet op een GitHub-runner                              | Idem                                                     |
+| PITR ($100 per maand per project)         | Nee                                                              | **Ja** (kost doorrekenen)                                |
 
-De eigen kopie wordt versleuteld vóór ze Supabase verlaat; de privésleutel bewaart Jurgen, niet in GitHub.
+De eigen kopie wordt versleuteld vóór ze Supabase verlaat; de privésleutel bewaart Jurgen, niet in GitHub. Een back-uptaak in de EU heeft leestoegang tot de productiedatabase nodig (een alleen-lezen rol): dat geheim staat bij die taak, niet in GitHub. Welke Europese opslagdienst en waar de taak precies draait, is nog te kiezen (#224); de dienst wordt een subverwerker in de verwerkersovereenkomst (#206).
 
 ## Kosten
 
 Bronnen, **opgezocht op 21/12/2026** via webzoeken door de coördinator (niet in de sessie die deze ADR schreef); alle bedragen zijn indicatief en **na te kijken bij aankoop**: [Vercel Pro-plan](https://vercel.com/docs/plans/pro-plan), [Supabase pricing (docs)](https://supabase.com/docs/pricing) en [Supabase pricing](https://supabase.com/pricing.md).
 
-| Post                                             | Bedrag                                                                                                                | Vast voor Elmija | Per extra klant                                           |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------- |
-| Vercel Pro                                       | $20 per maand per seat, inclusief $20 gebruikskrediet. Hobby is enkel niet-commercieel (ADR-0004).                    | $20 (1 seat)     | Geen extra seat; gebruik boven het krediet is variabel    |
-| Supabase Pro                                     | $25 per maand per organisatie                                                                                         | $25              | Geen                                                      |
-| Supabase compute per project                     | Micro $10 per maand per project; het eerste project is gedekt door het krediet van $10 (voorbeeld: 2 projecten = $35) | (eerste gedekt)  | **$10 per extra project** (test en productie samen $20)   |
-| Supabase PITR (optioneel)                        | $100 per maand per 7 dagen bewaring, per project; vraagt minstens Small compute (prijs van Small niet opgezocht)      | Nee              | Enkel voor klanten die het nodig hebben                   |
-| GitHub Pro of Team (environments in privérepo's) | Prijs niet opgezocht: na te kijken                                                                                    | Na te kijken     | Nee, zolang de repositories onder hetzelfde account staan |
-| Monitoring (uptime, fouten)                      | Niet opgezocht; een foutopvolgingsdienst is mogelijk een nieuwe dependency                                            | Na te kijken     | Na te kijken                                              |
-| Opslag van de eigen back-upkopie                 | Niet opgezocht; klein                                                                                                 | Na te kijken     | Klein, na te kijken                                       |
-| Domein van de klant                              | Meestal door de klant betaald                                                                                         | Nee              | Door de klant                                             |
+| Post                                          | Bedrag                                                                                                                | Vast voor Elmija | Per extra klant                                           |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------- |
+| Vercel Pro                                    | $20 per maand per seat, inclusief $20 gebruikskrediet. Hobby is enkel niet-commercieel (ADR-0004).                    | $20 (1 seat)     | Geen extra seat; gebruik boven het krediet is variabel    |
+| Supabase Pro                                  | $25 per maand per organisatie                                                                                         | $25              | Geen                                                      |
+| Supabase compute per project                  | Micro $10 per maand per project; het eerste project is gedekt door het krediet van $10 (voorbeeld: 2 projecten = $35) | (eerste gedekt)  | **$10 per extra project** (test en productie samen $20)   |
+| Supabase PITR (optioneel)                     | $100 per maand per 7 dagen bewaring, per project; vraagt minstens Small compute (prijs van Small niet opgezocht)      | Nee              | Enkel voor klanten die het nodig hebben                   |
+| GitHub Team (organisatie Elmija, privérepo's) | Prijs niet opgezocht: na te kijken                                                                                    | Na te kijken     | Nee, zolang de repositories onder hetzelfde account staan |
+| Monitoring (uptime, fouten)                   | Niet opgezocht; een foutopvolgingsdienst is mogelijk een nieuwe dependency                                            | Na te kijken     | Na te kijken                                              |
+| Opslag van de eigen back-upkopie              | Niet opgezocht; klein                                                                                                 | Na te kijken     | Klein, na te kijken                                       |
+| Domein van de klant                           | Meestal door de klant betaald                                                                                         | Nee              | Door de klant                                             |
 
 Samengevat (zonder PITR, GitHub en monitoring): een vaste basis van circa **$45 per maand** en daarbovenop **circa $10 per maand per Supabase-project**. Dit wordt doorgerekend in de prijs per klant.
 
-**Wie bezit de accounts?** Open keuze (#215), consistent met het ontwerp van de verwerkersovereenkomst (Elmija is verwerker, Supabase en Vercel zijn subverwerkers). De keuze omvat ook de eigenaar van de repositories en het GitHub-plan, want wat mogelijk is in optie C hangt daarvan af:
-
-- **Elmija is eigenaar** van de projecten en repositories, in de organisatie van Elmija: facturen gaan naar Elmija en worden doorgerekend. Eenvoudig te beheren; bij het einde van de samenwerking moet alles overgedragen worden. Repositories onder een persoonlijk account vragen GitHub Pro, onder een organisatie GitHub Team; een organisatie laat ook toe een apart Claude-account in te richten (optie C).
-- **De klant is eigenaar** (eigen Supabase- en Vercel-account, Elmija is uitgenodigd als beheerder): schone eigendom, makkelijke overdracht, maar meer opzet per klant en de klant betaalt Supabase Pro zelf (circa $25 per maand) en een Vercel Pro-seat. Het ontwerp van de verwerkersovereenkomst moet dan aangepast worden.
-
-De jurist (#206) kijkt dit mee na.
+**Wie bezit de accounts?** Beslist (#215): **Elmija** is eigenaar van de Supabase-organisatie, het Vercel-team en de GitHub-organisatie "Elmija" (plan Team), met per klant een privérepo. Facturen gaan naar Elmija en worden doorgerekend. In het contract staat dat de klant bij stopzetting de code en een export van de data krijgt. Dit past bij het ontwerp van de verwerkersovereenkomst (Elmija verwerker; Supabase en Vercel subverwerkers). De jurist (#206) kijkt het mee na. Een organisatie laat ook toe een apart Claude-account in te richten (optie C).
 
 ## Monitoring en rooktest
 
-**Rooktest na elke deploy** (test en productie): een klein, automatisch script dat (1) de aanmeldpagina opent, (2) aanmeldt met een testaccount en (3) de takenlijst opent en nagaat dat ze laadt. Het bewijst dat app, database en Auth samenwerken. Faalt de rooktest op productie, dan meldt het proces dat en kan Jurgen met Instant Rollback terug naar de vorige versie. In productie heeft de aanmeldtest een testaccount nodig in de database van de klant; dat is beslissing 6 (#218). Alternatief: enkel een controle zonder aanmelden en een handmatige aanmelding door Jurgen of de klant.
+**Rooktest** (beslist, #218):
 
-**Uptime-controle en foutmeldingen**: opties, geen keuze (#217):
+- **Test**: na elke deploy een klein, automatisch script dat de aanmeldpagina opent, aanmeldt met een testaccount en de takenlijst opent. Het bewijst dat app, database en Auth samenwerken.
+- **Productie**: enkel een **lichte controle zonder aanmelden** (de pagina opent, de database is bereikbaar, via een gezondheidscontrole die geen gegevens toont). Bij de acceptatie meldt Jurgen of de klant één keer zelf aan. **Geen rooktestaccount in productie.** Faalt de controle, dan meldt het proces dat en kan Jurgen met Instant Rollback terug naar de vorige versie.
 
-- **Uptime**: een externe uptime-dienst die elke paar minuten de aanmeldpagina of een gezondheidscontrole opvraagt en een e-mail stuurt; of enkel Vercel-meldingen.
-- **Foutmeldingen**: de logs van Vercel en Supabase (geen nieuwe subverwerker), of een foutopvolgingsdienst. Die is een nieuwe leverancier (subverwerker, DPA), mogelijk een nieuwe dependency (goedkeuring van Jurgen), en kan persoonsgegevens meekrijgen: zoektermen staan in de URL (#48), dus meldingen moeten schoongemaakt worden.
-- **Gezondheidscontrole** (een route die enkel "database bereikbaar" antwoordt, zonder gegevens): een kleine codewijziging, in het bouwplan.
+**Monitoring** (beslist, #217): voorlopig de logs van Vercel en Supabase plus **één gratis uptime-controle met melding**, bij voorkeur bij een Europese aanbieder (de keuze van de dienst: #225). **Nog geen foutopvolgingsdienst**; dat wordt na de eerste klant opnieuw bekeken. Zo komt er geen extra subverwerker bij die persoonsgegevens ziet. Zoektermen staan in de URL (#48), dus een latere foutopvolgingsdienst vraagt dat meldingen schoongemaakt worden, en is mogelijk een nieuwe dependency (goedkeuring van Jurgen). Een gezondheidscontrole-route is een kleine codewijziging, in het bouwplan.
 
 ## Geheimen per omgeving
 
@@ -240,7 +241,7 @@ De jurist (#206) kijkt dit mee na.
 
 ## De sjabloon-repository
 
-**Wat erin zit:** de stack en de projectstructuur (Next.js, Drizzle, Tailwind, shadcn/ui, Vitest, Playwright), de CI-workflows (`.github/`), de controles (`.zap/`, `.gitleaks.toml`, `scripts/ci/`), `.claude/` (agents en skills), `CLAUDE.md`, `docs/tech-stack.md`, **de ADR's 0001 tot en met 0011 als basis**, de sjablonen en checklists (`docs/quality/templates/`, de skill `new-project-setup`) en de generieke onderdelen van de applicatie (aanmelden, gebruikersbeheer, auditlogboek, beveiligingsheaders). Wat klantspecifiek is (`docs/input`, `docs/analysis`, `docs/design`, de domeinlogica, de README-tekst over de klant), zit er niet in. Welk deel van de huidige app generiek is, is een open punt (#220).
+**Wat erin zit:** de stack en de projectstructuur (Next.js, Drizzle, Tailwind, shadcn/ui, Vitest, Playwright), de CI-workflows (`.github/`), de controles (`.zap/`, `.gitleaks.toml`, `scripts/ci/`), `.claude/` (agents en skills), `CLAUDE.md`, `docs/tech-stack.md`, **de ADR's 0001 tot en met 0011 als basis**, de sjablonen en checklists (`docs/quality/templates/`, de skill `new-project-setup`) en de generieke onderdelen van de applicatie (aanmelden, gebruikersbeheer, auditlogboek, beveiligingsheaders). Wat klantspecifiek is (`docs/input`, `docs/analysis`, `docs/design`, de domeinlogica, de README-tekst over de klant), zit er niet in. Beslist (#220): generiek zijn aanmelden, gebruikersbeheer, auditlogboek, beveiliging, CI, agents en skills; klantspecifiek is de eigen functionaliteit (hier taakplanning en klantenlijst).
 
 **Hoe een klantrepo start:** een nieuwe privérepository vanuit de template-repository ("Use this template"), daarna de checklist in `new-project-setup` (GitHub-instellingen, twee Vercel-projecten, twee Supabase-projecten, eerste audit). Klantgegevens komen in de eigen `docs/` en de eigen omgevingsvariabelen; geen geheimen of klantgegevens uit het sjabloon of het referentieproject.
 
@@ -253,7 +254,7 @@ De jurist (#206) kijkt dit mee na.
 | **3. Hergebruikte workflows (reusable workflows) uit een centrale repo**         | CI-workflows leven op één plaats en worden door de klantrepo's aangeroepen op een vaste versie (SHA of tag).                                                                                                                                                       | CI-verbeteringen volgen bij een versieverhoging.                        | Raakt enkel `.github/`; de centrale repo moet toegankelijk zijn voor privé-klantrepo's; een foute wijziging raakt alle klanten tenzij met vaste versies. CI-wijziging vraagt goedkeuring. |
 | **4. Een fork in plaats van een template**                                       | Elke klantrepo is een fork van het sjabloon.                                                                                                                                                                                                                       | Verbindt de geschiedenis.                                               | Een fork van een privérepository blijft privé, maar klantwerk en sjabloon lopen door elkaar en forks hangen af van de eigenaar en zichtbaarheid van het origineel. Niet aanbevolen.       |
 
-**Aanbeveling (Jurgen beslist, #220):** optie 1, desnoods later aangevuld met optie 3 voor de CI. Elke sjabloonrelease krijgt een versie (`template-vX.Y.Z`), zodat per klantrepo duidelijk is op welke sjabloonversie ze staat. Beveiligingsfixes gaan meteen naar alle klantrepo's; andere verbeteringen worden gebundeld, met een vaste ritmiek (bv. maandelijks).
+**Beslist (#220):** optie 1, desnoods later aangevuld met optie 3 voor de CI. De pull request wordt door Jurgen gemerged. Elke sjabloonrelease krijgt een versie (`template-vX.Y.Z`), zodat per klantrepo duidelijk is op welke sjabloonversie ze staat. Beveiligingsfixes gaan meteen naar alle klantrepo's; andere verbeteringen worden gebundeld, met een vaste ritmiek (bv. maandelijks).
 
 ## Overwogen alternatieven
 
@@ -267,7 +268,7 @@ De jurist (#206) kijkt dit mee na.
 
 - Positief: duidelijke stappen van test naar productie; een back-up vóór elke migratie; een veilige terugweg voor de app; geheimen strikt per omgeving; een herhaalbaar startpunt voor elke klant.
 - Negatief en risico's:
-  - **Geen volledige technische poort** zolang er één GitHub-identiteit is: een agent kan code naar `main` mergen. B2 verkleint het risico voor de productiedatabase; enkel C sluit het. Het kernprobleem blijft open tot Jurgen beslist (#214).
+  - **Geen volledige technische poort** zolang er één GitHub-identiteit is: een agent kan code naar `main` mergen. B2 verkleint het risico voor de productiedatabase; enkel C sluit het. Jurgen koos B2 eerst te testen en C vóór de eerste klant (#214); tot C bestaat, geldt het restrisico hierboven.
   - B2 vraagt een aanpassing van ADR-0004, bevat een niet-geverifieerde aanname over Vercel, en geeft geen back-up in de build.
   - Vercel en Supabase zijn Amerikaanse bedrijven met data in Frankfurt (ADR-0004); back-upopslag, een eventuele back-upmachine en monitoringdiensten zijn extra subverwerkers. De verwerkersovereenkomst (#206) moet dan aangepast worden.
   - Extra kost per klant (circa $10 per project, meer met PITR), door te rekenen.
@@ -278,35 +279,30 @@ De jurist (#206) kijkt dit mee na.
 
 ## Open beslissingen
 
-In aanbevolen volgorde (dezelfde als in het issue "📋 Mijn acties (Jurgen)", #207):
+Alle zeven beslissingen zijn genomen (zie "Beslissing"). Twee keuzes blijven voor Jurgen:
 
-1. **Goedkeuringspoort** voor productie: A, B, B2, C of D (aanbeveling: B2 testen in de proef, C als einddoel), en aanvaarding van het restrisico zoals hierboven beschreven. (#214)
-2. **Eigendom**: wie bezit de accounts (Supabase, Vercel, domein), de repositories en het GitHub-plan (Elmija of de klant; persoonlijk of organisatie). Mee te laten nakijken door de jurist. (#215)
-3. **Back-upniveau** per klantgrootte, de drempel voor PITR, en hoe en waar de back-up vóór een migratie en de eigen versleutelde kopie gemaakt en bewaard worden (EU, subverwerkers). (#216)
-4. **Supabase-testproject**: per klant (aanbevolen) of gedeeld. (#221)
-5. **Sjabloon**: omvang (welke generieke onderdelen van het referentieproject) en synchronisatiemethode (aanbeveling: periodieke pull requests met een manifest). (#220)
-6. **Rooktestaccount in productie**: een apart testaccount in de database van de klant, of enkel een lichte controle met een handmatige aanmelding. (#218)
-7. **Monitoring**: een uptime-dienst en foutmeldingen, of voorlopig enkel de logs van Vercel en Supabase. (#217)
+1. **Europese opslagdienst voor de back-upkopieën** (en waar de EU-taak draait). (#224)
+2. **Uptime-dienst**: één gratis controle met melding, bij voorkeur Europees. (#225)
 
 ## Gefaseerd bouwplan
 
-Uitgewerkt in #222, in kleine pull requests (één onderwerp per pull request). Niets start vóór Jurgen deze ADR aanvaardt.
+Uitgewerkt in #222, in kleine pull requests (één onderwerp per pull request). Elke CI- of beveiligingswijziging vraagt eerst goedkeuring van Jurgen.
 
 **Fase 1, proef-productie voor het testproject** (een wegwerpomgeving met een eigen Supabase- en Vercel-productieproject, zonder echte data):
 
-1. Rooktest-script met tests (aanmelden en takenlijst).
+1. Rooktest voor test (aanmelden en takenlijst) en een lichte controle voor productie (pagina opent, database bereikbaar), met tests.
 2. `deploy-db.yml` omvormen tot een workflow voor `test`, in de volgorde migraties, app, rooktest. (CI: goedkeuring.)
-3. **Proef van B2**: apart Vercel-productieproject met automatische builds uit, migratie in de buildopdracht (met lock), en de aannames onder "Beoordeling van B2" bevestigen of weerleggen. Aanpassing van ADR-0004 als het werkt.
+3. **Proef van B2**: apart Vercel-productieproject met automatische builds uit, migratie in de buildopdracht (met lock), en de aannames onder "Beoordeling van B2" bevestigen of weerleggen. Daarna ADR-0004 aanvullen.
 4. Automatische CI-controle op migratiebestanden (expand/contract). (CI: goedkeuring.)
-5. Tagregel `v*` en de vereisten onder "Vereisten, welke optie ook gekozen wordt"; release-workflow of -procedure met versietag en release-note in gewone taal. (CI en beveiligingsinstellingen: goedkeuring.)
-6. Back-upprocedure met versleutelde kopie en geteste terugzetting, volgens de keuze in #216.
+5. Tagregel `v*` en de vereisten onder "Vereisten, welke optie ook gekozen wordt"; release-procedure met versietag en release-note in gewone taal. (Beveiligingsinstellingen en CI: goedkeuring.)
+6. EU-back-uptaak: wekelijkse versleutelde kopie en een verse kopie vóór elke productiemigratie, in de EU (niet op een GitHub-runner), met een geteste terugzetting. Hangt van #224.
 7. README en skill `new-project-setup` bijwerken (twee Vercel-projecten per klant, geheimen per omgeving, terugdraaien).
 8. Droogoefening: een release, een terugdraaiing van de app, een terugzetting uit back-up. Korte rapportage.
 
 **Fase 2, sjabloon en eerste klant:**
 
-9. Sjabloonrepository met manifest, uit het referentieproject.
-10. Synchronisatiescript of skill (pull request per klantrepo).
-11. Monitoring volgens de keuze.
-12. Apart Claude-account of beperkte token (optie C), met een ruleset die 1 goedkeuring vraagt, vóór meer dan de eerste klant (of vóór de eerste klant bij de terugvaloptie).
+9. Sjabloonrepository met manifest, uit het referentieproject, onder de GitHub-organisatie "Elmija" (plan Team).
+10. Synchronisatiescript of skill (pull request per klantrepo, door Jurgen te mergen).
+11. Uptime-controle volgens de keuze in #225.
+12. **Vóór de eerste klant**: apart GitHub-account voor Claude met beperkte rechten en een ruleset op `main` die voor elke merge 1 goedkeuring van Jurgen vraagt (optie C).
 13. Checklist "klantproject opstarten" bijwerken met de eerste echte klant als proef.
