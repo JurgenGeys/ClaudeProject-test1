@@ -28,7 +28,7 @@ export const EXPORT_MESSAGES = {
   empty: (from: string, to: string) =>
     `Er zijn geen afgewerkte taken tussen ${formatExportDate(from)} en ${formatExportDate(to)}. Er is niets te exporteren.`,
   // The text of the limit as agreed in design B4; the file is not cut off, it is not made.
-  tooMany: `Er zijn meer dan ${formatCount(MAX_EXPORT_ROWS)} taken in deze periode. Kies een kortere periode of een filter.`,
+  tooMany: `Er zijn meer dan ${formatCount(MAX_EXPORT_ROWS)} taken in deze periode. Kies een kortere periode of enkel de nog te factureren taken.`,
   emptyAdvice: "Kies een andere periode.",
   failed: "Het bestand kon niet worden gemaakt. Probeer het opnieuw.",
   downloaded: (count: number, filename: string) =>

@@ -128,7 +128,7 @@ describe("GET /tasks/export/download", () => {
     );
   });
 
-  it("asks for the limit plus one row, so that 'too many' can be told from 'exactly the limit'", async () => {
+  it("passes the limit to the query, which reads one row more than that to tell 'too many' from 'exactly the limit'", async () => {
     await call(GOOD);
     expect(queryExportRows).toHaveBeenCalledWith(expect.anything(), expect.anything(), 20_000);
   });

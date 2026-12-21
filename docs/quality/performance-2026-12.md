@@ -176,12 +176,24 @@ Volledige tabel met elke query: log van de run, stap "Volume test of the queries
    is een ontwerpbeslissing. Opvolgpunt: [#232](https://github.com/JurgenGeys/ClaudeProject-test1/issues/232).
 3. **Klanten zoeken op "bevat"** leest alle klanten. Bij 3 000 klanten 5 ms, bij 12 000 klanten 20 ms; boven ± 10 000 klanten faalt de
    volumetest (scan van 10 000 rijen) en is `pg_trgm` (een extensie, dus een beslissing) het antwoord ([#233](https://github.com/JurgenGeys/ClaudeProject-test1/issues/233)).
-4. **Tellingen per tab lezen elke taak.** Op 250 000 taken 15 tot 50 ms per paginaweergave; lineair met het aantal taken (sectie 6).
+4. **Tellingen per tab lezen elke taak.** Op 250 000 taken 30 tot 40 ms per paginaweergave; lineair met het aantal taken (sectie 6).
 5. **Takenoverzicht en export hadden geen bovengrens.** Nu begrensd (voorstel, door Jurgen goedgekeurd met de merge): het overzicht
    toont hoogstens de eerste 2 000 taken (40 pagina's) met de melding "Er zijn meer dan 2 000 taken in deze periode. Kies een
    kortere periode of een filter."; een export met meer dan 20 000 rijen geeft geen bestand maar dezelfde soort melding. Een
    volledige jaarexport op deze data heeft 21 193 rijen en valt dus **boven de grens**: Jurgen beslist of 20 000 de juiste
    waarde is (bij een kleiner bedrijf is een jaar ruim onder de grens). Pull request [#240](https://github.com/JurgenGeys/ClaudeProject-test1/pull/240); ontwerp: `docs/design/taakplanning.md`, B1 en B4.
+
+6. **Grootte van het antwoord van de export.** De route bouwt het hele bestand in het geheugen en stuurt het in één antwoord. Gemeten
+   met `buildCsv` voor 20 000 rijen (het maximum van de grens): **4,3 MiB** met korte teksten zoals in de seed (60 tekens omschrijving, 40 tekens
+   notitie), **12,0 MiB** met realistische teksten (300 en 200 tekens) en **31 MiB** met lange teksten (1 000 en 500 tekens; een notitie mag
+   2 000 tekens zijn). Per rij is dat 224, 628 en 1 628 bytes. Voor Vercel Functions geldt voor zover ik weet een grens van **4,5 MB** op de
+   grootte van het antwoord van een functie (foutcode `FUNCTION_PAYLOAD_TOO_LARGE`, HTTP 413). **Dat kon ik niet nakijken**: vercel.com is
+   vanuit deze omgeving niet bereikbaar, en ik heb er geen bron voor. Controleer de huidige waarde op
+   <https://vercel.com/docs/functions/limitations> (sectie over de grootte van request en response). Klopt die grens, dan past
+   20 000 rijen enkel met zeer korte teksten: bij 628 bytes per rij zijn het ± 7 000 rijen (een maand van een druk bedrijf is 1 700 tot 2 100 rijen,
+   dus een maand past, een jaar niet), bij 1 628 bytes ± 2 700. De grens van 20 000 rijen beschermt dan de database en het geheugen, maar niet
+   tegen een geweigerd antwoord; de oplossing is de grens op bytes of op een lager aantal rijen te zetten, of het bestand te streamen
+   (een structurele keuze). Ik heb er niets aan veranderd.
 
 ## 6. De grens van de huidige opzet
 

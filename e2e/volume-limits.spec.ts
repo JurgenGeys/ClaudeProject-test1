@@ -44,7 +44,8 @@ const test = base.extend<Fixtures>({
   },
 });
 
-const LIMIT_TEXT = "Kies een kortere periode of een filter.";
+const OVERVIEW_ADVICE = "Kies een kortere periode of een filter.";
+const EXPORT_ADVICE = "Kies een kortere periode of enkel de nog te factureren taken.";
 
 test.describe("the upper limits", () => {
   test("the overview shows the notice and only the first 2 000 tasks", async ({
@@ -68,7 +69,7 @@ test.describe("the upper limits", () => {
     await page.goto(`/tasks?technician=${technician.id}&page=4000`);
 
     await expect(page.getByRole("status").filter({ hasText: "Er zijn meer dan" })).toContainText(
-      `Er zijn meer dan 2 000 taken in dit overzicht. ${LIMIT_TEXT}`,
+      `Er zijn meer dan 2 000 taken in dit overzicht. ${OVERVIEW_ADVICE}`,
     );
     const nav = page.getByRole("navigation", { name: "Paginering" });
     // The page far beyond the end is the last reachable one, not an empty list.
@@ -95,16 +96,28 @@ test.describe("the upper limits", () => {
     });
     await signIn(page, BACKOFFICE);
     await expect(page).toHaveURL("/tasks");
-    const download = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+    const exportPath = `/tasks/export/download?from=${year}-03-01&to=${year}-03-31&scope=completed`;
+
+    // The route itself: a redirect to the export page, not a file. A request that is followed to
+    // the end ends on the HTML page with `problem=toomany`, without `Content-Disposition`.
+    const direct = await page.request.get(exportPath);
+    expect(direct.url()).toContain("problem=toomany");
+    expect(direct.headers()["content-type"]).toContain("text/html");
+    expect(direct.headers()["content-disposition"]).toBeUndefined();
+
+    // The page: the same through the form. The listener is set up right before the click, so a
+    // download that the click starts is seen; the message shows that the answer has been handled.
     await page.goto(`/tasks/export?from=${year}-03-01&to=${year}-03-31&scope=completed`);
     await page.locator('form[data-hydrated="true"]').waitFor();
+    let downloads = 0;
+    page.on("download", () => (downloads += 1));
     await page.getByRole("button", { name: "Download" }).click();
 
     const form = page.getByRole("form", { name: "Exporteren" });
     await expect(form.getByRole("alert")).toContainText(
-      `Er zijn meer dan 20 000 taken in deze periode. ${LIMIT_TEXT}`,
+      `Er zijn meer dan 20 000 taken in deze periode. ${EXPORT_ADVICE}`,
     );
     await expect(page).toHaveURL(/problem=toomany/);
-    expect(await download).toBeNull();
+    expect(downloads).toBe(0);
   });
 });

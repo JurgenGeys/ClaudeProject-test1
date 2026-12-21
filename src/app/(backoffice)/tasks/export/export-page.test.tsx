@@ -104,7 +104,7 @@ describe("the export page (B4)", () => {
   it("shows 'too many' for a valid period, and not for an invalid one", async () => {
     await renderPage({ from: "2026-11-01", to: "2026-11-30", problem: "toomany" });
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Er zijn meer dan 20 000 taken in deze periode. Kies een kortere periode of een filter.",
+      "Er zijn meer dan 20 000 taken in deze periode. Kies een kortere periode of enkel de nog te factureren taken.",
     );
   });
 

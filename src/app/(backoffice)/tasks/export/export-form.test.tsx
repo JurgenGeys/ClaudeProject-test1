@@ -72,7 +72,7 @@ describe("ExportForm", () => {
   it("tells that the period holds too many tasks, without marking a field invalid", () => {
     render(<ExportForm initial={initial} problem="toomany" />);
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Er zijn meer dan 20 000 taken in deze periode. Kies een kortere periode of een filter.",
+      "Er zijn meer dan 20 000 taken in deze periode. Kies een kortere periode of enkel de nog te factureren taken.",
     );
     expect(screen.getByLabelText("Tot en met")).not.toHaveAttribute("aria-invalid");
   });
