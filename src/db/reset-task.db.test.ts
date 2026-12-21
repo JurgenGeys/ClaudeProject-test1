@@ -337,7 +337,7 @@ describe("resetTaskInTransaction", () => {
     });
   });
 
-  it("refuses a technician as the actor (only the back office resets)", async () => {
+  it("US-11 AC-4: refuses a technician as the actor (only the back office resets)", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office: sofie, kevin, customerId } = await setUp(tx);
       const task = await seedPickedUp(tx, sofie, customerId, kevin);

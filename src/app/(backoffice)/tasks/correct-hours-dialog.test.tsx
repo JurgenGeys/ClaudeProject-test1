@@ -70,7 +70,7 @@ describe("the dialog Uren corrigeren", () => {
     });
   });
 
-  it("shows a missing reason under the field, keeps the dialog open and keeps the chosen hours", async () => {
+  it("US-12 AC-2: shows a missing reason under the field, keeps the dialog open and keeps the chosen hours", async () => {
     correctHours.mockResolvedValue({
       ok: false,
       fieldErrors: { reason: "Geef een reden voor de correctie, bv. 'pauze niet afgetrokken'." },

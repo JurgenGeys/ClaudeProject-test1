@@ -32,6 +32,12 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
+      - name: Acceptance criteria have tests
+        # Fails when a Must criterion of docs/analysis has no test that names it (`US-06 AC-2`),
+        # unless it is a known gap in scripts/ci/ac-coverage-baseline.json. Should and Could are
+        # only reported; a criterion marked Gepland (approved, not built yet) is reported but not checked.
+        # Node runs the TypeScript file directly; no extra dependency.
+        run: pnpm check:ac
       - name: Unit tests with coverage
         # Same tests as `pnpm test`, plus a coverage report. Fails below the thresholds in
         # vitest.config.mts.

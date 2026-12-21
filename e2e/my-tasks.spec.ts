@@ -109,7 +109,7 @@ async function customerOf(token: string, name: string, phone?: string): Promise<
 }
 
 test.describe("Mijn taken (T1), tab Te doen", () => {
-  test("shows Bezig, Te laat and the days in order, only his own open tasks", async ({
+  test("US-03 AC-1: shows Bezig, Te laat and the days in order, only his own open tasks", async ({
     page,
     token,
     technicians: { kevin, jens },
@@ -324,7 +324,7 @@ test.describe("Mijn taken (T1), tab Afgewerkt", () => {
 });
 
 test.describe("Taak (T2)", () => {
-  test("a card opens the task at its number, with everything to do the work and the button Oppikken, but no Afmelden yet", async ({
+  test("US-03 AC-3: a card opens the task at its number, with everything to do the work and the button Oppikken, but no Afmelden yet", async ({
     page,
     token,
     technicians: { kevin },
@@ -384,7 +384,7 @@ test.describe("Taak (T2)", () => {
     });
   });
 
-  test("the address opens the maps app and the phone number has a Bellen button (BT-19)", async ({
+  test("US-09 AC-1: the address opens the maps app and the phone number has a Bellen button (BT-19)", async ({
     page,
     token,
     technicians: { kevin },
@@ -445,7 +445,7 @@ test.describe("Taak (T2)", () => {
     ).toHaveAttribute("href", `/my-tasks/${number}/complete`);
   });
 
-  test("a finished task shows his own report, and Gefactureerd is shown as Afgewerkt", async ({
+  test("US-05 AC-5: a finished task shows his own report, and Gefactureerd is shown as Afgewerkt", async ({
     page,
     token,
     technicians: { kevin },
