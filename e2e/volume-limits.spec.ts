@@ -64,6 +64,7 @@ test.describe("the upper limits", () => {
       scheduledDate: `${year}-03-01`,
     });
     await signIn(page, BACKOFFICE);
+    await expect(page).toHaveURL("/tasks");
     await page.goto(`/tasks?technician=${technician.id}&page=4000`);
 
     await expect(page.getByRole("status").filter({ hasText: "Er zijn meer dan" })).toContainText(
@@ -93,6 +94,7 @@ test.describe("the upper limits", () => {
       completedDay: `${year}-03-10`,
     });
     await signIn(page, BACKOFFICE);
+    await expect(page).toHaveURL("/tasks");
     const download = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
     await page.goto(`/tasks/export?from=${year}-03-01&to=${year}-03-31&scope=completed`);
     await page.locator('form[data-hydrated="true"]').waitFor();
