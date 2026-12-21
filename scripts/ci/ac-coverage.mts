@@ -331,7 +331,7 @@ function listTestFiles(root: string): string[] {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
   }
-  return found.sort();
+  return found.sort((a, b) => a.localeCompare(b));
 }
 
 export interface Options {
@@ -350,7 +350,7 @@ export function checkRepository(root: string, options: Options = {}): Evaluation
   const owner = new Map<string, string>();
   const analyses = readdirSync(path.join(root, analysisDirectory))
     .filter((name) => name.endsWith(".md"))
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
   for (const name of analyses) {
     const source = path.posix.join(analysisDirectory, name);
     const parsed = parseAnalysis(readFileSync(path.join(root, source), "utf8"), source);
