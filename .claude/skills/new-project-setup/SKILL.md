@@ -19,6 +19,7 @@ README en meld je het verschil.
 ## 0. Voorbereiding
 
 - [ ] Goedgekeurde analyse en ontwerp voor het project (anders eerst de analyst en designer; zie `CLAUDE.md`).
+- [ ] **Triage en levende specificatie** (zie `CLAUDE.md`, "Triage van een wijziging" en "Levende specificatie"): zie sectie 0b.
 - [ ] Repository op basis van het referentieproject: `.claude/` (agents en skills), `CLAUDE.md`,
       `docs/tech-stack.md`, `docs/adr/`, `docs/quality/templates/`, de workflows in `.github/`, `.zap/`,
       `.gitleaks.toml`, `scripts/ci/`.
@@ -51,6 +52,23 @@ tot dan is het huidige standaard shadcn-thema (zwart en grijs) het vertrekpunt. 
       `docs/quality/templates/huisstijl.md`), een blok `[auth.email.template.*]` in `supabase/config.toml` per sjabloon en een
       README-regel; en **per Supabase-project** ingesteld (zie sectie 2): het
       dashboard van elk klantproject heeft eigen sjablonen, ze volgen niet automatisch uit de repository.
+
+### 0b. Triage en levende specificatie
+
+De werkwijze voor wijzigingen gaat mee met de repository (`CLAUDE.md`, `.claude/agents/`) en geldt vanaf de eerste taak:
+
+- [ ] De analyse (`docs/analysis/<onderwerp>.md`) heeft een **wijzigingslog** bovenaan en elk acceptatiecriterium een
+      **id** (`US-01 AC-1`), volgens het formaat in `.claude/agents/analyst.md`. Id's zijn uniek over alle analyses.
+- [ ] `scripts/ci/check-ac-coverage.mts`, `scripts/ci/ac-coverage.mts` en `scripts/ci/ac-coverage-baseline.json` zijn
+      meegenomen; de **baseline is leeg** (`"entries": []`) voor een nieuw project, en de stap "Acceptance criteria have tests" staat in de
+      verplichte job "Lint, typecheck, unit tests, audit" (zo verandert de ruleset niet).
+- [ ] Het script draait groen op de eerste PR. Het script faalt bij een Must-criterium zonder test; dat is de bedoeling.
+- [ ] Elk nieuw issue bevat de **triage** (groot of klein, met reden); bij twijfel het label `beslissing`.
+- [ ] **Prototype**: de mockups staan in `docs/design/screens/<onderwerp>/`. De hoofdsessie publiceert ze als privé-artefact;
+      Jurgen beslist of hij ze met de klant deelt (`actie: Jurgen`). Feedback wordt een `klantvraag`-issue; het ontwerp is pas
+      goedgekeurd als die beantwoord zijn. Geen publieke hosting zonder beslissing van Jurgen.
+- [ ] Bij elke grote wijziging blijft de specificatie kloppen: analyse, ontwerp en traceerbaarheid bijgewerkt, vervallen stories
+      blijven staan met datum.
 
 ## 1. GitHub-instellingen (Jurgen)
 
