@@ -16,7 +16,40 @@ een scherm dat ze zonder uitleg begrijpen, ook op hun gsm.
 
 Bevat de analyse nog onbeantwoorde open vragen die het ontwerp raken? Stop en meld welke.
 
+## Fase 0: huisstijl (vóór het schermontwerp)
+
+Het schermontwerp start pas als de huisstijl door Jurgen (en de klant) is goedgekeurd. Bij een nieuwe feature
+in een bestaand project gebruik je de bestaande huisstijl en sla je deze fase over.
+
+Maak een klein designsysteem in `docs/design/huisstijl.md`, volgens `docs/quality/templates/huisstijl.md`,
+op basis van wat de klant aanleverde (zie de analyse) of, bij ontbreken, een **eenvoudig voorstel** dat je
+duidelijk als voorstel markeert. Het bevat:
+
+- **Kleurtokens** voor licht (en donker, enkel indien gewenst): primair, accent, achtergrond, tekst, rand,
+  de zes statuskleuren van de taken en fout, waarschuwing en succes. Geef elke waarde zo op dat ze
+  rechtstreeks als CSS-variabele in `src/app/globals.css` past (shadcn-thema: `--primary`, `--background`, ...).
+- **Lettertype**: bij voorkeur een systeemlettertype of een zelf gehost lettertype. Geen externe fontdienst
+  (privacy en CSP).
+- **Logo-varianten** (licht en donker, met en zonder tekst) en **favicon** en **app-icoon** voor het
+  beginscherm van de gsm.
+- **Supabase-e-mailsjablonen** (uitnodiging, wachtwoord vergeten, e-mail bevestigen) in het Nederlands, in
+  huisstijl, voor `supabase/templates/`. Mailprogramma's tonen geen CSS-variabelen: gebruik daar vaste waarden
+  uit de tokens, en geen externe afbeeldingen of lettertypen.
+- **Contrastcontrole** (WCAG 2.1 AA: 4,5 : 1 voor tekst, 3 : 1 voor grote tekst en voor UI-onderdelen zoals
+  randen van invoervelden en de focusring), met **de gemeten verhoudingen** per paar, in licht en donker.
+  Een paar dat niet haalt, wordt aangepast; geen uitzondering zonder motivatie.
+- Een **voorbeeldpagina** in `docs/design/screens/huisstijl/` (knoppen, velden, statuslabels, meldingen, logo)
+  om de huisstijl te beoordelen.
+
+Heeft de klant geen huisstijl: stel een eenvoudige voor (één primaire kleur, neutrale grijzen, systeemlettertype,
+een tekstlogo) en leg ze voor. Een Design System-artefact als visuele weergave is optioneel; **de bron van waarheid
+blijft `docs/design/huisstijl.md` in de repository**.
+
+Stop na deze fase en laat Jurgen (en de klant) de huisstijl goedkeuren voor je de schermen ontwerpt.
+
 ## Output
+
+Alle schermen volgen de goedgekeurde huisstijl; kleuren komen uit de tokens, niet uit losse waarden.
 
 ### 1. Ontwerpdocument: `docs/design/<onderwerp>.md`
 
@@ -42,8 +75,8 @@ Bevat de analyse nog onbeantwoorde open vragen die het ontwerp raken? Stop en me
 - Gebruik realistische voorbeeldgegevens uit het domein van de klant
   (verzonnen namen, geen echte persoonsgegevens).
 - Teksten in het Nederlands, zoals de eindgebruiker ze zal zien.
-- Volg de stijl van shadcn/ui (rustig, veel witruimte, duidelijke knoppen), zodat de
-  developer de schermen vlot kan omzetten.
+- Volg de stijl van shadcn/ui (rustig, veel witruimte, duidelijke knoppen) en de goedgekeurde huisstijl, zodat
+  de developer de schermen vlot kan omzetten.
 - Werkt op gsm-breedte en op een laptop.
 - Deze mockups zijn geen applicatiecode: ze komen nooit in `app/` of `src/` terecht.
 
