@@ -98,8 +98,8 @@ de `HttpOnly`-vlag, dan faalt de scan. Aanvaard (`INFO`, zichtbaar maar niet blo
 anti-CSRF-tokens bij Server Actions en GET-formulieren (10202) en precies twee varianten van regel 10055: "CSP:
 script-src unsafe-inline" en "CSP: style-src unsafe-inline" (zie hieronder en issue #127); elke andere 10055-variant
 (wildcard, `unsafe-eval`, ontbrekende of foute instelling) laat de job falen. Regels 10019 en 10112 staan op `IGNORE`
-(motivatie in het bestand). Een onbestaande taak geeft nog 200 in plaats van 404 (issue
-#114); de browsertest legt dat huidige gedrag vast en faalt zodra het verbetert.
+(motivatie in het bestand). Een onbestaande taak geeft 200 in plaats van 404: een aanvaard risico (ADR-0010, issue
+#114 gesloten); de browsertest legt dat gedrag vast en faalt als het verandert.
 
 De meldingen staan als artifact `zap-report` (14 dagen), enkel met een vaste lijst velden (adres, parameter, regel, risico):
 zonder `evidence`, `other`, `attack` en request- of responsegegevens, omdat die een sessietoken kunnen bevatten. De samenvatting van de run

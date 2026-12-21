@@ -65,8 +65,8 @@ test("backoffice pages", async ({ page }) => {
 
   // Signed in, an unknown address reaches the router and is a real 404.
   await visit(page, "/this-page-does-not-exist", { status: 404 });
-  // A task number that does not exist answers 200 on the same address: a "soft 404" (issue #114).
-  // This states the current behaviour. When #114 is fixed this fails: change it to `status: 404`.
+  // A task number that does not exist answers 200 on the same address: a "soft 404" (issue #114,
+  // accepted risk in ADR-0010). This states that behaviour; if it ever changes, update ADR-0010.
   await visit(page, "/tasks/999999999", { status: 200 });
 });
 
