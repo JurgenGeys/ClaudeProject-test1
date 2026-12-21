@@ -269,7 +269,7 @@ export type World = {
 
 /** Makes the people, customers and tasks of one test. */
 export async function createWorld(project: string, prefix: string): Promise<World> {
-  const random = crypto.randomUUID().replaceAll("-", "").slice(0, 6);
+  const random = crypto.randomUUID().slice(0, 6);
   const stamp = `${project}-${Date.now()}-${random}`;
   const token = `Zqx${prefix}${project}${Date.now()}${random}`;
   const person = (
@@ -366,7 +366,7 @@ export async function removeWorld(world: World): Promise<void> {
 
 /** A user for the states that need their own account (disabled, invited) and nothing else. */
 export function loneUser(project: string, label: string, fullName: string): TestUser {
-  const random = crypto.randomUUID().replaceAll("-", "").slice(0, 6);
+  const random = crypto.randomUUID().slice(0, 6);
   return {
     email: `e2e-${label}-${project}-${Date.now()}-${random}@example.com`.toLowerCase(),
     fullName: `${fullName} ${random}`,

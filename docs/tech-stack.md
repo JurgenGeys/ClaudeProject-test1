@@ -117,8 +117,9 @@ Een pull request met een falende stap wordt niet gemerged.
 Naast de verplichte scans lopen twee gratis tools mee als tweede mening. Ze blokkeren niets en zijn geen
 verplichte status check:
 
-- **SonarQube Cloud** (gratis) met automatische analyse; instellingen in `.sonarcloud.properties` (sources,
-  tests en uitsluitingen; `docs/**` met de HTML-mockups wordt niet geanalyseerd). Testdekking importeren kan niet met
+- **SonarQube Cloud** (gratis) met automatische analyse; instellingen in `.sonarcloud.properties` (alles wordt geanalyseerd,
+  ook `.github/`, `.zap/` en de configbestanden in de root; `*.test.*`, `e2e/` en `zap/` tellen als test; `docs/**` met de
+  HTML-mockups wordt niet geanalyseerd). Testdekking importeren kan niet met
   automatische analyse: daarvoor is een analyse in CI nodig (nieuwe stap in CI-configuratie, dus eerst goedkeuring
   van Jurgen). Dekking wordt dus niet getoond in SonarQube; de tests zelf blijven de bron.
 - **Aikido** (gratis).
