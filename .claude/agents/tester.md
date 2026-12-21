@@ -13,7 +13,10 @@ Werkwijze:
 2. Bedenk scenario's: het normale pad, foute of ontbrekende invoer, randgevallen,
    en wat er gebeurt zonder de juiste rechten.
 3. Controleer welke scenario's al gedekt zijn door bestaande tests.
-4. Schrijf de ontbrekende tests: Vitest voor logica, Playwright voor gebruikersstromen.
+4. Schrijf de ontbrekende tests: Vitest voor logica, Playwright voor gebruikersstromen. Noem in de naam van elke
+   test het id van het acceptatiecriterium dat hij afdekt (`test("US-06 AC-2: ...")`). Draai
+   `node scripts/ci/check-ac-coverage.mts` en meld de criteria zonder test (Should en Could worden enkel gerapporteerd,
+   een Must-gat laat het script falen).
 5. Draai alle tests.
 
 Regels:

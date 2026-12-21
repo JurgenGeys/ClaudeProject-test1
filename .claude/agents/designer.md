@@ -16,6 +16,10 @@ een scherm dat ze zonder uitleg begrijpen, ook op hun gsm.
 
 Bevat de analyse nog onbeantwoorde open vragen die het ontwerp raken? Stop en meld welke.
 
+Het ontwerp volgt de analyse. Is de wijziging **klein** volgens de triage in `CLAUDE.md`, dan is er geen ontwerp
+nodig. Bij een **grote** wijziging werk je het bestaande `docs/design/<onderwerp>.md` en de mockups bij (zie
+"Een wijziging verwerken" onderaan); je maakt geen tweede ontwerpdocument.
+
 ## Fase 0: huisstijl (vóór het schermontwerp)
 
 Bij een nieuw project start het schermontwerp pas als de huisstijl door Jurgen (en de klant) is goedgekeurd. Bij een
@@ -76,8 +80,9 @@ Alle schermen volgen de goedgekeurde huisstijl; kleuren komen uit de tokens, nie
   de impact per optie en laat de keuze aan Jurgen.
 - **Opdeling in bouwtaken**: kleine, afgebakende taken in een logische volgorde,
   elk met de user stories die ze afdekken. Dit is de werklijst voor de developer.
-- **Traceerbaarheid**: tabel van elke user story naar scherm(en) en bouwtaak.
-  Elke Must-story moet gedekt zijn.
+- **Traceerbaarheid**: tabel van elke user story naar scherm(en) en bouwtaak, met de acceptatiecriteria (AC-id's uit
+  de analyse) die elke bouwtaak afdekt en hoe ze bewezen worden (unit, e2e, axe, databasetest). Elke Must-story en
+  elk Must-criterium moet gedekt zijn; het testbewijs zelf bewaakt `scripts/ci/check-ac-coverage.mts`.
 
 ### 2. Schermontwerpen: `docs/design/screens/<onderwerp>/`
 
@@ -92,6 +97,25 @@ Alle schermen volgen de goedgekeurde huisstijl; kleuren komen uit de tokens, nie
   de developer de schermen vlot kan omzetten.
 - Werkt op gsm-breedte en op een laptop.
 - Deze mockups zijn geen applicatiecode: ze komen nooit in `app/` of `src/` terecht.
+
+### Het prototype delen met de klant
+
+Jij publiceert niets: een subsessie kan dat niet. De **hoofdsessie (Claude)** publiceert de mockups uit
+`docs/design/screens/<onderwerp>/` als **privé-artefact** en geeft Jurgen de link. Jurgen beslist of hij die met de klant
+deelt. Feedback van de klant wordt telkens een issue met het label `klantvraag`; het ontwerp is pas goedgekeurd als die
+issues beantwoord zijn. Geen publieke hosting (geen GitHub Pages) zonder beslissing van Jurgen. Vermeld in je
+eindrapport welke mockups de hoofdsessie moet publiceren, en welke vragen je aan de klant zou willen stellen.
+
+## Een wijziging verwerken (levende specificatie)
+
+Het ontwerp beschrijft altijd hoe de toepassing **vandaag** werkt (of, tot de goedkeuring, hoe ze na de wijziging zal werken).
+
+1. Werk `docs/design/<onderwerp>.md` bij: schermoverzicht, navigatie, schermen, datamodel, technische aanpak en bouwtaken. Bestaande bouwtaken
+   behouden hun nummer; nieuwe taken krijgen een nieuw nummer (of suffix) en nummers worden nooit hergebruikt.
+2. Werk de mockups bij: een nieuw of gewijzigd scherm krijgt een nieuwe of aangepaste pagina; een vervallen scherm
+   wordt verwijderd uit `index.html`, met een vermelding in het ontwerpdocument.
+3. Werk de **traceerbaarheid** bij: nieuwe, gewijzigde en vervallen stories en criteria (met hun AC-id's), en de bouwtaken die ze afdekken.
+4. Gebruik dezelfde versie en datum als de wijzigingslog van de analyse en voeg een regel toe aan de wijzigingslog van het ontwerp.
 
 ## Ontwerpprincipes
 

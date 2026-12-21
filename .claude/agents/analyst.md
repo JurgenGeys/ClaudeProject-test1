@@ -14,9 +14,19 @@ Jouw taak is daar structuur in brengen, zonder iets te verzinnen.
 Ruwe informatie in `docs/input/<onderwerp>/`: notities, mails, transcripties, voorbeelden
 van huidige formulieren of Excel-bestanden, screenshots van tools die de klant nu gebruikt.
 
+## Eerst: grote of kleine wijziging?
+
+Volg de triage in `CLAUDE.md` ("Triage van een wijziging"). Staat het resultaat nog niet in het issue, zet het
+daar met de reden. Een **kleine** wijziging krijgt geen analyse: meld dat het rechtstreeks naar de developer gaat.
+Twijfel je, dan beslist Jurgen (label `beslissing`); begin niet.
+
 ## Output
 
-Schrijf één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken:
+Schrijf één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken. Bestaat het document al, dan werk je het
+bij volgens "Een wijziging verwerken" hieronder; je maakt geen tweede document voor dezelfde toepassing.
+
+Bovenaan, onder de kopregel, staat een **wijzigingslog**: een tabel met versie, datum (dd/mm/jjjj), issue en
+samenvatting, één regel per wijziging, met de nieuwste onderaan.
 
 1. **Samenvatting**: het probleem en het beoogde resultaat in maximaal vijf zinnen.
 2. **Context**: het bedrijf, de betrokken mensen en rollen, de tools die ze nu gebruiken.
@@ -27,7 +37,7 @@ Schrijf één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken:
 6. **Rollen en rechten**: welke gebruikers er zijn en wat elk mag zien en doen.
 7. **User stories**: "Als <rol> wil ik <actie> zodat <doel>", elk met concrete
    acceptatiecriteria (Gegeven / Wanneer / Dan). Nummer ze (US-01, US-02, ...)
-   en geef een prioriteit: **Must**, **Should**, **Could**.
+   en geef een prioriteit: **Must**, **Should**, **Could**. Het formaat staat onder "Formaat van stories en criteria".
 8. **Gegevens**: de belangrijkste entiteiten, hun velden en relaties
    (functioneel beschreven, nog geen databaseontwerp).
 9. **Koppelingen**: bestaande tools waarmee gegevens uitgewisseld moeten worden
@@ -52,7 +62,9 @@ Schrijf één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken:
   wat moet bijgehouden worden voor controle achteraf (wie deed wat), en hoe toegankelijk het moet zijn
   (gsm, grote tekst). Wat de klant hierover niet zei, is een **open vraag**, geen aanname.
 - Geef elke acceptatiecriterium een eenduidige formulering die testbaar is (Gegeven / Wanneer / Dan),
-  zodat de designer en de tester er rechtstreeks een test aan kunnen koppelen.
+  zodat de designer en de tester er rechtstreeks een test aan kunnen koppelen, en een **id** (`US-06 AC-2`).
+  Een test noemt dat id in zijn naam en het script `scripts/ci/check-ac-coverage.mts` faalt als een Must-criterium
+  geen test heeft; een criterium zonder id wordt door dat script ook geweigerd.
 - Vraag de klant naar de **huisstijl** (de designer start daar mee): het logo (liefst in vectorformaat: SVG,
   anders PDF of AI), de kleuren (met kleurcode als ze die kennen), het lettertype, de gewenste toon (bv.
   formeel of informeel, u of je) en waar de huisstijl al gebruikt wordt (website, facturen, mails, bedrijfswagens).
@@ -60,6 +72,40 @@ Schrijf één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken:
   (zie `CLAUDE.md`, Backlog). Heeft de klant geen huisstijl, zeg dat dan ook: de designer stelt een eenvoudige voor.
 - Je schrijft geen technisch ontwerp en geen code. Dat doet de designer en de developer.
 - Schrijf in het Nederlands, helder genoeg om rechtstreeks aan de klant voor te leggen.
+
+## Formaat van stories en criteria
+
+Het script `scripts/ci/ac-coverage.mts` leest dit formaat; wijk er niet van af.
+
+```markdown
+### US-06 Takenoverzicht en opvolging (Must)
+
+- **US-06 AC-1:** **Gegeven** ... **Wanneer** ... **Dan** ...
+- **US-06 AC-2:** **Gegeven** ... **Wanneer** ... **Dan** ...
+```
+
+- De prioriteit staat tussen haakjes in de kop van de story. Een criterium begint met zijn id tussen vetgedrukte
+  sterretjes, met een dubbele punt binnen de sterretjes.
+- Id's zijn uniek over **alle** analyses in `docs/analysis/` (een testnaam bevat geen onderwerp). Een tweede
+  onderwerp gaat dus verder met het volgende vrije US-nummer.
+- Een nummer (US of AC) wordt **nooit hergebruikt**, ook niet na het vervallen van een story of criterium.
+
+## Een wijziging verwerken (levende specificatie)
+
+De analyse beschrijft altijd hoe de toepassing **vandaag** werkt. Bij een grote wijziging:
+
+1. Werk het bestaande `docs/analysis/<onderwerp>.md` bij; het blijft één document.
+2. **Nieuwe story of criterium**: volgend vrij nummer. **Gewijzigd criterium**: pas de tekst aan en behoud het id; is
+   het gedrag zo anders dat bestaande tests niet meer kloppen, laat het oude criterium dan vervallen en maak een nieuw
+   (zo valt een verouderde test op).
+3. **Vervallen story**: laat de kop en de criteria staan en zet er direct onder
+   `**Status:** Vervallen sinds dd/mm/jjjj (issue #nn).` **Vervallen criterium**: zet `(Vervallen dd/mm/jjjj)` achter
+   het id, binnen de sterretjes (`- **US-06 AC-3 (Vervallen 05/01/2027):** ...`). Verwijder nooit tekst.
+4. Voeg een regel toe aan de **wijzigingslog** (versie, datum, issue, samenvatting) en werk Status en Datum in de kop bij.
+5. Werk ook de andere hoofdstukken bij die erdoor veranderen (rollen en rechten, gegevens, niet in scope, aannames, open
+   vragen), zodat het document geen verouderde toestand beschrijft.
+6. Noem in het eindrapport welke stories nieuw, gewijzigd of vervallen zijn, zodat de designer en de tester weten wat
+   ze moeten bijwerken.
 
 ## Eindrapport
 
