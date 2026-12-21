@@ -43,8 +43,11 @@ tot dan is het huidige standaard shadcn-thema (zwart en grijs) het vertrekpunt. 
 - [ ] Tokens overgenomen in `src/app/globals.css` (licht, en donker indien gewenst); contrastcontrole met de
       gemeten verhoudingen in `docs/design/huisstijl.md`; `src/app/contrast.test.ts` en de axe-tests groen.
 - [ ] Favicon en app-icoon voor het beginscherm van de gsm geleverd; geen standaard Next.js-favicon meer.
-- [ ] **Supabase-e-mailsjablonen** (uitnodiging, wachtwoord vergeten, e-mail bevestigen) in het Nederlands en
-      in huisstijl in `supabase/templates/`, en **per Supabase-project** ingesteld (zie sectie 2): het
+- [ ] **Supabase-e-mailsjablonen** voor de mails die kunnen vertrekken (uitnodiging, wachtwoord vergeten,
+      e-mailadres wijzigen, reauthentication; niet "e-mail bevestigen", want zelf aanmelden staat uit) in het
+      Nederlands en in huisstijl in `supabase/templates/`, met de link `{{ .RedirectTo }}?token_hash=…` behouden
+      (zie de README), een blok `[auth.email.template.*]` in `supabase/config.toml` per sjabloon en een
+      README-regel; en **per Supabase-project** ingesteld (zie sectie 2): het
       dashboard van elk klantproject heeft eigen sjablonen, ze volgen niet automatisch uit de repository.
 
 ## 1. GitHub-instellingen (Jurgen)

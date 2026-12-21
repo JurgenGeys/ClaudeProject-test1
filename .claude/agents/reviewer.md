@@ -57,7 +57,8 @@ met uitleg staat in de skill `security-review` (`.claude/skills/security-review/
   `e2e/support/test.ts`; een spec die daarbuiten een context maakt, is een bevinding.
 - Een nieuw of gewijzigd scherm (ook foutstaat, lege toestand en dialoog, op laptop en gsm) heeft een axe-scan.
   Geen uitzonderingen zonder motivatie.
-- **Huisstijl**: geen hardgecodeerde kleuren buiten de tokens (`src/app/globals.css`, `docs/design/huisstijl.md`);
+- **Huisstijl**: geen hardgecodeerde kleuren buiten de tokens in nieuwe code (bestaande paletkleuren in de
+  testapp blijven tot #227) (`src/app/globals.css`, `docs/design/huisstijl.md`);
   contrast wordt bewaakt door axe en `src/app/contrast.test.ts`. Raakt de wijziging de huisstijl, dan horen de
   Supabase-e-mailsjablonen (`supabase/templates/`), de favicon en het app-icoon bij de levering.
 
