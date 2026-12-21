@@ -165,8 +165,9 @@ nonce; geprobeerd: geen enkele pagina werd interactief). Hashes kunnen niet, wan
 verzoek. Stijlen: `react-remove-scroll` (onder elke Radix-dialoog, 9 dialogen) zet bij het openen een `<style>` in de
 pagina met een inhoud die niet vastligt; zonder `'unsafe-inline'` in `style-src` zou dat in productie geblokkeerd
 worden. Naast het al toegelaten inline script is het extra risico van inline stijlen verwaarloosbaar. Dit is een
-beslissing van Jurgen: zo gemerged, en een strengere CSP wordt apart uitgezocht in
-[issue #127](https://github.com/JurgenGeys/ClaudeProject-test1/issues/127). ZAP meldt dit als "CSP: script-src
+beslissing van Jurgen: een strengere CSP is uitgezocht en verworpen om de snelheid te behouden, het
+restrisico is aanvaard ([ADR-0009](docs/adr/0009-strenge-csp.md),
+[issue #127](https://github.com/JurgenGeys/ClaudeProject-test1/issues/127)). ZAP meldt dit als "CSP: script-src
 unsafe-inline" en "CSP: style-src unsafe-inline" (regel 10055); precies die twee staan gemotiveerd in `.zap/rules.tsv`.
 
 _Zod zonder JIT._ Zod test bij het maken van een schema of `eval` mag (`new Function("")`); onder deze CSP meldt de
@@ -666,8 +667,8 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    - **Confirm email**: aan (standaard aan bij een nieuw project).
    - **Secure email change**: aan.
    - **Secure password change**: aan.
-   - **Require current password when changing password**: aan (config-sleutel `require_current_password`; de exacte
-     naam in het dashboard is **niet geverifieerd**, zoek een optie met "current password" en kijk na of ze aan staat).
+   - **Require current password when updating**: aan (config-sleutel `require_current_password`; dit is de exacte
+     naam in het dashboard, bevestigd door Jurgen op 19/12/2026 in het testproject).
    - **Minimale wachtwoordlengte**: 8 (gelijk aan `PASSWORD_MIN_LENGTH` in `src/lib/validation/password.ts`), zonder
      eisen aan de samenstelling (hoofdletters, cijfers, symbolen), zoals onze eigen regel.
 
@@ -685,7 +686,8 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
      werkt enkel met het juiste huidige wachtwoord, ook met een verse sessie. Een gestolen verse sessie kan zo geen
      eigen wachtwoord zetten (issue #162). Uitnodiging en "Wachtwoord vergeten" blijven werken (e2e-tests in CI; de
      tijdelijke sessie van zo'n link heeft geen huidig wachtwoord en Auth slaat de controle daar over). Lokaal bewezen;
-     voor een echt project is het effect van het dashboardvinkje niet nagekeken.
+     in het testproject staat het vinkje aan (bevestigd door Jurgen, 19/12/2026), maar het effect in een gehost project
+     (de manuele controle hieronder) is nog niet nagekeken.
    - _Secure email change_: een e-mailadres wijzigen via de Auth-API (kan met een sessie van om het even welke
      leeftijd) werkt dan enkel als _ook het oude adres_ de wijziging bevestigt. Zonder de instelling _Secure email
      change_ volstond de link in de mail naar het _nieuwe_ adres alleen, en gaf "Wachtwoord vergeten" op dat adres
