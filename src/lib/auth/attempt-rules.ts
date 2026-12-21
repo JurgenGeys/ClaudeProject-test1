@@ -81,7 +81,7 @@ function ipv6Groups(address: string): string[] {
   const tail8 = widen(split(tail));
   const missing = tail === undefined ? 0 : 8 - head8.length - tail8.length;
   const groups = [...head8, ...Array<string>(Math.max(missing, 0)).fill("0"), ...tail8];
-  return groups.map((group) => (parseInt(group, 16) || 0).toString(16));
+  return groups.map((group) => (Number.parseInt(group, 16) || 0).toString(16));
 }
 
 /**
@@ -102,8 +102,8 @@ function mappedIpv4(groups: readonly string[]): string | null {
   if (!isMapped) {
     return null;
   }
-  const high = parseInt(groups[6] ?? "0", 16);
-  const low = parseInt(groups[7] ?? "0", 16);
+  const high = Number.parseInt(groups[6] ?? "0", 16);
+  const low = Number.parseInt(groups[7] ?? "0", 16);
   return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
 }
 

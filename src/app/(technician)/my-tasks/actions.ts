@@ -219,7 +219,7 @@ export async function completeTask(
       revalidatePath(TASKS_PATH);
       revalidatePath(`${TASKS_PATH}/${number}`);
       // `redirect()` throws, so it stays outside the try/catch above.
-      redirect(`${MY_TASKS_PATH}?completed=1`);
+      return redirect(`${MY_TASKS_PATH}?completed=1`);
     case "not-assigned":
       // No revalidation: it could re-render this page as "not found" and take the message away.
       return refusedCompletion("not-assigned", PICK_UP_MESSAGES.notAssigned);

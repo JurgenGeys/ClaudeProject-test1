@@ -114,5 +114,5 @@ export function findInlineServerActions(srcDir: string): string[] {
       files.push(relative(srcDir, path).replaceAll("\\", "/"));
     }
   }
-  return files.sort();
+  return files.sort((a, b) => a.localeCompare(b, "en"));
 }
