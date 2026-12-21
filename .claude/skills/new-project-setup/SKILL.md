@@ -62,6 +62,8 @@ De werkwijze voor wijzigingen gaat mee met de repository (`CLAUDE.md`, `.claude/
 - [ ] `scripts/ci/check-ac-coverage.mts`, `scripts/ci/ac-coverage.mts` en `scripts/ci/ac-coverage-baseline.json` zijn
       meegenomen; de **baseline is leeg** (`"entries": []`) voor een nieuw project, en de stap "Acceptance criteria have tests" staat in de
       verplichte job "Lint, typecheck, unit tests, audit" (zo verandert de ruleset niet).
+- [ ] Nieuwe, nog niet gebouwde stories staan in de analyse op **Gepland** met een issue (`**Status:** Gepland (issue #nn).`); de
+      bouw-PR haalt de markering weg, samen met de tests.
 - [ ] Het script draait groen op de eerste PR. Het script faalt bij een Must-criterium zonder test; dat is de bedoeling.
 - [ ] Elk nieuw issue bevat de **triage** (groot of klein, met reden); bij twijfel het label `beslissing`.
 - [ ] **Prototype**: de mockups staan in `docs/design/screens/<onderwerp>/`. De hoofdsessie publiceert ze als privé-artefact;

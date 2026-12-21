@@ -86,18 +86,26 @@ Het script `scripts/ci/ac-coverage.mts` leest dit formaat; wijk er niet van af.
 
 - De prioriteit staat tussen haakjes in de kop van de story. Een criterium begint met zijn id tussen vetgedrukte
   sterretjes, met een dubbele punt binnen de sterretjes.
+- Het script dwingt dit formaat af: iets wat op een criterium lijkt maar niet past (bv. `**US-06 AC-5**:`, een
+  kleine letter in `(vervallen …)`, een ontbrekende dubbele punt) laat de CI-controle falen, evenals een statusregel die
+  na de criteria staat. De prioriteit is het eerste woord tussen haakjes in de kop: `(Should, enkel als V41 = ja)` is Should.
+- **Nieuwe, nog niet gebouwde stories en criteria** zet je op **Gepland**, met een issue: per story
+  `**Status:** Gepland (issue #nn).` direct onder de kop, of per criterium `- **US-01 AC-6 (Gepland #nn):** ...`. Zonder
+  markering verwacht de CI-controle een test. De developer haalt de markering weg in de bouw-PR.
 - Id's zijn uniek over **alle** analyses in `docs/analysis/` (een testnaam bevat geen onderwerp). Een tweede
   onderwerp gaat dus verder met het volgende vrije US-nummer.
 - Een nummer (US of AC) wordt **nooit hergebruikt**, ook niet na het vervallen van een story of criterium.
 
 ## Een wijziging verwerken (levende specificatie)
 
-De analyse beschrijft altijd hoe de toepassing **vandaag** werkt. Bij een grote wijziging:
+De analyse beschrijft hoe de toepassing werkt, of na de goedgekeurde wijziging zal werken (gemarkeerd als Gepland). Bij een grote wijziging:
 
 1. Werk het bestaande `docs/analysis/<onderwerp>.md` bij; het blijft één document.
-2. **Nieuwe story of criterium**: volgend vrij nummer. **Gewijzigd criterium**: pas de tekst aan en behoud het id; is
-   het gedrag zo anders dat bestaande tests niet meer kloppen, laat het oude criterium dan vervallen en maak een nieuw
-   (zo valt een verouderde test op).
+2. **Nieuwe story of criterium**: volgend vrij nummer, op **Gepland** met een issue tot het gebouwd is.
+   **Gewijzigd criterium**: pas de tekst aan en behoud het id. Het script ziet zo'n tekstwijziging niet, dus de reviewer
+   en de tester controleren die criteria en passen de bijbehorende tests mee aan; noem de gewijzigde criteria
+   (id en wat er veranderde) in de wijzigingslog en in je eindrapport. Is het gedrag zo anders dat bestaande tests niet
+   meer kloppen, laat het oude criterium dan vervallen en maak een nieuw (zo valt een verouderde test op).
 3. **Vervallen story**: laat de kop en de criteria staan en zet er direct onder
    `**Status:** Vervallen sinds dd/mm/jjjj (issue #nn).` **Vervallen criterium**: zet `(Vervallen dd/mm/jjjj)` achter
    het id, binnen de sterretjes (`- **US-06 AC-3 (Vervallen 05/01/2027):** ...`). Verwijder nooit tekst.

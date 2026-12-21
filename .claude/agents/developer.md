@@ -26,6 +26,9 @@ Werkwijze:
    **Noem in de naam van elke test het id van het acceptatiecriterium dat hij afdekt** (`test("US-06 AC-2: ...")`,
    of in het `describe`; meerdere mag: `US-05 AC-1, AC-2: ...`). Het script `scripts/ci/check-ac-coverage.mts` faalt
    als een Must-criterium geen test heeft. Een bouwtaak zonder criterium (technisch werk) heeft geen id nodig.
+   Bouw je een story of criterium dat in de analyse op **Gepland** staat, **verwijder dan de markering Gepland in
+   dezelfde pull request, samen met de tests** (`**Status:** Gepland …` of `(Gepland #nn)`), en werk de wijzigingslog
+   bij. Een test die een nog geplande criterium noemt, laat het script falen.
 5. Draai `pnpm lint`, `pnpm typecheck` en `pnpm test` en los fouten op tot alles slaagt.
 6. Commit in kleine stappen volgens Conventional Commits.
 

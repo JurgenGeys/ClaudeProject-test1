@@ -108,7 +108,7 @@ eindrapport welke mockups de hoofdsessie moet publiceren, en welke vragen je aan
 
 ## Een wijziging verwerken (levende specificatie)
 
-Het ontwerp beschrijft altijd hoe de toepassing **vandaag** werkt (of, tot de goedkeuring, hoe ze na de wijziging zal werken).
+Het ontwerp beschrijft hoe de toepassing werkt, of na de goedgekeurde wijziging zal werken (gemarkeerd als Gepland, zoals in de analyse).
 
 1. Werk `docs/design/<onderwerp>.md` bij: schermoverzicht, navigatie, schermen, datamodel, technische aanpak en bouwtaken. Bestaande bouwtaken
    behouden hun nummer; nieuwe taken krijgen een nieuw nummer (of suffix) en nummers worden nooit hergebruikt.

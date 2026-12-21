@@ -32,18 +32,31 @@ Vóór een taak start, bepaalt de agent of het een **grote** of een **kleine** w
 
 ## Levende specificatie
 
-`docs/analysis/<onderwerp>.md` en `docs/design/<onderwerp>.md` beschrijven **altijd hoe de app vandaag werkt**. Een
-grote wijziging maakt geen nieuw document, maar werkt het bestaande bij:
+`docs/analysis/<onderwerp>.md` en `docs/design/<onderwerp>.md` beschrijven **hoe de app werkt, of na de goedgekeurde
+wijziging zal werken (gemarkeerd als Gepland)**. Een grote wijziging maakt geen nieuw document, maar werkt het bestaande bij:
 
 - De **analist** voegt nieuwe stories toe, wijzigt bestaande en laat vervallen stories staan met de status
   "Vervallen" en de datum. Nummers (US-xx en AC-n) worden **nooit hergebruikt**. Bovenaan staat een
   **wijzigingslog** (versie, datum, issue, samenvatting).
 - De **designer** werkt ontwerp, mockups en traceerbaarheid bij, met dezelfde versie en datum.
+- **Gepland**: wat goedgekeurd is maar nog niet gebouwd, markeert de analist met een issue: per story
+  `**Status:** Gepland (issue #nn).` direct onder de kop, of per criterium `- **US-01 AC-6 (Gepland #nn):** ...`.
+  Geplande criteria worden door het script getoond maar niet gecontroleerd. De **developer verwijdert de markering in de
+  bouw-PR, samen met de tests**; een test die een nog geplande criterium noemt, laat het script falen ("verwijder
+  (Gepland)"). Wat niet gemarkeerd is, wordt gecontroleerd: een nieuw Must-criterium zonder test en zonder Gepland
+  laat de eerste CI-controle falen. Een issue-verwijzing bij Gepland is verplicht. De **reviewer** controleert beide
+  kanten (analyse-PR: nieuwe criteria staan op Gepland met issue; bouw-PR: markering weg, tests aanwezig).
 - Elk acceptatiecriterium heeft een **id** (`US-06 AC-2`). Een test die een criterium afdekt, noemt dat id in zijn
   naam (`test("US-06 AC-2: ...")`, of in het `describe`). Het script `scripts/ci/check-ac-coverage.mts` (stap in de
   CI-job "Lint, typecheck, unit tests, audit") faalt als een **Must**-criterium geen test heeft; Should en Could worden
   gerapporteerd. Een bekend gat staat in `scripts/ci/ac-coverage-baseline.json`, met per regel een issue; de lijst
-  kan enkel krimpen. Een nieuw gat in de baseline zetten vraagt goedkeuring van Jurgen.
+  kan enkel krimpen. Een nieuw gat in de baseline zetten vraagt een issue en de goedkeuring van Jurgen. Het script
+  dwingt het formaat zelf af: iets wat op een criterium lijkt maar niet past, laat de controle falen.
+
+**Open analyse-PR's**: een analyse die al in een open pull request staat (bv. een nieuw onderwerp), neemt na de merge van
+de PR die het script invoert het formaat over: id's per criterium, de prioriteit tussen haakjes in de kop, en
+`**Status:** Gepland (issue #nn).` zolang het niet gebouwd is. Anders laat de eerste CI-controle de PR falen. Die
+PR's hoeven niet te wachten: werk ze bij met `git merge origin/main` en pas het formaat toe.
 
 ## Rollen en volgorde
 

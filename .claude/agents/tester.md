@@ -16,7 +16,8 @@ Werkwijze:
 4. Schrijf de ontbrekende tests: Vitest voor logica, Playwright voor gebruikersstromen. Noem in de naam van elke
    test het id van het acceptatiecriterium dat hij afdekt (`test("US-06 AC-2: ...")`). Draai
    `node scripts/ci/check-ac-coverage.mts` en meld de criteria zonder test (Should en Could worden enkel gerapporteerd,
-   een Must-gat laat het script falen).
+   een Must-gat laat het script falen). Criteria op **Gepland** zijn nog niet gebouwd en worden niet getest. Een criterium met
+   een gewijzigde tekst (zie de wijzigingslog) controleer je zelf: past de bestaande test nog bij de nieuwe tekst?
 5. Draai alle tests.
 
 Regels:

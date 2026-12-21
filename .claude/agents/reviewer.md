@@ -70,6 +70,13 @@ met uitleg staat in de skill `security-review` (`.claude/skills/security-review/
   er voor de vorm op geplakt? Een test die een criterium noemt zonder het te bewijzen is een bevinding.
 - Een nieuwe baseline-regel in `scripts/ci/ac-coverage-baseline.json` vraagt goedkeuring van Jurgen en een issue; zeg
   het in je oordeel. Een regel wordt enkel verwijderd, nooit stilletjes toegevoegd.
+- **Gepland**: in een analyse-PR staan nieuwe, nog niet gebouwde criteria op Gepland met een issue (anders faalt de
+  controle op een ontbrekende test). In een bouw-PR is de markering Gepland weggehaald, bestaan de tests en staat de
+  wijzigingslog bij. Controleer beide kanten.
+- **Gewijzigde criteria**: een criterium dat zijn id behoudt maar een andere tekst krijgt, ziet het script niet. Bij
+  **elke PR die een analyse wijzigt** vergelijk je de oude en nieuwe tekst van de criteria (`git diff` op
+  `docs/analysis/`), en controleer je dat de bijbehorende tests mee zijn aangepast; een wijziging zonder aangepaste test is
+  **Belangrijk**. Een bevinding is ook een criterium dat vervalt zonder de datum, of een hergebruikt nummer.
 - Bij een **grote wijziging** (zie de triage in `CLAUDE.md`) is de specificatie bijgewerkt: de analyse met nieuwe,
   gewijzigde en vervallen stories (vervallen blijven staan met datum, nummers niet hergebruikt) en een regel in de
   wijzigingslog, en het ontwerp met de traceerbaarheid. Een gedragswijziging in de code zonder bijgewerkte specificatie
