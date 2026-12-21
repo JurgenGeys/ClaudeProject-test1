@@ -66,7 +66,7 @@ export const PAGE_SIZE = 50;
  * A list with more tasks (the tab Gefactureerd grows by some 25 000 a year) shows the first 2 000
  * and says so. Without a limit the last page costs an offset of hundreds of thousands of rows, and
  * nobody pages through that: the answer is a shorter period or a filter. Proposed by Claude after the
- * volume test (docs/quality/performance-2026-12.md); Jurgen approves it with the merge.
+ * volume test (docs/quality/performance-2026-12.md); a proposal, the decision is in issue #244.
  */
 export const MAX_OVERVIEW_ROWS = 2000;
 

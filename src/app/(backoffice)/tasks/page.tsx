@@ -107,7 +107,10 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
             periodReversed={periodReversed}
           />
           {truncated ? (
-            <TaskLimitNotice withPeriod={filters.from !== null || filters.to !== null} />
+            <TaskLimitNotice
+              // A reversed period is not applied, so the list is not "in deze periode".
+              withPeriod={(filters.from !== null || filters.to !== null) && !periodReversed}
+            />
           ) : null}
           {rows.length === 0 ? (
             <div className="mt-6 rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center">

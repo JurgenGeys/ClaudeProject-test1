@@ -38,7 +38,8 @@ const test = base.extend<Fixtures>({
     await run(token);
     await removeCustomersNamed(token);
   },
-  // Desktop and mobile run side by side: a year each, far from the other tests (2032-2033).
+  // Desktop and mobile run side by side: a year each (2040 and 2041), after the years that the
+  // other end-to-end tests use (2026 to 2032), so nothing else ends up in the list or the file.
   year: async ({}, run, testInfo) => {
     await run(testInfo.project.name === "mobile" ? 2041 : 2040);
   },

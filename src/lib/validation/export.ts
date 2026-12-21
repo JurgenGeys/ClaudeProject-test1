@@ -32,7 +32,7 @@ export const MAX_EXPORT_DAYS = 366;
 /**
  * The most rows one export holds. A longer result is not cut off (a file with a silent hole in it
  * would be invoiced wrongly): there is no file and the page asks for a shorter period. Proposed
- * limit, approved by Jurgen with the merge; the year at the stated maximum load is about 21 000.
+ * limit (a proposal, see the decision issue about the export limit); the year at the stated maximum load is about 21 000.
  */
 export const MAX_EXPORT_ROWS = 20_000;
 

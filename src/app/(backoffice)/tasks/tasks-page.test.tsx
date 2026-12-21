@@ -226,6 +226,17 @@ describe("the tasks page (B1)", () => {
       expect(screen.queryByRole("link", { name: "Volgende" })).not.toBeInTheDocument();
     });
 
+    it("does not talk about a period that was not applied (end before start)", async () => {
+      getTaskOverview.mockResolvedValue({
+        ...truncatedOverview({ from: "2025-02-01", to: "2025-01-01" }),
+        periodReversed: true,
+      });
+      await renderPage({ status: "invoiced", from: "2025-02-01", to: "2025-01-01" });
+      expect(screen.getByText(/^Er zijn meer dan 2.000 taken/)).toHaveTextContent(
+        "taken in dit overzicht.",
+      );
+    });
+
     it("shows no notice for a list that fits", async () => {
       await renderPage();
       expect(screen.queryByText(/Er zijn meer dan/)).not.toBeInTheDocument();
