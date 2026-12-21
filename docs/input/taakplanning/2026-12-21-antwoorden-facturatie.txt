@@ -1,11 +1,11 @@
 Antwoorden van Jurgen op de open vragen van wijziging 3 (facturatie)
 Bron: chat met Claude, 21/12/2026 16:16 en 16:29 (letterlijk overgenomen). Ook genoteerd op issue #241.
 
-V60 (optie A: app maakt de factuur, of optie B: voorstel voor het boekhoudpakket):
+V60 (16:16) (optie A: app maakt de factuur, of optie B: voorstel voor het boekhoudpakket):
 je suggestie is correct; ons systeem moet alle factuurdata aanleveren (uitgevoerde werken, tijd, kosten) maar niet de facturatie zelf afhandelen.
 
-V61: welk boekhoudpakket heeft de klant, en kan het voorstellen inlezen via een koppeling of via een bestand?
+V61 (16:29): welk boekhoudpakket heeft de klant, en kan het voorstellen inlezen via een koppeling of via een bestand?
 Werk voorlopig met een bestand
 
-V64: de boekhouder moet de btw-tarieven bevestigen
+V64 (16:29): de boekhouder moet de btw-tarieven bevestigen
 21% BTW
