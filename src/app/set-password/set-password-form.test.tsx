@@ -20,7 +20,7 @@ describe("SetPasswordForm", () => {
     const password = screen.getByLabelText("Nieuw wachtwoord");
     expect(password).toHaveAttribute("type", "password");
     expect(password).toHaveAttribute("autocomplete", "new-password");
-    expect(password).toHaveAccessibleDescription("Minstens 8 tekens.");
+    expect(password).toHaveAccessibleDescription("Minstens 12 tekens.");
     expect(screen.getByLabelText("Herhaal wachtwoord")).toHaveAttribute("type", "password");
     expect(screen.getByRole("button", { name: "Wachtwoord bewaren" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -41,7 +41,7 @@ describe("SetPasswordForm", () => {
   it("links the field errors to their fields, summarizes them and moves the focus", async () => {
     setPassword.mockResolvedValue({
       fieldErrors: {
-        password: "Je wachtwoord moet minstens 8 tekens hebben.",
+        password: "Je wachtwoord moet minstens 12 tekens hebben.",
         confirmPassword: "De twee wachtwoorden zijn niet gelijk.",
       },
     });
@@ -56,7 +56,7 @@ describe("SetPasswordForm", () => {
     const password = screen.getByLabelText("Nieuw wachtwoord");
     expect(password).toHaveAttribute("aria-invalid", "true");
     expect(password).toHaveAccessibleDescription(
-      "Minstens 8 tekens. Je wachtwoord moet minstens 8 tekens hebben.",
+      "Minstens 12 tekens. Je wachtwoord moet minstens 12 tekens hebben.",
     );
     const confirm = screen.getByLabelText("Herhaal wachtwoord");
     expect(confirm).toHaveAttribute("aria-invalid", "true");

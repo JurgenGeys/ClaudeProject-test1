@@ -158,9 +158,24 @@ describe("setPassword: validation", () => {
   it("refuses a short password without calling Auth", async () => {
     const state = await setPassword(null, form({ password: "kort", confirmPassword: "kort" }));
     expect(state).toEqual({
-      fieldErrors: { password: "Je wachtwoord moet minstens 8 tekens hebben." },
+      fieldErrors: { password: "Je wachtwoord moet minstens 12 tekens hebben." },
     });
     expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("refuses 11 characters on the server and accepts exactly 12 (ASVS 2.1.1)", async () => {
+    const eleven = "n".repeat(11);
+    const state = await setPassword(null, form({ password: eleven, confirmPassword: eleven }));
+    expect(state).toEqual({
+      fieldErrors: { password: "Je wachtwoord moet minstens 12 tekens hebben." },
+    });
+    expect(updateUser).not.toHaveBeenCalled();
+
+    const twelve = "n".repeat(12);
+    await expect(
+      setPassword(null, form({ password: twelve, confirmPassword: twelve })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(updateUser).toHaveBeenCalledWith({ password: twelve });
   });
 
   it("refuses two passwords that differ", async () => {
@@ -176,7 +191,7 @@ describe("setPassword: validation", () => {
 
   it("treats missing form fields like empty ones", async () => {
     const state = await setPassword(null, new FormData());
-    expect(state?.fieldErrors.password).toBe("Je wachtwoord moet minstens 8 tekens hebben.");
+    expect(state?.fieldErrors.password).toBe("Je wachtwoord moet minstens 12 tekens hebben.");
   });
 });
 
@@ -380,7 +395,7 @@ describe("setPassword: after a 'wachtwoord vergeten' link (reset-pending)", () =
   it("does not end any session when the password is refused", async () => {
     getAuthState.mockResolvedValue(resetting("backoffice"));
     expect(await setPassword(null, form({ password: "kort", confirmPassword: "kort" }))).toEqual({
-      fieldErrors: { password: "Je wachtwoord moet minstens 8 tekens hebben." },
+      fieldErrors: { password: "Je wachtwoord moet minstens 12 tekens hebben." },
     });
     updateUser.mockResolvedValue({
       data: { user: null },

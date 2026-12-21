@@ -45,10 +45,10 @@ additional_redirect_urls = [
 # Password rules of the LOCAL Auth server; they apply to every way of setting a password, also to
 # a direct call of the Auth API that does not pass through our Server Actions (finding M2 of
 # docs/quality/security-assessment-2026-12.md, issue #108). The length equals PASSWORD_MIN_LENGTH
-# (src/lib/validation/password.ts); no composition rules, as our own rule has none either. A test
+# (src/lib/validation/password-limits.ts); no composition rules, as our own rule has none either. A test
 # (src/lib/supabase/auth-config.test.ts) keeps the two the same. Real Supabase projects need the
 # same values in their dashboard (see the README).
-minimum_password_length = 8
+minimum_password_length = 12
 
 [auth.email]
 # Changing a password with a session that is older than 24 hours needs a one-time code that is
