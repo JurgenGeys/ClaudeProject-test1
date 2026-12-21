@@ -13,7 +13,9 @@ const NOT_FOR_YOU = "Deze pagina is niet voor jou bedoeld";
 const LINK_INVALID = "Deze link is niet meer geldig.";
 const LINK_EXPIRED = "De link is verlopen. Vraag kantoor om een nieuwe uitnodiging.";
 const SET_PASSWORD_INVITE = /\/set-password\?mode=invite$/;
-const PASSWORD = "Een-nieuw-wachtwoord-2026";
+// Exactly the minimum (12, ASVS 2.1.1): the flow must accept it, and refuse one character less.
+const PASSWORD = "n".repeat(12);
+const TOO_SHORT_PASSWORD = "n".repeat(11);
 
 /**
  * `inviteeEmail` is an address that no other test and no earlier run uses (both projects run in
@@ -151,13 +153,13 @@ test.describe("inviting a technician", () => {
       await page.locator('form[data-hydrated="true"]:visible').waitFor();
     });
 
-    await test.step("a short password and two different passwords are refused", async () => {
-      await page.getByLabel("Nieuw wachtwoord", { exact: true }).fill("kort");
-      await page.getByLabel("Herhaal wachtwoord").fill("kort");
+    await test.step("a password of 11 characters and two different passwords are refused", async () => {
+      await page.getByLabel("Nieuw wachtwoord", { exact: true }).fill(TOO_SHORT_PASSWORD);
+      await page.getByLabel("Herhaal wachtwoord").fill(TOO_SHORT_PASSWORD);
       await page.getByRole("button", { name: "Wachtwoord bewaren" }).click();
       await expect(
         page.getByLabel("Nieuw wachtwoord", { exact: true }),
-      ).toHaveAccessibleDescription(/Je wachtwoord moet minstens 8 tekens hebben\./);
+      ).toHaveAccessibleDescription(/Je wachtwoord moet minstens 12 tekens hebben\./);
 
       await page.getByLabel("Nieuw wachtwoord", { exact: true }).fill(PASSWORD);
       await page.getByLabel("Herhaal wachtwoord").fill(`${PASSWORD}-anders`);

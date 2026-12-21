@@ -13,6 +13,7 @@ import {
   readAuthEmails,
   removeUser,
   removeUserById,
+  setLegacyPassword,
 } from "./support/users";
 
 /**
@@ -77,13 +78,50 @@ test.describe("password change through the Auth API", () => {
     expect(attempt.error).not.toBeNull();
   }
 
-  test("refuses a password shorter than the minimum of the application", async ({}, testInfo) => {
+  test("refuses a password of 11 characters, the minimum is 12 (ASVS 2.1.1, issue #203)", async ({}, testInfo) => {
     await withUser(testInfo.project.name, async (user) => {
       const client = await signInDirectly(user);
-      const { error } = await client.auth.updateUser({ password: "1234567" });
+      const { error } = await client.auth.updateUser({
+        password: "n".repeat(11),
+        current_password: TEST_PASSWORD,
+      });
       expect(error?.code).toBe("weak_password");
       // Still the old password.
       await signInDirectly(user);
+    });
+  });
+
+  test("accepts a password of exactly 12 characters", async ({}, testInfo) => {
+    await withUser(testInfo.project.name, async (user) => {
+      const client = await signInDirectly(user);
+      const twelve = "n".repeat(12);
+      const { error } = await client.auth.updateUser({
+        password: twelve,
+        current_password: TEST_PASSWORD,
+      });
+      expect(error, "12 characters is the minimum, so it is allowed").toBeNull();
+      await signInDirectly(user, twelve);
+    });
+  });
+
+  test("an existing user with a shorter password can still sign in; changing it needs 12 characters", async ({}, testInfo) => {
+    await withUser(testInfo.project.name, async (user) => {
+      // Auth checks the length only when a password is set or changed, not when signing in.
+      const legacy = "a".repeat(8);
+      await setLegacyPassword(user.email, legacy);
+      const client = await signInDirectly(user, legacy);
+
+      const tooShort = await client.auth.updateUser({
+        password: "n".repeat(11),
+        current_password: legacy,
+      });
+      expect(tooShort.error?.code).toBe("weak_password");
+      await signInDirectly(user, legacy);
+
+      const twelve = "n".repeat(12);
+      const changed = await client.auth.updateUser({ password: twelve, current_password: legacy });
+      expect(changed.error, "a new password of 12 characters is accepted").toBeNull();
+      await signInDirectly(user, twelve);
     });
   });
 

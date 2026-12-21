@@ -45,6 +45,7 @@ import { z } from "zod";
 
 import { explainDatabaseTlsError, resolveDatabaseConnection } from "../src/db/database-ssl.ts";
 import { profiles, type UserRole } from "../src/db/schema/profiles.ts";
+import { PASSWORD_MIN_LENGTH } from "../src/lib/validation/password-limits.ts";
 
 /**
  * Marker in `app_metadata` of an Auth user that this application created. The app sets the same
@@ -242,8 +243,8 @@ export async function seedBackoffice(
       `${passwordName} must be set: a technician password is never generated or printed.`,
     );
   }
-  if (options.password !== undefined && options.password.length < 12) {
-    throw new ScriptError(`${passwordName} must be at least 12 characters.`);
+  if (options.password !== undefined && options.password.length < PASSWORD_MIN_LENGTH) {
+    throw new ScriptError(`${passwordName} must be at least ${PASSWORD_MIN_LENGTH} characters.`);
   }
   if (input.resetPassword && input.role !== "technician") {
     throw new ScriptError("--reset-password only applies to a technician. Nothing was changed.");

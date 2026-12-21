@@ -1,44 +1,64 @@
 import { describe, expect, it } from "vitest";
 
-import { passwordFormSchema } from "./password";
+import { PASSWORD_MIN_LENGTH, passwordFormSchema } from "./password";
 import { fieldErrors } from "./test-helpers";
 
 describe("passwordFormSchema", () => {
-  it("accepts a password of 8 characters that is repeated correctly", () => {
+  it("accepts a password of exactly 12 characters that is repeated correctly", () => {
+    const twelve = "a".repeat(12);
     expect(
-      passwordFormSchema.safeParse({ password: "abcd1234", confirmPassword: "abcd1234" }).success,
+      passwordFormSchema.safeParse({ password: twelve, confirmPassword: twelve }).success,
     ).toBe(true);
   });
 
+  it("has a minimum of 12 characters (ASVS 2.1.1, issue #203)", () => {
+    expect(PASSWORD_MIN_LENGTH).toBe(12);
+  });
+
   it("does not trim: spaces are part of a password", () => {
+    // Derived values, no literals that look like secrets.
+    const padded = ` ${"a".repeat(10)} `;
+    expect(passwordFormSchema.parse({ password: padded, confirmPassword: padded })).toEqual({
+      password: padded,
+      confirmPassword: padded,
+    });
+    const twelve = "a".repeat(12);
     expect(
-      passwordFormSchema.parse({ password: "  abcdef  ", confirmPassword: "  abcdef  " }),
-    ).toEqual({ password: "  abcdef  ", confirmPassword: "  abcdef  " });
-    expect(
-      fieldErrors(passwordFormSchema, { password: "abcdefgh ", confirmPassword: "abcdefgh" }),
+      fieldErrors(passwordFormSchema, { password: `${twelve} `, confirmPassword: twelve }),
     ).toEqual({ confirmPassword: ["De twee wachtwoorden zijn niet gelijk."] });
   });
 
-  it("refuses a password of 7 characters, with only that message", () => {
-    expect(
-      fieldErrors(passwordFormSchema, { password: "abcd123", confirmPassword: "abcd123" }),
-    ).toEqual({ password: ["Je wachtwoord moet minstens 8 tekens hebben."] });
-    expect(fieldErrors(passwordFormSchema, { password: "abcd123", confirmPassword: "x" })).toEqual({
-      password: ["Je wachtwoord moet minstens 8 tekens hebben."],
+  it("refuses a password of 11 characters, with only that message", () => {
+    const eleven = "a".repeat(11);
+    expect(fieldErrors(passwordFormSchema, { password: eleven, confirmPassword: eleven })).toEqual({
+      password: ["Je wachtwoord moet minstens 12 tekens hebben."],
     });
+    expect(fieldErrors(passwordFormSchema, { password: eleven, confirmPassword: "x" })).toEqual({
+      password: ["Je wachtwoord moet minstens 12 tekens hebben."],
+    });
+  });
+
+  it("refuses the old minimum of 8 characters", () => {
+    const eight = "a".repeat(8);
+    expect(passwordFormSchema.safeParse({ password: eight, confirmPassword: eight }).success).toBe(
+      false,
+    );
   });
 
   it("refuses an empty form", () => {
     expect(fieldErrors(passwordFormSchema, { password: "", confirmPassword: "" })).toEqual({
-      password: ["Je wachtwoord moet minstens 8 tekens hebben."],
+      password: ["Je wachtwoord moet minstens 12 tekens hebben."],
     });
   });
 
   it("refuses two passwords that differ", () => {
-    expect(
-      fieldErrors(passwordFormSchema, { password: "abcd1234", confirmPassword: "abcd1235" }),
-    ).toEqual({ confirmPassword: ["De twee wachtwoorden zijn niet gelijk."] });
-    expect(fieldErrors(passwordFormSchema, { password: "abcd1234", confirmPassword: "" })).toEqual({
+    // Derived values, no literals that look like secrets.
+    const first = "a".repeat(12);
+    const second = "b".repeat(12);
+    expect(fieldErrors(passwordFormSchema, { password: first, confirmPassword: second })).toEqual({
+      confirmPassword: ["De twee wachtwoorden zijn niet gelijk."],
+    });
+    expect(fieldErrors(passwordFormSchema, { password: first, confirmPassword: "" })).toEqual({
       confirmPassword: ["De twee wachtwoorden zijn niet gelijk."],
     });
   });
@@ -60,7 +80,7 @@ describe("passwordFormSchema", () => {
 
   it("treats missing fields as a problem, not a crash", () => {
     expect(fieldErrors(passwordFormSchema, {})).toMatchObject({
-      password: ["Je wachtwoord moet minstens 8 tekens hebben."],
+      password: ["Je wachtwoord moet minstens 12 tekens hebben."],
     });
   });
 });
