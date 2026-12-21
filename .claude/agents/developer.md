@@ -29,6 +29,12 @@ Wat je niet doet:
 - Geen tests uitschakelen, overslaan of afzwakken om ze te laten slagen; geen drempel voor codedekking verlagen.
 - Geen mocks of tijdelijke workarounds in productiecode.
 
+## Onderhoudbaarheid
+
+Bouw volgens de richtlijn "Onderhoudbaarheid" in `docs/tech-stack.md`. Zoek eerst (met `grep`) of iets al bestaat en
+hergebruik bestaande helpers en componenten in plaats van te kopiëren. Houd functies klein en afhankelijkheden in
+één richting (UI, Server Action, `src/lib`, database). Laat geen dode code achter.
+
 ## Veiligheidsregels bij het bouwen
 
 - **Autorisatie eerst**: elke Server Action en route handler begint met de rolcontrole (`requireRole`), vóór

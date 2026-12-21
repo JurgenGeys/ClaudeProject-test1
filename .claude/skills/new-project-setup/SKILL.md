@@ -101,6 +101,19 @@ Elke klant krijgt een **eigen Supabase-project** (zie ADR-0002).
       bevestigd.
 - [ ] Afspraak over periodieke audit (minstens jaarlijks, en na grote wijzigingen).
 
+## 4b. SonarQube Cloud en Aikido (informatief, Jurgen)
+
+Een tweede opinie op codekwaliteit en beveiliging. Beide zijn gratis en **blokkeren niets**; ze zijn geen
+verplichte controle en vervangen Semgrep en de audit niet. Agents stellen dit niet zelf in. Label elke stap met
+`actie: Jurgen` (zie `CLAUDE.md`).
+
+- [ ] `actie: Jurgen`: **SonarQube Cloud** (sonarcloud.io) koppelen aan de GitHub-repository en het project
+      importeren; duplicatie en cognitieve complexiteit worden gemeten (richtlijn "Onderhoudbaarheid").
+- [ ] `actie: Jurgen`: **Aikido** (gratis) koppelen aan dezelfde repository als informatieve tweede opinie.
+- [ ] `actie: Jurgen`: `sonarcloud.io` toevoegen als toegelaten domein in de Claude-instellingen, zodat agents de
+      resultaten kunnen lezen voor review en kwaliteitsrapport.
+- [ ] Noteer de eerste meting (duplicatie, hoogste cognitieve complexiteit) in `docs/tech-stack.md`.
+
 ## 5. Na de start
 
 - [ ] Eerste gebruiker via het seed-script of de workflow; daarna het tijdelijke seed-wachtwoord (secret)

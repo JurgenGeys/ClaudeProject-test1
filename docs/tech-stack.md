@@ -56,6 +56,47 @@ Status per keuze:
 - Elke functionele wijziging krijgt tests.
 - Bedrijfslogica: unit tests (Vitest). Belangrijke gebruikersstromen: end-to-end tests (Playwright).
 
+### Onderhoudbaarheid
+
+Beslist door Jurgen op 21/12/2026. Geldt voor elk project en elke pull request; de reviewer toetst het.
+
+- **Eén verantwoordelijkheid** per functie en per module. Doet iets twee dingen (bv. valideren én schrijven én mail
+  sturen), splits het.
+- **Afhankelijkheden in één richting**: UI-component, dan Server Action, dan domeinlogica in `src/lib`, dan database.
+  Nooit omgekeerd: `src/lib` importeert niets uit `src/app` of uit een component.
+- **Geen kopie** van meer dan 10 identieke regels in app-code (dat is ook ongeveer wat SonarQube als duplicaat meldt).
+  Zoek eerst (grep) of een helper of component al bestaat; bestaat die niet, maak dan een gedeelde in plaats van te kopiëren.
+- **Kleine functies** met namen die zeggen wat ze doen. Een functie van meer dan ongeveer 50 regels of met een cognitieve
+  complexiteit boven 15 splits je op. De naam beschrijft wat de functie doet, zonder "en" of "of".
+- **Geen dode of uitgecommentarieerde code.** Git bewaart de geschiedenis.
+- **Commentaar legt het waarom uit**, niet het wat.
+- **SOLID waar het zin heeft** in functionele React/TypeScript-code, vooral single responsibility en de richting van
+  afhankelijkheden. Geen klassen of interfaces forceren om het patroon.
+
+Meetinstrument: SonarQube Cloud, voorlopig **informatief** (zie "Informatieve tweede opinie" onder de CI-pipeline), voor
+duplicatie en cognitieve complexiteit. Automatisch afdwingen via ESLint-grenzen volgt later, met grenzen op basis van
+de meting hieronder. Grenzen worden enkel strenger, nooit soepeler. Zoiets in CI of lint zetten vraagt goedkeuring van Jurgen.
+
+Meetdefinitie (reproduceerbaar via de API van sonarcloud.io; project `JurgenGeys_ClaudeProject-test1`, branch `main`):
+
+- **Duplicatie in app-code**: `duplicated_lines_density` van het project
+  (`api/measures/component?metricKeys=duplicated_lines_density`) = som van `duplicated_lines` gedeeld door som van
+  `lines` over de bronbestanden (`api/measures/component_tree?qualifiers=FIL&strategy=all`; `.sonarcloud.properties`
+  bepaalt welke bestanden bron zijn: alles behalve `docs/`, testbestanden en gegenereerde bestanden). Duplicatie in
+  testbestanden rapporteert SonarQube Cloud niet; die wordt dus niet gemeten.
+- **Cognitieve complexiteit**: metriek `cognitive_complexity`, een waarde **per bestand** (de som van de functies in
+  dat bestand; geen waarde per functie), uit dezelfde `component_tree`. Per functie is het signaal regel
+  `typescript:S3776` (functie boven 15; `api/issues/search?rules=typescript:S3776`).
+
+**Nulmeting op `main`, commit `9e22d11`, 21/12/2026** (analyse van 13:12 UTC; 290 bronbestanden, 231 testbestanden):
+
+- Duplicatie: **1,4 %** (461 van 33 741 regels). Alle gedupliceerde regels zitten in `src/` (2,1 % van de
+  21 934 regels daar).
+- Issues `typescript:S3776` (functies boven 15): **0**. Code smells: 1.
+- Top 5 cognitieve complexiteit per bestand: `src/app/(backoffice)/technicians/actions.ts` 108 (588 regels code, issue
+  #209); `scripts/seed-backoffice.mts` 82; `src/app/set-password/actions.ts` 56;
+  `src/app/(backoffice)/tasks/actions.ts` 54; `src/app/(backoffice)/tasks/customer-picker.tsx` 48.
+
 ### Database en authenticatie (zie ADR-0002)
 
 - Data lezen en schrijven enkel via Drizzle, vanuit server-code. `supabase-js` in de browser enkel voor inloggen, uitloggen en sessiebeheer.
