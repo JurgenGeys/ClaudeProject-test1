@@ -22,8 +22,9 @@ Twijfel je, dan beslist Jurgen (label `beslissing`); begin niet.
 
 ## Output
 
-Schrijf één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken. Bestaat het document al, dan werk je het
-bij volgens "Een wijziging verwerken" hieronder; je maakt geen tweede document voor dezelfde toepassing.
+Voor de eerste versie schrijf je één document: `docs/analysis/<onderwerp>.md`, met deze hoofdstukken. Een latere
+**grote wijziging** krijgt een eigen epic-bestand `docs/analysis/<onderwerp>-<epic>.md` volgens "Een wijziging
+verwerken" hieronder (beslist door Jurgen, 21/12/2026: alles van één wijziging samen leesbaar).
 
 Bovenaan, onder de kopregel, staat een **wijzigingslog**: een tabel met versie, datum (dd/mm/jjjj), issue en
 samenvatting, één regel per wijziging, met de nieuwste onderaan.
@@ -100,7 +101,14 @@ Het script `scripts/ci/ac-coverage.mts` leest dit formaat; wijk er niet van af.
 
 De analyse beschrijft hoe de toepassing werkt, of na de goedgekeurde wijziging zal werken (gemarkeerd als Gepland). Bij een grote wijziging:
 
-1. Werk het bestaande `docs/analysis/<onderwerp>.md` bij; het blijft één document.
+1. Maak een **epic-bestand** `docs/analysis/<onderwerp>-<epic>.md` (bv. `taakplanning-kalender.md`), met bovenaan:
+   status, bronnen (`docs/input/`, eventueel `docs/research/`), klantvragen-issue, epic-issue en een verwijzing naar het
+   basisdocument; daarna een **leeswijzer** (samenvatting in gewone taal van 5–10 zinnen en een tabel met alle stories
+   van de epic: id, titel, prioriteit, status). Daarna dezelfde hoofdstukken als hierboven, enkel voor deze wijziging,
+   en een eigen wijzigingslog. Een criterium van een **bestaande** story dat verandert, pas je aan in het
+   basisdocument (daar blijft elk id op één plaats); het epic-bestand somt die wijzigingen op in een sectie
+   "Wijzigingen aan bestaande stories", zonder het `**US-xx AC-y:**`-formaat (anders telt het script het id dubbel).
+   Werk ook de beschrijving van het epic-issue bij: link, samenvatting en lijst van stories.
 2. **Nieuwe story of criterium**: volgend vrij nummer, op **Gepland** met een issue tot het gebouwd is.
    **Gewijzigd criterium**: pas de tekst aan en behoud het id. Het script ziet zo'n tekstwijziging niet, dus de reviewer
    en de tester controleren die criteria en passen de bijbehorende tests mee aan; noem de gewijzigde criteria

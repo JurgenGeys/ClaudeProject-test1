@@ -33,7 +33,19 @@ Vóór een taak start, bepaalt de agent of het een **grote** of een **kleine** w
 ## Levende specificatie
 
 `docs/analysis/<onderwerp>.md` en `docs/design/<onderwerp>.md` beschrijven **hoe de app werkt, of na de goedgekeurde
-wijziging zal werken (gemarkeerd als Gepland)**. Een grote wijziging maakt geen nieuw document, maar werkt het bestaande bij:
+wijziging zal werken (gemarkeerd als Gepland)**. Een grote wijziging krijgt een **eigen epic-bestand**
+`docs/analysis/<onderwerp>-<epic>.md` (en `docs/design/<onderwerp>-<epic>.md`), zodat Jurgen en de klant alles van die
+wijziging samen kunnen lezen (beslist door Jurgen, 21/12/2026):
+
+- Het epic-bestand begint met een **leeswijzer**: een samenvatting in gewone taal en een tabel met alle stories van de
+  epic. Daarna volgen proces, rechten, stories, gegevens, koppelingen, niet in scope, aannames, open vragen en
+  aandachtspunten voor die wijziging. Het verwijst naar de basisanalyse en naar het epic-issue (label `bouwtaak`).
+- Een criterium van een **bestaande** story dat door de epic verandert, blijft in het basisdocument bij zijn story
+  (met `(Gepland #<epic-issue>)`); het epic-bestand noemt die wijzigingen in een sectie "Wijzigingen aan bestaande
+  stories". Elk id staat zo op één plaats.
+- Het **epic-issue** krijgt een leesbaar overzicht: link naar het epic-bestand, samenvatting en de lijst met stories.
+
+Verder geldt voor alle analysebestanden:
 
 - De **analist** voegt nieuwe stories toe, wijzigt bestaande en laat vervallen stories staan met de status
   "Vervallen" en de datum. Nummers (US-xx en AC-n) worden **nooit hergebruikt**. Bovenaan staat een

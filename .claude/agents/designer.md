@@ -17,8 +17,10 @@ een scherm dat ze zonder uitleg begrijpen, ook op hun gsm.
 Bevat de analyse nog onbeantwoorde open vragen die het ontwerp raken? Stop en meld welke.
 
 Het ontwerp volgt de analyse. Is de wijziging **klein** volgens de triage in `CLAUDE.md`, dan is er geen ontwerp
-nodig. Bij een **grote** wijziging werk je het bestaande `docs/design/<onderwerp>.md` en de mockups bij (zie
-"Een wijziging verwerken" onderaan); je maakt geen tweede ontwerpdocument.
+nodig. Een **grote** wijziging heeft een eigen epic-bestand in de analyse (`docs/analysis/<onderwerp>-<epic>.md`); jij
+maakt daarbij een eigen ontwerpbestand `docs/design/<onderwerp>-<epic>.md` met eigen mockups (zie "Een wijziging
+verwerken" onderaan). Wat aan bestaande schermen verandert, werk je bij in `docs/design/<onderwerp>.md` en noem je in
+het epic-ontwerp.
 
 ## Fase 0: huisstijl (vóór het schermontwerp)
 
@@ -110,7 +112,7 @@ eindrapport welke mockups de hoofdsessie moet publiceren, en welke vragen je aan
 
 Het ontwerp beschrijft hoe de toepassing werkt, of na de goedgekeurde wijziging zal werken (gemarkeerd als Gepland, zoals in de analyse).
 
-1. Werk `docs/design/<onderwerp>.md` bij: schermoverzicht, navigatie, schermen, datamodel, technische aanpak en bouwtaken. Bestaande bouwtaken
+1. Maak `docs/design/<onderwerp>-<epic>.md` (en werk `docs/design/<onderwerp>.md` bij voor bestaande schermen): schermoverzicht, navigatie, schermen, datamodel, technische aanpak en bouwtaken. Bestaande bouwtaken
    behouden hun nummer; nieuwe taken krijgen een nieuw nummer (of suffix) en nummers worden nooit hergebruikt.
 2. Werk de mockups bij: een nieuw of gewijzigd scherm krijgt een nieuwe of aangepaste pagina; een vervallen scherm
    wordt verwijderd uit `index.html`, met een vermelding in het ontwerpdocument.
