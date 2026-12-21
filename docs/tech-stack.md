@@ -56,6 +56,27 @@ Status per keuze:
 - Elke functionele wijziging krijgt tests.
 - Bedrijfslogica: unit tests (Vitest). Belangrijke gebruikersstromen: end-to-end tests (Playwright).
 
+### Onderhoudbaarheid
+
+Beslist door Jurgen op 21/12/2026. Geldt voor elk project en elke pull request; de reviewer toetst het.
+
+- **Eén verantwoordelijkheid** per functie en per module. Doet iets twee dingen (bv. valideren én schrijven én mail
+  sturen), splits het.
+- **Afhankelijkheden in één richting**: UI-component, dan Server Action, dan domeinlogica in `src/lib`, dan database.
+  Nooit omgekeerd: `src/lib` importeert niets uit `src/app` of uit een component.
+- **Geen kopie** van meer dan een handvol regels in app-code. Zoek eerst (grep) of een helper of component al bestaat;
+  bestaat die niet, maak dan een gedeelde in plaats van te kopiëren.
+- **Kleine functies** met namen die zeggen wat ze doen. Een functie die je niet in één adem kunt uitleggen, is te groot.
+- **Geen dode of uitgecommentarieerde code.** Git bewaart de geschiedenis.
+- **Commentaar legt het waarom uit**, niet het wat.
+- **SOLID waar het zin heeft** in functionele React/TypeScript-code, vooral single responsibility en de richting van
+  afhankelijkheden. Geen klassen of interfaces forceren om het patroon.
+
+Meetinstrument: SonarQube Cloud, voorlopig **informatief** (blokkeert geen pull request), voor duplicatie en cognitieve
+complexiteit. Stand op 21/12/2026: duplicatie in app-code 3,0 %; hoogste cognitieve complexiteit 108, in
+`technicians/actions.ts` (issue #209). Automatisch afdwingen via ESLint-grenzen volgt later, met grenzen op basis van
+deze meting. Grenzen worden enkel strenger, nooit soepeler. Zoiets in CI of lint zetten vraagt goedkeuring van Jurgen.
+
 ### Database en authenticatie (zie ADR-0002)
 
 - Data lezen en schrijven enkel via Drizzle, vanuit server-code. `supabase-js` in de browser enkel voor inloggen, uitloggen en sessiebeheer.
