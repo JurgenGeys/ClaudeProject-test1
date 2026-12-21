@@ -131,7 +131,7 @@ async function send(page: Page): Promise<void> {
 }
 
 test.describe("Afmelden (T2 and T3)", () => {
-  test("from the card 'Bezig' to a finished task with its hours", async ({
+  test("US-05 AC-1, AC-2, AC-3, AC-4, AC-5: from the card 'Bezig' to a finished task with its hours", async ({
     page,
     token,
     technicians: { kevin },
@@ -378,7 +378,7 @@ test.describe("Afmelden (T2 and T3)", () => {
     await expect(page).toHaveURL("/my-tasks");
   });
 
-  test("a colleague's task and a task that is not picked up give no form", async ({
+  test("US-05 AC-6: a colleague's task and a task that is not picked up give no form", async ({
     page,
     token,
     technicians: { kevin, jens },

@@ -102,7 +102,7 @@ async function choosePassword(page: Page, password: string): Promise<void> {
 }
 
 test.describe("inviting a technician", () => {
-  test("backoffice invites a technician, who chooses a password through the mail and lands on Mijn taken", async ({
+  test("US-08 AC-1: backoffice invites a technician, who chooses a password through the mail and lands on Mijn taken", async ({
     page,
     request,
     inviteeEmail: email,

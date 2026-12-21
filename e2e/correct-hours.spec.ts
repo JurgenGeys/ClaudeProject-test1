@@ -86,7 +86,7 @@ async function expectTapTarget(locator: Locator, minimum: number): Promise<void>
 }
 
 test.describe("Uren corrigeren (B3)", () => {
-  test("the office corrects the hours with a reason, and the original hours stay visible", async ({
+  test("US-12 AC-1: the office corrects the hours with a reason, and the original hours stay visible", async ({
     page,
     technician,
     token,
@@ -309,7 +309,7 @@ test.describe("Uren corrigeren (B3)", () => {
     expect((await readTaskHours(number)).correctedMinutes).toBe(45);
   });
 
-  test("a Gefactureerd task has no 'Uren corrigeren', and the hours are shown as locked", async ({
+  test("US-12 AC-3: a Gefactureerd task has no 'Uren corrigeren', and the hours are shown as locked", async ({
     page,
     technician,
     token,

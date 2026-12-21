@@ -124,7 +124,7 @@ async function seed(tx: Tx) {
 }
 
 describe("queryMyTasks, tab Te doen", () => {
-  it("returns only the assigned and picked up tasks of this technician", async () => {
+  it("US-02 AC-1, US-03 AC-1, AC-2: returns only the assigned and picked up tasks of this technician", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, jens, make } = await seed(tx);
       const mine = await make({ status: "assigned", date: "2026-11-24", assignee: kevin });

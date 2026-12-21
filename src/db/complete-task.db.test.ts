@@ -137,7 +137,7 @@ async function completionsOf(tx: Pick<Db, "select">, taskId: string) {
 }
 
 describe("completeTaskInTransaction", () => {
-  it("saves the hours and notes, makes the task Afgewerkt with the time of the database", async () => {
+  it("US-05 AC-1, AC-4: saves the hours and notes, makes the task Afgewerkt with the time of the database", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, customerId } = await setUp(tx);
       const task = await seedTask(tx, office, customerId, { status: "picked_up", assignee: kevin });
@@ -213,7 +213,7 @@ describe("completeTaskInTransaction", () => {
     });
   });
 
-  it("refuses a task of a colleague, an open task and a number that does not exist, all alike", async () => {
+  it("US-05 AC-6: refuses a task of a colleague, an open task and a number that does not exist, all alike", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, jens, customerId } = await setUp(tx);
       const hers = await seedTask(tx, office, customerId, { status: "picked_up", assignee: jens });
@@ -245,7 +245,7 @@ describe("completeTaskInTransaction", () => {
     });
   });
 
-  it("refuses a task that was not picked up yet: 'changed', nothing is written", async () => {
+  it("US-05 AC-6: refuses a task that was not picked up yet: 'changed', nothing is written", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { office, kevin, customerId } = await setUp(tx);
       const task = await seedTask(tx, office, customerId, { status: "assigned", assignee: kevin });

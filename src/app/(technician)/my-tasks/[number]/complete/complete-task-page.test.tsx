@@ -69,7 +69,7 @@ describe("T3 page", () => {
   });
 
   it.each(["assigned", "completed", "invoiced", "cancelled"])(
-    "sends a %s task to T2, which shows what is true",
+    "US-05 AC-5: sends a %s task to T2, which shows what is true",
     async (status) => {
       getMyTaskDetail.mockResolvedValue({ ...task, status });
       await expect(open("1042")).rejects.toThrow("NEXT_REDIRECT:/my-tasks/1042");

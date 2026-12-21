@@ -90,7 +90,7 @@ async function save(page: Page): Promise<number> {
 }
 
 test.describe("creating a task", () => {
-  test("an existing customer and no technician: the task is Open, with the address of the customer", async ({
+  test("US-01 AC-1, US-07 AC-1, AC-2: an existing customer and no technician: the task is Open, with the address of the customer", async ({
     page,
     token,
   }) => {
@@ -143,7 +143,7 @@ test.describe("creating a task", () => {
     });
   });
 
-  test("with a technician the task is Toegewezen, and only active technicians are offered", async ({
+  test("US-02 AC-1, AC-2: with a technician the task is Toegewezen, and only active technicians are offered", async ({
     page,
     token,
     technician,
@@ -234,7 +234,7 @@ test.describe("creating a task", () => {
 });
 
 test.describe("mistakes in the form", () => {
-  test("an empty form gives a summary with the focus and a message under every field", async ({
+  test("US-01 AC-2: an empty form gives a summary with the focus and a message under every field", async ({
     page,
     token,
   }) => {
