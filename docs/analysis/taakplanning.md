@@ -856,8 +856,6 @@ _Gewijzigd in versie 3.3_ (review #242): de berekening gebeurt **enkel op de ser
 
 ### US-64 Klantspecifieke tarieven en kortingen (Could) _nieuw in versie 3_
 
-**Status:** Gepland (issue #251).
-
 **Als** backoffice-medewerker **wil ik** voor een klant een ander tarief of een korting instellen **zodat** afspraken met vaste klanten automatisch toegepast worden.
 Bron: niet in de input; enkel als de klant dit nodig heeft (V71, V72). Niet in de kleinste eerste versie (A65).
 
@@ -1081,8 +1079,6 @@ afwijking van ADR-0007** nodig.
   **Dan** blijft de geschiedenis van het voorstel en de prijs bewaard; enkel het auditlogboek wordt opgeschoond.
 
 ### US-75 Betalingen opvolgen (Could) _nieuw in versie 3; in 3.1 buiten scope; in 3.3 enkel verduidelijkt_
-
-**Status:** Gepland (issue #251).
 
 _Versie 3.1_: met optie B gebeurt het opvolgen van betalingen in het boekhoudpakket. Deze story staat **buiten scope**
 (hoofdstuk 10) en blijft enkel staan als idee, bv. om de betaalstatus uit het pakket te tonen (V79).
