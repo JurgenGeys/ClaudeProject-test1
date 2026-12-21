@@ -1,24 +1,25 @@
 # Functionele analyse: Taakplanning
 
-|               |                                                                                                                                                                                                                                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Onderwerp** | taakplanning                                                                                                                                                                                                                                                                            |
-| **Status**    | Versie 3.2: wijziging "facturatie", met de beslissingen van Jurgen over V60 (optie B), V61 (exportbestand) en V64 (21 % btw). Versie 2 blijft geldig. Het deel facturatie heeft **geen blokkerende vragen meer** en is klaar voor ontwerp, met aannames die nog bevestigd moeten worden |
-| **Bronnen**   | Eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijziging 3, 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-facturatie.txt`, letterlijk van Jurgen)     |
-| **Datum**     | 21/12/2026 (versie 2: 23/11/2026)                                                                                                                                                                                                                                                       |
+|               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Onderwerp** | taakplanning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Status**    | Versie 3.3: wijziging "facturatie", met de beslissingen van Jurgen over V60 (optie B), V61 (exportbestand) en V64 (21 % btw), en verwerkt na de review van PR #242. Versie 2 blijft geldig. Het deel facturatie heeft **geen blokkerende vragen meer** en is klaar voor ontwerp, met aannames die nog bevestigd moeten worden                                                                                                                                                                                                                                                                                                                |
+| **Bronnen**   | Eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijziging 3, 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-facturatie.txt`, letterlijk van Jurgen); antwoorden van Jurgen op V60, V61 en V64, 21/12/2026 16:16 en 16:29 (`docs/input/taakplanning/2026-12-21-antwoorden-facturatie.txt`, letterlijk; ook op issue #241); review van PR #242 (docs/research/2026-12-21-facturatie-onderzoek.md); vooronderzoek facturatie (punten B4 en B6, docs/research/2026-12-21-facturatie-onderzoek.md; het document zelf staat niet in deze repository) |
+| **Datum**     | 21/12/2026 (versie 2: 23/11/2026)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Wijzigingslog
 
 Dit document is een levende specificatie: elke wijziging komt hieronder, en gewijzigde of vervallen
 onderdelen blijven zichtbaar met een markering (_gewijzigd in versie 3_, _vervallen in versie 3_).
 
-| Versie | Datum      | Bron                                                                                | Wat is er veranderd                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------ | ---------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | 23/11/2026 | Eerste gesprek                                                                      | Eerste analyse: US-01 tot US-10, A1 tot A11, V1 tot V19.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| 2      | 23/11/2026 | Tweede gesprek                                                                      | Oppikken, uren corrigeren, export en status Gefactureerd: US-11 tot US-14, A12 tot A22, V20 tot V24.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| 3      | 21/12/2026 | Wijziging 3 (Jurgen, 21/12/2026: `2026-12-21-wijziging-facturatie.txt`, letterlijk) | **Facturatie**: materialen registreren bij het afmelden, een prijsberekening in de backend, en dagelijks automatisch facturen opmaken op basis van gepresteerde tijd en materialen. Nieuwe user stories **US-60 tot US-75**, aannames **A60 tot A77**, open vragen **V60 tot V86**. Gewijzigd: US-05, US-12, US-13, US-14, hoofdstuk 5, 6, 8, 9, 10. Nieuw: Bijlage A (kwaliteits- en beveiligingseisen) en Bijlage B (aandachtspunten voor ontwerp).                                                                                                                                                                                                                                                                                                                                                    |
-| 3.1    | 21/12/2026 | Beslissing Jurgen, 21/12/2026 16:16, commentaar op issue #241                       | **V60 beantwoord: optie B.** "Ons systeem moet alle factuurdata aanleveren (uitgevoerde werken, tijd, kosten) maar niet de facturatie zelf afhandelen." Daardoor: optie A **vervallen**; **US-68, US-69, US-70, US-73 vervallen**; **V62 vervallen**; **US-71 wordt Must** (doorgeven aan het boekhoudpakket). Nieuw: US-76 (antwoord van het pakket verwerken), A78 tot A80, V87 tot V89. V63 niet meer blokkerend; V75 en V82 vervallen; vooronderzoek (Peppol, 6 %-tarief, verlegging) bij V64 opgenomen als te bevestigen door de boekhouder. A77 vervallen. Aangepast: samenvatting, begrippen, hoofdstuk 5 (proces en diagrammen), 6 (rechten), 7 (US-12, US-14, US-61, US-65 tot US-67, US-71, US-72, US-74), 8, 9, 10, 11 (A67, A68, A69, A77), 12 (V63, V64 met vooronderzoek), Bijlage A en B. |
-| 3.2    | 21/12/2026 | Beslissing Jurgen, 21/12/2026 16:29, commentaar op issue #241                       | **V61 beantwoord: exportbestand**, geen rechtstreekse koppeling (koppeling naar "Niet in scope / later"). Aanleveren = het bestand downloaden; Gefactureerd = handmatige bevestiging (geen terugmelding uit het pakket). **V64 beantwoord: één btw-tarief van 21 %**; geen verlegging en geen 6 % in deze versie. Nieuw: A81 (generiek CSV-formaat, vast te leggen door de designer), A82 (één btw-tarief), V90 (welk pakket en welk bestandsformaat; niet blokkerend). Gewijzigd: US-62, US-63, US-65, US-66, US-71, US-72, US-74, US-76, status "Geweigerd" vervallen, hoofdstuk 5, 6, 8, 9, 10, A62, A68, A69, A71, A78, A79, V87, V88, Bijlage A en B. **Geen blokkerende vragen meer.**                                                                                                             |
+| Versie | Datum      | Bron                                                                                                | Wat is er veranderd                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------ | ---------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1      | 23/11/2026 | Eerste gesprek                                                                                      | Eerste analyse: US-01 tot US-10, A1 tot A11, V1 tot V19.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2      | 23/11/2026 | Tweede gesprek                                                                                      | Oppikken, uren corrigeren, export en status Gefactureerd: US-11 tot US-14, A12 tot A22, V20 tot V24.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 3      | 21/12/2026 | Wijziging 3 (Jurgen, 21/12/2026: `2026-12-21-wijziging-facturatie.txt`, letterlijk)                 | **Facturatie**: materialen registreren bij het afmelden, een prijsberekening in de backend, en dagelijks automatisch facturen opmaken op basis van gepresteerde tijd en materialen. Nieuwe user stories **US-60 tot US-75**, aannames **A60 tot A77**, open vragen **V60 tot V86**. Gewijzigd: US-05, US-12, US-13, US-14, hoofdstuk 5, 6, 8, 9, 10. Nieuw: Bijlage A (kwaliteits- en beveiligingseisen) en Bijlage B (aandachtspunten voor ontwerp).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 3.1    | 21/12/2026 | Beslissing Jurgen, 21/12/2026 16:16, commentaar op issue #241                                       | **V60 beantwoord: optie B.** "Ons systeem moet alle factuurdata aanleveren (uitgevoerde werken, tijd, kosten) maar niet de facturatie zelf afhandelen." Daardoor: optie A **vervallen**; **US-68, US-69, US-70, US-73 vervallen**; **V62 vervallen**; **US-71 wordt Must** (doorgeven aan het boekhoudpakket). Nieuw: US-76 (antwoord van het pakket verwerken), A78 tot A80, V87 tot V89. V63 niet meer blokkerend; V75 en V82 vervallen; vooronderzoek (Peppol, 6 %-tarief, verlegging) bij V64 opgenomen als te bevestigen door de boekhouder. A77 vervallen. Aangepast: samenvatting, begrippen, hoofdstuk 5 (proces en diagrammen), 6 (rechten), 7 (US-12, US-14, US-61, US-65 tot US-67, US-71, US-72, US-74), 8, 9, 10, 11 (A67, A68, A69, A77), 12 (V63, V64 met vooronderzoek), Bijlage A en B.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 3.2    | 21/12/2026 | Beslissing Jurgen, 21/12/2026 16:29, commentaar op issue #241                                       | **V61 beantwoord: exportbestand**, geen rechtstreekse koppeling (koppeling naar "Niet in scope / later"). Aanleveren = het bestand downloaden; Gefactureerd = handmatige bevestiging (geen terugmelding uit het pakket). **V64 beantwoord: één btw-tarief van 21 %**; geen verlegging en geen 6 % in deze versie. Nieuw: A81 (generiek CSV-formaat, vast te leggen door de designer), A82 (één btw-tarief), V90 (welk pakket en welk bestandsformaat; niet blokkerend). Gewijzigd: US-14, US-62, US-63, US-65, US-66, US-67, US-71, US-72, US-74, US-75, US-76, A76 (aangevuld in 3.3), status "Geweigerd" vervallen, hoofdstuk 5, 6, 8, 9, 10, A62, A68, A69, A71, A78, A79, V87, V88, Bijlage A en B. **Geen blokkerende vragen meer.** Bron van de antwoorden: `2026-12-21-antwoorden-facturatie.txt`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 3.3    | 21/12/2026 | Review van PR #242 (niet goedgekeurd); `2026-12-21-antwoorden-facturatie.txt`; vooronderzoek B4, B6 | **Correcties na review.** (B1) Elk voorstel krijgt een vast **voorstelnummer en versie** in het exportbestand; een oud bestand opnieuw downloaden laat voorstellen weg die intussen teruggezet, vervangen of afgesloten zijn, met een waarschuwing (A83). (B2) Eén model voor een creditnota: eindstatus **Gecrediteerd**, de taken komen vrij voor een nieuw voorstel (geen terugweg Gefactureerd → Concept meer). (B3) "Prijsberekening in de backend" letterlijk als eis: bedragen enkel op de server, de browser stuurt nooit bedragen; grenzen op handmatige prijzen en aantallen (A85). Verder: afrondingsregel half-up per lijn en op de btw, met rekenvoorbeeld; geen btw per lijn in het CSV-bestand (A84); geschiedenis van voorstellen en prijzen als gewone gegevens, 7 jaar bewaren als aanname (A86), auditlogboek ongewijzigd volgens ADR-0007; materiaalprijzen met "geldig vanaf"; één moment waarop prijzen vastgezet worden (A65, A80); startdatum voor de facturatie (A87, V92); US-14 AC-7 (geen handmatig markeren van een taak in een voorstel); nieuwe status **Niet factureren**; 6 %-risico voor renovatie bij particulieren (V91); CSV-injectie en de door de technieker getypte omschrijving; 404 voor de technieker (ADR-0010); beveiligde start van de dagelijkse run; klanten- en materiaallijst overnemen niet in scope (A88); melding aan Jurgen per e-mail (A89); Geannuleerde taken worden nooit gefactureerd. Gewijzigd: US-12, US-14, US-60, US-61, US-62 (criteria in volgorde), US-63, US-65, US-66, US-67, US-71, US-72, US-74, US-75, US-76, A20, A62, A65, A68, A69, A76, A79, A80, A81, A82, V87, V89. Nieuw: A83 tot A90, V91, V92. **Geen blokkerende vragen.** |
 
 **Nummering.** Parallelle wijzigingen op andere branches gebruiken US-15 tot US-26 en US-40 en hoger.
 Om botsingen te vermijden start deze wijziging bij **US-60**, **A60** en **V60**. De nummers van
@@ -51,7 +52,7 @@ koppelingen en bewaring staan dus **niet** in de input. Ze staan in dit document
 
 ## 1. Samenvatting
 
-Het bedrijf doet nazicht en onderhoud van aircos en gaf opdrachten via papieren bonnen door, wat te traag werkte (tweede gesprek, 23/11/2026). Versie 2 vervangt de bon: de backoffice plant en wijst taken toe, de technieker pikt op en meldt af met uren en notities, en de backoffice exporteert de uren om zelf te factureren (eerste en tweede gesprek). Versie 3 vraagt dat er op basis van de gepresteerde tijd en de gebruikte materialen **automatisch en dagelijks facturen opgemaakt** worden, met een prijsberekening in de toepassing (wijziging 3, Jurgen, 21/12/2026). Jurgen besliste dat de toepassing alle factuurdata aanlevert maar de facturatie niet zelf afhandelt: het boekhoudpakket van de klant maakt, nummert en verstuurt de factuur, ook via Peppol (V60, optie B, 21/12/2026). De toepassing registreert materialen bij het afmelden, berekent prijzen met één btw-tarief van 21 % (V64), zet elke dag nakijkbare **factuurvoorstellen** klaar en levert de goedgekeurde voorstellen aan als **exportbestand** voor het pakket, waarna de backoffice handmatig bevestigt dat ze gefactureerd zijn (V61); welk pakket en welk bestandsformaat precies, is nog te bevestigen (V90).
+Het bedrijf doet nazicht en onderhoud van aircos en gaf opdrachten via papieren bonnen door, wat te traag werkte (tweede gesprek, 23/11/2026). Versie 2 vervangt de bon: de backoffice plant en wijst taken toe, de technieker pikt op en meldt af met uren en notities, en de backoffice exporteert de uren om zelf te factureren (eerste en tweede gesprek). Versie 3 vraagt dat er op basis van de gepresteerde tijd en de gebruikte materialen **automatisch en dagelijks facturen opgemaakt** worden, met "een prijsberekening in de backend" (wijziging 3, Jurgen, 21/12/2026). Jurgen besliste dat de toepassing alle factuurdata aanlevert maar de facturatie niet zelf afhandelt: het boekhoudpakket van de klant maakt, nummert en verstuurt de factuur, ook via Peppol (V60, optie B, `2026-12-21-antwoorden-facturatie.txt`). De toepassing registreert materialen bij het afmelden, berekent prijzen met één btw-tarief van 21 % (V64), zet elke dag nakijkbare **factuurvoorstellen** klaar en levert de goedgekeurde voorstellen aan als **exportbestand** voor het pakket, waarna de backoffice handmatig bevestigt dat ze gefactureerd zijn (V61); welk pakket en welk bestandsformaat precies, is nog te bevestigen (V90).
 
 ---
 
@@ -86,12 +87,13 @@ Begrippen die er met versie 3 bijkomen (wijziging 3, 21/12/2026; de uitleg is va
 
 - **Gepresteerde tijd**: de gewerkte uren die de technieker bij het afmelden invult, na een eventuele correctie door de backoffice (US-05, US-12). Of de verplaatsing meetelt, is open (A16, V67).
 - **Materialen** ("bijkomende materialen", woord van Jurgen): wat bij de klant gebruikt of geplaatst wordt en aangerekend wordt, bv. een filter of een onderdeel. Wat er precies onder valt (ook koelmiddel? klein verbruiksmateriaal?), is open (V70).
-- **Prijsberekening**: de toepassing rekent uit wat een afgewerkte taak kost voor de klant (uren maal tarief, plus materialen, plus btw). De rekenregels zijn nog niet gekend (V65 tot V73).
+- **Prijsberekening** ("een prijsberekening in de backend", woorden van Jurgen in wijziging 3): de toepassing rekent op de server uit wat een afgewerkte taak kost voor de klant (uren maal tarief, plus materialen, plus btw). De rekenregels zijn deels nog niet gekend (V65 tot V73); de btw is 21 % (V64).
 - **Factuurvoorstel** (onze term): de gegevens van een factuur (klant, uitgevoerde werken, tijd, materialen, prijzen, btw) die de toepassing klaarzet en doorgeeft, en die in het boekhoudpakket van de klant tot een echte factuur gemaakt worden (V60, optie B). Zo lang de backoffice het nog nakijkt, heet het een **conceptvoorstel**.
 - **Exportbestand voor het pakket** (onze term, versie 3.2): het bestand met goedgekeurde voorstellen dat de backoffice downloadt en in het boekhoudpakket inleest (V61). Dit is een ander bestand dan de CSV-export van de taken (US-13).
+- **Voorstelnummer en versie** (onze term, versie 3.3): een vast, uniek kenmerk van een factuurvoorstel, bv. `V-1042-2`. Het nummer verandert nooit; de versie gaat omhoog telkens als een voorstel na een teruggezet bestand opnieuw goedgekeurd wordt. Zo kan het pakket of de boekhouder een dubbele import herkennen (A83).
 - **Boekhoudpakket** (onze term): het boekhoud- of facturatieprogramma van de klant of zijn boekhouder. Dat maakt, nummert, verstuurt en bewaart de facturen (V60, V61).
 - ~~**Conceptfactuur**, **Definitieve factuur**~~ _Vervallen in versie 3.1_ (V60, optie B): de toepassing maakt geen echte facturen en kent geen factuurnummers toe.
-- **Creditnota**: een document dat een (deel van een) factuur ongedaan maakt. _Versie 3.1_: wordt gemaakt in het boekhoudpakket, niet in de toepassing.
+- **Creditnota**: een document dat een (deel van een) factuur ongedaan maakt. _Versie 3.1_: wordt gemaakt in het boekhoudpakket, niet in de toepassing. _Versie 3.3_: in de toepassing krijgt het voorstel dan de eindstatus **Gecrediteerd** (US-76 AC-5).
 - **Peppol**: een Europees netwerk om facturen gestructureerd (als gegevensbestand, niet als pdf) van boekhoudprogramma naar boekhoudprogramma te sturen. _Versie 3.1_: het versturen via Peppol gebeurt door het boekhoudpakket (V63).
 - **Medecontractant / btw-verlegging**: een regeling waarbij bij bepaalde werken voor btw-plichtige klanten de klant de btw zelf aangeeft in plaats van de factuur met btw te belasten. Of en wanneer dit voor dit bedrijf geldt, bepaalt de boekhouder (V64).
 
@@ -99,7 +101,7 @@ Begrippen die er met versie 3 bijkomen (wijziging 3, 21/12/2026; de uitleg is va
 
 - **Papieren bonnen** (tweede gesprek, 23/11/2026), vervangen door versie 2 van deze toepassing.
 - **Deze toepassing, versie 2**: afgewerkte taken met uren, een CSV-export die in Excel opent, en een status Gefactureerd die de backoffice zelf zet (ontwerp, `docs/design/taakplanning.md`, B4 en B1).
-- **Boekhoud- of facturatieprogramma**: de klant factureert vandaag zelf, in een eigen programma. Welk programma, en of de klant of een boekhouder de boekhouding doet, is niet gekend (V12, V61).
+- **Boekhoud- of facturatieprogramma**: de klant factureert vandaag zelf, in een eigen programma. Welk programma, en of de klant of een boekhouder de boekhouding doet, is niet gekend (V90; vroeger V12 en V61).
 
 ---
 
@@ -132,14 +134,14 @@ flowchart LR
 ### Facturatie vandaag, met versie 2 van de toepassing (vertrekpunt voor versie 3)
 
 Bron: ontwerp `docs/design/taakplanning.md` (B1, B3, B4) en de analyse versie 2 (US-13, US-14).
-Hoe de klant in zijn eigen programma factureert (prijzen, btw, nummering, verzending), is niet beschreven (V61).
+Hoe de klant in zijn eigen programma factureert (prijzen, btw, nummering, verzending), is niet beschreven (V90).
 
 | #   | Stap                                                                                                           | Wie                   | Bron                     |
 | --- | -------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------ |
 | 1   | Technieker meldt af met gewerkte uren en notities. **Materialen worden niet apart geregistreerd**              | Technieker            | US-05; wijziging 3       |
 | 2   | Backoffice kijkt de uren na en corrigeert zo nodig                                                             | Backoffice-medewerker | US-12                    |
 | 3   | Backoffice downloadt de afgewerkte taken van een periode als CSV (uren als decimaal getal, zonder prijzen)     | Backoffice-medewerker | US-13; ontwerp B4        |
-| 4   | Backoffice maakt de facturen in het eigen programma: prijzen, materialen en btw komen van buiten de toepassing | Backoffice-medewerker | Tweede gesprek; A18; V61 |
+| 4   | Backoffice maakt de facturen in het eigen programma: prijzen, materialen en btw komen van buiten de toepassing | Backoffice-medewerker | Tweede gesprek; A18; V90 |
 | 5   | Backoffice markeert de taken als gefactureerd (kan ongedaan gemaakt worden)                                    | Backoffice-medewerker | US-14; ontwerp B1, B3    |
 
 ```mermaid
@@ -168,7 +170,7 @@ Mogelijke knelpunten die hieruit volgen, nog te bevestigen bij de klant (V4):
 ### Knelpunten bij de facturatie (versie 3)
 
 Wijziging 3 noemt geen knelpunt, enkel het gewenste resultaat ("automatisch, dagelijks, facturen opmaken").
-Wat volgt, leiden wij af uit het proces hierboven. Te bevestigen bij de klant (V61):
+Wat volgt, leiden wij af uit het proces hierboven. Te bevestigen bij de klant (V90):
 
 - Het factureren is handwerk: de uren uit de CSV worden overgenomen in een ander programma, en daar worden prijzen, materialen en btw toegevoegd (A60).
 - De gebruikte materialen staan hoogstens in de vrije notities van de afmelding. Ze kunnen vergeten worden bij het factureren, of verkeerd overgenomen (A61).
@@ -247,10 +249,11 @@ vervangen door de dagelijkse facturatie hieronder. De betekenis van **Gefacturee
 
 Bron: wijziging 3 (Jurgen, 21/12/2026): "op basis van gepresteerde tijd en eventuele bijkomende materialen
 (vermeld in de afgewerkte taak) moet er automatisch, dagelijks, facturen opgemaakt worden. Daarvoor is dus ook
-een prijsberekening nodig in de backend." De rest van dit proces is een voorstel (A60 tot A80).
+een prijsberekening nodig in de backend." De rest van dit proces is een voorstel (A60 tot A90).
 
-**Scopebeslissing (V60, beantwoord).** Jurgen koos op 21/12/2026 voor **optie B** (commentaar op issue #241):
-"Ons systeem moet alle factuurdata aanleveren (uitgevoerde werken, tijd, kosten) maar niet de facturatie zelf afhandelen."
+**Scopebeslissing (V60, beantwoord).** Jurgen koos op 21/12/2026 voor **optie B** (`2026-12-21-antwoorden-facturatie.txt`, ook op issue #241):
+"je suggestie is correct; ons systeem moet alle factuurdata aanleveren (uitgevoerde werken, tijd, kosten) maar niet de facturatie zelf afhandelen."
+Voor V61 antwoordde hij "Werk voorlopig met een bestand", voor V64 "21% BTW" (zelfde bron).
 
 De toepassing:
 
@@ -264,17 +267,20 @@ _Vervallen in versie 3.1_ (21/12/2026, reden: keuze voor optie B): **optie A** (
 en de vergelijkingstabel tussen beide opties. De stories die enkel bij optie A hoorden (US-68, US-69, US-70, US-73)
 zijn vervallen; zie hoofdstuk 7.
 
-| #   | Stap                                                                                                                                                      | Wie                      | Bron                         |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------- |
-| 1   | Technieker meldt af met gewerkte uren, notities en de **gebruikte materialen** (wat, hoeveel, eenheid)                                                    | Technieker               | Wijziging 3; A63             |
-| 2   | Backoffice kijkt uren en materialen na en corrigeert zo nodig                                                                                             | Backoffice-medewerker    | US-12, US-61; A64            |
-| 3   | Elke dag, op een vast moment, maakt de toepassing **conceptvoorstellen** van de afgewerkte taken die nog in geen voorstel staan                           | Toepassing (automatisch) | Wijziging 3; tijdstip: A66   |
-| 4   | De toepassing berekent per lijn de prijs: uren maal uurtarief, materialen maal prijs, plus **21 % btw** (V64)                                             | Toepassing (automatisch) | Wijziging 3; regels: V65–V73 |
-| 5   | Backoffice kijkt de conceptvoorstellen na, past ze zo nodig aan en keurt goed                                                                             | Backoffice-medewerker    | A67                          |
-| 6   | Backoffice **downloadt het exportbestand** met de goedgekeurde voorstellen; die krijgen daardoor status **Aangeleverd**                                   | Backoffice-medewerker    | V61 (beslist); A81           |
-| 7   | Backoffice (of boekhouder) leest het bestand in het pakket in; het pakket maakt, nummert en verstuurt de factuur (ook via Peppol als dat moet)            | Backoffice, pakket       | V60; V63; V90                |
-| 8   | Backoffice **bevestigt handmatig** dat de voorstellen in het pakket gefactureerd zijn; lukte het inlezen niet, dan zet ze het voorstel terug naar concept | Backoffice-medewerker    | US-76; A78, A79              |
-| 9   | Bij bevestiging krijgen de taken van het voorstel status **Gefactureerd**                                                                                 | Toepassing               | A69                          |
+| #   | Stap                                                                                                                                                                                                        | Wie                      | Bron                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------- |
+| 1   | Technieker meldt af met gewerkte uren, notities en de **gebruikte materialen** (wat, hoeveel, eenheid)                                                                                                      | Technieker               | Wijziging 3; A63                               |
+| 2   | Backoffice kijkt uren en materialen na en corrigeert zo nodig                                                                                                                                               | Backoffice-medewerker    | US-12, US-61; A64                              |
+| 3   | Elke dag, op een vast moment, maakt de toepassing **conceptvoorstellen** van de afgewerkte taken die na de startdatum afgemeld zijn en nog in geen lopend, gefactureerd of "niet factureren"-voorstel staan | Toepassing (automatisch) | Wijziging 3; tijdstip: A66; startdatum: A87    |
+| 4   | De toepassing berekent **op de server** per lijn de prijs (uren maal uurtarief, materialen maal prijs, met de prijzen die golden op de dag van het werk), en daarop **21 % btw** (V64, A65, A84)            | Toepassing (automatisch) | Wijziging 3 ("in de backend"); regels: V65–V73 |
+| 5   | Backoffice kijkt de conceptvoorstellen na, past ze zo nodig aan en keurt goed                                                                                                                               | Backoffice-medewerker    | A67                                            |
+| 6   | Backoffice **downloadt het exportbestand** met de goedgekeurde voorstellen; die krijgen daardoor status **Aangeleverd**                                                                                     | Backoffice-medewerker    | V61 (beslist); A81                             |
+| 7   | Backoffice (of boekhouder) leest het bestand in het pakket in; het pakket maakt, nummert en verstuurt de factuur (ook via Peppol als dat moet)                                                              | Backoffice, pakket       | V60; V63; V90                                  |
+| 8   | Backoffice **bevestigt handmatig** dat de voorstellen in het pakket gefactureerd zijn; lukte het inlezen niet, dan zet ze het voorstel terug naar concept                                                   | Backoffice-medewerker    | US-76; A78, A79                                |
+| 9   | Bij bevestiging krijgen de taken van het voorstel status **Gefactureerd**                                                                                                                                   | Toepassing               | A69                                            |
+| 10  | Wordt de factuur later in het pakket gecrediteerd, dan duidt de backoffice het voorstel aan als **Gecrediteerd** (eindstatus); de taken komen vrij voor een nieuw voorstel                                  | Backoffice-medewerker    | US-76 AC-5; V89                                |
+
+_Taken met status **Geannuleerd** (ontwerp, P2) komen nooit in een voorstel en worden nooit gefactureerd._
 
 _Gewijzigd in versie 3.2_: een automatische bevestiging of weigering door het pakket is **vervallen**: er is geen
 koppeling en dus geen terugmelding (V61, beslist door Jurgen op 21/12/2026 16:29).
@@ -289,7 +295,7 @@ sequenceDiagram
     Te->>T: Afmelden: uren, notities, materialen
     B->>T: Uren en materialen nakijken (zo nodig corrigeren)
     Note over T: Elke dag op een vast moment (A66)
-    T->>T: Prijzen berekenen (21 % btw), conceptvoorstellen maken
+    T->>T: Op de server: prijzen berekenen (21 % btw), conceptvoorstellen maken
     T-->>B: "Er staan 4 factuurvoorstellen klaar"
     B->>T: Voorstellen nakijken, aanpassen, goedkeuren
     B->>T: Exportbestand downloaden
@@ -301,34 +307,47 @@ sequenceDiagram
         T->>T: Taken op "Gefactureerd"
     else Inlezen mislukt of voorstel afgekeurd in het pakket
         B->>T: Voorstel terug naar concept, met reden
-        B->>T: Aanpassen, opnieuw goedkeuren en opnieuw exporteren
+        B->>T: Aanpassen, opnieuw goedkeuren (nieuwe versie) en opnieuw exporteren
+    end
+    opt Later: factuur gecrediteerd in het pakket
+        B->>T: Voorstel aanduiden als "Gecrediteerd", met reden
+        T->>T: Taken terug "te factureren"; volgende dagelijkse run maakt een nieuw voorstel
     end
 ```
 
 ### Status van een factuurvoorstel (voorstel, A68)
 
-_Gewijzigd in versie 3.1_: de factuurstatussen van optie A (Definitief, Verzonden, Gecrediteerd) zijn **vervallen**.
+_Gewijzigd in versie 3.1_: de factuurstatussen van optie A (Definitief, Verzonden) zijn **vervallen**.
 _Gewijzigd in versie 3.2_: de status **Geweigerd** is **vervallen** (er komt geen antwoord van het pakket); de backoffice zet
 een voorstel dat niet ingelezen kon worden zelf terug naar Concept.
+_Gewijzigd in versie 3.3_ (review #242): **één model voor een creditnota**: het voorstel krijgt de eindstatus
+**Gecrediteerd** en blijft afgesloten; de terugweg Gefactureerd → Concept is **vervallen**. Nieuw: de eindstatus
+**Niet factureren**. Elk voorstel heeft een vast **voorstelnummer** en een **versie** (A83).
 
-| Status            | Betekenis                                                                                                                                       | Wie zet deze status                |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| **Concept**       | Automatisch klaargezet of aangepast; kan gewijzigd of verwijderd worden                                                                         | Toepassing (dagelijks), backoffice |
-| **Goedgekeurd**   | Nagekeken en goedgekeurd; klaar om te exporteren; kan niet meer gewijzigd worden (enkel teruggezet naar Concept zolang het niet aangeleverd is) | Backoffice                         |
-| **Aangeleverd**   | Opgenomen in een gedownload exportbestand; wacht op de handmatige bevestiging                                                                   | Toepassing (bij het downloaden)    |
-| **Gefactureerd**  | De backoffice bevestigde handmatig dat het in het pakket gefactureerd is                                                                        | Backoffice                         |
-| ~~**Geweigerd**~~ | _Vervallen in 3.2_                                                                                                                              | —                                  |
+| Status              | Betekenis                                                                                                                                                                       | Wie zet deze status                | Eindstatus?                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Concept**         | Automatisch klaargezet of aangepast; prijzen worden herberekend bij elke wijziging (A65); kan gewijzigd of verwijderd worden                                                    | Toepassing (dagelijks), backoffice | Nee                                                                                       |
+| **Goedgekeurd**     | Nagekeken en goedgekeurd; prijzen vastgezet (A80); klaar om te exporteren; kan niet meer gewijzigd worden (enkel teruggezet naar Concept zolang het niet aangeleverd is)        | Backoffice                         | Nee                                                                                       |
+| **Aangeleverd**     | Opgenomen in een gedownload exportbestand, met voorstelnummer en versie; wacht op de handmatige bevestiging                                                                     | Toepassing (bij het downloaden)    | Nee                                                                                       |
+| **Gefactureerd**    | De backoffice bevestigde handmatig dat het in het pakket gefactureerd is                                                                                                        | Backoffice                         | Nee (enkel nog naar Gecrediteerd)                                                         |
+| **Gecrediteerd**    | _Nieuw in 3.3_: de factuur is in het pakket gecrediteerd. Het voorstel blijft afgesloten en ongewijzigd; de taken komen vrij voor een **nieuw** voorstel (nieuw voorstelnummer) | Backoffice, met reden              | **Ja**                                                                                    |
+| **Niet factureren** | _Nieuw in 3.3_: de backoffice besliste dat dit werk niet gefactureerd wordt (bv. garantie, gratis nazicht). De taak komt **niet** automatisch opnieuw in een voorstel           | Backoffice, met reden              | **Ja** (A90: enkel ongedaan te maken met "Toch factureren", wat een nieuw voorstel maakt) |
+| ~~**Geweigerd**~~   | _Vervallen in 3.2_                                                                                                                                                              | —                                  | —                                                                                         |
 
 ```mermaid
 flowchart LR
     C[Concept] -->|backoffice keurt goed| G[Goedgekeurd]
-    C -->|backoffice verwijdert<br/>of niet factureren| X[Weg]
+    C -->|backoffice verwijdert:<br/>taak terug te factureren| X[Weg]
+    C -->|niet factureren, met reden| N[Niet factureren<br/>eindstatus]
     G -->|terug naar concept,<br/>zolang niet aangeleverd| C
     G -->|exportbestand downloaden| A[Aangeleverd]
     A -->|backoffice bevestigt<br/>handmatig| F[Gefactureerd]
-    A -->|inlezen mislukt:<br/>backoffice zet terug, met reden| C
-    F -->|creditnota in het pakket,<br/>backoffice zet terug V89| C
+    A -->|inlezen mislukt: terugzetten,<br/>met reden, versie +1| C
+    F -->|creditnota in het pakket,<br/>met reden| K[Gecrediteerd<br/>eindstatus]
 ```
+
+Na **Gecrediteerd** of **"Toch factureren"** vanuit Niet factureren komt de taak terug als "te factureren" en maakt de
+volgende dagelijkse run een **nieuw** voorstel, met een nieuw voorstelnummer. Het oude voorstel blijft zoals het was.
 
 **Wat als de factuur in het pakket anders is dan het voorstel?** Het boekhoudpakket is de bron van de echte factuur.
 Wijzigt iemand daar een bedrag of een lijn, of past de boekhouder het btw-tarief aan, dan weet de toepassing dat niet en
@@ -338,10 +357,14 @@ uit het pakket. Bij de handmatige bevestiging kan de backoffice het factuurnumme
 ### Wat verandert er aan de taakstatus Gefactureerd (A69)
 
 - **Vandaag** zet de backoffice de status zelf, en kan ze die ongedaan maken (US-14).
-- **Versie 3.2**: een taak wordt **Gefactureerd** als de backoffice het voorstel waarin ze staat **handmatig bevestigt**
-  (US-76). Zolang ze in een voorstel staat (Concept, Goedgekeurd, Aangeleverd), blijft ze **Afgewerkt**, maar is ze
-  "in een voorstel", zodat ze niet twee keer aangeleverd wordt. Wordt de factuur in het pakket gecrediteerd, dan zet de
-  backoffice de taak handmatig terug (V89). Zie US-14 (gewijzigd) en US-76.
+- **Versie 3.3**: een taak wordt **Gefactureerd** als de backoffice het voorstel waarin ze staat **handmatig bevestigt**
+  (US-76). Zolang ze in een lopend voorstel staat (Concept, Goedgekeurd, Aangeleverd), blijft ze **Afgewerkt**, maar is ze
+  "in een voorstel": ze komt niet in een tweede voorstel en kan niet met US-14 handmatig op Gefactureerd gezet worden
+  (US-14 AC-7). Staat ze in een voorstel met **Niet factureren**, dan blijft ze Afgewerkt maar komt ze niet meer
+  automatisch in een voorstel. Wordt de factuur in het pakket gecrediteerd, dan krijgt het voorstel de eindstatus
+  **Gecrediteerd** en staat de taak terug op Afgewerkt, klaar voor een nieuw voorstel (US-76 AC-5). Zie US-14 en US-76.
+- Taken die vóór de **startdatum** van de facturatie afgemeld zijn, komen nooit in een voorstel (A87); die factureert de
+  klant zoals vandaag (US-13, US-14).
 - De technieker blijft voor Gefactureerd "Afgewerkt" zien (ontwerp, T1).
 
 ---
@@ -370,7 +393,7 @@ Voorstel voor de eerste versie (A5, A15). Nog te bevestigen door de klant (V6, V
 - Als de backoffice-medewerker afwezig is, neemt de zaakvoerder over. Die heeft dezelfde rechten.
 - Als een technieker ziek is, wijst de backoffice zijn taken toe aan een andere technieker (US-04).
 
-### Rechten voor de facturatie (versie 3.2, voorstel: A67, A72; te bevestigen: V81)
+### Rechten voor de facturatie (versie 3.3, voorstel: A67, A72; te bevestigen: V81)
 
 _Gewijzigd in versie 3_: de rijen "Gewerkte uren wijzigen na afmelding", "Afgewerkte taken exporteren" en
 "Taak markeren als gefactureerd" hierboven gelden zoals aangepast in US-12, US-13 en US-14.
@@ -391,7 +414,15 @@ bedrijfsgegevens zijn **vervallen**; dat gebeurt in het boekhoudpakket, met de r
 | Exportbestand voor het pakket downloaden (aanleveren)                                     | Ja (_gewijzigd in 3.2_: enkel via het exportbestand)                           | Nee                                | **Nee** (_gewijzigd in 3.2_: geen automatisch aanleveren) |
 | Aangeleverd voorstel wijzigen                                                             | **Nee**; enkel na terugzetten naar concept, met reden (US-76)                  | Nee                                | Nee                                                       |
 | Voorstel handmatig als gefactureerd bevestigen, of terugzetten                            | Ja, met reden bij terugzetten (US-76)                                          | Nee                                | Nee (_gewijzigd in 3.2_: geen antwoord van het pakket)    |
+| Voorstel aanduiden als Gecrediteerd of Niet factureren (_nieuw in 3.3_)                   | Ja, met reden (US-67 AC-5, US-76 AC-5)                                         | Nee                                | Nee                                                       |
+| Startdatum van de facturatie instellen (_nieuw in 3.3_)                                   | Nee: Jurgen bij de ingebruikname (A87, V92)                                    | Nee                                | —                                                         |
+| De dagelijkse run starten (_nieuw in 3.3_)                                                | Enkel opnieuw starten na een mislukking (US-66 AC-6)                           | Nee                                | Ja, de geplande start; **nooit anoniem** (Bijlage A)      |
 | ~~Factuur definitief maken, nummeren, versturen, crediteren; bedrijfsgegevens instellen~~ | _Vervallen in versie 3.1_: in het boekhoudpakket                               | —                                  | —                                                         |
+
+**Technieker en de facturatieschermen** (_nieuw in 3.3_, review #242; volgens ADR-0010). Opent een technieker
+"Te factureren", een voorstel, de tarieven, de materiaalprijzen of het exportbestand via een rechtstreekse URL, dan krijgt
+hij de gewone **"niet gevonden"-pagina (HTTP 404)**, dezelfde als voor een pagina die niet bestaat. Zo verraadt de
+toepassing niet dat het voorstel bestaat. Een niet aangemelde bezoeker gaat naar de aanmeldpagina, zoals vandaag.
 
 **Vervanging bij afwezigheid voor de facturatie.** Is wie goedkeurt afwezig, dan blijven de conceptvoorstellen
 gewoon staan tot iemand met dezelfde rechten ze nakijkt. Er gaat niets automatisch weg (A67). Bij A15 (zaakvoerder
@@ -414,6 +445,8 @@ op andere branches). Gewijzigd: **US-05**, **US-12**, **US-13**, **US-14**.
 US-61, US-65, US-66, US-67, US-71 (wordt Must), US-72, US-74; **nieuw** US-76.
 **Versie 3.2** (V61: exportbestand; V64: 21 % btw; 21/12/2026 16:29): **gewijzigd** US-14, US-62, US-63, US-65, US-66,
 US-67, US-71, US-72, US-74, US-75, US-76. Geen nieuwe of vervallen stories.
+**Versie 3.3** (review #242): **gewijzigd** US-12, US-14, US-60, US-61, US-62, US-63, US-65, US-66, US-67, US-71, US-72,
+US-74, US-75, US-76. Geen nieuwe of vervallen stories.
 Volgorde in de flow: US-05 + **US-60**, **US-61**, US-12, **US-66**, **US-63**, **US-67**, **US-71**, **US-76**.
 Voorwaarden vooraf: **US-62**, **US-65**.
 
@@ -612,9 +645,12 @@ _Gewijzigd in versie 3_: een correctie verandert nu ook een bedrag. AC-3 blijft.
 - **US-12 AC-4** _(gewijzigd in 3.1)_ **Gegeven** een afgewerkte taak die in een **conceptvoorstel** staat
   **Wanneer** ik de uren corrigeer
   **Dan** wordt de lijn met de uren in het conceptvoorstel opnieuw berekend, en zie ik in het voorstel dat de uren gewijzigd zijn.
-- **US-12 AC-5** _(gewijzigd in 3.1)_ **Gegeven** een taak in een **goedgekeurd, aangeleverd of gefactureerd** voorstel
+- **US-12 AC-5** _(gewijzigd in 3.3)_ **Gegeven** een taak in een **goedgekeurd, aangeleverd of gefactureerd** voorstel
   **Wanneer** ik de uren probeer te wijzigen
-  **Dan** kan dat niet, en krijg ik de uitleg dat een fout op de factuur in het boekhoudpakket rechtgezet wordt (bv. met een creditnota), of dat een goedgekeurd voorstel eerst terug naar concept moet.
+  **Dan** kan dat niet, en krijg ik de uitleg dat een goedgekeurd voorstel eerst terug naar concept moet, of dat een fout op een gefactureerde factuur in het pakket rechtgezet wordt met een creditnota, waarna ik het voorstel als **Gecrediteerd** aanduid (US-76 AC-5) en de taak weer gecorrigeerd kan worden.
+- **US-12 AC-6** _(nieuw in 3.3)_ **Gegeven** ik corrigeer de uren
+  **Wanneer** ik bewaar
+  **Dan** stuurt het formulier enkel de nieuwe uren en de reden; bedragen worden op de server opnieuw berekend (Bijlage A, "Prijsberekening in de backend").
 
 ### US-13 Afgewerkte taken exporteren voor facturatie (Must) _nieuw_
 
@@ -662,12 +698,18 @@ een overgangsperiode (V84). Voor taken in een voorstel gebeurt markeren en terug
 - **US-14 AC-4** _(gewijzigd in 3.2)_ **Gegeven** een taak in een voorstel dat de backoffice als gefactureerd bevestigde
   **Wanneer** ik de taak open
   **Dan** zie ik status "Gefactureerd", het factuurnummer (als de backoffice het invulde) en een link naar het voorstel.
-- **US-14 AC-5** _(gewijzigd in 3.1)_ **Gegeven** een gefactureerde taak waarvan de factuur in het pakket gecrediteerd werd
-  **Wanneer** ik het voorstel terugzet met een reden (US-76 AC-5)
-  **Dan** staat de taak terug op "Afgewerkt" en kan ze opnieuw in een voorstel komen. Een losse knop "Markering ongedaan maken" is er voor zulke taken niet.
-- **US-14 AC-6** _(gewijzigd in 3.2)_ **Gegeven** een taak die in een voorstel staat (Concept, Goedgekeurd of Aangeleverd)
+- **US-14 AC-5** _(gewijzigd in 3.3)_ **Gegeven** een gefactureerde taak waarvan de factuur in het pakket gecrediteerd werd
+  **Wanneer** ik het voorstel als **Gecrediteerd** aanduid met een reden (US-76 AC-5)
+  **Dan** staat de taak terug op "Afgewerkt" en kan ze in een **nieuw** voorstel komen; het gecrediteerde voorstel blijft afgesloten. Een losse knop "Markering ongedaan maken" is er voor zulke taken niet.
+- **US-14 AC-6** _(gewijzigd in 3.3)_ **Gegeven** een taak die in een lopend voorstel staat (Concept, Goedgekeurd of Aangeleverd), in een gefactureerd voorstel, of in een voorstel met "Niet factureren"
   **Wanneer** de dagelijkse facturatie loopt
   **Dan** komt die taak niet in een tweede voorstel.
+- **US-14 AC-7** _(nieuw in 3.3)_ **Gegeven** een afgewerkte taak die in een lopend voorstel staat (Concept, Goedgekeurd of Aangeleverd)
+  **Wanneer** ik ze aanvink om met AC-1 "Markeer als gefactureerd" te kiezen
+  **Dan** kan dat niet: de taak is niet aan te vinken, en de melding zegt "Deze taak zit in factuurvoorstel V-… en wordt via dat voorstel gefactureerd." Ook de server weigert het, als het verzoek toch binnenkomt.
+- **US-14 AC-8** _(nieuw in 3.3)_ **Gegeven** een taak met status **Geannuleerd**
+  **Wanneer** de dagelijkse facturatie loopt of ik markeer als gefactureerd
+  **Dan** komt de taak nooit in een voorstel en kan ze niet als gefactureerd gemarkeerd worden.
 
 ### US-60 Materialen registreren bij het afmelden (Must) _nieuw in versie 3_
 
@@ -677,15 +719,15 @@ Bron: wijziging 3, 21/12/2026 ("eventuele bijkomende materialen (vermeld in de a
 - **US-60 AC-1** **Gegeven** ik meld een opgepikte taak af
   **Wanneer** ik "Materiaal toevoegen" kies, een materiaal uit de lijst zoek en kies, en een aantal invul
   **Dan** staat het materiaal met aantal en eenheid (bv. "2 stuks", "1,5 meter") in de afmelding.
-- **US-60 AC-2** **Gegeven** het materiaal staat niet in de lijst
+- **US-60 AC-2** _(gewijzigd in 3.3)_ **Gegeven** het materiaal staat niet in de lijst
   **Wanneer** ik "Ander materiaal" kies
-  **Dan** kan ik een korte omschrijving, een aantal en een eenheid invullen; de backoffice vult de prijs later in (US-61).
+  **Dan** kan ik een korte omschrijving (hoogstens 200 tekens, A85), een aantal en een eenheid invullen; de backoffice vult de prijs later in (US-61). De omschrijving is **door de technieker getypte tekst** en komt in het voorstel en het exportbestand; ze wordt daarom behandeld als onbetrouwbare invoer (Bijlage A, "Exportbestand en CSV-injectie").
 - **US-60 AC-3** **Gegeven** ik heb geen materiaal gebruikt
   **Wanneer** ik afmeld zonder materialen
   **Dan** lukt dat; materialen zijn niet verplicht ("eventuele", wijziging 3).
 - **US-60 AC-4** **Gegeven** ik vul een aantal in
-  **Wanneer** het aantal nul, negatief of onrealistisch hoog is (grens: V70)
-  **Dan** krijg ik een melding en wordt er niets bewaard.
+  **Wanneer** het aantal nul, negatief, hoger dan 999,99 of met meer dan 2 decimalen is (grenzen: A85, te bevestigen in V70)
+  **Dan** krijg ik een melding en wordt er niets bewaard; ook de server controleert dit.
 - **US-60 AC-5** **Gegeven** ik ben technieker
   **Wanneer** ik materialen kies of mijn afgewerkte taak bekijk
   **Dan** zie ik geen prijzen of bedragen (A72).
@@ -713,33 +755,42 @@ Bron: volgt uit wijziging 3 en het patroon van US-12; A64.
 - **US-61 AC-4** _(gewijzigd in 3.1)_ **Gegeven** een taak in een goedgekeurd, aangeleverd of gefactureerd voorstel
   **Wanneer** ik de materialen probeer te wijzigen
   **Dan** kan dat niet (zie US-12 AC-5).
+- **US-61 AC-5** _(nieuw in 3.3)_ **Gegeven** ik vul een prijs in voor "ander materiaal" of corrigeer een aantal
+  **Wanneer** de prijs negatief is, hoger dan € 10 000,00 per eenheid, of meer dan 2 decimalen heeft, of het aantal buiten de grenzen van US-60 AC-4 valt (A85)
+  **Dan** krijg ik een melding en wordt er niets bewaard; de server controleert dezelfde grenzen.
 
 ### US-62 Uurtarieven en materiaallijst beheren (Must) _nieuw in versie 3_
 
 **Als** backoffice-medewerker (of zaakvoerder) **wil ik** de uurtarieven en de materiaallijst met prijzen beheren **zodat** de toepassing de juiste prijzen berekent.
 Bron: wijziging 3 ("prijsberekening"). Welke tarieven er zijn en wie ze beheert: V65 tot V73, V81. Voorlopig: A65.
 
-- **US-62 AC-1** **Gegeven** ik ben aangemeld als backoffice-medewerker
-  **Wanneer** ik het uurtarief invul (bedrag in euro, exclusief btw) en bewaar
-  **Dan** gebruikt de toepassing dat tarief voor alle **nieuwe** prijsberekeningen vanaf dat moment.
-- **US-62 AC-2** **Gegeven** een materiaallijst
-  **Wanneer** ik een materiaal toevoeg met omschrijving, eenheid en verkoopprijs per eenheid (exclusief btw)
+_Gewijzigd in versie 3.3_: prijzen krijgen een datum **"geldig vanaf"** (ook materiaalprijzen), elke prijsversie wordt
+bewaard (A86), conceptvoorstellen worden automatisch herberekend (A65), en er zijn grenzen op bedragen (A85).
+
+- **US-62 AC-1** _(gewijzigd in 3.3)_ **Gegeven** ik ben aangemeld als backoffice-medewerker
+  **Wanneer** ik het uurtarief invul (bedrag in euro, exclusief btw) met een datum "geldig vanaf" en bewaar
+  **Dan** gebruikt de toepassing dat tarief voor taken die op of na die datum afgemeld zijn (A65).
+- **US-62 AC-2** _(gewijzigd in 3.3)_ **Gegeven** een materiaallijst
+  **Wanneer** ik een materiaal toevoeg met omschrijving, eenheid en verkoopprijs per eenheid (exclusief btw) met een datum "geldig vanaf"
   **Dan** kan de technieker het kiezen bij het afmelden (US-60).
 - **US-62 AC-3** **Gegeven** een materiaal dat niet meer gebruikt wordt
   **Wanneer** ik het uitschakel
   **Dan** verschijnt het niet meer in de keuzelijst van de technieker, maar blijft het zichtbaar op oude taken en voorstellen.
-- **US-62 AC-4** _(gewijzigd in 3.1)_ **Gegeven** ik wijzig een prijs of tarief
+- **US-62 AC-4** _(gewijzigd in 3.3)_ **Gegeven** ik wijzig een prijs of tarief
   **Wanneer** ik bewaar
-  **Dan** veranderen goedgekeurde, aangeleverde en gefactureerde voorstellen niet, en wordt de wijziging vastgelegd met oude en nieuwe waarde, wie en wanneer (US-74).
-- **US-62 AC-5** _(gewijzigd in 3.1)_ **Gegeven** er staan conceptvoorstellen klaar
-  **Wanneer** ik een prijs wijzig
-  **Dan** krijg ik de vraag of de bestaande conceptvoorstellen herberekend moeten worden (A65).
+  **Dan** wordt een **nieuwe prijsversie** bewaard met "geldig vanaf", wie en wanneer; de vorige versie blijft bewaard (A86). Goedgekeurde, aangeleverde, gefactureerde en afgesloten voorstellen veranderen niet.
+- **US-62 AC-5** _(gewijzigd in 3.3)_ **Gegeven** er staan conceptvoorstellen klaar voor taken die op of na de nieuwe "geldig vanaf"-datum afgemeld zijn
+  **Wanneer** ik de prijs bewaar
+  **Dan** worden die conceptvoorstellen automatisch herberekend, en zie ik hoeveel concepten aangepast werden. Een prijs die de backoffice in een concept met de hand aanpaste (US-67 AC-2), blijft staan.
+- **US-62 AC-6** **Gegeven** ik ben technieker
+  **Wanneer** ik de tarieven of de prijzen van de materiaallijst probeer te openen
+  **Dan** kan dat niet (zie hoofdstuk 6: gewone 404).
 - **US-62 AC-7** _(nieuw in 3.1, gewijzigd in 3.2)_ **Gegeven** het boekhoudpakket werkt met eigen artikelcodes (V90)
   **Wanneer** ik een materiaal of het uurtarief beheer
   **Dan** kan ik de bijbehorende code van het pakket invullen, zodat die in het exportbestand komt. (Btw-codes vervallen: er is één tarief, A82.)
-- **US-62 AC-6** **Gegeven** ik ben technieker
-  **Wanneer** ik de tarieven of de prijzen van de materiaallijst probeer te openen
-  **Dan** kan dat niet.
+- **US-62 AC-8** _(nieuw in 3.3)_ **Gegeven** ik vul een uurtarief of materiaalprijs in
+  **Wanneer** de prijs negatief is, € 0,00, hoger dan € 10 000,00, of meer dan 2 decimalen heeft (A85)
+  **Dan** krijg ik een melding en wordt er niets bewaard; de server controleert dezelfde grenzen.
 
 ### US-63 Prijs van een afgewerkte taak berekenen (Must) _nieuw in versie 3_
 
@@ -747,6 +798,8 @@ Bron: wijziging 3 ("prijsberekening"). Welke tarieven er zijn en wie ze beheert:
 Bron: wijziging 3 ("Daarvoor is dus ook een prijsberekening nodig in de backend"). Rekenregels: voorlopig A65; te bevestigen in V65 tot V73. Btw: **één tarief van 21 %** (V64, beslist door Jurgen op 21/12/2026 16:29; A82).
 
 _Gewijzigd in versie 3.2_: AC-2 en AC-3 (btw-keuze per taak of klant) zijn vervangen door één vast tarief.
+_Gewijzigd in versie 3.3_ (review #242): de berekening gebeurt **enkel op de server** (AC-7), met een vaste afrondingsregel
+(A84, AC-4) en de prijzen die golden op de dag van het werk (A65, AC-8).
 
 - **US-63 AC-1** **Gegeven** een afgewerkte taak met 1u30 gewerkt (na correctie), een uurtarief van € 60,00 en 2 stuks van een materiaal van € 12,50
   **Wanneer** de prijs berekend wordt
@@ -757,15 +810,21 @@ _Gewijzigd in versie 3.2_: AC-2 en AC-3 (btw-keuze per taak of klant) zijn verva
 - **US-63 AC-3** _(gewijzigd in 3.2)_ **Gegeven** een klant waarvoor in werkelijkheid een ander tarief of verlegging geldt
   **Wanneer** het voorstel gemaakt wordt
   **Dan** rekent de toepassing toch 21 %; het tarief wordt in het boekhoudpakket aangepast (A82). De toepassing biedt geen keuze voor 6 % of verlegging.
-- **US-63 AC-4** **Gegeven** bedragen met centen
-  **Wanneer** er gerekend wordt
-  **Dan** wordt elk bedrag op de cent juist berekend en volgens een vaste, beschreven afrondingsregel afgerond (voorstel: A82, Bijlage A), zodat dezelfde taak altijd hetzelfde bedrag geeft.
+- **US-63 AC-4** _(gewijzigd in 3.3)_ **Gegeven** een taak met 0u15 gewerkt aan een uurtarief van € 55,55 en 1,5 meter materiaal aan € 12,33 per meter
+  **Wanneer** de prijs berekend wordt (afrondingsregel A84: elk lijnbedrag op de cent, halve cent naar boven; btw op het totaal van de lijnen, op de cent, halve cent naar boven)
+  **Dan** is de lijn arbeid 0,25 × € 55,55 = € 13,8875, afgerond **€ 13,89**; de lijn materiaal 1,5 × € 12,33 = € 18,495, afgerond **€ 18,50**; het totaal exclusief btw **€ 32,39**; de btw 21 % × € 32,39 = € 6,8019, afgerond **€ 6,80**; het totaal inclusief btw **€ 39,19**. Dezelfde taak geeft altijd hetzelfde bedrag. _(Rekenvoorbeeld, geen tarief van de klant.)_
 - **US-63 AC-5** **Gegeven** de uren
   **Wanneer** de prijs berekend wordt
   **Dan** worden de uren gebruikt zoals ingevuld of gecorrigeerd, zonder afronding, tot klantvraag #53 en V69 beantwoord zijn.
 - **US-63 AC-6** **Gegeven** een verplaatsing
   **Wanneer** de prijs berekend wordt
   **Dan** wordt er geen verplaatsing aangerekend (A16), tenzij V67 anders beslist.
+- **US-63 AC-7** _(nieuw in 3.3)_ **Gegeven** een scherm waarop een voorstel, een prijs of een aantal bewaard wordt
+  **Wanneer** het formulier naar de server gaat
+  **Dan** stuurt het enkel invoer (aantallen, eenheidsprijzen, omschrijvingen, reden), **nooit** lijnbedragen, btw of totalen. Stuurt een verzoek toch zulke waarden mee, dan negeert de server ze en berekent hij alles zelf; een test bewijst dat.
+- **US-63 AC-8** _(nieuw in 3.3)_ **Gegeven** een uurtarief van € 60,00 geldig vanaf 01/01 en € 65,00 geldig vanaf 01/03, en een taak afgemeld op 28/02 die op 02/03 in een concept komt
+  **Wanneer** de prijs berekend wordt
+  **Dan** gebruikt de toepassing € 60,00: de prijs die gold op de **dag van het werk** (dag van afmelden), niet die van de dag van berekenen (A65).
 
 ### US-64 Klantspecifieke tarieven en kortingen (Could) _nieuw in versie 3_
 
@@ -782,9 +841,9 @@ Bron: niet in de input; enkel als de klant dit nodig heeft (V71, V72). Niet in d
 ### US-65 Facturatiegegevens van de klant (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
 **Als** backoffice-medewerker **wil ik** bij een klant de gegevens bijhouden die het boekhoudpakket nodig heeft om te factureren **zodat** het voorstel juist is en in het pakket bij de juiste klant terechtkomt.
-Bron: volgt uit wijziging 3. _Gewijzigd in 3.1_: welke gegevens nodig zijn, bepaalt vooral het pakket (V61, V83); V62 is vervallen. Voorlopig: A76.
+Bron: volgt uit wijziging 3. _Gewijzigd in 3.1_: welke gegevens nodig zijn, bepaalt vooral het pakket (V90, V83); V62 is vervallen. Voorlopig: A76.
 
-_Versie 3.1_: AC-3 (facturatie-e-mailadres) is **vervallen** als het pakket dat adres al kent (versturen gebeurt in het pakket, US-70 vervallen); te bevestigen in V83. Erbij komt AC-6.
+_Versie 3.1, verduidelijkt in 3.3_: AC-3 (facturatie-e-mailadres) is **vervallen**, omdat het pakket de factuur verstuurt (US-70 vervallen). Moet het e-mailadres toch in het exportbestand staan, dan volgt dat uit V83. Erbij komt AC-6.
 
 - **US-65 AC-1** **Gegeven** een klant
   **Wanneer** ik de klant bewerk
@@ -809,9 +868,15 @@ _Versie 3.1_: AC-3 (facturatie-e-mailadres) is **vervallen** als het pakket dat 
 **Als** backoffice-medewerker **wil ik** dat de toepassing elke dag automatisch factuurvoorstellen opmaakt van de afgewerkte taken **zodat** er snel en zonder overtypen gefactureerd wordt.
 Bron: wijziging 3 ("automatisch, dagelijks, facturen opgemaakt"); _gewijzigd in 3.1_: de toepassing maakt **voorstellen**, het pakket de factuur (V60, optie B). Tijdstip: A66, V80. Bundeling: A70, V74. Concept eerst: A67.
 
-- **US-66 AC-1** **Gegeven** er zijn vandaag drie taken afgemeld die nog in geen voorstel staan
+- **US-66 AC-1** _(gewijzigd in 3.3)_ **Gegeven** er zijn vandaag drie taken afgemeld (na de startdatum, A87) die nog in geen voorstel staan
   **Wanneer** de dagelijkse facturatie loopt (A66)
-  **Dan** staan er drie **conceptvoorstellen** klaar (één per taak, A70), elk met de berekende prijs (US-63).
+  **Dan** staan er drie **conceptvoorstellen** klaar (één per taak, A70), elk met een eigen **voorstelnummer**, versie 1, en de berekende prijs (US-63).
+- **US-66 AC-8** _(nieuw in 3.3)_ **Gegeven** een taak die vóór de startdatum van de facturatie afgemeld werd, een geannuleerde taak, of een taak in een voorstel met "Niet factureren"
+  **Wanneer** de dagelijkse facturatie loopt
+  **Dan** komt die taak in geen enkel voorstel.
+- **US-66 AC-9** _(nieuw in 3.3)_ **Gegeven** de dagelijkse run wordt gestart door iets anders dan de geplande start of een aangemelde backoffice-gebruiker (bv. een anonieme oproep van het startadres, of een oproep zonder het juiste geheim)
+  **Wanneer** die oproep binnenkomt
+  **Dan** start de run niet, wordt er niets gemaakt, en wordt de weigering vastgelegd (Bijlage A, "Dagelijkse run").
 - **US-66 AC-2** **Gegeven** de dagelijkse facturatie liep gisteren niet (bv. storing)
   **Wanneer** ze vandaag loopt
   **Dan** worden ook de taken van gisteren meegenomen, en geen enkele taak komt in twee voorstellen.
@@ -826,12 +891,12 @@ Bron: wijziging 3 ("automatisch, dagelijks, facturen opgemaakt"); _gewijzigd in 
   **Dan** is er **niets** aan het boekhoudpakket aangeleverd (A67).
 - **US-66 AC-6** **Gegeven** de dagelijkse facturatie loopt vast of mislukt
   **Wanneer** ik mij aanmeld
-  **Dan** zie ik dat ze niet gelukt is en kan ik ze opnieuw starten; Jurgen krijgt een melding (A66).
+  **Dan** zie ik dat ze niet gelukt is en kan ik ze opnieuw starten; Jurgen krijgt een melding per e-mail (A66, A89).
 - **US-66 AC-7** **Gegeven** een taak die afgemeld werd ná het tijdstip van de dagelijkse facturatie
   **Wanneer** de facturatie de volgende dag loopt
   **Dan** komt de taak dan in een conceptvoorstel.
 
-### US-67 Factuurvoorstel nakijken, aanpassen en goedkeuren (Must) _nieuw in versie 3, gewijzigd in 3.1_
+### US-67 Factuurvoorstel nakijken, aanpassen en goedkeuren (Must) _nieuw in versie 3, gewijzigd in 3.1 en 3.3_
 
 **Als** backoffice-medewerker (of zaakvoerder) **wil ik** de conceptvoorstellen nakijken, aanpassen en goedkeuren **zodat** er geen fout naar het boekhoudpakket en de klant gaat.
 Bron: volgt uit wijziging 3; goedkeuring vóór aanleveren: A67. Wie goedkeurt: V81.
@@ -839,24 +904,36 @@ Bron: volgt uit wijziging 3; goedkeuring vóór aanleveren: A67. Wie goedkeurt: 
 - **US-67 AC-1** **Gegeven** er staan conceptvoorstellen klaar
   **Wanneer** ik het overzicht "Te factureren" open
   **Dan** zie ik per voorstel de klant, de taak (taaknummer, datum, soort werk), het totaal exclusief en inclusief btw, en eventuele problemen.
-- **US-67 AC-2** **Gegeven** een conceptvoorstel
+- **US-67 AC-2** _(gewijzigd in 3.3)_ **Gegeven** een conceptvoorstel
   **Wanneer** ik een lijn toevoeg, wijzig of schrap (bv. een verplaatsing of een vergeten werk) en bewaar
-  **Dan** worden de totalen en de btw opnieuw berekend.
+  **Dan** berekent de **server** de lijnbedragen, de btw en de totalen opnieuw (US-63 AC-7); het formulier stuurt enkel omschrijving, aantal, eenheid en eenheidsprijs.
+- **US-67 AC-8** _(nieuw in 3.3)_ **Gegeven** ik vul in een concept een eenheidsprijs of aantal in
+  **Wanneer** de eenheidsprijs negatief is (behalve op een lijn die uitdrukkelijk als **korting** aangeduid is, US-64), hoger dan € 10 000,00, of meer dan 2 decimalen heeft, of het aantal 0, negatief of hoger dan 999,99 is (A85)
+  **Dan** krijg ik een melding en wordt er niets bewaard; de server controleert dezelfde grenzen. Een kortingslijn kan het totaal nooit onder € 0,00 brengen.
 - **US-67 AC-3** _(gewijzigd in 3.1)_ **Gegeven** een conceptvoorstel zonder problemen
   **Wanneer** ik "Goedkeuren" kies en bevestig
   **Dan** krijgt het status "Goedgekeurd" en is het klaar om aan te leveren aan het pakket (US-71). Het krijgt **geen** factuurnummer.
 - **US-67 AC-4** _(gewijzigd in 3.2)_ **Gegeven** een conceptvoorstel met een probleem (ontbrekende prijs of klantgegeven)
   **Wanneer** ik "Goedkeuren" kies
   **Dan** kan dat niet, en zie ik wat ik eerst moet invullen.
-- **US-67 AC-5** **Gegeven** een conceptvoorstel dat niet gefactureerd mag worden (bv. garantie, gratis nazicht)
+- **US-67 AC-5** _(gewijzigd in 3.3)_ **Gegeven** een conceptvoorstel dat niet gefactureerd mag worden (bv. garantie, gratis nazicht)
+  **Wanneer** ik "Niet factureren" kies en een reden invul
+  **Dan** krijgt het voorstel de eindstatus **Niet factureren**, blijft het met de reden zichtbaar, en komt de taak **niet** automatisch opnieuw in een voorstel (V78, A90).
+- **US-67 AC-9** _(nieuw in 3.3)_ **Gegeven** een conceptvoorstel dat per vergissing gemaakt is
   **Wanneer** ik "Voorstel verwijderen" kies en een reden invul
-  **Dan** verdwijnt het voorstel, staat de taak terug als "te factureren" of, als ik "Niet factureren" kies, als afgesloten zonder factuur (V78).
+  **Dan** verdwijnt het concept en staat de taak terug als "te factureren"; de volgende dagelijkse run maakt een nieuw voorstel. Het voorstelnummer wordt niet hergebruikt.
+- **US-67 AC-10** _(nieuw in 3.3)_ **Gegeven** een voorstel met status Niet factureren
+  **Wanneer** ik "Toch factureren" kies en een reden invul
+  **Dan** blijft dat voorstel afgesloten, en komt de taak terug als "te factureren" voor een nieuw voorstel (A90).
 - **US-67 AC-6** _(gewijzigd in 3.1)_ **Gegeven** meerdere conceptvoorstellen zonder problemen
   **Wanneer** ik er meerdere aanvink en "Goedkeuren" kies
   **Dan** worden ze allemaal goedgekeurd.
 - **US-67 AC-7** _(nieuw in 3.1)_ **Gegeven** een goedgekeurd voorstel dat nog niet aangeleverd is
   **Wanneer** ik "Terug naar concept" kies
-  **Dan** kan ik het weer aanpassen.
+  **Dan** kan ik het weer aanpassen. Het voorstel houdt hetzelfde nummer en dezelfde versie, want het zat nog in geen bestand (A83).
+- **US-67 AC-11** _(nieuw in 3.3)_ **Gegeven** ik ben technieker
+  **Wanneer** ik "Te factureren" of een voorstel open via een rechtstreekse URL
+  **Dan** krijg ik de gewone "niet gevonden"-pagina (HTTP 404, ADR-0010), dezelfde als voor een onbestaande pagina.
 
 ### ~~US-68 Definitieve factuur met doorlopend nummer~~ _Vervallen in versie 3.1_
 
@@ -873,42 +950,51 @@ toepassing doet als een factuur in het pakket gecrediteerd wordt, staat in US-76
 
 _Vervallen op 21/12/2026._ Reden: optie B (V60); het boekhoudpakket verstuurt de facturen, per mail of via Peppol (V63).
 
-### US-71 Factuurvoorstellen aanleveren als exportbestand (Must) _nieuw in versie 3, gewijzigd in 3.1 en 3.2_
+### US-71 Factuurvoorstellen aanleveren als exportbestand (Must) _nieuw in versie 3, gewijzigd in 3.1, 3.2 en 3.3_
 
 **Als** backoffice-medewerker **wil ik** de goedgekeurde factuurvoorstellen downloaden als één bestand dat ik in het boekhoudpakket kan inlezen **zodat** het pakket de factuur maakt zonder dat iets twee keer ingegeven moet worden.
-Bron: V60 (Jurgen, 21/12/2026: "Ons systeem moet alle factuurdata aanleveren (uitgevoerde werken, tijd, kosten)"); **V61** (Jurgen, 21/12/2026 16:29: exportbestand, geen rechtstreekse koppeling). Formaat: A81, V90.
-_Gewijzigd in 3.1_: de criteria voor optie A (vroegere AC-1) zijn **vervallen**. _Gewijzigd in 3.2_: aanleveren gebeurt **enkel via het exportbestand**; AC-3 en AC-4 (koppeling) zijn **vervallen**, AC-2 en AC-5 samengevoegd.
+Bron: V60 (Jurgen: "ons systeem moet alle factuurdata aanleveren (uitgevoerde werken, tijd, kosten)"); **V61** (Jurgen: "Werk voorlopig met een bestand"); beide in `2026-12-21-antwoorden-facturatie.txt`. Formaat: A81, V90. Dubbel factureren vermijden: A83.
+_Gewijzigd in 3.1_: de criteria voor optie A (vroegere AC-1) zijn **vervallen**. _Gewijzigd in 3.2_: aanleveren gebeurt **enkel via het exportbestand**; AC-3 en AC-4 (koppeling) zijn **vervallen**; AC-2 beschrijft de inhoud van het bestand en AC-5 het formaat. _Gewijzigd in 3.3_ (review #242, B1): voorstelnummer en versie in het bestand; opnieuw downloaden laat voorstellen weg die niet meer aangeleverd zijn (AC-6, AC-9, AC-10); btw niet per lijn (AC-5).
 
 - ~~**US-71 AC-1** (optie A) facturen en creditnota's doorgeven aan de boekhouder~~ _Vervallen in 3.1._
 - **US-71 AC-2** _(gewijzigd in 3.2)_ **Gegeven** er zijn goedgekeurde voorstellen die nog niet aangeleverd zijn
   **Wanneer** ik "Exportbestand voor het boekhoudpakket downloaden" kies
-  **Dan** krijg ik één bestand met die voorstellen, met alle factuurdata: klant (met klantnummer in het pakket als dat er is, en ondernemingsnummer bij een onderneming), uitgevoerde werken, tijd, materialen, eenheidsprijzen, 21 % btw, totalen, en het taaknummer waarop elk voorstel gebaseerd is; en krijgen die voorstellen status "Aangeleverd" met datum en wie downloadde.
+  **Dan** krijg ik één bestand met die voorstellen, met alle factuurdata: **voorstelnummer en versie** (bv. `V-1042-2`), klant (met klantnummer in het pakket als dat er is, en ondernemingsnummer bij een onderneming), uitgevoerde werken, tijd, materialen, eenheidsprijzen, lijnbedragen exclusief btw, het btw-percentage (21 %), en het taaknummer waarop elk voorstel gebaseerd is; en krijgen die voorstellen status "Aangeleverd" met datum en wie downloadde. _(Gewijzigd in 3.3.)_
 - ~~**US-71 AC-3** factuurnummer terug uit het pakket~~ _Vervallen in 3.2_ (geen koppeling); de backoffice kan het factuurnummer invullen bij de handmatige bevestiging (US-76 AC-2).
 - ~~**US-71 AC-4** aanleveren mislukt, pakket onbereikbaar~~ _Vervallen in 3.2_ (geen koppeling); lukt het inlezen in het pakket niet, zie US-76 AC-3.
-- **US-71 AC-5** _(gewijzigd in 3.2)_ **Gegeven** het exportbestand
+- **US-71 AC-5** _(gewijzigd in 3.3)_ **Gegeven** het exportbestand
   **Wanneer** ik het open of in het pakket inlees
-  **Dan** heeft het het formaat dat de designer vastlegt (voorlopig een generiek CSV-bestand, A81): één regel per factuurlijn, met kolommen die de klant en het voorstel herkenbaar maken, bedragen met decimale komma, en het opent ook in Excel.
-- **US-71 AC-6** _(gewijzigd in 3.2)_ **Gegeven** een voorstel dat al aangeleverd is
-  **Wanneer** ik opnieuw een exportbestand download
-  **Dan** zit het er niet nog eens in. Ik kan wel een eerder bestand **opnieuw downloaden** (bv. als het inlezen mislukte), en dat bestand bevat dan exact dezelfde voorstellen.
+  **Dan** heeft het het formaat dat de designer vastlegt (voorlopig een generiek CSV-bestand, A81): één regel per factuurlijn, met op elke regel het voorstelnummer en de versie, bedragen als getal met decimale komma, het lijnbedrag **zonder btw** en het btw-percentage; het bevat **geen btw-bedrag per lijn**, want het pakket rekent de btw (A84). Het opent ook in Excel.
+- **US-71 AC-6** _(gewijzigd in 3.3)_ **Gegeven** een voorstel dat al aangeleverd is
+  **Wanneer** ik een **nieuw** exportbestand download
+  **Dan** zit het er niet nog eens in.
+- **US-71 AC-9** _(nieuw in 3.3)_ **Gegeven** een eerder bestand met de voorstellen V-1042-1, V-1043-1 en V-1044-1, waarvan V-1043 intussen teruggezet en als versie 2 opnieuw goedgekeurd is, en V-1044 intussen gefactureerd is
+  **Wanneer** ik dat eerdere bestand **opnieuw download**
+  **Dan** bevat het enkel V-1042-1 (nog Aangeleverd, zelfde versie), en zie ik de waarschuwing "2 voorstellen zijn weggelaten omdat ze intussen teruggezet, vervangen of afgesloten zijn: V-1043-1 (vervangen door versie 2), V-1044-1 (gefactureerd)." Het bestand bevat nooit een voorstel dat niet meer de status Aangeleverd met die versie heeft (A83).
+- **US-71 AC-10** _(nieuw in 3.3)_ **Gegeven** een voorstel dat teruggezet en opnieuw goedgekeurd werd
+  **Wanneer** het in een nieuw bestand komt
+  **Dan** heeft het **hetzelfde voorstelnummer en een hogere versie** (bv. V-1043-2), zodat het pakket of de boekhouder ziet dat het de vervanging is van V-1043-1 en geen nieuwe factuur.
+- **US-71 AC-11** _(nieuw in 3.3)_ **Gegeven** tekst in het bestand die begint met `=`, `+`, `-`, `@`, een tab of een regelterugloop (bv. een omschrijving "ander materiaal" die de technieker typte)
+  **Wanneer** het bestand gemaakt wordt
+  **Dan** krijgt die **tekstcel** een `'` vooraan, zoals bij de taakexport (ontwerp B4). **Getallen** (aantallen, prijzen, bedragen, percentages) worden apart gecontroleerd en als getal geschreven, zonder voorvoegsel, zodat het pakket ze als getal inleest.
 - **US-71 AC-7** _(nieuw in 3.2)_ **Gegeven** er zijn geen goedgekeurde, nog niet aangeleverde voorstellen
   **Wanneer** ik het exportbestand wil downloaden
   **Dan** krijg ik de melding dat er niets aan te leveren is.
-- **US-71 AC-8** _(nieuw in 3.2)_ **Gegeven** ik ben technieker
-  **Wanneer** ik het exportbestand probeer te downloaden
-  **Dan** kan dat niet.
+- **US-71 AC-8** _(nieuw in 3.2, gewijzigd in 3.3)_ **Gegeven** ik ben technieker
+  **Wanneer** ik het exportbestand probeer te downloaden, ook via een rechtstreekse URL
+  **Dan** kan dat niet: ik krijg de gewone "niet gevonden"-pagina (HTTP 404, ADR-0010) en nooit een bestand.
 
 ### US-72 Factuurvoorstellen raadplegen (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
 **Als** backoffice-medewerker **wil ik** alle factuurvoorstellen kunnen terugvinden **zodat** ik een vraag van een klant of de boekhouder kan beantwoorden en weet wat al gefactureerd is.
 Bron: volgt uit wijziging 3. _Gewijzigd in 3.1_: de echte facturen en creditnota's staan in het pakket; de toepassing toont de voorstellen.
 
-- **US-72 AC-1** _(gewijzigd in 3.2)_ **Gegeven** het overzicht van de voorstellen
-  **Wanneer** ik filter op periode, klant of status (Concept, Goedgekeurd, Aangeleverd, Gefactureerd)
-  **Dan** zie ik de voorstellen met datum, klant, totaal, status en, als de backoffice het invulde, het factuurnummer.
-- **US-72 AC-2** _(gewijzigd in 3.2)_ **Gegeven** een voorstel
+- **US-72 AC-1** _(gewijzigd in 3.3)_ **Gegeven** het overzicht van de voorstellen
+  **Wanneer** ik filter op periode, klant of status (Concept, Goedgekeurd, Aangeleverd, Gefactureerd, Gecrediteerd, Niet factureren)
+  **Dan** zie ik de voorstellen met voorstelnummer en versie, datum, klant, totaal, status en, als de backoffice het invulde, het factuurnummer.
+- **US-72 AC-2** _(gewijzigd in 3.3)_ **Gegeven** een voorstel
   **Wanneer** ik het open
-  **Dan** zie ik de lijnen, de taken waarop het gebaseerd is (met link) en de geschiedenis: gemaakt, aangepast, goedgekeurd, in welk exportbestand aangeleverd, bevestigd, teruggezet (met reden), telkens met wie en wanneer.
+  **Dan** zie ik de lijnen, de taken waarop het gebaseerd is (met link), **elke vroegere versie** met haar lijnen en bedragen (A86), en de geschiedenis: gemaakt, aangepast, goedgekeurd, in welk exportbestand aangeleverd, bevestigd, teruggezet, gecrediteerd of niet gefactureerd (met reden), telkens met wie en wanneer.
 - **US-72 AC-3** **Gegeven** een klant
   **Wanneer** ik de klant open
   **Dan** zie ik ook zijn voorstellen.
@@ -918,22 +1004,30 @@ Bron: volgt uit wijziging 3. _Gewijzigd in 3.1_: de echte facturen en creditnota
 _Vervallen op 21/12/2026._ Reden: optie B (V60); de gegevens van het eigen bedrijf (afzender, wettelijke vermeldingen)
 staan in het boekhoudpakket.
 
-### US-74 Spoor van facturatiehandelingen en prijswijzigingen (Must) _nieuw in versie 3, gewijzigd in 3.1_
+### US-74 Spoor van facturatiehandelingen en prijswijzigingen (Must) _nieuw in versie 3, gewijzigd in 3.1 en 3.3_
 
 **Als** zaakvoerder **wil ik** dat elke belangrijke handeling op prijzen en factuurvoorstellen vastgelegd wordt **zodat** ik achteraf kan nagaan wie wat deed, bv. bij een vraag van de klant, de boekhouder of een controle.
 Bron: volgt uit wijziging 3 en ADR-0007 (auditlogboek); details in Bijlage A.
+_Gewijzigd in 3.3_ (review #242): er zijn **twee sporen**. (1) De **geschiedenis van voorstellen en prijzen** zit in de
+gewone gegevens (elke versie van een voorstel, elke prijsversie met "geldig vanaf", elke statuswijziging met wie, wanneer
+en reden) en wordt bewaard volgens V77, voorlopig 7 jaar (A86). (2) Het **auditlogboek** blijft precies zoals ADR-0007
+voorschrijft (vaste gebeurtenissen, id's, geen oude en nieuwe waarden, geen vrije tekst, 12 maanden). Er is dus **geen
+afwijking van ADR-0007** nodig.
 
-- **US-74 AC-1** _(gewijzigd in 3.2)_ **Gegeven** iemand maakt, wijzigt of verwijdert een voorstel, keurt het goed, zet het terug, downloadt een exportbestand of bevestigt een voorstel handmatig
+- **US-74 AC-1** _(gewijzigd in 3.3)_ **Gegeven** iemand maakt, wijzigt of verwijdert een voorstel, keurt het goed, zet het terug, downloadt een exportbestand, bevestigt een voorstel handmatig, of duidt het aan als Gecrediteerd of Niet factureren
   **Wanneer** de handeling gelukt is
-  **Dan** is vastgelegd wie, wanneer, welk voorstel (of welk exportbestand) en welke handeling.
-- **US-74 AC-2** _(gewijzigd in 3.1)_ **Gegeven** iemand wijzigt een uurtarief of een materiaalprijs
+  **Dan** staat ze in de **geschiedenis van het voorstel** (wie, wanneer, welke handeling, reden, versie), en schrijft de toepassing in het **auditlogboek** een gebeurtenis met enkel id's, zonder bedragen of vrije tekst (ADR-0007).
+- **US-74 AC-2** _(gewijzigd in 3.3)_ **Gegeven** iemand wijzigt een uurtarief of een materiaalprijs
   **Wanneer** de wijziging bewaard is
-  **Dan** zijn de oude en de nieuwe waarde terug te vinden, met wie en wanneer.
+  **Dan** zijn de oude en de nieuwe prijs terug te vinden als **prijsversies** in de gegevens (met "geldig vanaf", wie en wanneer); het auditlogboek noteert enkel dat de prijs gewijzigd werd, zonder waarden.
 - **US-74 AC-3** **Gegeven** de dagelijkse facturatie loopt
   **Wanneer** ze klaar is (of mislukt)
   **Dan** is vastgelegd wanneer ze liep, hoeveel voorstellen ze maakte en of er een fout was.
+- **US-74 AC-4** _(nieuw in 3.3)_ **Gegeven** een voorstel of prijsversie van 6 jaar oud
+  **Wanneer** de opschoning van het auditlogboek loopt (12 maanden, ADR-0007)
+  **Dan** blijft de geschiedenis van het voorstel en de prijs bewaard; enkel het auditlogboek wordt opgeschoond.
 
-### US-75 Betalingen opvolgen (Could) _nieuw in versie 3; in 3.1 buiten scope_
+### US-75 Betalingen opvolgen (Could) _nieuw in versie 3; in 3.1 buiten scope; in 3.3 enkel verduidelijkt_
 
 _Versie 3.1_: met optie B gebeurt het opvolgen van betalingen in het boekhoudpakket. Deze story staat **buiten scope**
 (hoofdstuk 10) en blijft enkel staan als idee, bv. om de betaalstatus uit het pakket te tonen (V79).
@@ -946,12 +1040,14 @@ Bron: niet in de input (A73, V79).
   **Dan** zie ik of de factuur betaald is.
 
 _Versie 3.2_: zonder koppeling (V61) kan de toepassing de betaalstatus niet krijgen; deze story kan pas samen met een latere koppeling.
+_Versie 3.3_: blijft buiten scope; geen criteria toegevoegd. Een gecrediteerd voorstel toont nooit een betaalstatus.
 
 ### US-76 Aangeleverde voorstellen handmatig bevestigen of terugzetten (Must) _nieuw in versie 3.1, gewijzigd in 3.2_
 
 **Als** backoffice-medewerker **wil ik** aangeleverde voorstellen handmatig als gefactureerd bevestigen, of terugzetten als het inlezen in het pakket niet lukte **zodat** de status Gefactureerd in de toepassing klopt met wat er in het pakket gebeurd is.
 Bron: V60 (optie B) en **V61** (Jurgen, 21/12/2026 16:29: exportbestand, dus **geen terugmelding** uit het pakket). Gedrag: A78, A79; V89.
 _Gewijzigd in 3.2_: alles wat van een antwoord van het pakket afhing (AC-1 automatische bevestiging, AC-4 verschil in totaal) is **vervallen**; AC-3 wordt een handmatige terugzetting.
+_Gewijzigd in 3.3_ (review #242, B2): bij een creditnota krijgt het voorstel de eindstatus **Gecrediteerd** (AC-5); terugzetten verhoogt de versie (AC-3).
 
 - ~~**US-76 AC-1** het pakket bevestigt via de koppeling~~ _Vervallen in 3.2_ (geen koppeling).
 - **US-76 AC-2** _(gewijzigd in 3.2)_ **Gegeven** een of meer aangeleverde voorstellen
@@ -959,11 +1055,17 @@ _Gewijzigd in 3.2_: alles wat van een antwoord van het pakket afhing (AC-1 autom
   **Dan** krijgen die voorstellen en hun taken status "Gefactureerd", met wie en wanneer.
 - **US-76 AC-3** _(gewijzigd in 3.2)_ **Gegeven** een aangeleverd voorstel dat het pakket niet kon inlezen, of dat in het pakket niet gefactureerd mocht worden
   **Wanneer** ik "Terug naar concept" kies en een reden invul
-  **Dan** staat het voorstel terug op "Concept" en kan ik het aanpassen, opnieuw goedkeuren en opnieuw exporteren; de taken blijven "Afgewerkt".
+  **Dan** staat het voorstel terug op "Concept", met hetzelfde voorstelnummer en een **hogere versie** (bv. V-1043-2, A83); ik kan het aanpassen, opnieuw goedkeuren en opnieuw exporteren; de taken blijven "Afgewerkt". De vorige versie blijft bewaard en zichtbaar (A86).
 - ~~**US-76 AC-4** het pakket geeft een ander totaal terug~~ _Vervallen in 3.2_ (geen terugmelding). Een factuur die in het pakket anders is dan het voorstel, wordt in de toepassing niet aangepast (A79).
-- **US-76 AC-5** **Gegeven** een gefactureerd voorstel waarvan de factuur in het pakket gecrediteerd werd
-  **Wanneer** ik "Terugzetten" kies en een reden invul
-  **Dan** staan de taken terug op "Afgewerkt" en kunnen ze opnieuw in een voorstel komen; in de geschiedenis van het voorstel blijft zichtbaar dat het gefactureerd en daarna teruggezet werd, met wie, wanneer en waarom (V89).
+- **US-76 AC-5** _(gewijzigd in 3.3)_ **Gegeven** een gefactureerd voorstel waarvan de factuur in het pakket gecrediteerd werd
+  **Wanneer** ik "Gecrediteerd in het pakket" kies en een reden invul (eventueel met het nummer van de creditnota)
+  **Dan** krijgt het voorstel de **eindstatus Gecrediteerd**: het blijft afgesloten en ongewijzigd, met wie, wanneer en waarom. De taken staan terug op "Afgewerkt" en komen bij de volgende dagelijkse run in een **nieuw** voorstel met een nieuw voorstelnummer (V89).
+- **US-76 AC-7** _(nieuw in 3.3)_ **Gegeven** een voorstel met status Gecrediteerd of Niet factureren
+  **Wanneer** ik het probeer te wijzigen, terug te zetten, opnieuw te exporteren of te bevestigen
+  **Dan** kan dat niet; ook de server weigert het.
+- **US-76 AC-8** _(nieuw in 3.3)_ **Gegeven** een voorstel met status Concept of Goedgekeurd
+  **Wanneer** ik "Gefactureerd in het pakket" of "Gecrediteerd in het pakket" probeer te kiezen
+  **Dan** kan dat niet: bevestigen kan enkel bij Aangeleverd, crediteren enkel bij Gefactureerd.
 - **US-76 AC-6** _(gewijzigd in 3.2)_ **Gegeven** een aangeleverd voorstel dat na een aantal dagen (grens: V87) nog niet bevestigd is
   **Wanneer** ik het overzicht bekijk
   **Dan** zie ik het als "wacht op bevestiging" zodat ik het kan nagaan in het pakket.
@@ -988,6 +1090,10 @@ Functionele beschrijving, geen databaseontwerp.
 | Opgepikt op                        | Tijdstip van oppikken (automatisch)                 | Tweede gesprek; tijdstip bewaren: A16             |
 | Gefactureerd op, gefactureerd door | Bij status Gefactureerd                             | A20                                               |
 | Aangemaakt door, aangemaakt op     | Voor opvolging                                      | Aanname                                           |
+
+_Versie 3.3_: het ontwerp kent ook de status **Geannuleerd** (ontwerp, P2). Een geannuleerde taak wordt **nooit**
+gefactureerd en komt nooit in een voorstel (US-14 AC-8, US-66 AC-8). Of een taak in een voorstel zit, volgt uit het
+voorstel (hieronder), niet uit een extra taakstatus.
 
 ### Afmelding (hoort bij één taak)
 
@@ -1028,33 +1134,34 @@ _Gewijzigd in versie 3_ (US-65, A76), extra velden voor de facturatie:
 
 ### Materiaal (materiaallijst, versie 3)
 
-| Veld                         | Toelichting                                                   | Bron             |
-| ---------------------------- | ------------------------------------------------------------- | ---------------- |
-| Omschrijving                 | Bv. "Filter binnenunit"                                       | Wijziging 3; A63 |
-| Eenheid                      | Bv. stuk, meter, kilogram                                     | A63; V70         |
-| Verkoopprijs per eenheid     | Exclusief btw, in euro                                        | A65; V70, V73    |
-| ~~Btw-tarief per materiaal~~ | _Vervallen in 3.2_: één tarief van 21 %                       | V64; A82         |
-| Actief ja/nee                | Uitgeschakeld materiaal verschijnt niet meer in de keuzelijst | US-62            |
-| Artikelcode in het pakket    | _Nieuw in 3.1_: enkel als het pakket met eigen codes werkt    | US-62 AC-7; V90  |
+| Veld                         | Toelichting                                                                                                   | Bron             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Omschrijving                 | Bv. "Filter binnenunit"                                                                                       | Wijziging 3; A63 |
+| Eenheid                      | Bv. stuk, meter, kilogram                                                                                     | A63; V70         |
+| Verkoopprijs per eenheid     | Exclusief btw, in euro; hoogstens 2 decimalen, groter dan € 0,00 en hoogstens € 10 000,00 (A85)               | A65; V70, V73    |
+| Geldig vanaf                 | _Nieuw in 3.3_: elke prijsversie heeft een datum vanaf wanneer ze geldt; vorige versies blijven bewaard (A86) | US-62 AC-2, AC-4 |
+| ~~Btw-tarief per materiaal~~ | _Vervallen in 3.2_: één tarief van 21 %                                                                       | V64; A82         |
+| Actief ja/nee                | Uitgeschakeld materiaal verschijnt niet meer in de keuzelijst                                                 | US-62            |
+| Artikelcode in het pakket    | _Nieuw in 3.1_: enkel als het pakket met eigen codes werkt                                                    | US-62 AC-7; V90  |
 
 Aankoopprijs en marge zitten niet in de kleinste versie (A65, V70).
 
 ### Materiaallijn (hoort bij één afmelding, versie 3)
 
-| Veld                                          | Toelichting                                                                      | Bron             |
-| --------------------------------------------- | -------------------------------------------------------------------------------- | ---------------- |
-| Materiaal uit de lijst, of vrije omschrijving | "Ander materiaal" als het niet in de lijst staat                                 | Wijziging 3; A63 |
-| Aantal en eenheid                             | Bv. 2 stuks; aantal met decimalen mogelijk (bv. 1,5 meter)                       | A63, V70         |
-| Ingevuld door, ingevuld op                    | De technieker, bij het afmelden                                                  | US-60            |
-| Gecorrigeerd door, gecorrigeerd op, reden     | Bij een correctie door de backoffice; de oorspronkelijke waarde blijft zichtbaar | US-61; A64       |
+| Veld                                          | Toelichting                                                                                                                                         | Bron                  |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Materiaal uit de lijst, of vrije omschrijving | "Ander materiaal" als het niet in de lijst staat; de omschrijving is **door de technieker getypt** (hoogstens 200 tekens), dus onbetrouwbare invoer | Wijziging 3; A63; A85 |
+| Aantal en eenheid                             | Bv. 2 stuks; aantal groter dan 0, hoogstens 999,99, hoogstens 2 decimalen (bv. 1,5 meter)                                                           | A63, A85, V70         |
+| Ingevuld door, ingevuld op                    | De technieker, bij het afmelden                                                                                                                     | US-60                 |
+| Gecorrigeerd door, gecorrigeerd op, reden     | Bij een correctie door de backoffice; de oorspronkelijke waarde blijft zichtbaar                                                                    | US-61; A64            |
 
 ### Tarief (versie 3)
 
-| Veld                    | Toelichting                                                                                | Bron             |
-| ----------------------- | ------------------------------------------------------------------------------------------ | ---------------- |
-| Uurtarief               | Exclusief btw. Voorlopig één tarief voor alle werk (A65)                                   | Wijziging 3; V65 |
-| Geldig vanaf            | Zodat een prijswijziging oude berekeningen niet verandert                                  | US-62 AC-4       |
-| Mogelijke uitbreidingen | Per soort werk, per technieker, toeslag avond of weekend, verplaatsing, minimum of forfait | V65–V68          |
+| Veld                    | Toelichting                                                                                    | Bron             |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | ---------------- |
+| Uurtarief               | Exclusief btw. Voorlopig één tarief voor alle werk (A65); grenzen zoals materiaalprijzen (A85) | Wijziging 3; V65 |
+| Geldig vanaf            | Het tarief geldt voor taken afgemeld op of na die dag; elke versie blijft bewaard (A86)        | US-62 AC-1, AC-4 |
+| Mogelijke uitbreidingen | Per soort werk, per technieker, toeslag avond of weekend, verplaatsing, minimum of forfait     | V65–V68          |
 
 ### Factuurvoorstel (versie 3.1)
 
@@ -1062,36 +1169,39 @@ _Gewijzigd in versie 3.1_ (V60, optie B): de entiteit "Factuur (en creditnota)" 
 Factuurnummer (eigen nummering), factuurdatum, gegevens van het eigen bedrijf, creditnota en verwijzing naar een
 oorspronkelijke factuur zijn **vervallen**: die horen bij de factuur in het boekhoudpakket.
 
-| Veld                                                     | Toelichting                                                                                                | Bron         |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------ |
-| Status                                                   | Concept, Goedgekeurd, Aangeleverd, Gefactureerd (hoofdstuk 5; _Geweigerd vervallen in 3.2_)                | A68          |
-| Klant en klantgegevens in het voorstel                   | Een **kopie** van de facturatiegegevens op het moment van goedkeuren                                       | A80          |
-| Totaal exclusief btw, btw (21 %), totaal inclusief btw   | Berekend uit de lijnen, in eurocent (ter controle; het pakket berekent de echte factuur)                   | US-63; A82   |
-| ~~Btw-keuze en btw-vermelding~~                          | _Vervallen in 3.2_: één tarief van 21 %, geen verlegging                                                   | V64; A82     |
-| Exportbestand, aangeleverd op, aangeleverd door          | _Gewijzigd in 3.2_: in welk gedownload exportbestand het voorstel zat, wanneer en door wie                 | US-71        |
-| Factuurnummer in het pakket                              | _Gewijzigd in 3.2_: niet verplicht, door de backoffice ingevuld bij de handmatige bevestiging              | US-76 AC-2   |
-| Reden                                                    | Bij een verwijderd voorstel, "niet factureren", of terugzetten (inlezen mislukt, creditnota in het pakket) | US-67, US-76 |
-| Gemaakt, goedgekeurd, aangeleverd, bevestigd, teruggezet | Telkens wie en wanneer                                                                                     | US-72, US-74 |
+| Veld                                                   | Toelichting                                                                                                                                                                                                                                                     | Bron              |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Voorstelnummer                                         | _Nieuw in 3.3_: vast en uniek, wordt nooit hergebruikt (bv. V-1042)                                                                                                                                                                                             | A83               |
+| Versie                                                 | _Nieuw in 3.3_: begint bij 1, gaat omhoog bij elke terugzetting na aanleveren (bv. V-1042-2); elke versie wordt bewaard met haar lijnen en bedragen                                                                                                             | A83, A86          |
+| Status                                                 | Concept, Goedgekeurd, Aangeleverd, Gefactureerd, **Gecrediteerd**, **Niet factureren** (hoofdstuk 5; _Geweigerd vervallen in 3.2; Gecrediteerd en Niet factureren nieuw in 3.3_)                                                                                | A68, A90          |
+| Klant en klantgegevens in het voorstel                 | Een **kopie** van de facturatiegegevens op het moment van goedkeuren                                                                                                                                                                                            | A80               |
+| Totaal exclusief btw, btw (21 %), totaal inclusief btw | **Op de server** berekend uit de lijnen, in eurocent, afronding volgens A84 (ter controle; het pakket berekent de echte factuur)                                                                                                                                | US-63; A82, A84   |
+| ~~Btw-keuze en btw-vermelding~~                        | _Vervallen in 3.2_: één tarief van 21 %, geen verlegging                                                                                                                                                                                                        | V64; A82          |
+| Exportbestand, aangeleverd op, aangeleverd door        | _Gewijzigd in 3.2_: in welk gedownload exportbestand het voorstel zat, wanneer en door wie                                                                                                                                                                      | US-71             |
+| Factuurnummer in het pakket                            | _Gewijzigd in 3.2_: niet verplicht, door de backoffice ingevuld bij de handmatige bevestiging                                                                                                                                                                   | US-76 AC-2        |
+| Reden                                                  | Bij een verwijderd voorstel, Niet factureren, Toch factureren, terugzetten (inlezen mislukt) of Gecrediteerd                                                                                                                                                    | US-67, US-76      |
+| Nummer van de creditnota in het pakket                 | _Nieuw in 3.3_: niet verplicht, bij Gecrediteerd                                                                                                                                                                                                                | US-76 AC-5        |
+| Geschiedenis                                           | _Gewijzigd in 3.3_: gemaakt, aangepast, goedgekeurd, aangeleverd, bevestigd, teruggezet, gecrediteerd, niet gefactureerd; telkens wie, wanneer, versie en reden. Bewaard als **gewone gegevens**, volgens V77 (voorlopig 7 jaar, A86), los van het auditlogboek | US-72, US-74; A86 |
 
 ### Exportbestand voor het pakket (nieuw in versie 3.2)
 
-| Veld                           | Toelichting                                                                      | Bron       |
-| ------------------------------ | -------------------------------------------------------------------------------- | ---------- |
-| Gedownload op, gedownload door | Wanneer en door wie                                                              | US-71 AC-2 |
-| Voorstellen                    | Welke voorstellen erin zaten; zo kan hetzelfde bestand opnieuw gedownload worden | US-71 AC-6 |
-| Formaat                        | Voorlopig het generieke CSV-formaat dat de designer vastlegt                     | A81; V90   |
+| Veld                           | Toelichting                                                                                                                                                  | Bron       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| Gedownload op, gedownload door | Wanneer en door wie                                                                                                                                          | US-71 AC-2 |
+| Voorstellen                    | Welke voorstellen (nummer en versie) erin zaten; bij opnieuw downloaden worden de voorstellen weggelaten die niet meer Aangeleverd met die versie zijn (A83) | US-71 AC-9 |
+| Formaat                        | Voorlopig het generieke CSV-formaat dat de designer vastlegt                                                                                                 | A81; V90   |
 
 ### Factuurlijn (lijn van een factuurvoorstel)
 
-| Veld            | Toelichting                                                                  |
-| --------------- | ---------------------------------------------------------------------------- |
-| Soort lijn      | Arbeid, materiaal, of een lijn die de backoffice toevoegt (bv. verplaatsing) |
-| Omschrijving    | Bv. "Onderhoud airco, taak #1042 — 1,5 uur"                                  |
-| Aantal, eenheid | Uren of hoeveelheid materiaal                                                |
-| Eenheidsprijs   | Exclusief btw, een kopie op het moment van berekenen                         |
-| Btw-tarief      | _Gewijzigd in 3.2_: altijd 21 % (V64, A82)                                   |
-| Lijnbedrag      | Aantal × eenheidsprijs, in eurocent (afronding: Bijlage A)                   |
-| Taak            | Op welke taak de lijn gebaseerd is                                           |
+| Veld            | Toelichting                                                                                                                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Soort lijn      | Arbeid, materiaal, korting (enkel als US-64 gebouwd wordt), of een lijn die de backoffice toevoegt (bv. verplaatsing)                                                                                                                                                     |
+| Omschrijving    | Bv. "Onderhoud airco, taak #1042 — 1,5 uur"                                                                                                                                                                                                                               |
+| Aantal, eenheid | Uren of hoeveelheid materiaal; grenzen: A85                                                                                                                                                                                                                               |
+| Eenheidsprijs   | _Gewijzigd in 3.3_: exclusief btw; de prijs die gold op de **dag van het werk** (afmelden). Herberekend zolang het voorstel Concept is, **vastgezet bij goedkeuren** (A65, A80). Een met de hand aangepaste prijs blijft staan en is als zodanig gemarkeerd. Grenzen: A85 |
+| Btw-tarief      | _Gewijzigd in 3.2_: altijd 21 % (V64, A82)                                                                                                                                                                                                                                |
+| Lijnbedrag      | _Gewijzigd in 3.3_: aantal × eenheidsprijs, **op de server** berekend en op de cent afgerond, halve cent naar boven (A84)                                                                                                                                                 |
+| Taak            | Op welke taak de lijn gebaseerd is                                                                                                                                                                                                                                        |
 
 ### ~~Gegevens van het eigen bedrijf~~ _Vervallen in versie 3.1_
 
@@ -1113,9 +1223,10 @@ _Versie 3.2_: er is geen verbinding met het pakket in te stellen (geen koppeling
 - Een **taak** heeft hoogstens één **afmelding** (in één keer af, tweede gesprek).
 - _Versie 3_: een **afmelding** heeft nul of meer **materiaallijnen**; een materiaallijn verwijst naar hoogstens één **materiaal** uit de lijst (of heeft een vrije omschrijving).
 - _Versie 3.1_: een **factuurvoorstel** hoort bij precies één **klant** en heeft één of meer **factuurlijnen**.
-- _Versie 3.1_: een **taak** staat in hoogstens één lopend of gefactureerd **factuurvoorstel**. Wordt het voorstel teruggezet (creditnota in het pakket, US-76 AC-5), dan kan ze in een nieuw voorstel. Bij bundeling (V74) kan één voorstel meerdere taken bevatten.
-- _Versie 3.1_: een gefactureerd voorstel verwijst naar hoogstens één factuur(nummer) in het **boekhoudpakket** (_3.2_: handmatig ingevuld).
-- _Versie 3.2_: een **exportbestand** bevat één of meer **factuurvoorstellen**; een voorstel zit in hoogstens één exportbestand, tenzij het teruggezet en opnieuw goedgekeurd werd.
+- _Gewijzigd in 3.3_: een **taak** staat op elk moment in hoogstens één **niet-gecrediteerd** factuurvoorstel (Concept, Goedgekeurd, Aangeleverd, Gefactureerd of Niet factureren). Daarnaast kan ze in nul of meer **gecrediteerde** voorstellen staan: na Gecrediteerd (US-76 AC-5) komt ze in een **nieuw** voorstel. Bij bundeling (V74) kan één voorstel meerdere taken bevatten.
+- _Gewijzigd in 3.3_: een voorstel met status Gefactureerd of Gecrediteerd heeft **hoogstens één factuurnummer** uit het pakket (handmatig ingevuld, niet verplicht); een gecrediteerd voorstel heeft daarnaast hoogstens één creditnotanummer. Een nieuw voorstel na een creditnota krijgt een nieuw factuurnummer in het pakket.
+- _Gewijzigd in 3.3_: een **voorstel** heeft één of meer **versies**; elke versie wordt bewaard (A86). Een **exportbestand** bevat één of meer voorstelversies; een voorstelversie zit in hoogstens één exportbestand. Na terugzetten komt een **nieuwe versie** in een nieuw bestand (A83).
+- _Nieuw in 3.3_: een **materiaal** en het **uurtarief** hebben één of meer **prijsversies**, elk met "geldig vanaf" (A86).
 - ~~Een **creditnota** verwijst naar precies één **factuur**.~~ _Vervallen in 3.1_ (creditnota's in het pakket).
 
 ### Persoonsgegevens en GDPR
@@ -1146,8 +1257,12 @@ bewaart de voorstellen en hun geschiedenis (bewaartermijn: V77). De punten hiero
   voorstellen in de toepassing even lang bewaard moeten worden, is deel van V77.
 - **Na de bewaartermijn**: wat met oude facturen, taken en klantgegevens gebeurt (wissen, anonimiseren), beslist de klant (V15, V77).
 - Prijzen en bedragen zijn geen persoonsgegevens, maar wel **bedrijfsgevoelig**: de technieker ziet ze niet (A72).
-- Het auditlogboek (ADR-0007) bewaart 12 maanden en geen vrije tekst. De geschiedenis van een voorstel (wie keurde
-  goed, wie bevestigde of zette terug) moet mogelijk langer bewaard worden. Zie Bijlage A en B.
+- _Gewijzigd in 3.3_: de **geschiedenis van voorstellen en prijzen** wordt als gewone gegevens bewaard, volgens V77, voorlopig
+  **7 jaar** (A86, op basis van het vooronderzoek, punt B4; te bevestigen door de boekhouder). Het auditlogboek blijft zoals
+  ADR-0007 (12 maanden, geen vrije tekst); daarvoor is geen afwijking nodig. Zie Bijlage A en B.
+- _Nieuw in 3.3_: de omschrijving van "ander materiaal" is tekst die de technieker typt. Daar kunnen per ongeluk
+  persoonsgegevens in staan (bv. een naam); ze komt in het voorstel en het exportbestand. De technieker krijgt daarom een
+  korte hulptekst ("Enkel het materiaal, geen namen"), en de backoffice ziet de tekst bij het nakijken (US-67).
 
 ---
 
@@ -1174,14 +1289,15 @@ _Gewijzigd in versie 3.2_ (V61, beslist door Jurgen op 21/12/2026 16:29): **geen
 De toepassing levert een **exportbestand** dat de backoffice downloadt en in het pakket inleest. Er komt niets terug uit het
 pakket; de backoffice bevestigt handmatig (US-76). Een koppeling is "later" (hoofdstuk 10).
 
-| Tool                                                                   | Richting                        | Wat                                                                                                                       | Bron / vraag    |
-| ---------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Boekhoudpakket van de klant (of van de boekhouder)                     | Toepassing → bestand → pakket   | Goedgekeurde factuurvoorstellen als exportbestand (voorlopig generiek CSV, A81); de backoffice leest het in               | US-71; V61; V90 |
-| ~~Boekhoudpakket → toepassing~~                                        | —                               | _Vervallen in 3.2_: geen bevestiging, weigering of betaalstatus uit het pakket; de backoffice bevestigt handmatig (US-76) | V61             |
-| Peppol                                                                 | Pakket → klant                  | **Niet in de toepassing.** Het pakket verstuurt (ook via Peppol, als dat moet)                                            | V63             |
-| E-mail naar de klant                                                   | —                               | **Niet in de toepassing.** Het pakket verstuurt                                                                           | V75             |
-| Klantenlijst uit het boekhoudpakket                                    | Bestand → toepassing (eenmalig) | Bestaande klanten met facturatiegegevens en klantnummer overnemen (_3.2_: eenmalig via een bestand, geen vaste koppeling) | V16, V83        |
-| Materiaal- of prijslijst (Excel, leverancier, artikels van het pakket) | Bestand → toepassing (eenmalig) | Startlijst van materialen en prijzen, eventueel met artikelcodes van het pakket                                           | V70, V90        |
+| Tool                                                                   | Richting                        | Wat                                                                                                                          | Bron / vraag    |
+| ---------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Boekhoudpakket van de klant (of van de boekhouder)                     | Toepassing → bestand → pakket   | Goedgekeurde factuurvoorstellen als exportbestand (voorlopig generiek CSV, A81); de backoffice leest het in                  | US-71; V61; V90 |
+| ~~Boekhoudpakket → toepassing~~                                        | —                               | _Vervallen in 3.2_: geen bevestiging, weigering of betaalstatus uit het pakket; de backoffice bevestigt handmatig (US-76)    | V61             |
+| Peppol                                                                 | Pakket → klant                  | **Niet in de toepassing.** Het pakket verstuurt (ook via Peppol, als dat moet)                                               | V63             |
+| E-mail naar de klant                                                   | —                               | **Niet in de toepassing.** Het pakket verstuurt                                                                              | V75             |
+| Klantenlijst uit het boekhoudpakket                                    | Bestand → toepassing (eenmalig) | **Niet in scope** (_3.3_, A88): de backoffice voert klanten en klantnummers met de hand in; een eenmalige overname kan later | V16, V83        |
+| Materiaal- of prijslijst (Excel, leverancier, artikels van het pakket) | Bestand → toepassing (eenmalig) | **Niet in scope** (_3.3_, A88): de backoffice voert de materiaallijst met de hand in; een eenmalige overname kan later       | V70, V90        |
+| E-mail naar Jurgen                                                     | Toepassing → Jurgen             | _Nieuw in 3.3_: melding als de dagelijkse run mislukt, via de bestaande mailprovider (A89, issue #49)                        | US-66 AC-6      |
 
 ---
 
@@ -1206,20 +1322,25 @@ Nieuw buiten scope met versie 3 en 3.1 (voorstel, A62, A73; beslissing V60):
 - **Factuurnummering, pdf-facturen, versturen (mail, Peppol), creditnota's en de gegevens van het eigen bedrijf** in de toepassing (vervallen stories US-68, US-69, US-70, US-73). Dat gebeurt in het boekhoudpakket.
 - **Wijzigingen in het pakket terugschrijven** naar taken of voorstellen (A79).
 - **Betalingen opvolgen**, herinneringen en aanmaningen (US-75): gebeurt in het pakket (V79).
-
-Later (beslist door Jurgen op 21/12/2026 16:29, V61 en V64):
-
-- **Rechtstreekse koppeling met het boekhoudpakket**: voorstellen automatisch in het pakket zetten, en bevestiging,
-  factuurnummer, weigering of betaalstatus automatisch terugkrijgen. In deze versie: exportbestand en handmatige bevestiging.
-- **Andere btw-tarieven en verlegging**: de toepassing rekent altijd **21 %**. Geen 6 %-tarief en geen verlegging
-  (medecontractant). Geldt voor een factuur een ander tarief, dan wordt dat **in het boekhoudpakket aangepast**, of het komt
-  later als aparte wijziging.
 - **Automatisch aanleveren zonder goedkeuring**: elk voorstel wordt eerst door een mens nagekeken (A67).
 - **Klantspecifieke tarieven, kortingen, toeslagen en forfaits** (US-64, Could), tenzij V65 tot V72 anders beslissen.
 - **Voorschotfacturen, abonnementen of onderhoudscontracten** met vaste prijs.
 - **Voorstellen in een andere munt dan euro.**
 - **Aankoopfacturen** (van leveranciers) en de rest van de boekhouding: dat blijft bij de boekhouder of het pakket.
 - **Een betaalknop of online betalen.**
+- _Nieuw in 3.3_: **De bestaande klantenlijst en een materiaal- of prijslijst overnemen** (uit het boekhoudpakket, Excel
+  of van een leverancier). Dat zit niet in deze versie: de backoffice voert klanten (met klantnummer in het pakket) en
+  materialen met de hand in, in de bestaande schermen (A88). Een eenmalige overname kan later als aparte opdracht (V16, V83, V70).
+- _Nieuw in 3.3_: **Afgewerkte taken van vóór de startdatum** van de facturatie (A87): die factureert de klant zoals vandaag,
+  met de taakexport en "Markeer als gefactureerd" (US-13, US-14).
+
+Later (beslist door Jurgen op 21/12/2026 16:29, V61 en V64; bron `2026-12-21-antwoorden-facturatie.txt`):
+
+- **Rechtstreekse koppeling met het boekhoudpakket**: voorstellen automatisch in het pakket zetten, en bevestiging,
+  factuurnummer, weigering of betaalstatus automatisch terugkrijgen. In deze versie: exportbestand en handmatige bevestiging.
+- **Andere btw-tarieven en verlegging**: de toepassing rekent altijd **21 %**. Geen 6 %-tarief en geen verlegging
+  (medecontractant). Geldt voor een factuur een ander tarief, dan wordt dat **in het boekhoudpakket aangepast**, of het komt
+  later als aparte wijziging. Zie het risico bij V64 en V91.
 
 Blijft buiten scope uit versie 2:
 
@@ -1268,43 +1389,51 @@ Blijft buiten scope uit versie 2:
 
 ### Wat versie 3 verandert aan de bestaande aannames
 
-| #   | Status na wijziging 3 (21/12/2026)                                                                                                                                                                             |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A16 | **Blijft** voor de registratie (de uren zijn de tijd bij de klant). Of de verplaatsing **aangerekend** wordt, is nu een rekenregel: V67. Tot dan geen verplaatsingskost (A65).                                 |
-| A17 | **Blijft** (invullen per kwartier). Of er bij het factureren afgerond wordt, hangt af van klantvraag #53 en V69.                                                                                               |
-| A18 | **Vervallen voor de facturatie**: de toepassing levert factuurvoorstellen aan de boekhouding (V60). _3.2_: via een exportbestand, nog steeds zonder rechtstreekse koppeling (V61). De taakexport blijft (A75). |
-| A19 | **Uitgebreid**: corrigeren kan zolang de taak niet in een goedgekeurd, aangeleverd of gefactureerd voorstel staat (US-12 AC-4, AC-5, gewijzigd in 3.1), en geldt ook voor materialen (A64).                    |
-| A20 | **Gewijzigd**: Gefactureerd wordt automatisch gezet door de facturatie (A69).                                                                                                                                  |
+| #   | Status na wijziging 3 (21/12/2026)                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A16 | **Blijft** voor de registratie (de uren zijn de tijd bij de klant). Of de verplaatsing **aangerekend** wordt, is nu een rekenregel: V67. Tot dan geen verplaatsingskost (A65).                                                                                                                                                                                                                           |
+| A17 | **Blijft** (invullen per kwartier). Of er bij het factureren afgerond wordt, hangt af van klantvraag #53 en V69.                                                                                                                                                                                                                                                                                         |
+| A18 | **Vervallen voor de facturatie**: de toepassing levert factuurvoorstellen aan de boekhouding (V60). _3.2_: via een exportbestand, nog steeds zonder rechtstreekse koppeling (V61). De taakexport blijft (A75).                                                                                                                                                                                           |
+| A19 | **Uitgebreid**: corrigeren kan zolang de taak niet in een goedgekeurd, aangeleverd of gefactureerd voorstel staat (US-12 AC-4, AC-5, gewijzigd in 3.1), en geldt ook voor materialen (A64).                                                                                                                                                                                                              |
+| A20 | _Gewijzigd in 3.3_: de status **Gefactureerd** zet de backoffice **zelf**, op twee manieren: (1) via de handmatige bevestiging van een aangeleverd voorstel (US-76, A69, A78); (2) met "Markeer als gefactureerd" (US-14 AC-1) enkel voor taken die **niet** in een voorstel zitten, bv. van vóór de startdatum (A87; US-14 AC-7). Er is geen automatische bevestiging. Daarna zijn de uren vergrendeld. |
 
 ### Nieuwe aannames in versie 3 (facturatie)
 
 Bescheiden keuzes zodat de analyse leesbaar en klein blijft. Niets hiervan staat in de input; alles moet bevestigd worden.
 
-| #   | Aanname                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Te bevestigen via |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| A60 | Het factureren is vandaag handwerk in een eigen programma, per periode: de uren komen uit de CSV-export; prijzen, materialen en btw worden daar toegevoegd.                                                                                                                                                                                                                                                                                                                                                                                            | V61               |
-| A61 | Gebruikte materialen staan vandaag hoogstens in de vrije notities van de afmelding (of op papier).                                                                                                                                                                                                                                                                                                                                                                                                                                                     | V61, V85          |
-| A62 | **Kleinste eerste stap**: materialen registreren, prijzen berekenen, elke dag factuurvoorstellen klaarzetten en goedkeuren (US-60 tot US-63, US-65 tot US-67), en aanleveren aan het pakket (US-71, US-76). _Gewijzigd in 3.1_: "definitief maken en versturen" is vervallen (V60 beantwoord: optie B). _Gewijzigd in 3.2_: aanleveren gebeurt met een exportbestand en een handmatige bevestiging (V61 beantwoord).                                                                                                                                   | —                 |
-| A63 | De technieker kiest materialen uit een **materiaallijst** die de backoffice beheert, met een aantal; de eenheid komt uit de lijst. Staat het er niet in, dan vult hij "ander materiaal" in (omschrijving, aantal, eenheid) en vult de backoffice de prijs in. Materialen zijn niet verplicht.                                                                                                                                                                                                                                                          | V70, V85          |
-| A64 | De backoffice kan materialen corrigeren (met reden) zolang de taak niet in een goedgekeurd, aangeleverd of gefactureerd voorstel staat (_gewijzigd in 3.1_); wat de technieker invulde blijft zichtbaar (zoals A19 voor uren).                                                                                                                                                                                                                                                                                                                         | V21               |
-| A65 | **Eenvoudigste prijsregels**: één uurtarief exclusief btw voor alle werk; de uren zoals ingevuld of gecorrigeerd, zonder afronding; geen verplaatsing, minimum, forfait, toeslag, korting of klantspecifiek tarief; per materiaal één verkoopprijs exclusief btw (geen marge op aankoopprijs). Prijzen worden vastgezet op het moment dat een conceptvoorstel gemaakt wordt; na een prijswijziging kan de backoffice de conceptvoorstellen laten herberekenen.                                                                                         | V65–V73           |
-| A66 | De dagelijkse facturatie loopt **één keer per dag, na de werkdag** (uur: V80), ook in het weekend, voor alle afgewerkte taken die nog in geen voorstel staan, ook oudere die gemist werden. Mislukt ze, dan ziet de backoffice dat en krijgt Jurgen een melding.                                                                                                                                                                                                                                                                                       | V80               |
-| A67 | **Alles start als concept**: de toepassing levert niets aan het pakket zonder dat iemand goedkeurt (_gewijzigd in 3.1_: "verstuurt of nummert" vervalt, dat doet het pakket). De backoffice-medewerker en de zaakvoerder mogen beiden goedkeuren (zoals A15).                                                                                                                                                                                                                                                                                          | V81               |
-| A68 | _Gewijzigd in 3.2_: een factuurvoorstel heeft de statussen Concept, Goedgekeurd, Aangeleverd (in een gedownload exportbestand) en Gefactureerd (hoofdstuk 5). ~~Geweigerd~~ vervallen in 3.2 (geen antwoord van het pakket). ~~Statussen Definitief, Verzonden, Gecrediteerd; nummer bij goedkeuring; volledige creditnota~~ vervallen in 3.1 (optie B).                                                                                                                                                                                               | —                 |
-| A69 | _Gewijzigd in 3.2_: een taak wordt **Gefactureerd** als de backoffice handmatig bevestigt dat het voorstel in het pakket gefactureerd is (US-76). Een creditnota in het pakket zet de taak niet vanzelf terug: de backoffice zet het voorstel terug (V89).                                                                                                                                                                                                                                                                                             | V84, V89          |
-| A70 | **Eén factuurvoorstel per taak**. Bundelen per klant per dag of per periode is een open vraag (V74).                                                                                                                                                                                                                                                                                                                                                                                                                                                   | V74               |
-| A71 | ~~Btw-keuze per klant of taak uit een lijst van de boekhouder.~~ _Vervallen in 3.2_: V64 is beantwoord (één tarief van 21 %); zie A82.                                                                                                                                                                                                                                                                                                                                                                                                                 | —                 |
-| A72 | De **technieker ziet geen prijzen of bedragen**, enkel wat hij zelf invulde (uren, materialen en aantallen).                                                                                                                                                                                                                                                                                                                                                                                                                                           | V81               |
-| A73 | **Betalingen opvolgen** zit niet in deze versie; met optie B gebeurt dat in het pakket.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | V79               |
-| A74 | Alle bedragen worden exact in **eurocent** berekend en bewaard, zonder tussentijdse afronding buiten de vaste afrondingsregel (Bijlage A, A82).                                                                                                                                                                                                                                                                                                                                                                                                        | —                 |
-| A75 | De **CSV-export blijft** bestaan, ongewijzigd, als overzicht en terugvaloptie. Zelf markeren als gefactureerd blijft enkel voor taken die buiten de toepassing gefactureerd zijn (overgangsperiode).                                                                                                                                                                                                                                                                                                                                                   | V84               |
-| A76 | Bij een klant komen erbij: soort klant (particulier of onderneming), ondernemingsnummer, apart facturatieadres en (_nieuw in 3.1_) het klantnummer in het pakket. _Gewijzigd in 3.1_: facturatie-e-mailadres vervalt (het pakket verstuurt). _Gewijzigd in 3.2_: btw-keuze vervalt (A82).                                                                                                                                                                                                                                                              | V74, V83          |
-| A77 | ~~Er is één set bedrijfsgegevens (afzender) per installatie.~~ _Vervallen in 3.1_ (optie B): de bedrijfsgegevens staan in het pakket.                                                                                                                                                                                                                                                                                                                                                                                                                  | —                 |
-| A78 | _Gewijzigd in 3.2_: de status **Gefactureerd** volgt **enkel** uit een **handmatige bevestiging** door de backoffice (er komt niets terug uit het pakket, V61). Downloaden (Aangeleverd) alleen is nog geen Gefactureerd.                                                                                                                                                                                                                                                                                                                              | V87               |
-| A79 | _Gewijzigd in 3.2_: het pakket is de bron van de echte factuur. Lukt het inlezen niet, of mag een voorstel in het pakket niet gefactureerd worden, dan zet de backoffice het terug naar concept, met reden. **Wijzigt** iemand de factuur in het pakket (ook het btw-tarief), dan weet de toepassing dat niet en past ze niets aan.                                                                                                                                                                                                                    | V88               |
-| A80 | _Nieuw in 3.1_: de klantgegevens en prijzen in een voorstel worden **vastgezet bij goedkeuren**; latere wijzigingen aan de klant of de prijslijst veranderen een goedgekeurd of aangeleverd voorstel niet.                                                                                                                                                                                                                                                                                                                                             | —                 |
-| A81 | _Nieuw in 3.2_: zolang niet gekend is welk pakket de klant gebruikt en wat het kan inlezen (V90), levert de toepassing een **generiek CSV-bestand**, waarvan de **designer het formaat vastlegt**: één regel per factuurlijn, met voorstel, klant (naam, adres, ondernemingsnummer, klantnummer in het pakket), datum, taaknummer, omschrijving, aantal, eenheid, eenheidsprijs, 21 % btw en bedragen; puntkomma, UTF-8, decimale komma, zoals de bestaande taakexport (ontwerp B4). Kan het pakket dit niet inlezen, dan wordt het formaat aangepast. | V90               |
-| A82 | _Nieuw in 3.2_ (op basis van de beslissing over V64): de toepassing rekent **altijd 21 % btw**, op elke lijn en voor elke klant. De btw wordt berekend per voorstel op het totaal exclusief btw en afgerond op de cent (voorstel van ons; te bevestigen door de boekhouder, niet blokkerend). Is een ander tarief of verlegging nodig, dan past de backoffice of de boekhouder dat aan **in het pakket**.                                                                                                                                              | —                 |
+| #   | Aanname                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Te bevestigen via |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| A60 | Het factureren is vandaag handwerk in een eigen programma, per periode: de uren komen uit de CSV-export; prijzen, materialen en btw worden daar toegevoegd.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | V90               |
+| A61 | Gebruikte materialen staan vandaag hoogstens in de vrije notities van de afmelding (of op papier).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | V85               |
+| A62 | **Kleinste eerste stap**: materialen registreren, prijzen berekenen, elke dag factuurvoorstellen klaarzetten en goedkeuren (US-60 tot US-63, US-65 tot US-67), en aanleveren aan het pakket (US-71, US-76). _Gewijzigd in 3.1_: "definitief maken en versturen" is vervallen (V60 beantwoord: optie B). _Gewijzigd in 3.2_: aanleveren gebeurt met een exportbestand en een handmatige bevestiging (V61 beantwoord).                                                                                                                                                                                                                                                                                                                                                                           | —                 |
+| A63 | De technieker kiest materialen uit een **materiaallijst** die de backoffice beheert, met een aantal; de eenheid komt uit de lijst. Staat het er niet in, dan vult hij "ander materiaal" in (omschrijving, aantal, eenheid) en vult de backoffice de prijs in. Materialen zijn niet verplicht.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | V70, V85          |
+| A64 | De backoffice kan materialen corrigeren (met reden) zolang de taak niet in een goedgekeurd, aangeleverd of gefactureerd voorstel staat (_gewijzigd in 3.1_); wat de technieker invulde blijft zichtbaar (zoals A19 voor uren).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | V21               |
+| A65 | **Eenvoudigste prijsregels**: één uurtarief exclusief btw voor alle werk; de uren zoals ingevuld of gecorrigeerd, zonder afronding; geen verplaatsing, minimum, forfait, toeslag, korting of klantspecifiek tarief; per materiaal één verkoopprijs exclusief btw (geen marge op aankoopprijs). _Gewijzigd in 3.3_, **één moment voor prijzen**: de prijs die geldt, is die met de laatste "geldig vanaf" op of vóór de **dag van het werk** (dag van afmelden). Ze wordt opgehaald bij het **maken van het concept**, **opnieuw berekend** zolang het voorstel Concept is (bij een correctie van uren of materialen, of een nieuwe prijsversie voor die dag), en **vastgezet bij goedkeuren** (A80). Een prijs die de backoffice in een concept met de hand aanpaste, wordt niet overschreven. | V65–V73           |
+| A66 | De dagelijkse facturatie loopt **één keer per dag, na de werkdag** (uur: V80), ook in het weekend, voor alle afgewerkte taken (na de startdatum, A87) die nog in geen voorstel staan, ook oudere die gemist werden. Mislukt ze, dan ziet de backoffice dat en krijgt Jurgen een melding per e-mail (A89).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | V80               |
+| A67 | **Alles start als concept**: de toepassing levert niets aan het pakket zonder dat iemand goedkeurt (_gewijzigd in 3.1_: "verstuurt of nummert" vervalt, dat doet het pakket). De backoffice-medewerker en de zaakvoerder mogen beiden goedkeuren (zoals A15).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | V81               |
+| A68 | _Gewijzigd in 3.3_: een factuurvoorstel heeft de statussen Concept, Goedgekeurd, Aangeleverd (in een gedownload exportbestand), Gefactureerd, en de eindstatussen **Gecrediteerd** en **Niet factureren** (hoofdstuk 5). ~~Geweigerd~~ vervallen in 3.2 (geen antwoord van het pakket). ~~Statussen Definitief, Verzonden; nummer bij goedkeuring; volledige creditnota in de toepassing~~ vervallen in 3.1 (optie B).                                                                                                                                                                                                                                                                                                                                                                         | V89               |
+| A69 | _Gewijzigd in 3.3_: een taak wordt **Gefactureerd** als de backoffice handmatig bevestigt dat het voorstel in het pakket gefactureerd is (US-76). Een creditnota in het pakket zet de taak niet vanzelf terug: de backoffice duidt het voorstel aan als **Gecrediteerd** (eindstatus), waarna de taak terug Afgewerkt is en in een **nieuw** voorstel komt (US-76 AC-5, V89).                                                                                                                                                                                                                                                                                                                                                                                                                  | V84, V89          |
+| A70 | **Eén factuurvoorstel per taak**. Bundelen per klant per dag of per periode is een open vraag (V74).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | V74               |
+| A71 | ~~Btw-keuze per klant of taak uit een lijst van de boekhouder.~~ _Vervallen in 3.2_: V64 is beantwoord (één tarief van 21 %); zie A82.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | —                 |
+| A72 | De **technieker ziet geen prijzen of bedragen**, enkel wat hij zelf invulde (uren, materialen en aantallen).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | V81               |
+| A73 | **Betalingen opvolgen** zit niet in deze versie; met optie B gebeurt dat in het pakket.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | V79               |
+| A74 | Alle bedragen worden exact in **eurocent** berekend en bewaard, zonder tussentijdse afronding buiten de vaste afrondingsregel van A84.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | —                 |
+| A75 | De **CSV-export blijft** bestaan, ongewijzigd, als overzicht en terugvaloptie. Zelf markeren als gefactureerd blijft enkel voor taken die buiten de toepassing gefactureerd zijn (overgangsperiode).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | V84               |
+| A76 | Bij een klant komen erbij: soort klant (particulier of onderneming), ondernemingsnummer, apart facturatieadres en (_nieuw in 3.1_) het klantnummer in het pakket. _Gewijzigd in 3.1_: facturatie-e-mailadres vervalt (het pakket verstuurt). _Gewijzigd in 3.2_: btw-keuze vervalt (A82). _Gewijzigd in 3.3_: de klantgegevens worden met de hand ingevoerd, niet overgenomen uit het pakket (A88).                                                                                                                                                                                                                                                                                                                                                                                            | V74, V83          |
+| A77 | ~~Er is één set bedrijfsgegevens (afzender) per installatie.~~ _Vervallen in 3.1_ (optie B): de bedrijfsgegevens staan in het pakket.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | —                 |
+| A78 | _Gewijzigd in 3.2_: de status **Gefactureerd** volgt **enkel** uit een **handmatige bevestiging** door de backoffice (er komt niets terug uit het pakket, V61). Downloaden (Aangeleverd) alleen is nog geen Gefactureerd.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | V87               |
+| A79 | _Gewijzigd in 3.3_: het pakket is de bron van de echte factuur. Lukt het inlezen niet, of mag een voorstel in het pakket niet gefactureerd worden, dan zet de backoffice het terug naar concept, met reden (versie +1, A83). Wordt een gefactureerde factuur gecrediteerd, dan duidt ze het voorstel aan als Gecrediteerd (A69). **Wijzigt** iemand de factuur in het pakket (ook het btw-tarief), dan weet de toepassing dat niet en past ze niets aan.                                                                                                                                                                                                                                                                                                                                       | V88               |
+| A80 | _Gewijzigd in 3.3_: de klantgegevens en prijzen in een voorstel worden **vastgezet bij goedkeuren** (het enige vaste moment, zie A65); latere wijzigingen aan de klant of de prijslijst veranderen een goedgekeurd, aangeleverd, gefactureerd of afgesloten voorstel niet. Wordt een aangeleverd voorstel teruggezet, dan worden de prijzen in de nieuwe versie opnieuw opgehaald voor de dag van het werk.                                                                                                                                                                                                                                                                                                                                                                                    | —                 |
+| A81 | _Nieuw in 3.2, gewijzigd in 3.3_: zolang niet gekend is welk pakket de klant gebruikt en wat het kan inlezen (V90), levert de toepassing een **generiek CSV-bestand**, waarvan de **designer het formaat vastlegt**: één regel per factuurlijn, met voorstelnummer en versie, klant (naam, adres, ondernemingsnummer, klantnummer in het pakket), datum van het werk, taaknummer, omschrijving, aantal, eenheid, eenheidsprijs, lijnbedrag zonder btw en btw-percentage (21 %), maar **geen btw-bedrag per lijn** (A84); puntkomma, UTF-8, decimale komma, zoals de bestaande taakexport (ontwerp B4). Kan het pakket dit niet inlezen, dan wordt het formaat aangepast.                                                                                                                       | V90               |
+| A82 | _Nieuw in 3.2, gewijzigd in 3.3_ (op basis van de beslissing over V64, "21% BTW"): de toepassing rekent **altijd 21 % btw**, op elke lijn en voor elke klant. Is een ander tarief of verlegging nodig, dan past de backoffice of de boekhouder dat aan **in het pakket**. Hoe er afgerond wordt, staat in A84.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | V91               |
+| A83 | _Nieuw in 3.3_ (review #242, B1): **geen dubbele aanlevering**. Elk voorstel krijgt een vast, uniek **voorstelnummer** dat nooit hergebruikt wordt, en een **versie** die begint bij 1 en met 1 stijgt telkens als een aangeleverd voorstel teruggezet wordt. Op elke regel van het exportbestand staat voorstelnummer en versie (bv. `V-1042-2`), zodat het pakket of de boekhouder een dubbele import herkent. Een nieuw bestand bevat enkel goedgekeurde, nog niet aangeleverde voorstelversies. Een **oud bestand opnieuw downloaden** kan, maar bevat enkel de voorstelversies die nog Aangeleverd zijn met **dezelfde versie**; de andere worden weggelaten met een waarschuwing die ze opsomt (US-71 AC-6, AC-9, AC-10).                                                                | V90               |
+| A84 | _Nieuw in 3.3_ (review #242): **afronding**. Lijnbedrag = aantal × eenheidsprijs, afgerond op de cent, waarbij een halve cent naar boven gaat (half-up). Btw = 21 % van de **som van de lijnbedragen** van het voorstel, ook op de cent afgerond, half-up. Totaal inclusief btw = som van de lijnbedragen + btw. Het **exportbestand bevat geen btw-bedrag per lijn**, enkel het lijnbedrag zonder btw en het btw-percentage; het pakket rekent de btw zelf. Rekenvoorbeeld: US-63 AC-4. Te bevestigen door de boekhouder (niet blokkerend).                                                                                                                                                                                                                                                   | V91               |
+| A85 | _Nieuw in 3.3_ (review #242, B3): **grenzen op invoer**, overal op de server gecontroleerd. Eenheidsprijs en uurtarief: groter dan € 0,00, hoogstens € 10 000,00, hoogstens 2 decimalen; een negatieve eenheidsprijs enkel op een lijn die uitdrukkelijk als korting aangeduid is (US-64), en een korting brengt het totaal nooit onder € 0,00. Aantal (materiaal of toegevoegde lijn): groter dan 0, hoogstens 999,99, hoogstens 2 decimalen. Uren: zoals vandaag per kwartier, hoogstens 16u00 (ontwerp K8). Omschrijving van "ander materiaal" of een toegevoegde lijn: hoogstens 200 tekens.                                                                                                                                                                                               | V70               |
+| A86 | _Nieuw in 3.3_ (review #242): **geschiedenis als gewone gegevens**. Elke versie van een voorstel (met lijnen en bedragen), elke statuswijziging (wie, wanneer, reden) en elke prijsversie (uurtarief en materiaal, met "geldig vanaf") wordt bewaard als gewone gegevens in de toepassing, niet in het auditlogboek. Bewaartermijn volgens V77, voorlopig **7 jaar** (vooronderzoek, punt B4; te bevestigen door de boekhouder). Het auditlogboek blijft zoals ADR-0007 (12 maanden, enkel id's, geen vrije tekst); er is geen afwijking van die ADR nodig.                                                                                                                                                                                                                                    | V77               |
+| A87 | _Nieuw in 3.3_ (review #242): **startdatum**. Enkel taken die **op of na** een vaste startdatum afgemeld zijn, komen in voorstellen. Oudere afgewerkte taken factureert de klant zoals vandaag (US-13, US-14). Jurgen stelt de datum in bij de ingebruikname.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | V92               |
+| A88 | _Nieuw in 3.3_: de bestaande **klantenlijst** en een **materiaal- of prijslijst overnemen** zit niet in deze versie; de backoffice voert ze met de hand in.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | V16, V70, V83     |
+| A89 | _Nieuw in 3.3_: de melding aan Jurgen bij een mislukte dagelijkse run gaat per **e-mail via de bestaande mailprovider** (issue #49).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | —                 |
+| A90 | _Nieuw in 3.3_: **Niet factureren** is een eindstatus van het voorstel, met verplichte reden. De taak komt daarna niet automatisch opnieuw in een voorstel. Met "Toch factureren" (reden verplicht) blijft dat voorstel afgesloten en komt de taak terug als "te factureren" voor een nieuw voorstel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | V78               |
 
 ---
 
@@ -1317,6 +1446,8 @@ met de klant; als een antwoord afwijkt van de aanname, wordt het ontwerp bijgest
 **Versie 3 (facturatie)**: zie "Open vragen over de facturatie" onderaan. **V60, V61 en V64 zijn beantwoord**
 (21/12/2026) en **V62 is vervallen**. Er zijn **geen blokkerende vragen meer**: de designer kan het deel facturatie
 ontwerpen. V90 (welk pakket, welk bestandsformaat) is nodig vóór de klant het exportbestand echt gebruikt, niet voor het ontwerp (A81).
+_Versie 3.3_: ook na de review van PR #242 zijn er **geen blokkerende vragen**. Nieuw zijn V91 (6 % bij renovatie, voor de
+boekhouder) en V92 (startdatum, voor Jurgen); beide zijn niet blokkerend.
 
 ### Beantwoord in het tweede gesprek (23/11/2026)
 
@@ -1351,8 +1482,8 @@ ontwerpen. V90 (welk pakket, welk bestandsformaat) is nodig vóór de klant het 
 _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De nummers van versie 1 blijven behouden, zodat eerdere verwijzingen kloppen._
 
 _Versie 3_: V2 (particulieren of bedrijven), V12 (boekhoudprogramma), V15 (bewaartermijn), V16 (klantenlijst overnemen)
-en V20 (afronding, ook klantvraag #53) worden met de facturatie **belangrijker**. Ze zijn hieronder opgenomen in V61, V63,
-V69, V77 en V83.
+en V20 (afronding, ook klantvraag #53) worden met de facturatie **belangrijker**. Ze zijn hieronder opgenomen in V90
+(vroeger V61), V63, V69, V77 en V83.
 
 ### Open vragen over de facturatie (versie 3, 21/12/2026)
 
@@ -1364,8 +1495,9 @@ De andere vragen hebben een voorlopige aanname en zijn niet blokkerend.
 **Beantwoord en vervallen (versie 3.1)**
 
 - ~~**V60** Wie maakt de echte factuur: de toepassing (optie A) of het boekhoudpakket op basis van een voorstel (optie B)?~~
-  **Beantwoord** door Jurgen op 21/12/2026 16:16 (commentaar op issue #241): **optie B**. "Ons systeem moet alle
-  factuurdata aanleveren (uitgevoerde werken, tijd, kosten) maar niet de facturatie zelf afhandelen."
+  **Beantwoord** door Jurgen op 21/12/2026 16:16 (`2026-12-21-antwoorden-facturatie.txt`; ook op issue #241): **optie B**.
+  Letterlijk: "je suggestie is correct; ons systeem moet alle factuurdata aanleveren (uitgevoerde werken, tijd, kosten)
+  maar niet de facturatie zelf afhandelen."
 - ~~**V62** Welke vermeldingen, nummering en factuurdatum gelden voor uw facturen?~~ **Vervallen** op 21/12/2026: door
   optie B regelt het boekhoudpakket nummering en wettelijke vermeldingen. Het deel "eerst nakijken vóór het vertrekt" blijft
   als aanname A67 (nakijken vóór aanleveren).
@@ -1373,11 +1505,14 @@ De andere vragen hebben een voorlopige aanname en zijn niet blokkerend.
 **Beantwoord (versie 3.2)**
 
 - ~~**V61** Met welk programma werkt u, en kan het voorstellen inlezen via een koppeling of een bestand?~~
-  **Beantwoord** door Jurgen op 21/12/2026 16:29 (commentaar op issue #241): **voorlopig met een bestand**. De toepassing
+  **Beantwoord** door Jurgen op 21/12/2026 16:29 (`2026-12-21-antwoorden-facturatie.txt`; ook op issue #241). Letterlijk:
+  "Werk voorlopig met een bestand". De toepassing
   levert de factuurvoorstellen als **exportbestand**, zonder rechtstreekse koppeling. Aanleveren = het bestand downloaden;
   Gefactureerd = handmatige bevestiging (er komt niets terug uit het pakket). Een koppeling staat bij "later" (hoofdstuk 10).
   **Blijft open**: welk pakket de klant gebruikt en welk bestandsformaat het kan inlezen, zie **V90**.
-- ~~**V64** Welke btw-tarieven en -regelingen gebruikt u?~~ **Beantwoord** door Jurgen op 21/12/2026 16:29: **21 % btw**.
+- ~~**V64** Welke btw-tarieven en -regelingen gebruikt u?~~ **Beantwoord** door Jurgen op 21/12/2026 16:29
+  (`2026-12-21-antwoorden-facturatie.txt`). Letterlijk: "21% BTW". De vraag in dat bestand luidt "de boekhouder moet de
+  btw-tarieven bevestigen"; die bevestiging blijft dus nodig (V91).
   De toepassing gebruikt **één tarief van 21 %**; **geen verlegging en geen 6 %** in deze versie. Geldt voor een factuur een
   ander tarief, dan wordt dat **in het boekhoudpakket aangepast**, of het komt later als aparte wijziging (A82, hoofdstuk 10).
 
@@ -1386,6 +1521,11 @@ De andere vragen hebben een voorlopige aanname en zijn niet blokkerend.
   - Belgische B2B-facturen moeten sinds 1/1/2026 via Peppol verstuurd worden. Met optie B doet het boekhoudpakket dat (zie ook V63).
   - Het 6 %-tarief geldt in 2026 tot 2030 voor **warmtepompen**, ook in woningen jonger dan 10 jaar (circulaire 2026/C/19). Een **airco die enkel koelt** valt daar buiten. Plaatst of onderhoudt het bedrijf warmtepompen, dan kan dit later een reden zijn om een tweede tarief toe te voegen (nu: aanpassen in het pakket).
   - Of de **verlegging** (medecontractant) van toepassing is, hangt af van de **klant**: of die een periodieke btw-aangifte indient. In deze versie: aanpassen in het pakket.
+  - _Nieuw in 3.3_ (vooronderzoek, punt B6): ook voor **renovatie, herstelling en onderhoud van privéwoningen van minstens 10 jaar oud** kan het **6 %-tarief** gelden. Voor een aircobedrijf dat bij particulieren werkt, kan dat **veel voorstellen** raken: dan moet de backoffice of de boekhouder het tarief in het pakket telkens aanpassen. Zie V91.
+
+  **Risico (versie 3.3).** Jurgens beslissing voor 21 % blijft staan. Geldt het 6 %-tarief voor een groot deel van de
+  particuliere klanten, dan wordt "aanpassen in het pakket" veel handwerk, met kans op vergissingen (te veel btw
+  aangerekend). Dat kan de reden zijn om later een tweede tarief in de toepassing toe te voegen (hoofdstuk 10, "Later").
 
 **Over het pakket en het bestand (nieuw in versie 3.2)**
 
@@ -1396,6 +1536,17 @@ De andere vragen hebben een voorlopige aanname en zijn niet blokkerend.
   _Niet blokkerend_: tot het antwoord er is, legt de designer een **generiek CSV-formaat** vast (aanname A81). Het antwoord
   is wel nodig **vóór de klant het bestand echt gebruikt**; kan het pakket het generieke formaat niet inlezen, dan wordt het
   formaat aangepast (een kleine wijziging aan het exportbestand, niet aan de schermen). _(Vervangt het open deel van V61 en vroeger V12.)_
+  _Versie 3.3_: kan het pakket bij het inlezen een **dubbele import herkennen** aan het voorstelnummer en de versie (A83), of
+  moet de boekhouder dat zelf controleren?
+
+**Nieuw in versie 3.3 (niet blokkerend)**
+
+- **V91 (O, voor de boekhouder)** Volgens het vooronderzoek kan 6 % btw gelden voor renovatie, herstelling en onderhoud van
+  privéwoningen van minstens 10 jaar oud. Hoe vaak komt dat voor bij uw klanten (bv. welk deel van de facturen)? Volstaat het
+  dat u of de boekhouder het tarief in het boekhoudprogramma aanpast, of wordt dat te veel werk? Is de afrondingsregel van A84
+  (per lijn op de cent, btw op het totaal) goed? _(Beslissing Jurgen: één tarief van 21 % in de toepassing, A82.)_
+- **V92 (voor Jurgen, bij de ingebruikname)** Vanaf welke **afmelddatum** moeten taken in factuurvoorstellen komen? Taken die
+  eerder afgemeld zijn, factureert de klant zoals vandaag. _(Aanname A87: een vaste startdatum, in te stellen door Jurgen.)_
 
 **Niet meer blokkerend (versie 3.1)**
 
@@ -1405,7 +1556,7 @@ De andere vragen hebben een voorlopige aanname en zijn niet blokkerend.
 
 - **V87** _Gewijzigd in 3.2_ (er komt niets terug uit het pakket, V61): hoeveel dagen duurt het normaal tussen het downloaden van het bestand en het factureren in het pakket (om een voorstel als "wacht op bevestiging" te tonen, US-76 AC-6)? Wilt u bij de bevestiging het factuurnummer uit het pakket invullen, of is dat niet nodig? _(Klantnummers en artikelcodes: zie V90. Aanname A78: de backoffice bevestigt handmatig.)_
 - **V88** Als u of uw boekhouder een factuur in het boekhoudprogramma nog aanpast (bv. een lijn toevoegt, een korting geeft of het btw-tarief wijzigt): is het goed dat de toepassing dat niet weet? _(Aanname A79: de toepassing past niets aan. Gewijzigd in 3.2: het tonen van een verschil vervalt, want er komt niets terug.)_
-- **V89** Als een factuur in het boekhoudprogramma gecrediteerd wordt: moet het werk opnieuw gefactureerd kunnen worden vanuit de toepassing? Wie zet de taak dan terug? _(Aanname A69: de backoffice zet het voorstel handmatig terug, met reden.)_
+- **V89** Als een factuur in het boekhoudprogramma gecrediteerd wordt: moet het werk opnieuw gefactureerd kunnen worden vanuit de toepassing? _(Gewijzigd in 3.3, aanname A69: de backoffice duidt het voorstel aan als **Gecrediteerd**, met reden; de taak komt in een nieuw voorstel. Wordt er na een creditnota nooit opnieuw gefactureerd, dan kiest de backoffice voor het nieuwe voorstel "Niet factureren".)_
 
 **Over de prijzen** _(Aanname A65: één uurtarief, geen extra regels.)_
 
@@ -1414,7 +1565,7 @@ De andere vragen hebben een voorlopige aanname en zijn niet blokkerend.
 - **V67** Rekent u de verplaatsing aan? Als vast bedrag per bezoek, per kilometer, per zone, of op basis van de tijd? _(Aanname A16: de toepassing registreert enkel de tijd bij de klant.)_
 - **V68** Is er een minimum (bv. altijd minstens één uur), een vaste prijs voor bepaald werk (bv. een standaardonderhoud), of een startbedrag per bezoek?
 - **V69** Hoe rondt u de uren af op de factuur: per kwartier, per half uur, per uur, en naar boven of naar het dichtstbijzijnde? _(Zie ook klantvraag #53 en vroeger V20. Aanname: niet afronden.)_
-- **V70** Welke materialen rekent u aan (onderdelen, filters, koelmiddel, klein materiaal)? Heeft u al een lijst met prijzen (Excel, prijslijst van uw leverancier)? Rekent u een vaste verkoopprijs, of de aankoopprijs plus een marge? In welke eenheden (stuk, meter, kilogram)? Wie houdt de prijzen bij? Wat is een redelijk maximum per lijn (om tikfouten op te vangen)?
+- **V70** Welke materialen rekent u aan (onderdelen, filters, koelmiddel, klein materiaal)? Heeft u al een lijst met prijzen (Excel, prijslijst van uw leverancier)? Rekent u een vaste verkoopprijs, of de aankoopprijs plus een marge? In welke eenheden (stuk, meter, kilogram)? Wie houdt de prijzen bij? Wat is een redelijk maximum per lijn (om tikfouten op te vangen)? _(Aanname A85: hoogstens € 10 000,00 per eenheid en een aantal van hoogstens 999,99.)_
 - **V71** Geeft u soms kortingen? Als bedrag of als percentage, op de hele factuur of op een lijn?
 - **V72** Heeft u klanten met andere afspraken, bv. een vast tarief of een onderhoudscontract?
 - **V73** Staan uw prijzen vandaag inclusief of exclusief btw (bv. voor particulieren)?
@@ -1424,13 +1575,13 @@ De andere vragen hebben een voorlopige aanname en zijn niet blokkerend.
 - **V74** Wilt u één factuur per taak, of alle taken van een klant per dag of per maand samen op één factuur? Gaat de factuur soms naar iemand anders dan de klant waar gewerkt wordt (eigenaar, syndicus, hoofdkantoor)? Wat moet er op de factuur staan over het werk: enkel "onderhoud airco", of ook de notities van de technieker? _(Aanname A70: één factuur per taak.)_
 - ~~**V75** Hoe krijgt uw klant de factuur, van welk e-mailadres?~~ _Vervallen in 3.1_: het boekhoudpakket verstuurt.
 - **V76** _Gewijzigd in 3.1_: maakt uw boekhouder de facturen, of u zelf in het programma? Als de boekhouder: hoe wil hij de voorstellen krijgen? _(Hangt samen met V61.)_
-- **V77 (O)** Hoe lang moet u facturen wettelijk bewaren, en in welke vorm? _Gewijzigd in 3.1_: de facturen bewaart het pakket; voor de toepassing de vraag hoe lang taken, voorstellen en klantgegevens bewaard moeten worden, en wat er daarna mee gebeurt. _(Vroeger V15.)_
-- **V78** _Gewijzigd in 3.1_: hoe gaat u om met werk dat niet gefactureerd wordt (garantie, gratis nazicht)? (Creditnota's maakt het pakket; zie V89.)
+- **V77 (O)** Hoe lang moet u facturen wettelijk bewaren, en in welke vorm? _Gewijzigd in 3.1_: de facturen bewaart het pakket; voor de toepassing de vraag hoe lang taken, voorstellen en klantgegevens bewaard moeten worden, en wat er daarna mee gebeurt. _(Vroeger V15. Aanname A86, versie 3.3: 7 jaar, volgens het vooronderzoek punt B4; te bevestigen door de boekhouder.)_
+- **V78** _Gewijzigd in 3.1_: hoe gaat u om met werk dat niet gefactureerd wordt (garantie, gratis nazicht)? (Creditnota's maakt het pakket; zie V89.) _(Aanname A90, versie 3.3: status "Niet factureren" met reden.)_
 - **V79** Wilt u in de toepassing zien welke facturen betaald zijn, of volstaat uw boekhoudprogramma? _(Aanname A73: niet in de toepassing.)_
 - **V80** Op welk uur moet de toepassing de factuurvoorstellen van de dag klaarzetten? Ook in het weekend?
 - **V81** Wie mag prijzen en tarieven wijzigen, en wie mag voorstellen goedkeuren en aanleveren: u en de backoffice-medewerker, of enkel u? Mogen de techniekers prijzen of bedragen zien? Wie keurt goed als u allebei afwezig bent? _(Aanname A67, A72.)_
 - ~~**V82** Wat is het nummer van uw laatste factuur?~~ _Vervallen in 3.1_: het pakket nummert. Blijft: wanneer wilt u starten met voorstellen uit de toepassing (bv. bij het begin van een maand)?
-- **V83** Welke klantgegevens heeft u vandaag al voor de facturatie (ondernemingsnummer, facturatieadres, e-mail, klantnummer)? Staan die in uw boekhoudprogramma, en moeten we ze overnemen, zodat een klant in beide programma's dezelfde is? _(Vroeger V16.)_
+- **V83** Welke klantgegevens heeft u vandaag al voor de facturatie (ondernemingsnummer, facturatieadres, e-mail, klantnummer)? Staan die in uw boekhoudprogramma, en moeten we ze overnemen, zodat een klant in beide programma's dezelfde is? _(Vroeger V16. Aanname A88, versie 3.3: niet overnemen in deze versie; de backoffice voert ze met de hand in.)_
 - **V84** Als de facturatie werkt: wilt u de CSV-export en de knop "Markeer als gefactureerd" nog houden? Moeten er materialen of bedragen bij in de export? _(Aanname A75.)_
 
 **Over de techniekers en de gsm**
@@ -1448,6 +1599,24 @@ Functionele eisen, nog geen technische keuzes. Bron: volgt uit wijziging 3 en de
 _Gewijzigd in versie 3.1_ (optie B): eisen over factuurnummering, definitieve facturen, creditnota's en pdf's zijn
 **vervallen**; die horen bij het boekhoudpakket. Erbij komen eisen voor het aanleveren.
 _Gewijzigd in versie 3.2_ (V61: exportbestand; V64: 21 %): eisen over een antwoord van het pakket zijn **vervallen**.
+_Gewijzigd in versie 3.3_ (review #242): nieuw zijn "Prijsberekening in de backend", "Grenzen op invoer", "Exportbestand en
+CSV-injectie" en "Dagelijkse run"; "Spoor", "Onveranderlijkheid", "Aanleveren" en "Nauwkeurigheid" zijn aangepast.
+
+**Prijsberekening in de backend** _(nieuw in 3.3)_
+
+Bron: wijziging 3, letterlijk: "Daarvoor is dus ook een prijsberekening nodig in de backend."
+
+- Alle **lijnbedragen, btw en totalen** worden **enkel op de server** berekend, op één plaats in de code (US-63).
+- De browser stuurt **nooit** lijnbedragen, btw of totalen mee; enkel invoer (aantallen, eenheidsprijzen, omschrijvingen,
+  uren, reden). Stuurt een verzoek toch zulke waarden mee, dan worden ze genegeerd (US-63 AC-7). Een test bewijst dat.
+- Wat op het scherm staat, komt van de server; een berekening in de browser is hoogstens een voorbeeld en wordt nooit bewaard.
+
+**Grenzen op invoer** _(nieuw in 3.3)_
+
+- Alle grenzen van A85 worden op de **server** gecontroleerd (Zod, zoals elders in het project), ook als het formulier ze al
+  controleert: eenheidsprijs en uurtarief groter dan € 0,00 en hoogstens € 10 000,00 met hoogstens 2 decimalen; negatief enkel op
+  een kortingslijn, en nooit een totaal onder € 0,00; aantallen groter dan 0, hoogstens 999,99, hoogstens 2 decimalen;
+  omschrijvingen hoogstens 200 tekens (US-60 AC-4, US-61 AC-5, US-62 AC-8, US-67 AC-8).
 
 **Rechten**
 
@@ -1458,40 +1627,69 @@ _Gewijzigd in versie 3.2_ (V61: exportbestand; V64: 21 %): eisen over een antwoo
   aanleveren (A67).
 - Het exportbestand kan enkel de backoffice downloaden; de controle gebeurt op de server, zoals bij de taakexport (ontwerp B4).
 - ~~Een antwoord van het pakket wordt enkel aanvaard als het echt van het pakket komt.~~ _Vervallen in 3.2_: er komt geen antwoord.
+- _Nieuw in 3.3_: opent een technieker een facturatiescherm, een voorstel of het exportbestand via een rechtstreekse URL, dan
+  krijgt hij de gewone **"niet gevonden"-pagina (HTTP 404)**, zoals ADR-0010 voorschrijft; nooit gegevens, nooit een bestand,
+  en geen verschil tussen "bestaat niet" en "mag je niet zien" (US-67 AC-11, US-71 AC-8).
 
-**Spoor (auditlog)**
+**Dagelijkse run** _(nieuw in 3.3)_
 
-- Vast te leggen, met wie, wanneer en welk object (US-74): voorstel gemaakt (automatisch of manueel), gewijzigd,
-  verwijderd, goedgekeurd, teruggezet naar concept, exportbestand gedownload (welke voorstellen), handmatig bevestigd,
-  teruggezet (inlezen mislukt, creditnota); materialen gecorrigeerd; uurtarief of materiaalprijs gewijzigd (oude en nieuwe
-  waarde); dagelijkse facturatie gelopen of mislukt.
-- Het bestaande auditlogboek (ADR-0007) bewaart 12 maanden, zonder oude en nieuwe waarden en zonder vrije tekst. Voor
-  prijzen en voorstellen is mogelijk meer nodig (oude en nieuwe prijs, reden van terugzetten, langere bewaring). Dat is
-  een aandachtspunt voor het ontwerp (Bijlage B), geen keuze. ADR-0007 logt de taakexport al (`tasks_exported`); het
-  exportbestand voor het pakket hoort daar evengoed bij.
+- De dagelijkse run kan enkel gestart worden door de **geplande start** of door een aangemelde **backoffice-gebruiker**
+  (opnieuw starten na een mislukking, US-66 AC-6). Een **anonieme start is niet mogelijk**.
+- De geplande start bewijst zich met een **geheim dat enkel op de server** staat (omgevingsvariabele, nooit in de code, nooit in
+  de browser, nooit in een `NEXT_PUBLIC_`-variabele; tech-stack). Een oproep zonder of met een fout geheim start niets en wordt
+  vastgelegd (US-66 AC-9).
+- Twee runs tegelijk (gepland en met de hand) geven geen dubbele voorstellen (US-66 AC-3).
+
+**Spoor: geschiedenis en auditlogboek** _(gewijzigd in 3.3)_
+
+- **Geschiedenis als gewone gegevens** (A86): elke versie van een voorstel met lijnen en bedragen, elke statuswijziging (wie,
+  wanneer, reden), elk gedownload exportbestand (welke voorstelversies), en elke prijsversie (uurtarief en materiaal, met
+  "geldig vanaf", wie en wanneer). Bewaard volgens V77, voorlopig 7 jaar. Zo zijn oude en nieuwe prijzen en de redenen van
+  terugzetten terug te vinden, zonder het auditlogboek daarvoor te gebruiken (US-72 AC-2, US-74).
+- **Auditlogboek precies zoals ADR-0007**: vaste gebeurtenissen met id's, zonder bedragen, oude of nieuwe waarden of vrije
+  tekst, 12 maanden bewaard. Gebeurtenissen voor: voorstel gemaakt, gewijzigd, verwijderd, goedgekeurd, teruggezet,
+  bevestigd, gecrediteerd, niet gefactureerd; exportbestand gedownload (zoals `tasks_exported`); prijs gewijzigd; dagelijkse
+  run gelopen, mislukt of geweigerd. Er is **geen afwijking van ADR-0007** nodig.
 
 **Onveranderlijkheid**
 
 - Een **goedgekeurd** voorstel kan niet gewijzigd worden (enkel terug naar concept zolang het niet aangeleverd is); een
-  **aangeleverd** of **gefactureerd** voorstel kan door niemand gewijzigd worden, ook niet door de toepassing zelf. Enkel
-  een terugzetting met reden (US-76 AC-3, AC-5) opent het opnieuw, en dat blijft zichtbaar in de geschiedenis.
+  **aangeleverd** of **gefactureerd** voorstel kan door niemand gewijzigd worden, ook niet door de toepassing zelf.
+  _Gewijzigd in 3.3_: enkel een terugzetting met reden van een aangeleverd voorstel (US-76 AC-3) maakt een **nieuwe versie**;
+  de vorige versie blijft ongewijzigd bewaard. Een gefactureerd voorstel kan enkel nog naar **Gecrediteerd** (US-76 AC-5).
+- **Gecrediteerd** en **Niet factureren** zijn eindstatussen: niets aan zo'n voorstel kan nog wijzigen (US-76 AC-7).
 - Wat in een goedgekeurd voorstel staat (klantgegevens, prijzen, btw), is een **kopie** op het moment van goedkeuren (A80).
-- ~~Nummering doorlopend en zonder gaten~~ _Vervallen in 3.1_: het pakket nummert.
+- ~~Nummering doorlopend en zonder gaten~~ _Vervallen in 3.1_: het pakket nummert. Een **voorstelnummer** wordt wel nooit
+  hergebruikt (A83).
 
-**Aanleveren via het exportbestand** _(gewijzigd in 3.2)_
+**Aanleveren via het exportbestand** _(gewijzigd in 3.3)_
 
-- Geen enkel voorstel komt in twee verschillende exportbestanden, ook niet als twee mensen tegelijk downloaden (US-71 AC-6).
-- Een eerder bestand opnieuw downloaden geeft exact hetzelfde bestand; er gaat geen voorstel verloren als een download mislukt.
+- Geen enkele voorstelversie komt in twee verschillende nieuwe exportbestanden, ook niet als twee mensen tegelijk downloaden (US-71 AC-6).
+- Elke regel van het bestand bevat **voorstelnummer en versie**, zodat een dubbele import herkenbaar is (A83, US-71 AC-10).
+- Een **eerder bestand opnieuw downloaden** bevat enkel de voorstelversies die nog Aangeleverd zijn met dezelfde versie; de
+  andere worden weggelaten, met een waarschuwing die ze opsomt (US-71 AC-9). Zo kan opnieuw downloaden nooit leiden tot het
+  opnieuw factureren van een voorstel dat intussen teruggezet, vervangen, gefactureerd of afgesloten is.
 - Wat in het bestand staat, is exact wat goedgekeurd werd.
-- Het bestand is veilig om in Excel te openen: geen formule-injectie, zoals bij de taakexport (ontwerp B4).
+
+**Exportbestand en CSV-injectie** _(nieuw in 3.3)_
+
+- **Tekstcellen** die beginnen met `=`, `+`, `-`, `@`, een tab of een regelterugloop krijgen een `'` vooraan, zoals bij de
+  taakexport (ontwerp B4). Dat voorvoegsel geldt **enkel voor tekst**.
+- **Getallen** (aantallen, prijzen, lijnbedragen, btw-percentage) worden apart gecontroleerd (A85) en **als getal** geschreven,
+  zonder voorvoegsel, zodat het pakket ze als getal inleest. Een negatief getal (kortingslijn) blijft dus een getal.
+- De omschrijving van **"ander materiaal"** wordt **door de technieker getypt** op zijn gsm, en een toegevoegde lijn door de
+  backoffice. Dat is onbetrouwbare invoer en een **risico**: ze wordt op de server gevalideerd (lengte, geen besturingstekens),
+  in het scherm veilig getoond (geen HTML) en in het bestand behandeld als tekstcel met de regel hierboven (US-60 AC-2,
+  US-71 AC-11). Een test met een omschrijving als `=HYPERLINK(...)` bewijst het.
 
 **Nauwkeurigheid**
 
 - Bedragen in **eurocent** (gehele getallen), nooit met kommagetallen die afrondingsfouten geven (A74). Uren staan al als
   minuten (ontwerp, hoofdstuk 6).
-- Eén beschreven afrondingsregel, op één plaats. _Versie 3.2_: 21 % btw, berekend per voorstel op het totaal exclusief btw
-  en afgerond op de cent (A82). Het totaal van het voorstel is altijd gelijk aan de som van wat in het voorstel staat. Rekent
-  het pakket anders af, dan kan het totaal in het pakket enkele centen verschillen; dat merkt de toepassing niet (geen terugmelding).
+- _Gewijzigd in 3.3_: de afrondingsregel staat in **A84** (half-up per lijn; btw 21 % op het totaal, half-up), op één plaats in
+  de code, met het rekenvoorbeeld van US-63 AC-4 als test. Het totaal van het voorstel is altijd gelijk aan de som van wat in
+  het voorstel staat. Rekent het pakket anders af, dan kan het totaal in het pakket enkele centen verschillen; dat merkt de
+  toepassing niet (geen terugmelding). Daarom bevat het bestand geen btw-bedrag per lijn (A84).
 - Aantallen van materialen met decimalen (bv. 1,5 meter) worden exact berekend.
 - Datums en "de dag van" volgen de Belgische tijd, zoals de export (ontwerp B4).
 
@@ -1507,15 +1705,18 @@ _Gewijzigd in versie 3.2_ (V61: exportbestand; V64: 21 %): eisen over een antwoo
 **Betrouwbaarheid van de dagelijkse facturatie**
 
 - Ze mag twee keer lopen of een dag overslaan zonder dubbele of ontbrekende voorstellen (US-66 AC-2, AC-3).
-- Een mislukking is zichtbaar voor de backoffice en meldt zich bij Jurgen (A66).
+- Een mislukking is zichtbaar voor de backoffice en meldt zich bij Jurgen per e-mail (A66, A89).
 
 **Testbaarheid**
 
 - De rekenregels worden beschreven als tabellen met voorbeelden (invoer en verwacht bedrag), op basis van echte
   facturen van de klant (V86). Elk voorbeeld wordt een test, en waar mogelijk wordt het resultaat vergeleken met wat het
   pakket berekent.
-- Onveranderlijkheid, rechten (technieker ziet geen bedragen, kan het bestand niet downloaden), de dagelijkse run (opnieuw
-  lopen, dag overslaan), dubbel aanleveren, opnieuw downloaden, handmatig bevestigen en terugzetten krijgen een eigen test.
+- Onveranderlijkheid, rechten (technieker ziet geen bedragen, krijgt een 404, kan het bestand niet downloaden), de dagelijkse
+  run (opnieuw lopen, dag overslaan, anonieme of foute start geweigerd), dubbel aanleveren, opnieuw downloaden van een oud
+  bestand (met weggelaten voorstellen), handmatig bevestigen, terugzetten (versie +1), Gecrediteerd en Niet factureren, de
+  startdatum, de grenzen op invoer, het negeren van bedragen uit de browser, en CSV-injectie krijgen elk een eigen test.
+- Het rekenvoorbeeld van US-63 AC-4 (€ 13,89 + € 18,50 = € 32,39; btw € 6,80; totaal € 39,19) en dat van US-63 AC-2 zijn vaste tests.
 - Het exportbestand wordt getest op formaat (kolommen, decimale komma, tekens), en zodra V90 beantwoord is ook door het in
   te lezen in een testadministratie van het pakket, nooit in de echte boekhouding van de klant.
 
@@ -1547,33 +1748,42 @@ vroegere punten 3 (pdf-generatie) en 4 (nummering zonder gaten) zijn **vervallen
 2. **Dagelijkse taak.** Er is vandaag geen geplande taak in de toepassing. Mogelijkheden zijn bv. een geplande functie bij de
    hosting (Vercel, ADR-0004: geen Vercel-specifieke pakketten zonder goedkeuring) of een geplande taak in de database
    (Supabase; ADR-0007 noemt `pg_cron` als latere mogelijkheid). Aandacht voor: opnieuw kunnen lopen zonder dubbels, een
-   gemiste dag, de Belgische tijd (zomer- en wintertijd), en een melding bij een mislukking.
+   gemiste dag, de Belgische tijd (zomer- en wintertijd), en een melding bij een mislukking. _Nieuw in 3.3_: de start moet
+   beschermd zijn (geen anonieme start, geheim enkel op de server; Bijlage A, "Dagelijkse run").
 3. ~~**Pdf-generatie.**~~ _Vervallen in 3.1_: het pakket maakt de factuur.
 4. ~~**Nummering zonder gaten bij gelijktijdigheid.**~~ _Vervallen in 3.1_: het pakket nummert. Wel blijft: twee mensen die
    tegelijk goedkeuren of aanleveren, of de dagelijkse run die tegelijk loopt, mogen geen dubbel voorstel of dubbele aanlevering geven.
 5. **Onveranderlijkheid in de database** _(gewijzigd in 3.1: voor goedgekeurde, aangeleverde en gefactureerde voorstellen)_.
    Naar het voorbeeld van de trigger op het auditlogboek (ADR-0007), met dezelfde eerlijke beperking (wie databasetoegang heeft,
    kan ze omzeilen).
-6. **Auditlogboek en bewaring.** De bewaring van 12 maanden en de regels "geen oude en nieuwe waarden, geen vrije tekst" uit
-   ADR-0007 passen mogelijk niet voor prijsgeschiedenis en redenen van terugzetten. Een andere aanpak is een **afwijking van
-   ADR-0007** of een nieuwe ADR, en vraagt goedkeuring van Jurgen.
-7. **Gegevensmodel** _(gewijzigd in 3.2)_. Wat de toepassing bewaart: het voorstel, de lijnen, de geschiedenis, de
-   exportbestanden (welke voorstellen erin zaten), het handmatig ingevulde factuurnummer, en de klantnummers en artikelcodes
-   van het pakket. Hoe klanten in beide systemen dezelfde blijven: eenmalig overnemen uit een bestand (V83).
+6. **Auditlogboek en bewaring** _(gewijzigd in 3.3)_. De geschiedenis van voorstellen en prijzen wordt als **gewone gegevens**
+   bewaard (versies, prijsversies met "geldig vanaf", statuswijzigingen met reden), volgens V77, voorlopig 7 jaar (A86). Het
+   auditlogboek blijft zoals ADR-0007 (12 maanden, enkel id's). Er is dus **geen afwijking van ADR-0007** nodig. Aandacht: de
+   opschoning van het auditlogboek mag de geschiedenis niet raken (US-74 AC-4), en voor de 7 jaar is een eigen, later
+   opschoonmoment nodig.
+7. **Gegevensmodel** _(gewijzigd in 3.3)_. Wat de toepassing bewaart: het voorstel met vast **voorstelnummer** en **versies**
+   (elke versie met haar lijnen en bedragen), de geschiedenis, de exportbestanden (welke voorstelversies erin zaten), het
+   handmatig ingevulde factuur- en creditnotanummer, de prijsversies met "geldig vanaf", de startdatum (A87), en de
+   klantnummers en artikelcodes van het pakket. Klanten en materialen worden met de hand ingevoerd (A88).
 8. **Impact op wat al gebouwd is.** De status Gefactureerd, de acties "Markeer als gefactureerd" en "Markering ongedaan maken"
    (B1, B3), de export (B4), de urencorrectie (B3) en het afmeldscherm (T3) veranderen. _Versie 3.2_: Gefactureerd volgt nu uit
    een handmatige bevestiging van het voorstel (US-14, US-76); "ongedaan maken" gebeurt via het voorstel. Het nieuwe
-   exportbestand staat naast de bestaande taakexport (B4), en kan dezelfde CSV-opbouw hergebruiken.
+   exportbestand staat naast de bestaande taakexport (B4), en kan dezelfde CSV-opbouw hergebruiken (let op: het voorvoegsel
+   tegen injectie enkel voor tekstcellen, getallen als getal; Bijlage A). _Versie 3.3_: "Markeer als gefactureerd" moet taken
+   in een voorstel weigeren (US-14 AC-7).
 9. **Afmelden op de gsm.** Materialen toevoegen moet snel blijven met één hand en zonder in te zoomen; de toepassing werkt niet
    offline (V17). Ingevulde materialen mogen niet verloren gaan bij een slechte verbinding.
 10. **Nieuwe dependencies en diensten** _(gewijzigd in 3.2)_: met een generiek CSV-bestand is waarschijnlijk **geen** nieuwe
     dependency nodig (de taakexport gebruikt er ook geen, ontwerp K3). Vraagt het pakket later een ander formaat (bv. Excel of
     XML), dan kan dat wel een dependency vragen, met goedkeuring van Jurgen. Pdf, e-mail naar klanten, Peppol en een API van
-    het pakket zijn niet nodig.
+    het pakket zijn niet nodig. _Nieuw in 3.3_: de **melding aan Jurgen** bij een mislukte run gaat per e-mail via de
+    **bestaande mailprovider** (issue #49, A89); daar is geen nieuwe dienst voor nodig.
 11. **Configuratie per klant** _(gewijzigd in 3.2)_. Tarieven en eventueel het bestandsformaat zijn per installatie
     verschillend (eigen Supabase-project per klant). Het btw-tarief is vast 21 % (A82), liefst op één plaats in de code, zodat
-    een latere wijziging klein blijft. Er zijn geen sleutels voor het pakket nodig (geen koppeling).
-12. **Wat als het inlezen mislukt of de factuur in het pakket anders is** _(gewijzigd in 3.2)_. Het ontwerp moet tonen:
+    een latere wijziging klein blijft. Er zijn geen sleutels voor het pakket nodig (geen koppeling). _Nieuw in 3.3_: de
+    startdatum (A87) en het geheim voor de geplande start (Bijlage A) zijn ook per installatie.
+12. **Wat als het inlezen mislukt of de factuur in het pakket anders is** _(gewijzigd in 3.3)_. Het ontwerp moet tonen:
     voorstellen die lang op bevestiging wachten (US-76 AC-6), het handmatig bevestigen (AC-2, ook voor meerdere tegelijk),
-    het terugzetten met reden (AC-3, AC-5), en het opnieuw downloaden van een eerder bestand (US-71 AC-6). Weigeringen en een
-    verschil in totaal uit het pakket zijn **vervallen** (geen terugmelding).
+    het terugzetten met reden en een nieuwe versie (AC-3), het aanduiden als Gecrediteerd (AC-5), Niet factureren en
+    Toch factureren (US-67 AC-5, AC-10), en het opnieuw downloaden van een eerder bestand met de waarschuwing over
+    weggelaten voorstellen (US-71 AC-9). Weigeringen en een verschil in totaal uit het pakket zijn **vervallen** (geen terugmelding).
