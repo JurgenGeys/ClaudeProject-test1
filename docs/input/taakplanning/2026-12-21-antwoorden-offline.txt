@@ -23,3 +23,17 @@ V49 iPhone, Android of beide; app op het beginscherm zetten?
 De app zou beide moeten kunnen ondersteunen
 
 Bevestiging interpretatie V45 (16:29): "Ik lees ... als: geen extra maatregelen of procedure bij een verloren gsm. Alleen het wissen bij uitloggen komt erbij. Klopt dat?" — Klopt
+
+Aanvulling 21/12/2026 19:39 (chat, letterlijk; de vraagtekst is de korte samenvatting van Claude op issue #238):
+
+V48 Conflict na offline oppikken/afmelden: enkel datum, uur, adres, instructies of klantgegevens gewijzigd en de taak is nog van hem → aanvaard. Aan een collega gegeven, teruggezet of geannuleerd → oppikken geweigerd; afmelding niet automatisch aanvaard, kantoor ziet uren en notities en beslist. De app voegt nooit zelf samen. Akkoord? (A46)
+Akkoord
+
+V50 Technieker uitgeschakeld terwijl zijn gsm offline handelingen heeft: niets aanvaarden; de gsm toont bij verbinding wat niet doorgestuurd werd zodat het manueel doorgegeven kan worden; daarna alles wissen (max. 7 dagen). Akkoord?
+Akkoord
+
+V57 Gedeelde gsm: volstaat "wie de gsm doorgeeft, logt eerst uit", of automatisch afmelden na een tijd zonder gebruik? (beveiligingskeuze)
+Je kan niet in de app inloggen met een nieuwe account zonder dat de app eerst uitlogt.
+
+V58a "De app": een echte app uit App Store/Play Store, of de webtoepassing als icoon op het beginscherm? Zo ja: mogen iPhone-gebruikers verplicht worden ze eenmalig op het beginscherm te zetten?
+Geen echte app in de stores. Verplicht op beginscherm is ok.
