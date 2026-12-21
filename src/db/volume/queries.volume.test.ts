@@ -164,6 +164,12 @@ function taskScenarios(): Scenario[] {
       accepted: [COUNT_ALL_TASKS],
     },
     {
+      // A page far beyond the limit is the last reachable page (design B1, "Bovengrens").
+      name: "overview, invoiced, page 4000 (clamped to the limit)",
+      work: overview({ tab: "invoiced", page: 4000 }),
+      accepted: [COUNT_ALL_TASKS],
+    },
+    {
       name: "overview, invoiced, technician",
       work: overview({ tab: "invoiced", technician: subject.technicianId }),
     },
