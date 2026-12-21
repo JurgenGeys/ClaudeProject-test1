@@ -1,0 +1,20 @@
+Antwoorden van Jurgen op de open vragen van wijziging 1 (kalenderplanning)
+Bron: chat met Claude, 21/12/2026 16:14 (letterlijk overgenomen). Ook genoteerd op issue #235.
+
+V25 Wil u kalender, verslepen en automatische planning? Wat is het belangrijkst?
+Ik wil alle features maar de volgorde is niet belangrijk. Is dat een antwoord op je vraag?
+
+V26 Waar vertrekt en eindigt een technieker (thuis, depot, kantoor)?
+Je mag veronderstellen dat dat op depot/kantoor is (dat is dezelfde locatie)
+
+V29 Is het startuur de aankomst bij de klant of het vertrek?
+Startuur voor de technieker is het vertrek op depot/kantoor
+
+V32 Weet u meestal hoe lang een taak duurt? Mag de duur verplicht worden, of een vaste duur per soort werk?
+Dit moet aanpasbaar zijn maar neem als default 45minuten
+
+V33 Wie mag automatisch plannen? Altijd eerst een voorstel?
+De kantoormedewerker kan de 'automatisch plannen' functie starten
+
+V34 Mag de planning taken naar een andere technieker of dag schuiven, of enkel de volgorde van de dag?
+Dat mag ook naar een andere technieker of dag
