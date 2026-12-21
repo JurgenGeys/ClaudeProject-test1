@@ -39,8 +39,9 @@ wijziging samen kunnen lezen (beslist door Jurgen, 21/12/2026):
 
 - Het epic-bestand begint met een **leeswijzer**: een samenvatting in gewone taal en een tabel met alle stories van de
   epic. Daarna volgen proces, rechten, stories, gegevens, koppelingen, niet in scope, aannames, open vragen en
-  aandachtspunten voor die wijziging. Het verwijst naar de basisanalyse en naar het epic-issue (label `bouwtaak`).
-- Een criterium van een **bestaande** story dat door de epic verandert, blijft in het basisdocument bij zijn story
+  aandachtspunten voor die wijziging. Het verwijst naar de basisanalyse en naar het epic-issue (labels `bouwtaak` en `prio:`); het
+  basisdocument heeft bovenaan een lijst **Epics** met links.
+- Een gewijzigd of nieuw criterium van een **bestaande** story staat in het basisdocument bij zijn story
   (met `(Gepland #<epic-issue>)`); het epic-bestand noemt die wijzigingen in een sectie "Wijzigingen aan bestaande
   stories". Elk id staat zo op één plaats.
 - Het **epic-issue** krijgt een leesbaar overzicht: link naar het epic-bestand, samenvatting en de lijst met stories.

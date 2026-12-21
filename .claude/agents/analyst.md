@@ -105,10 +105,15 @@ De analyse beschrijft hoe de toepassing werkt, of na de goedgekeurde wijziging z
    status, bronnen (`docs/input/`, eventueel `docs/research/`), klantvragen-issue, epic-issue en een verwijzing naar het
    basisdocument; daarna een **leeswijzer** (samenvatting in gewone taal van 5–10 zinnen en een tabel met alle stories
    van de epic: id, titel, prioriteit, status). Daarna dezelfde hoofdstukken als hierboven, enkel voor deze wijziging,
-   en een eigen wijzigingslog. Een criterium van een **bestaande** story dat verandert, pas je aan in het
-   basisdocument (daar blijft elk id op één plaats); het epic-bestand somt die wijzigingen op in een sectie
-   "Wijzigingen aan bestaande stories", zonder het `**US-xx AC-y:**`-formaat (anders telt het script het id dubbel).
-   Werk ook de beschrijving van het epic-issue bij: link, samenvatting en lijst van stories.
+   en een eigen wijzigingslog. **Bestaande stories blijven in het basisdocument:** een criterium van een bestaande
+   story dat verandert, én een nieuw criterium bij een bestaande story, zet je in het basisdocument bij die story
+   (een story staat nooit verspreid over twee bestanden; elk id staat op één plaats). Het epic-bestand somt die
+   wijzigingen op in een sectie met een eigen `##`-kop "Wijzigingen aan bestaande stories", als **tabel** (id, wat
+   verandert, waarom). Laat daar geen bullet met een id beginnen: het script leest zo'n regel als criterium van de
+   story erboven en faalt.
+   In het basisdocument: een regel in de wijzigingslog en een lijst **Epics** bovenaan met een link naar elk
+   epic-bestand en zijn epic-issue. Werk ook de beschrijving van het epic-issue bij: link, samenvatting en lijst van
+   stories. Het epic-issue krijgt de labels `bouwtaak` en de hoogste `prio:` van zijn stories.
 2. **Nieuwe story of criterium**: volgend vrij nummer, op **Gepland** met een issue tot het gebouwd is.
    **Gewijzigd criterium**: pas de tekst aan en behoud het id. Het script ziet zo'n tekstwijziging niet, dus de reviewer
    en de tester controleren die criteria en passen de bijbehorende tests mee aan; noem de gewijzigde criteria
@@ -117,9 +122,11 @@ De analyse beschrijft hoe de toepassing werkt, of na de goedgekeurde wijziging z
 3. **Vervallen story**: laat de kop en de criteria staan en zet er direct onder
    `**Status:** Vervallen sinds dd/mm/jjjj (issue #nn).` **Vervallen criterium**: zet `(Vervallen dd/mm/jjjj)` achter
    het id, binnen de sterretjes (`- **US-06 AC-3 (Vervallen 05/01/2027):** ...`). Verwijder nooit tekst.
-4. Voeg een regel toe aan de **wijzigingslog** (versie, datum, issue, samenvatting) en werk Status en Datum in de kop bij.
+4. Voeg een regel toe aan de **wijzigingslog** (versie, datum, issue, samenvatting) en werk Status en Datum in de kop
+   bij, in het epic-bestand en (kort) in het basisdocument.
 5. Werk ook de andere hoofdstukken bij die erdoor veranderen (rollen en rechten, gegevens, niet in scope, aannames, open
-   vragen), zodat het document geen verouderde toestand beschrijft.
+   vragen): wat enkel door de epic komt, in het epic-bestand; wat bestaand gedrag verandert, in het basisdocument.
+   Samen beschrijven het basisdocument en zijn epics geen verouderde toestand.
 6. Noem in het eindrapport welke stories nieuw, gewijzigd of vervallen zijn, zodat de designer en de tester weten wat
    ze moeten bijwerken.
 
