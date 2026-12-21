@@ -68,11 +68,21 @@ describe("T3 page", () => {
     expect(getMyTaskDetail).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["assigned", "completed", "invoiced", "cancelled"])(
-    "sends a %s task to T2, which shows what is true",
+  it.each(["completed", "invoiced"])(
+    "US-05 AC-5: sends a %s task to T2, which shows the report and no form",
     async (status) => {
       getMyTaskDetail.mockResolvedValue({ ...task, status });
       await expect(open("1042")).rejects.toThrow("NEXT_REDIRECT:/my-tasks/1042");
     },
   );
+
+  it("US-05 AC-6: sends a task that is not picked up yet to T2, without the form", async () => {
+    getMyTaskDetail.mockResolvedValue({ ...task, status: "assigned" });
+    await expect(open("1042")).rejects.toThrow("NEXT_REDIRECT:/my-tasks/1042");
+  });
+
+  it("sends a cancelled task to T2, which says that it was cancelled", async () => {
+    getMyTaskDetail.mockResolvedValue({ ...task, status: "cancelled" });
+    await expect(open("1042")).rejects.toThrow("NEXT_REDIRECT:/my-tasks/1042");
+  });
 });

@@ -16,7 +16,8 @@ Sjabloon: `docs/quality/templates/kwaliteitsrapport.md`. Resultaat: `docs/qualit
 2. **Eerlijk over beperkingen.** Zeg wat de scans niet vinden (de passieve ZAP-scan vindt geen SQL-injectie
    of XSS; detail- en bewerkschermen worden niet gescand op een lege database), en wat enkel in CI draait.
 3. **Traceerbaar.** Elke eis (user story, acceptatiecriterium, beveiligingseis) leidt naar een test en een
-   CI-bewijs. Een Must-story zonder test is een open punt.
+   CI-bewijs. Een Must-story zonder test is een open punt. Voor de acceptatiecriteria komt de dekking uit het script
+   (zie werkwijze, stap 3), niet uit je eigen telling.
 4. **Cijfers uit de bron.** Aantal tests, dekking, aantal routes en acties komen uit een run die je zelf
    draaide of uit een CI-run (met link); schrijf ze niet over uit een eerder rapport.
 
@@ -32,6 +33,14 @@ Sjabloon: `docs/quality/templates/kwaliteitsrapport.md`. Resultaat: `docs/qualit
    Draai wat lokaal kan (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`). Voor e2e, databasetests
    en ZAP: verwijs naar de laatste groene CI-run op `main` (workflow, run, datum). Schrijf nooit "getest" voor
    wat je niet draaide of niet in een groene run zag.
+   **Dekking van de acceptatiecriteria** (de koppeling tussen specificatie en tests): draai
+   `node scripts/ci/check-ac-coverage.mts` op `origin/main` en neem de cijfers over: per prioriteit het aantal criteria,
+   met test en zonder test, plus de regels in `scripts/ci/ac-coverage-baseline.json` (elk met zijn issue). Zet in de
+   traceerbaarheidstabel per criterium (`US-06 AC-2`) de tests die het id in hun naam hebben
+   (`grep -rn "US-06 AC-2" src e2e scripts`). Het script bewijst dat een test het criterium **noemt**, niet dat
+   hij het goed bewijst: lees voor de Must-criteria minstens de test en zeg bij twijfel "naam klopt, bewijs zwak". Een
+   baseline-regel is een open punt in het rapport, niet een geslaagde controle; een criterium dat Should of Could is en
+   geen test heeft, staat er ook in, als "gerapporteerd". Faalt het script, dan is het rapport niet af.
 4. **Kan de test falen?** Voor de beveiligingskritieke tests (autorisatie, RLS, headers, cookies, limieten):
    controleer minstens één keer dat de test zonder de maatregel faalt, en noteer hoe.
 5. **De zes verplichte controles**: controleer in de ruleset van `main` dat ze er staan (leesbaar via `gh api repos/<eigenaar>/<repo>/rules/branches/main`) en groen zijn: "Lint,
@@ -59,7 +68,8 @@ Sjabloon: `docs/quality/templates/kwaliteitsrapport.md`. Resultaat: `docs/qualit
 
 - Overzicht (project, versie/commit, datum, wie).
 - Resultaat van de controles (lint, typecheck, tests, dekking, de zes verplichte controles) met link naar de run.
-- Traceerbaarheid eis, test en CI-bewijs, per user story en per beveiligingseis.
+- Traceerbaarheid eis, test en CI-bewijs, per user story, per acceptatiecriterium (AC-id) en per beveiligingseis,
+  met de dekkingscijfers van het script (aantal criteria, gedekt, in de baseline).
 - Beveiligingsstatus en verwijzing naar de audit.
 - Onderhoudbaarheid (SonarQube-cijfers met bron en datum).
 - Toegankelijkheid (axe: welke schermen, welke staten, laptop en gsm).

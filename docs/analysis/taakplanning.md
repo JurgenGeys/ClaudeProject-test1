@@ -17,11 +17,13 @@ is in de hoofdstukken gemarkeerd met _nieuw in versie 3_, _gewijzigd in versie 3
 | ------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | 1      | 23/11/2026 | Eerste analyse: US-01 tot US-10, A1 tot A11, V1 tot V19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Eerste gesprek, 23/11/2026                                                                                                      |
 | 2      | 23/11/2026 | Oppikken, uren, facturatie: US-11 tot US-14, A12 tot A22, V20 tot V24                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Tweede gesprek, 23/11/2026                                                                                                      |
+| 2.1    | 21/12/2026 | Elk acceptatiecriterium van US-01 tot US-14 kreeg een id (US-xx AC-n) zodat tests ernaar kunnen verwijzen (issue #230). De inhoud van de criteria is niet gewijzigd. Geen story is vervallen of nieuw.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 3      | 21/12/2026 | **Offline raadplegen door de technieker.** Nieuw: US-40 tot US-48, A40 tot A47, V40 tot V55, hoofdstuk 13 (kwaliteits- en beveiligingseisen) en hoofdstuk 14 (aandachtspunten voor ontwerp). Gewijzigd: samenvatting, begrippen, knelpunten, to-be, rollen, US-03, US-05, US-08, US-11, gegevens, niet in scope. Geen stories vervallen.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Jurgen, chat van 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-offline.txt`)                                        |
 | 3.1    | 21/12/2026 | **Antwoorden van Jurgen op V41, V42, V43, V44, V45, V46 en V49** (en deels V40). **Offline oppikken en afmelden valt nu in scope**: US-44, US-45, US-46 en US-47 worden **Must** (waren Should/Could en voorwaardelijk); nieuw **US-49** (zien wat nog niet doorgestuurd is, Must); US-48 wordt **Should** (iPhone). Gewijzigd: US-05, US-08 (AC-4, toelichting), US-11, US-40 (AC-1, AC-4; AC-3 vervallen), US-41 (AC-2), US-42 (nieuw AC-5), US-43 (AC-1, AC-2; nieuw AC-7, AC-8), US-44 (AC-1, AC-5; nieuw AC-8), US-45 (AC-1), US-46 (AC-1 verfijnd; nieuw AC-5, AC-6, AC-7), US-47 (nieuw AC-4), US-48 (AC-2; nieuw AC-3), verwijzingen naar US-49 in US-44 AC-1 en US-45 AC-1, A40, A41, A43, A44, A46, A47; vervallen: A45. Nieuw: A48 tot A54, KO-12, KO-13, V56 tot V59. Gewijzigd: KO-1, KO-2, KO-3, KO-4, KO-7, KO-9. Bijgewerkt: samenvatting, begrippen, context, knelpunten, to-be, rollen, gegevens, koppelingen, niet in scope, hoofdstuk 12, 13 en 14.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Antwoorden offline, 21/12/2026 16:25, en bevestiging V45 om 16:29 (`docs/input/taakplanning/2026-12-21-antwoorden-offline.txt`) |
 | 3.2    | 21/12/2026 | **Na review van PR #239.** (1) Bronnen: Jurgens antwoorden letterlijk geciteerd uit het inputbestand; parafrases niet meer tussen aanhalingstekens; zinnen die Jurgen niet schreef, niet meer aan hem toegeschreven (US-46, US-49 nu "afgeleid", grond KO-7). (2) "Verwijderd" geschrapt: de toepassing kan een taak enkel annuleren (ontwerp, `cancelTask`, BT-12); V59 en A54 intern beantwoord. (3) Harde bovengrens voor nog niet doorgestuurde handelingen: hoogstens 7 dagen op het toestel, maximumleeftijd en replaybescherming op de server (A49 herschreven; US-43 AC-2, US-44 AC-8 gewijzigd; nieuw US-46 AC-8, AC-9; V51 beantwoord met aanname). (4) Uitgeschakeld account: één regel voorgesteld en V50 blokkerend gemaakt (US-08 AC-4, US-43 AC-3, US-46 AC-3 en A49 afgestemd). (5) Tijdstip van de gsm niet vertrouwd (A50, nieuw US-46 AC-10, KO-3 restrisico). (6) KO-5 en KO-12: technieker = gebruiker van de sessie, idempotentiesleutel per handeling. (7) KO-4, US-43 AC-6 en hoofdstuk 8 per account geformuleerd (V57). (8) Toetsbaar: US-42 AC-2 met grens "niet van vandaag" (AC-5 daarin opgenomen en vervallen), US-44 AC-8 met drempel 24 uur (A55, nieuw). (9) V52 en V53 gemotiveerd als niet blokkerend; V58 gesplitst in V58a (blokkerend) en V58b. (10) Klein: volgorde US-44 AC-8, status Geannuleerd en relatie geweigerde afmeldingen in hoofdstuk 8, A46 en V48 aangevuld (klant gewijzigd, teruggezet, oppikken), hoofdstuk 14 punt 1 voorwaardelijk. (11) Verder gewijzigd: US-44 AC-5 (uitleg bij "Toch uitloggen") en AC-7 (verwijzing naar US-46 AC-10), US-47 AC-2 (exportdatum volgens A50) en AC-4 (welke geweigerde afmeldingen), US-49 AC-6 (hoogstens 7 dagen) en nieuw US-49 AC-7. | Review van PR #239 (via coördinator, 21/12/2026); ontwerp `docs/design/taakplanning.md`; antwoorden offline                     |
 | 3.3    | 21/12/2026 | **Na herreview van v3.2 (4cdb940).** (1) Terugzetten = van Opgepikt naar Toegewezen (ontwerp `resetTask`, A21): opgenomen in A46 (1) en (2), V48, KO-5 (nieuw punt e) en US-46 AC-2 en AC-6; voor dit geval zeggen ze nu hetzelfde: afmelding niet automatisch aanvaard, kantoor beslist. (2) Marge van 5 minuten voor de klok van de gsm: nieuwe aanname A56, verwerkt in A50, KO-5 en US-46 AC-10; nieuw US-46 AC-11 (afmelding na een oppikking die om het tijdstip geweigerd werd). (3) Klein: BT-12 wordt BT-14b in A54, V59 en US-46; US-49 AC-7 verwijst naar A55; bron van A55 is "afgeleid"; V57 en V58a zonder verwijzingen naar A48 en A52, met een uitleg in gewone taal; US-49 AC-6 en AC-7, US-47 AC-2 en AC-4 en US-44 AC-5 en AC-7 aangevuld in het log van 3.2.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Herreview van PR #239 (via coördinator, 21/12/2026); ontwerp `docs/design/taakplanning.md`                                      |
 | 3.4    | 21/12/2026 | **Antwoorden van Jurgen op V48, V50, V57 en V58a: geen blokkerende vragen meer.** (1) V48 "Akkoord": A46 wordt een **beslissing**; US-46 (bron, AC-1, AC-2), US-47 AC-4, rollen (vervanging) en hoofdstuk 12 bijgewerkt. (2) V50 "Akkoord": de regel voor een uitgeschakeld account is **beslist**; US-08 AC-4, US-43 AC-3, US-46 AC-3, A43 en niet in scope bijgewerkt. (3) V57: **geen automatisch afmelden** na een tijd zonder gebruik; harde regel: aanmelden met een ander account kan enkel na uitloggen, en uitloggen wist alle lokale gegevens (Must-criterium in US-43 AC-7, herschreven); vergeten uit te loggen is een **aanvaard restrisico** (A51 herschreven, KO-4, US-43 AC-6, rollen, hoofdstuk 8, hoofdstuk 14 punt 12). (4) V58a: **geen app in de App Store of Play Store**; de webtoepassing op het beginscherm, op een iPhone **verplicht** om offline te werken. US-48 wordt **Must** (was Should; bron, AC-3 gewijzigd, nieuw AC-4); A47 bevestigd, A52 herschreven; KO-9, begrippen, niet in scope en hoofdstuk 14 (punt 1 en 13) bijgewerkt. Geen nieuwe nummers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Antwoorden offline, aanvulling 21/12/2026 19:39 (`docs/input/taakplanning/2026-12-21-antwoorden-offline.txt`)                   |
+| 3.5    | 21/12/2026 | **Omgezet naar het formaat van de AC-controle (`scripts/ci/ac-coverage.mts`, issue #250).** Alleen de vorm veranderde, de inhoud niet. Criteria hebben het id in de vorm `**US-xx AC-n:**`; de ids van US-01 tot US-14 zijn die van versie 2.1. US-40 tot US-49 staan op Gepland (issue #250), US-08 AC-4 ook (`Gepland #250`). Vervallen: US-40 AC-3 en US-42 AC-5, met datum 21/12/2026 (ze vervielen inhoudelijk in versie 3.1 en 3.2). Geen enkel bestaand criterium kreeg een andere tekst.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 **Nummering in versie 3.** Een parallelle wijziging ("kalenderplanning", op een andere branch) voegt mogelijk ook
 nieuwe stories, aannames en vragen toe. Om botsingen te vermijden beginnen de nieuwe nummers van deze wijziging
@@ -325,9 +327,9 @@ nummer US-11 tot US-14. Volgorde in de flow: US-01, US-02, US-03, **US-11**, US-
 
 _Versie 3:_ de stories voor offline werken hebben nummer **US-40 tot US-48**; versie 3.1 voegt **US-49** toe (zie de nummering in het wijzigingslog).
 Een criterium dat in versie 3.1 vervalt, houdt zijn id (doorstreept), zodat verwijzingen blijven kloppen.
-Vanaf versie 3 hebben acceptatiecriteria een id (`US-xx AC-n`). Bij de oudere stories tellen de criteria in de volgorde
-waarin ze staan: het eerste criterium van US-05 is US-05 AC-1. Een criterium dat in versie 3 bij een oudere story
-bijkomt, krijgt het volgende vrije nummer en staat er met id bij. **Geen enkele story vervalt** in versie 3.
+Acceptatiecriteria hebben een id (`US-xx AC-n`), voor US-01 tot US-14 sinds versie 2.1. Een criterium dat in versie 3
+bij een oudere story bijkomt (US-08 AC-4), krijgt het volgende vrije nummer en staat op Gepland (issue #250) tot het gebouwd is;
+de nieuwe stories US-40 tot US-49 staan op Gepland (issue #250). **Geen enkele story vervalt** in versie 3.
 
 | Story | Wat in versie 3 (en 3.1)                                           | Prioriteit                                     |
 | ----- | ------------------------------------------------------------------ | ---------------------------------------------- |
@@ -351,13 +353,13 @@ bijkomt, krijgt het volgende vrije nummer en staat er met id bij. **Geen enkele 
 **Als** backoffice-medewerker **wil ik** een taak aanmaken met klant, locatie, instructies, datum en startuur **zodat** de technieker weet wat er waar en wanneer moet gebeuren.
 Bron: eerste gesprek, 23/11/2026; "in uren gepland": tweede gesprek, 23/11/2026; verplichte velden: A14.
 
-- **Gegeven** ik ben aangemeld als backoffice-medewerker
+- **US-01 AC-1:** **Gegeven** ik ben aangemeld als backoffice-medewerker
   **Wanneer** ik een nieuwe taak aanmaak met klant, locatie, instructies, datum en startuur, en bewaar
   **Dan** staat de taak in het takenoverzicht met status "Open".
-- **Gegeven** ik maak een nieuwe taak aan
+- **US-01 AC-2:** **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** ik bewaar terwijl klant, locatie, instructies, datum of startuur ontbreekt
   **Dan** krijg ik een melding welk veld ontbreekt en wordt de taak niet bewaard.
-- **Gegeven** ik maak een nieuwe taak aan
+- **US-01 AC-3:** **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** ik een geschatte duur in uren invul (niet verplicht)
   **Dan** wordt die duur bij de taak getoond.
 
@@ -366,10 +368,10 @@ Bron: eerste gesprek, 23/11/2026; "in uren gepland": tweede gesprek, 23/11/2026;
 **Als** backoffice-medewerker **wil ik** een taak aan één technieker toewijzen **zodat** duidelijk is wie ze uitvoert.
 Bron: eerste gesprek, 23/11/2026; één technieker per taak, geen teams: tweede gesprek, 23/11/2026.
 
-- **Gegeven** een taak met status "Open"
+- **US-02 AC-1:** **Gegeven** een taak met status "Open"
   **Wanneer** ik een technieker kies en bewaar
   **Dan** krijgt de taak status "Toegewezen" en verschijnt ze in de takenlijst van die technieker.
-- **Gegeven** ik wijs een taak toe
+- **US-02 AC-2:** **Gegeven** ik wijs een taak toe
   **Wanneer** ik de lijst met techniekers open
   **Dan** zie ik enkel actieve techniekers, en kan ik precies één technieker kiezen.
 
@@ -381,16 +383,16 @@ Bron: eerste gesprek, 23/11/2026; gsm-gebruik: A4.
 _Gewijzigd in versie 3:_ de criteria hieronder gelden **met** verbinding. Het raadplegen **zonder** verbinding staat in
 US-40 tot US-43 (wijziging van Jurgen, 21/12/2026). De tekst van de criteria zelf verandert niet.
 
-- **Gegeven** ik ben aangemeld als technieker en er zijn drie taken aan mij toegewezen
+- **US-03 AC-1:** **Gegeven** ik ben aangemeld als technieker en er zijn drie taken aan mij toegewezen
   **Wanneer** ik "Mijn taken" open
   **Dan** zie ik die drie taken, gesorteerd op datum en startuur, en geen taken van andere techniekers.
-- **Gegeven** ik heb afgewerkte en niet-afgewerkte taken
+- **US-03 AC-2:** **Gegeven** ik heb afgewerkte en niet-afgewerkte taken
   **Wanneer** ik "Mijn taken" open
   **Dan** zie ik standaard enkel de taken met status "Toegewezen" of "Opgepikt".
-- **Gegeven** ik open een taak
+- **US-03 AC-3:** **Gegeven** ik open een taak
   **Wanneer** het detail verschijnt
   **Dan** zie ik de instructies, de locatie, de klantgegevens, de datum en het startuur.
-- **Gegeven** ik gebruik een gsm
+- **US-03 AC-4:** **Gegeven** ik gebruik een gsm
   **Wanneer** ik de lijst en het detail bekijk
   **Dan** is alles leesbaar en bruikbaar zonder in te zoomen.
 
@@ -399,13 +401,13 @@ US-40 tot US-43 (wijziging van Jurgen, 21/12/2026). De tekst van de criteria zel
 **Als** backoffice-medewerker **wil ik** een taak aan een andere technieker toewijzen of een opgepikte taak terugzetten **zodat** ik kan bijsturen bij ziekte, drukte of als de klant niet thuis is.
 Bron: A7 (afwezigheid) en A21 (uitzonderingen).
 
-- **Gegeven** een taak met status "Toegewezen" aan technieker A
+- **US-04 AC-1:** **Gegeven** een taak met status "Toegewezen" aan technieker A
   **Wanneer** ik ze toewijs aan technieker B
   **Dan** verdwijnt de taak uit de lijst van A en verschijnt ze in de lijst van B.
-- **Gegeven** een taak met status "Opgepikt"
+- **US-04 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik "Terugzetten" kies
   **Dan** krijgt de taak opnieuw status "Toegewezen" en kan ik eventueel een andere technieker en een nieuwe datum kiezen.
-- **Gegeven** een taak met status "Afgewerkt" of "Gefactureerd"
+- **US-04 AC-3:** **Gegeven** een taak met status "Afgewerkt" of "Gefactureerd"
   **Wanneer** ik de toewijzing probeer te wijzigen
   **Dan** kan dat niet.
 
@@ -420,22 +422,22 @@ _Gewijzigd in versie 3.1:_ afmelden kan ook **zonder verbinding** (Jurgen: "Ook 
 werkt, staat in US-44 (Must). De criteria hieronder blijven gelden, online en offline; offline controleert de server ze
 opnieuw bij het doorsturen (US-44 AC-3, US-46 AC-4).
 
-- **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen
+- **US-05 AC-1:** **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen
   **Wanneer** ik "Afmelden" kies, de gewerkte uren invul (bv. 1u30) en bevestig
   **Dan** krijgt de taak status "Afgewerkt", met de ingevulde uren en het tijdstip van afmelding.
-- **Gegeven** ik meld een taak af
+- **US-05 AC-2:** **Gegeven** ik meld een taak af
   **Wanneer** ik geen gewerkte uren invul, of nul
   **Dan** krijg ik een melding dat de gewerkte uren verplicht zijn.
-- **Gegeven** ik vul de gewerkte uren in
+- **US-05 AC-3:** **Gegeven** ik vul de gewerkte uren in
   **Wanneer** ik een duur kies
   **Dan** kan ik enkel kiezen per kwartier (0u15, 0u30, ...), en staat erbij dat de verplaatsing niet meetelt.
-- **Gegeven** ik meld een taak af
+- **US-05 AC-4:** **Gegeven** ik meld een taak af
   **Wanneer** ik een notitie invul
   **Dan** wordt die notitie bij de taak bewaard; een notitie is niet verplicht.
-- **Gegeven** een taak die ik al afgemeld heb
+- **US-05 AC-5:** **Gegeven** een taak die ik al afgemeld heb
   **Wanneer** ik ze opnieuw open
   **Dan** kan ik de uren en notities lezen, maar niet meer wijzigen.
-- **Gegeven** een taak met status "Toegewezen" (nog niet opgepikt), of een taak van een andere technieker
+- **US-05 AC-6:** **Gegeven** een taak met status "Toegewezen" (nog niet opgepikt), of een taak van een andere technieker
   **Wanneer** ik die probeer af te melden
   **Dan** kan dat niet.
 
@@ -444,16 +446,16 @@ opnieuw bij het doorsturen (US-44 AC-3, US-46 AC-4).
 **Als** backoffice-medewerker **wil ik** een overzicht van alle taken met hun status, technieker, uren en notities **zodat** ik zie wat gepland is, wie onderweg is en wat gefactureerd kan worden.
 Bron: eerste gesprek, 23/11/2026 ("De backoffice medewerker moet dat dan kunnen zien"); "Opgepikt": tweede gesprek.
 
-- **Gegeven** er zijn taken met verschillende statussen
+- **US-06 AC-1:** **Gegeven** er zijn taken met verschillende statussen
   **Wanneer** ik het takenoverzicht open
   **Dan** zie ik per taak de klant, de datum en het startuur, de technieker en de status.
-- **Gegeven** een taak met status "Opgepikt"
+- **US-06 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik ze in het overzicht bekijk
   **Dan** zie ik sinds wanneer ze opgepikt is.
-- **Gegeven** het takenoverzicht
+- **US-06 AC-3:** **Gegeven** het takenoverzicht
   **Wanneer** ik filter op status, technieker of periode
   **Dan** zie ik enkel de taken die aan de filter voldoen.
-- **Gegeven** een afgewerkte taak
+- **US-06 AC-4:** **Gegeven** een afgewerkte taak
   **Wanneer** ik ze open
   **Dan** zie ik de gewerkte uren, de notities, wie afmeldde, wanneer de taak opgepikt en afgemeld werd, en of de uren gecorrigeerd zijn.
 
@@ -462,10 +464,10 @@ Bron: eerste gesprek, 23/11/2026 ("De backoffice medewerker moet dat dan kunnen 
 **Als** backoffice-medewerker **wil ik** een klant één keer invoeren en bij volgende taken terug kiezen **zodat** ik de klantgegevens niet telkens opnieuw moet typen.
 Bron: A3 (een klant komt bij meerdere taken terug, bv. voor jaarlijks onderhoud). Of vrije tekst bij de taak volstaat: V11.
 
-- **Gegeven** een klant die al bestaat
+- **US-07 AC-1:** **Gegeven** een klant die al bestaat
   **Wanneer** ik een nieuwe taak aanmaak
   **Dan** kan ik de klant zoeken op naam en kiezen, en worden adres en contactgegevens ingevuld.
-- **Gegeven** een taak voor een klant
+- **US-07 AC-2:** **Gegeven** een taak voor een klant
   **Wanneer** de werklocatie verschilt van het klantadres
   **Dan** kan ik voor deze taak een andere locatie invullen.
 
@@ -474,16 +476,16 @@ Bron: A3 (een klant komt bij meerdere taken terug, bv. voor jaarlijks onderhoud)
 **Als** backoffice-medewerker (of zaakvoerder) **wil ik** techniekers toevoegen en uitschakelen **zodat** enkel wie bij het bedrijf werkt toegang heeft.
 Bron: A15; nodig om taken te kunnen toewijzen.
 
-- **Gegeven** een nieuwe technieker
+- **US-08 AC-1:** **Gegeven** een nieuwe technieker
   **Wanneer** ik naam en e-mailadres invul en bewaar
   **Dan** krijgt die persoon een uitnodiging om zich aan te melden.
-- **Gegeven** een technieker die vertrekt
+- **US-08 AC-2:** **Gegeven** een technieker die vertrekt
   **Wanneer** ik die uitschakel
   **Dan** kan die zich niet meer aanmelden, maar blijven zijn afgewerkte taken en uren zichtbaar.
-- **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
+- **US-08 AC-3:** **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
   **Wanneer** ik die uitschakel
   **Dan** krijg ik een melding dat die taken eerst opnieuw toegewezen moeten worden.
-- _Nieuw in versie 3,_ **US-08 AC-4**:
+- **US-08 AC-4 (Gepland #250):** _Nieuw in versie 3._
   **Gegeven** een technieker die taken op zijn gsm bewaard heeft (US-40)
   **Wanneer** ik die technieker uitschakel
   **Dan** worden de bewaarde gegevens op zijn gsm gewist zodra die gsm nog eens contact maakt met de toepassing, en kan hij ze vanaf dan ook offline niet meer openen.
@@ -496,7 +498,7 @@ Bron: A15; nodig om taken te kunnen toewijzen.
 **Als** technieker **wil ik** vanuit de taak het adres openen in mijn navigatie-app **zodat** ik het niet moet overtypen.
 Bron: A4. Ligt in het verlengde van "eerst er naartoe rijden" (tweede gesprek).
 
-- **Gegeven** een taak met een adres
+- **US-09 AC-1:** **Gegeven** een taak met een adres
   **Wanneer** ik op het adres tik
   **Dan** opent het adres in de kaarten-app van mijn gsm.
 
@@ -505,7 +507,7 @@ Bron: A4. Ligt in het verlengde van "eerst er naartoe rijden" (tweede gesprek).
 **Als** technieker **wil ik** een foto toevoegen bij mijn afmelding **zodat** de backoffice ziet wat er gedaan of vastgesteld is.
 Bron: niet gevraagd; enkel als de klant dit wil (V13).
 
-- **Gegeven** ik meld een taak af
+- **US-10 AC-1:** **Gegeven** ik meld een taak af
   **Wanneer** ik een foto neem of kies
   **Dan** wordt die foto bij de afmelding bewaard en kan de backoffice ze bekijken.
 
@@ -517,16 +519,16 @@ Bron: tweede gesprek, 23/11/2026 ("aangeven dat die technieker er aan gaat start
 _Gewijzigd in versie 3.1:_ oppikken kan ook **zonder verbinding** (Jurgen: "Ook oppikken en afmelden", antwoorden offline, bij V41). Hoe dat
 werkt, staat in US-45 (Must). De criteria hieronder blijven gelden, online en offline.
 
-- **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen
+- **US-11 AC-1:** **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen
   **Wanneer** ik "Oppikken" kies
   **Dan** krijgt de taak status "Opgepikt" en wordt het tijdstip bewaard.
-- **Gegeven** een taak met status "Opgepikt"
+- **US-11 AC-2:** **Gegeven** een taak met status "Opgepikt"
   **Wanneer** ik de taak open
   **Dan** zie ik de knop "Afmelden" in plaats van "Oppikken".
-- **Gegeven** een taak van een andere technieker
+- **US-11 AC-3:** **Gegeven** een taak van een andere technieker
   **Wanneer** ik die probeer op te pikken
   **Dan** kan dat niet.
-- **Gegeven** ik heb per ongeluk de verkeerde taak opgepikt
+- **US-11 AC-4:** **Gegeven** ik heb per ongeluk de verkeerde taak opgepikt
   **Wanneer** ik dat merk
   **Dan** vraag ik de backoffice om ze terug te zetten (US-04). De technieker kan het oppikken niet zelf ongedaan maken (A21).
 
@@ -535,13 +537,13 @@ werkt, staat in US-45 (Must). De criteria hieronder blijven gelden, online en of
 **Als** backoffice-medewerker **wil ik** de gewerkte uren van een afgewerkte taak corrigeren **zodat** er geen verkeerde uren gefactureerd worden.
 Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); wie mag corrigeren: A19.
 
-- **Gegeven** een taak met status "Afgewerkt"
+- **US-12 AC-1:** **Gegeven** een taak met status "Afgewerkt"
   **Wanneer** ik de gewerkte uren wijzig, een reden invul en bewaar
   **Dan** worden de nieuwe uren gebruikt voor overzicht en export, en blijven de oorspronkelijke uren van de technieker zichtbaar, met wie en wanneer er gecorrigeerd werd.
-- **Gegeven** ik corrigeer de uren
+- **US-12 AC-2:** **Gegeven** ik corrigeer de uren
   **Wanneer** ik geen reden invul
   **Dan** krijg ik een melding dat de reden verplicht is.
-- **Gegeven** een taak met status "Gefactureerd"
+- **US-12 AC-3:** **Gegeven** een taak met status "Gefactureerd"
   **Wanneer** ik de uren probeer te wijzigen
   **Dan** kan dat niet.
 
@@ -550,13 +552,13 @@ Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); wie mag corrigeren:
 **Als** backoffice-medewerker **wil ik** de afgewerkte taken van een periode exporteren naar Excel **zodat** ik ze kan factureren in ons facturatieprogramma.
 Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); export in plaats van koppeling: A18.
 
-- **Gegeven** er zijn afgewerkte taken in november
+- **US-13 AC-1:** **Gegeven** er zijn afgewerkte taken in november
   **Wanneer** ik de export kies voor de periode 01/11 tot 30/11, met status "Afgewerkt"
   **Dan** krijg ik een bestand dat opent in Excel, met per taak: klant, adres, datum, technieker, omschrijving, gewerkte uren (na correctie) en notities.
-- **Gegeven** een export
+- **US-13 AC-2:** **Gegeven** een export
   **Wanneer** ik het bestand open
   **Dan** staan de uren als getal (bv. 1,5 voor 1u30), zodat ik ermee kan rekenen.
-- **Gegeven** een periode zonder afgewerkte taken
+- **US-13 AC-3:** **Gegeven** een periode zonder afgewerkte taken
   **Wanneer** ik exporteer
   **Dan** krijg ik een melding dat er niets te exporteren is.
 
@@ -565,13 +567,13 @@ Bron: uren worden gefactureerd (tweede gesprek, 23/11/2026); export in plaats va
 **Als** backoffice-medewerker **wil ik** afgewerkte taken markeren als gefactureerd **zodat** ik niets dubbel of niet factureer.
 Bron: A20; volgt uit het gebruik van de uren voor de facturatie (tweede gesprek).
 
-- **Gegeven** een lijst met taken op "Afgewerkt"
+- **US-14 AC-1:** **Gegeven** een lijst met taken op "Afgewerkt"
   **Wanneer** ik er een of meerdere aanvink en "Markeer als gefactureerd" kies
   **Dan** krijgen die taken status "Gefactureerd", met datum en wie het deed.
-- **Gegeven** ik filter het overzicht op "Afgewerkt"
+- **US-14 AC-2:** **Gegeven** ik filter het overzicht op "Afgewerkt"
   **Wanneer** ik het bekijk
   **Dan** zie ik enkel taken die nog niet gefactureerd zijn.
-- **Gegeven** een taak die per vergissing op "Gefactureerd" staat
+- **US-14 AC-3:** **Gegeven** een taak die per vergissing op "Gefactureerd" staat
   **Wanneer** ik "Markering ongedaan maken" kies
   **Dan** staat de taak terug op "Afgewerkt".
 
@@ -585,309 +587,329 @@ De meldingen tussen aanhalingstekens zijn voorbeelden; de definitieve tekst kies
 
 ### US-40 Mijn taken van vandaag raadplegen zonder internetverbinding (Must) _nieuw_
 
+**Status:** Gepland (issue #250).
+
 **Als** technieker **wil ik** mijn taken van vandaag en hun details ook zonder internetverbinding kunnen openen **zodat** ik weet wat ik waar en voor wie moet doen, ook als ik tijdelijk geen bereik heb (bv. in een betonnen gebouw).
 Bron: wijziging 21/12/2026 ("offline zijn taken kan raadplegen", "data lokaal kunnen bewaren"). Welke taken: "Enkel vandaag" (Jurgen, antwoorden offline, bij V42), uitgewerkt in A40. Welke gegevens: "Alle gegevens die nodig zijn om het werk te kunnen uitvoeren" (Jurgen, antwoorden offline, bij V43), uitgewerkt in A41.
 
-- **US-40 AC-1** _(gewijzigd in versie 3.1)_
+- **US-40 AC-1:** _(gewijzigd in versie 3.1)_
   **Gegeven** ik heb vandaag Mijn taken minstens één keer met verbinding geopend
   **Wanneer** ik zonder verbinding de toepassing op mijn gsm open
   **Dan** zie ik Mijn taken, tab "Te doen", met mijn taken met geplande datum vandaag (Toegewezen en Opgepikt) en mijn taken die al opgepikt zijn (A40), zoals ze waren bij de laatste synchronisatie, in dezelfde volgorde als online.
-- **US-40 AC-2**
+- **US-40 AC-2:**
   **Gegeven** ik ben offline en mijn taken zijn bewaard
   **Wanneer** ik een taak open
   **Dan** zie ik dezelfde gegevens als online in het taakdetail: taaknummer, status, klantnaam, soort werk, datum en startuur, geschatte duur, adres, telefoon, opmerkingen van de klant en de volledige instructies (A41).
-- ~~**US-40 AC-3** Offline zie ik dat oppikken en afmelden pas kan met verbinding.~~ _Vervallen in versie 3.1:_ oppikken en afmelden kunnen nu offline (V41, antwoorden offline); zie US-44 AC-1 en US-45 AC-1. Wat blijft: een knop die offline niet werkt, mislukt nooit stil (KO-8).
-- **US-40 AC-4** _(gewijzigd in versie 3.1)_
+- **US-40 AC-3 (Vervallen 21/12/2026):** ~~Offline zie ik dat oppikken en afmelden pas kan met verbinding.~~ _Vervallen in versie 3.1:_ oppikken en afmelden kunnen nu offline (V41, antwoorden offline); zie US-44 AC-1 en US-45 AC-1. Wat blijft: een knop die offline niet werkt, mislukt nooit stil (KO-8).
+- **US-40 AC-4:** _(gewijzigd in versie 3.1)_
   **Gegeven** ik ben offline
   **Wanneer** ik iets open dat niet op mijn gsm bewaard is (bv. de tab "Afgewerkt", een taak voor morgen of later (A40), of een taak die na mijn laatste synchronisatie toegewezen werd)
   **Dan** zie ik een melding van de toepassing dat dit niet beschikbaar is zonder verbinding, en geen foutpagina van de browser.
-- **US-40 AC-5**
+- **US-40 AC-5:**
   **Gegeven** er is op deze gsm nog niets bewaard (bv. de eerste keer na aanmelden is de verbinding meteen weg)
   **Wanneer** ik offline Mijn taken open
   **Dan** zie ik dat er nog geen taken op dit toestel staan en dat ik de toepassing eens met verbinding moet openen.
-- **US-40 AC-6**
+- **US-40 AC-6:**
   **Gegeven** ik ben offline in een taakdetail
   **Wanneer** ik op het telefoonnummer of het adres tik
   **Dan** opent, zoals online, de bel-app of de kaarten-app van mijn gsm. Of de kaarten-app zonder internet werkt, hangt af van die app en valt buiten de toepassing.
-- **US-40 AC-7**
+- **US-40 AC-7:**
   **Gegeven** ik gebruik een gsm
   **Wanneer** ik offline de lijst en het detail bekijk
   **Dan** is alles even leesbaar en bruikbaar als online, zonder in te zoomen (zoals US-03).
 
 ### US-41 Bewaarde gegevens bijwerken zodra er verbinding is (Must) _nieuw_
 
+**Status:** Gepland (issue #250).
+
 **Als** technieker **wil ik** dat mijn gsm de bewaarde taken vanzelf bijwerkt zodra er weer verbinding is **zodat** ik offline zo weinig mogelijk met verouderde gegevens werk.
 Bron: wijziging 21/12/2026 ("syncroniseren wanneer er connectie is").
 
-- **US-41 AC-1**
+- **US-41 AC-1:**
   **Gegeven** ik heb taken op mijn gsm bewaard en was offline
   **Wanneer** mijn gsm weer verbinding heeft terwijl de toepassing open is
   **Dan** worden de bewaarde gegevens automatisch bijgewerkt, zonder dat ik iets moet doen, en verandert het tijdstip van de laatste synchronisatie (US-42).
-- **US-41 AC-2** _(gewijzigd in versie 3.1 en 3.2)_
+- **US-41 AC-2:** _(gewijzigd in versie 3.1 en 3.2)_
   **Gegeven** kantoor heeft intussen een van mijn taken aan een collega gegeven, teruggezet naar Open of geannuleerd
   **Wanneer** mijn gsm synchroniseert (en er voor die taak niets meer door te sturen is; anders eerst US-46)
   **Dan** verdwijnt die taak, met de klantgegevens erbij, van mijn gsm en uit mijn lijst, zoals online.
-- **US-41 AC-3**
+- **US-41 AC-3:**
   **Gegeven** kantoor heeft de datum, het startuur, het adres of de instructies van een van mijn taken gewijzigd
   **Wanneer** mijn gsm synchroniseert
   **Dan** zie ik de nieuwe gegevens. Of de toepassing ook moet aanduiden wát er veranderde, is een vraag aan de klant (V47).
-- **US-41 AC-4**
+- **US-41 AC-4:**
   **Gegeven** ik heb verbinding
   **Wanneer** ik Mijn taken of een taak open
   **Dan** zie ik de stand van de server, niet een oudere bewaarde kopie: met verbinding gaat de server altijd voor.
-- **US-41 AC-5**
+- **US-41 AC-5:**
   **Gegeven** de synchronisatie mislukt (bv. zwak bereik)
   **Wanneer** ik verder werk
   **Dan** blijven de vorige bewaarde gegevens bruikbaar, verandert het tijdstip van de laatste synchronisatie niet, en probeert de toepassing het later opnieuw.
 
 ### US-42 Zien dat ik offline ben en hoe oud de gegevens zijn (Must) _nieuw_
 
+**Status:** Gepland (issue #250).
+
 **Als** technieker **wil ik** zien dat ik offline werk en van wanneer de gegevens zijn **zodat** ik niet naar een afspraak rijd die kantoor intussen verplaatst of geannuleerd heeft zonder het te weten.
 Bron: afgeleid uit de wijziging van 21/12/2026 (A42). Wat precies tonen en vanaf wanneer waarschuwen: V47.
 
-- **US-42 AC-1**
+- **US-42 AC-1:**
   **Gegeven** ik ben offline
   **Wanneer** ik Mijn taken of een taak bekijk
   **Dan** zie ik bovenaan, in tekst en niet enkel met een kleur of icoon, dat ik offline ben en wanneer de gegevens laatst bijgewerkt zijn (bv. "Offline · bijgewerkt vandaag om 07:45").
-- **US-42 AC-2** _(gewijzigd in versie 3.2)_
+- **US-42 AC-2:** _(gewijzigd in versie 3.2)_
   **Gegeven** de laatste geslaagde synchronisatie was **niet vandaag**, dat wil zeggen vóór 00:00 van de huidige kalenderdag (bv. gisteravond om 21:10)
   **Wanneer** ik offline Mijn taken of een taak bekijk
   **Dan** zie ik een duidelijke waarschuwing dat dit de taken van die vorige dag zijn en de gegevens mogelijk niet meer kloppen (bv. "Deze gegevens zijn van gisteren 21:10. Maak verbinding of bel kantoor."), met het kantoornummer als dat ingesteld is (zoals in het ontwerp).
   Bron van de grens: "Enkel vandaag" (V42, antwoorden offline). Wil de klant een strengere grens (bv. ouder dan enkele uren), dan past V47 dit aan.
-- **US-42 AC-3**
+- **US-42 AC-3:**
   **Gegeven** ik ben offline
   **Wanneer** de verbinding terugkomt en de synchronisatie lukt
   **Dan** verdwijnt de offline-melding; een schermlezer leest de verandering voor zonder dat de focus verspringt.
-- **US-42 AC-4**
+- **US-42 AC-4:**
   **Gegeven** ik heb verbinding en de gegevens zijn bijgewerkt
   **Wanneer** ik Mijn taken bekijk
   **Dan** zie ik geen offline-melding.
-- ~~**US-42 AC-5** (nieuw in versie 3.1) Waarschuwing als de laatste synchronisatie niet van vandaag is.~~ _Vervallen in versie 3.2:_ opgenomen in US-42 AC-2, dat nu de grens "niet vandaag" voluit noemt.
+- **US-42 AC-5 (Vervallen 21/12/2026):** ~~(nieuw in versie 3.1) Waarschuwing als de laatste synchronisatie niet van vandaag is.~~ _Vervallen in versie 3.2:_ opgenomen in US-42 AC-2, dat nu de grens "niet vandaag" voluit noemt.
 
 ### US-43 Bewaarde gegevens beperken en wissen (Must) _nieuw_
+
+**Status:** Gepland (issue #250).
 
 **Als** zaakvoerder **wil ik** dat klantgegevens niet langer en niet op meer toestellen staan dan nodig **zodat** een verloren, gestolen of gedeelde gsm zo weinig mogelijk klantgegevens prijsgeeft.
 Bron: GDPR (hoofdstuk 8, "Persoonsgegevens en GDPR"; `docs/tech-stack.md`: "persoonsgegevens enkel opslaan als het nodig is"), maximale sessieduur van 7 dagen (ADR-0008). _Gewijzigd in versie 3.1:_ Jurgen, antwoorden offline: "7 dagen is ruim voldoende; in principe is offline slechts kortstondig nodig" (V44) en "Al deze opties zijn mogelijk" (V46, eigen werkgsm, privégsm of gedeelde toestellen). Bij V45 vroeg Claude om 16:29 of de interpretatie klopte: geen extra maatregelen of procedure bij een verloren gsm, alleen het wissen bij uitloggen komt erbij. Jurgen antwoordde "Klopt".
 
-- **US-43 AC-1** _(gewijzigd in versie 3.1)_
+- **US-43 AC-1:** _(gewijzigd in versie 3.1)_
   **Gegeven** ik ben technieker en er zijn taken op mijn gsm bewaard
   **Wanneer** ik uitlog
   **Dan** worden alle bewaarde taak- en klantgegevens van dit toestel gewist, en ziet wie daarna de gsm gebruikt er niets meer van, ook offline niet. Staan er nog niet doorgestuurde handelingen op de gsm, dan geldt eerst US-44 AC-5 (A48).
-- **US-43 AC-2** _(gewijzigd in versie 3.1 en 3.2)_
+- **US-43 AC-2:** _(gewijzigd in versie 3.1 en 3.2)_
   **Gegeven** mijn aanmelding is meer dan 7 dagen geleden (ADR-0008; V44)
   **Wanneer** ik de toepassing open, met of zonder verbinding
   **Dan** kan ik de bewaarde gegevens niet meer openen en moet ik opnieuw aanmelden; de bewaarde taak- en klantgegevens worden gewist. Staan er nog niet doorgestuurde handelingen op de gsm, dan worden die **niet meer doorgestuurd** (ook niet na opnieuw aanmelden): ik zie eenmalig een lijst met wat niet doorgestuurd werd (taak, soort, uren, notitie, tijdstip), met de raad dit aan kantoor door te geven, en na mijn bevestiging wordt ook die lijst gewist (A49). Niets blijft langer dan 7 dagen op het toestel.
-- **US-43 AC-3** _(gewijzigd in versie 3.2; beslist in versie 3.4: "Akkoord" op V50)_
+- **US-43 AC-3:** _(gewijzigd in versie 3.2; beslist in versie 3.4: "Akkoord" op V50)_
   **Gegeven** mijn account is uitgeschakeld (US-08 AC-4)
   **Wanneer** mijn gsm nog eens contact maakt met de toepassing
   **Dan** aanvaardt de server geen enkele handeling van mij (KO-5); staan er nog niet doorgestuurde handelingen op de gsm, dan zie ik eenmalig wat niet doorgestuurd werd (uren en notitie), zodat ik of kantoor het manueel kan doorgeven; daarna worden alle bewaarde gegevens gewist en zie ik het aanmeldscherm met de gewone melding voor een uitgeschakeld account.
-- **US-43 AC-4**
+- **US-43 AC-4:**
   **Gegeven** een taak is niet meer aan mij toegewezen of is geannuleerd
   **Wanneer** mijn gsm synchroniseert
   **Dan** verdwijnen de klantgegevens van die taak van mijn gsm (zoals US-41 AC-2).
-- **US-43 AC-5**
+- **US-43 AC-5:**
   **Gegeven** de toepassing bewaart gegevens op mijn gsm
   **Wanneer** iemand nagaat wat er op het toestel staat
   **Dan** staat er enkel wat Mijn taken (tab "Te doen") en de taakdetails tonen (A40, A41): geen taken of uren van collega's, geen klantenlijst, geen exports en geen wachtwoord.
-- **US-43 AC-6** _(gewijzigd in versie 3.2: per account geformuleerd; gewijzigd in versie 3.4)_
+- **US-43 AC-6:** _(gewijzigd in versie 3.2: per account geformuleerd; gewijzigd in versie 3.4)_
   **Gegeven** technieker A is op een gsm uitgelogd, en technieker B meldt zich op dezelfde gsm aan
   **Wanneer** B Mijn taken opent, met of zonder verbinding
   **Dan** ziet B enkel de taken van zijn eigen account, en niets van het account van A.
   _Beperking (aanvaard restrisico, versie 3.4):_ zolang A aangemeld blijft, ziet wie de gsm vasthoudt de gegevens van A en kan hij onder het account van A werken. Er komt geen automatisch afmelden na een tijd zonder gebruik (V57, A51, KO-4).
-- **US-43 AC-7** _(nieuw in versie 3.1, herschreven in versie 3.4; Must)_
+- **US-43 AC-7:** _(nieuw in versie 3.1, herschreven in versie 3.4; Must)_
   **Gegeven** technieker A is aangemeld op een gsm, met of zonder nog niet doorgestuurde handelingen
   **Wanneer** iemand zich op die gsm met een ander account wil aanmelden (bv. technieker B op een gedeelde gsm)
   **Dan** kan dat enkel nadat A uitgelogd is: zolang A aangemeld is, biedt de toepassing geen aanmelden met een ander account aan. Uitloggen wist alle lokale gegevens van A (AC-1; staan er nog niet doorgestuurde handelingen, dan eerst de waarschuwing van US-44 AC-5). De handelingen van het account van A worden nooit onder het account van B doorgestuurd of aan B getoond.
   Bron: Jurgen, V57: "Je kan niet in de app inloggen met een nieuwe account zonder dat de app eerst uitlogt." (antwoorden offline, 19:39); V46; KO-4, KO-5.
-- **US-43 AC-8** _(nieuw in versie 3.1)_
+- **US-43 AC-8:** _(nieuw in versie 3.1)_
   **Gegeven** een technieker gebruikt zijn privégsm (V46, antwoorden offline)
   **Wanneer** hij de toepassing gebruikt, met of zonder verbinding
   **Dan** bewaart de toepassing op die gsm niets meer dan op een werkgsm (AC-5), vraagt ze geen toegang tot andere gegevens van de gsm (contacten, foto's, locatie) voor het offline werken, en gelden dezelfde wisregels (AC-1 tot AC-4). Zie KO-13.
 
 ### US-44 Taak afmelden zonder internetverbinding (Must) _nieuw, gewijzigd in versie 3.1_
 
+**Status:** Gepland (issue #250).
+
 **Als** technieker **wil ik** een opgepikte taak ook zonder verbinding kunnen afmelden met uren en notities **zodat** ik dat niet moet onthouden tot ik weer bereik heb.
 Bron: Jurgen, 21/12/2026 16:25 (antwoorden offline, bij V41): op de vraag "Alleen raadplegen, of ook oppikken en afmelden zonder verbinding (later doorsturen)?" antwoordde hij "Ook oppikken en afmelden". _Gewijzigd in versie 3.1:_ van Should (enkel als V41 = ja) naar **Must**.
 
-- **US-44 AC-1**
+- **US-44 AC-1:**
   **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen, en ik ben offline
   **Wanneer** ik afmeld met uren en notities en bevestig
   **Dan** bewaart de gsm de afmelding, staat de taak in mijn lijst in tekst als "Afgemeld, nog niet doorgestuurd", telt ze mee in het overzicht van US-49, en gaat de afmelding niet verloren als ik de toepassing sluit of de gsm herstart.
-- **US-44 AC-2**
+- **US-44 AC-2:**
   **Gegeven** een afmelding die nog niet doorgestuurd is
   **Wanneer** de verbinding terugkomt
   **Dan** wordt ze automatisch doorgestuurd; aanvaardt de server ze, dan krijgt de taak status "Afgewerkt" en zie ik dat de afmelding verstuurd is.
-- **US-44 AC-3**
+- **US-44 AC-3:**
   **Gegeven** ik meld offline af
   **Wanneer** ik de uren of notities invul
   **Dan** gelden dezelfde regels als online (per kwartier, minstens 0u15, hoogstens 16u00, notitie hoogstens 2000 tekens), en controleert de server ze bij het doorsturen opnieuw.
-- **US-44 AC-4**
+- **US-44 AC-4:**
   **Gegeven** de server weigert de afmelding bij het doorsturen (US-46)
   **Wanneer** ik de taak open
   **Dan** zie ik waarom, blijven mijn ingevulde uren en notities zichtbaar, en krijg ik de raad kantoor te bellen. Niets verdwijnt stil.
-- **US-44 AC-5** _(gewijzigd in versie 3.1)_
+- **US-44 AC-5:** _(gewijzigd in versie 3.1)_
   **Gegeven** er staan nog niet doorgestuurde handelingen (oppikken of afmelden) op mijn gsm
   **Wanneer** ik wil uitloggen
   **Dan** probeert de toepassing ze eerst door te sturen. Lukt dat niet (geen verbinding), dan zie ik welke handelingen nog niet doorgestuurd zijn (taak, soort, uren, notitie) en kies ik: **"Aangemeld blijven"** (standaard; ze worden later doorgestuurd) of **"Toch uitloggen"**, met een tweede bevestiging dat die handelingen dan niet doorgestuurd worden en ik ze zelf aan kantoor moet doorgeven. Pas daarna wordt alles gewist (A48, V52). Niets verdwijnt dus zonder dat ik het gezien en bevestigd heb (KO-7). _"Aangemeld blijven" is een voorstel dat Jurgen moet bevestigen (V52), omdat V45 vastlegt dat uitloggen de lokale gegevens wist._
-- **US-44 AC-6**
+- **US-44 AC-6:**
   **Gegeven** een afmelding wordt door een zwakke verbinding twee keer doorgestuurd
   **Wanneer** de server ze ontvangt
   **Dan** is er maar één afmelding (zoals de bestaande "stille bevestiging" bij dubbel afmelden in het ontwerp).
-- **US-44 AC-7**
+- **US-44 AC-7:**
   **Gegeven** ik meld offline af
   **Wanneer** de afmelding later aanvaard wordt
   **Dan** worden zowel het tijdstip van afmelden op mijn gsm als het tijdstip van ontvangst door de server bewaard (US-47), na de controle van US-46 AC-10.
-- **US-44 AC-8** _(nieuw in versie 3.1, gewijzigd in versie 3.2)_
+- **US-44 AC-8:** _(nieuw in versie 3.1, gewijzigd in versie 3.2)_
   **Gegeven** er staan nog niet doorgestuurde handelingen op mijn gsm en mijn aanmelding verloopt **binnen 24 uur** (7 dagen na het aanmelden, ADR-0008; drempel: A55)
   **Wanneer** ik de toepassing open of bekijk
   **Dan** zie ik bovenaan een waarschuwing met het tijdstip waarop de aanmelding verloopt (bv. "Je aanmelding verloopt morgen om 08:12. Maak vóór dan verbinding, anders worden 2 handelingen niet doorgestuurd."). Verloopt de aanmelding toch, dan geldt US-43 AC-2 (A49).
 
 ### US-45 Taak oppikken zonder internetverbinding (Must) _nieuw, gewijzigd in versie 3.1_
 
+**Status:** Gepland (issue #250).
+
 **Als** technieker **wil ik** een taak ook zonder verbinding kunnen oppikken **zodat** ik ze daarna ook offline kan afmelden.
 Bron: Jurgen, 21/12/2026 16:25 (antwoorden offline, bij V41): "Ook oppikken en afmelden". _Gewijzigd in versie 3.1:_ van Could (enkel als V41 = ja) naar **Must**.
 
-- **US-45 AC-1**
+- **US-45 AC-1:**
   **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen, en ik ben offline
   **Wanneer** ik "Oppikken" kies en bevestig
   **Dan** staat de taak op mijn gsm als "Opgepikt, nog niet doorgestuurd", telt ze mee in het overzicht van US-49, en kan ik ze daarna ook offline afmelden (US-44).
-- **US-45 AC-2**
+- **US-45 AC-2:**
   **Gegeven** ik heb offline een taak opgepikt
   **Wanneer** kantoor de taak bekijkt voor mijn gsm gesynchroniseerd heeft
   **Dan** ziet kantoor de taak nog als "Toegewezen": kantoor weet dus niet dat ik onderweg ben.
-- **US-45 AC-3**
+- **US-45 AC-3:**
   **Gegeven** een offline oppikking en een offline afmelding van dezelfde taak
   **Wanneer** de gsm ze doorstuurt
   **Dan** gebeurt dat in de juiste volgorde (eerst oppikken, dan afmelden), elk met het tijdstip op de gsm.
-- **US-45 AC-4**
+- **US-45 AC-4:**
   **Gegeven** de server weigert de oppikking (US-46)
   **Wanneer** ik de taak open
   **Dan** zie ik waarom, en wordt een offline afmelding van die taak ook niet stil aanvaard of weggegooid (US-46).
 
 ### US-46 Conflicten bij het doorsturen van offline handelingen (Must) _nieuw, gewijzigd in versie 3.1_
 
+**Status:** Gepland (issue #250).
+
 **Als** technieker en als backoffice-medewerker **wil ik** dat de server beslist wat er gebeurt met een offline handeling die intussen niet meer past **zodat** er geen uren verloren gaan en niets stil overschreven wordt.
 Bron: **afgeleid**, met KO-7 ("niets gaat stil verloren") als grond: nu oppikken en afmelden offline kunnen (V41, antwoorden offline), kan kantoor intussen dezelfde taak wijzigen. ~~Jurgen schreef zelf niets over conflicten. De regels zijn nog een vraag (V48, blokkerend).~~ _Beslist in versie 3.4:_ op de regel van A46 antwoordde Jurgen "Akkoord" (V48, antwoorden offline, 19:39). Een taak verwijderen kan in de toepassing niet; kantoor kan ze enkel annuleren (ontwerp `docs/design/taakplanning.md`, `cancelTask`, BT-14b; A54). Kantoor kan een opgepikte taak wel terugzetten naar Toegewezen (`resetTask`, bv. klant niet thuis, A21). _Gewijzigd in versie 3.1:_ van Should naar **Must**.
 
-- **US-46 AC-1** _(gewijzigd in versie 3.1 en 3.2)_
+- **US-46 AC-1:** _(gewijzigd in versie 3.1 en 3.2)_
   **Gegeven** kantoor heeft een taak of haar klantgegevens gewijzigd, de taak teruggezet, aan een collega gegeven of geannuleerd terwijl ik ze offline oppikte of afmeldde
   **Wanneer** mijn gsm de handeling doorstuurt
   **Dan** beslist de server volgens de regel van A46 (beslist, V48; uitgewerkt per geval in AC-2, AC-5, AC-6 en AC-7). In elk geval gaan mijn ingevulde uren en notities niet stil verloren, en zie ik wat er met mijn handeling gebeurde.
-- **US-46 AC-2** _(gewijzigd in versie 3.2, 3.3 en 3.4)_
+- **US-46 AC-2:** _(gewijzigd in versie 3.2, 3.3 en 3.4)_
   **Gegeven** kantoor heeft enkel de datum, het startuur, het adres, de instructies of de klantgegevens (bv. telefoonnummer) gewijzigd, de taak is nog aan mij toegewezen, en bij een afmelding is de taak op de server nog **Opgepikt** (of wordt ze dat door mijn offline oppikking die net aanvaard werd)
   **Wanneer** mijn gsm een offline oppikking of afmelding doorstuurt
   **Dan** wordt de handeling aanvaard (A46 (1), beslist, V48), want het werk is gedaan of bezig; online geeft zo'n wijziging vandaag "Deze taak is intussen gewijzigd" (ontwerp, versiecontrole).
-- **US-46 AC-3** _(gewijzigd in versie 3.2; beslist in versie 3.4: "Akkoord" op V50)_
+- **US-46 AC-3:** _(gewijzigd in versie 3.2; beslist in versie 3.4: "Akkoord" op V50)_
   **Gegeven** mijn account is intussen uitgeschakeld, of mijn sessie is ouder dan 7 dagen
   **Wanneer** mijn gsm een offline handeling doorstuurt
   **Dan** aanvaardt de server ze niet en bewaart hij er niets van (KO-5): ook geen geweigerde afmelding. Mijn gsm toont mij wat niet doorgestuurd werd (uren en notitie), zodat ik of kantoor het manueel kan doorgeven, en wist het daarna (US-43 AC-2, AC-3; A49).
-- **US-46 AC-4**
+- **US-46 AC-4:**
   **Gegeven** een doorgestuurde handeling
   **Wanneer** de server ze verwerkt
   **Dan** controleert hij dezelfde regels als online (rol, eigen taak, toegelaten statusovergang, actief account, geldige sessie, geldige invoer). Wat op de gsm staat, is nooit een beslissing.
-- **US-46 AC-5** _(nieuw in versie 3.1, gewijzigd in versie 3.2)_
+- **US-46 AC-5:** _(nieuw in versie 3.1, gewijzigd in versie 3.2)_
   **Gegeven** kantoor heeft de taak aan een collega gegeven, teruggezet naar Open of geannuleerd terwijl ik ze offline oppikte
   **Wanneer** mijn gsm de oppikking doorstuurt
   **Dan** weigert de server ze (de taak is niet meer van mij of niet meer uit te voeren), zie ik bv. "Niet aanvaard: deze taak is intussen aan iemand anders gegeven. Bel kantoor." of "... is geannuleerd door kantoor.", en verdwijnt de taak daarna van mijn gsm (US-41 AC-2), tenzij ik ze ook al offline afmeldde (dan AC-6 of AC-7).
-- **US-46 AC-6** _(nieuw in versie 3.1, gewijzigd in versie 3.3)_
+- **US-46 AC-6:** _(nieuw in versie 3.1, gewijzigd in versie 3.3)_
   **Gegeven** kantoor heeft de taak, terwijl ik ze offline afmeldde, aan een collega gegeven, teruggezet naar Open, of **teruggezet van Opgepikt naar Toegewezen** (bv. klant niet thuis; ook als de taak bij mij blijft, ontwerp `resetTask`, A21)
   **Wanneer** mijn gsm de afmelding doorstuurt
   **Dan** wordt de afmelding niet automatisch aanvaard (A46 (2), KO-5), want kantoor heeft intussen beslist dat het werk niet (zo) gebeurde; de server bewaart ze als **geweigerde afmelding** met mijn uren, notities en het tijdstip op mijn gsm, kantoor ziet ze bij de taak (US-47 AC-4) en beslist, en ik zie op mijn gsm dat ze niet aanvaard is, met mijn uren erbij, tot de volgende synchronisatie na de beslissing van kantoor.
-- **US-46 AC-7** _(nieuw in versie 3.1, gewijzigd in versie 3.2)_
+- **US-46 AC-7:** _(nieuw in versie 3.1, gewijzigd in versie 3.2)_
   **Gegeven** kantoor heeft de taak geannuleerd terwijl ik ze offline oppikte en afmeldde (annuleren kan enkel zolang de taak op de server Open of Toegewezen staat, ontwerp `cancelTask`; dat is zo als mijn oppikking nog niet doorgestuurd is)
   **Wanneer** mijn gsm de handelingen doorstuurt
   **Dan** weigert de server ze; de afmelding met uren wordt, zoals in AC-6, als geweigerde afmelding bewaard en aan kantoor getoond, want er kan werk gedaan zijn dat gefactureerd moet worden.
-- **US-46 AC-8** _(nieuw in versie 3.2)_
+- **US-46 AC-8:** _(nieuw in versie 3.2)_
   **Gegeven** een handeling die meer dan 7 dagen geleden op de gsm gedaan werd, of die gedaan werd vóór mijn huidige aanmelding (in een vorige sessie)
   **Wanneer** ze bij de server aankomt
   **Dan** aanvaardt de server ze niet en bewaart hij er niets van; de gsm toont wat niet doorgestuurd werd, zoals in US-43 AC-2 (A49).
-- **US-46 AC-9** _(nieuw in versie 3.2)_
+- **US-46 AC-9:** _(nieuw in versie 3.2)_
   **Gegeven** een handeling die de server al verwerkt heeft (zelfde idempotentiesleutel, KO-12)
   **Wanneer** ze opnieuw aankomt (bv. na een onderbroken verbinding, of omdat iemand ze opnieuw afspeelt)
   **Dan** verandert er niets meer: de server geeft hetzelfde antwoord als de eerste keer en voert de handeling geen tweede keer uit (zoals US-44 AC-6).
-- **US-46 AC-10** _(nieuw in versie 3.2, gewijzigd in versie 3.3)_
+- **US-46 AC-10:** _(nieuw in versie 3.2, gewijzigd in versie 3.3)_
   **Gegeven** een doorgestuurde handeling met het tijdstip dat mijn gsm opgaf
   **Wanneer** de server ze ontvangt
   **Dan** controleert hij, met een **marge van 5 minuten** voor een klok die wat voor- of achterloopt (A56), dat dit tijdstip niet later ligt dan het moment van ontvangst, niet vroeger dan mijn aanmelding, en bij een afmelding niet vroeger dan het oppikken. Klopt het niet, dan wordt de handeling niet automatisch aanvaard: een afmelding wordt als geweigerde afmelding aan kantoor getoond met de reden "tijdstip van de gsm onbetrouwbaar", een oppikking wordt geweigerd en ik zie waarom (A50).
-- **US-46 AC-11** _(nieuw in versie 3.3)_
+- **US-46 AC-11:** _(nieuw in versie 3.3)_
   **Gegeven** mijn offline oppikking werd geweigerd omdat het tijdstip niet klopte (AC-10), en ik meldde dezelfde taak daarna ook offline af
   **Wanneer** de server de afmelding ontvangt
   **Dan** staat de taak op de server nog op Toegewezen, dus kan de afmelding niet aanvaard worden; ze wordt als geweigerde afmelding bewaard met de reden "oppikking niet aanvaard (tijdstip van de gsm onbetrouwbaar)", met mijn uren en notities, en kantoor beslist (US-47 AC-4). Mijn uren gaan dus niet verloren (KO-7), en ik zie op mijn gsm dat beide handelingen niet aanvaard zijn.
 
 ### US-47 Kantoor ziet wat offline gebeurde (Must) _nieuw, gewijzigd in versie 3.1_
 
+**Status:** Gepland (issue #250).
+
 **Als** backoffice-medewerker **wil ik** zien dat een taak offline opgepikt of afgemeld werd, en wanneer **zodat** ik de uren en de facturatie juist kan opvolgen.
 Bron: afgeleid; uren dienen voor de facturatie (tweede gesprek, 23/11/2026). _Gewijzigd in versie 3.1:_ van Should naar **Must**, omdat offline handelen in scope is (V41, antwoorden offline) en kantoor de geweigerde afmeldingen moet zien (US-46).
 
-- **US-47 AC-1**
+- **US-47 AC-1:**
   **Gegeven** een taak die offline afgemeld werd
   **Wanneer** ik ze in het taakdetail open
   **Dan** zie ik in de tijdlijn dat de afmelding offline gebeurde, met het tijdstip op de gsm van de technieker en het tijdstip waarop de toepassing ze ontving.
-- **US-47 AC-2**
+- **US-47 AC-2:**
   **Gegeven** een taak die op 30/11 offline afgemeld werd en pas op 01/12 ontvangen
   **Wanneer** ik de afgewerkte taken van november exporteer
   **Dan** volgt de export de regel uit V53 (voorstel A50: de datum op de gsm, 30/11, als die de controle van US-46 AC-10 doorstond; de datum van ontvangst staat er ook bij).
-- **US-47 AC-3**
+- **US-47 AC-3:**
   **Gegeven** een offline handeling werd aanvaard of geweigerd
   **Wanneer** iemand achteraf het auditlogboek nakijkt (ADR-0007)
   **Dan** staat er een gebeurtenis met het tijdstip van ontvangst, met de aanduiding dat het om een offline handeling ging en het tijdstip dat de gsm opgaf, zonder extra persoonsgegevens.
-- **US-47 AC-4** _(nieuw in versie 3.1)_
+- **US-47 AC-4:** _(nieuw in versie 3.1)_
   **Gegeven** een geweigerde offline afmelding (US-46 AC-6, AC-7 of AC-10; niet bij een uitgeschakeld account of een te oude handeling, US-46 AC-3 en AC-8)
   **Wanneer** ik het takenoverzicht of het taakdetail open
   **Dan** zie ik dat er een geweigerde afmelding is, van welke technieker, met zijn uren, notities en het tijdstip op zijn gsm, en kan ik ze verwerken: de uren overnemen bij de taak of ze afwijzen met een reden. Wat ik kies, staat in het auditlogboek. _(Versie 3.4: de regel ligt vast, kantoor beslist (A46, V48); hoe het verwerken er op het scherm uitziet, bepaalt het ontwerp, hoofdstuk 14 punt 5.)_
 
 ### US-48 De toepassing als app op het beginscherm zetten (Must) _nieuw, gewijzigd in versie 3.1 en 3.4_
 
+**Status:** Gepland (issue #250).
+
 **Als** technieker **wil ik** de toepassing als icoon op het beginscherm van mijn gsm zetten **zodat** ik ze snel open, ook zonder verbinding.
 Bron: Jurgen spreekt van "de app-versie" (21/12/2026) en antwoordde op V49 "De app zou beide moeten kunnen ondersteunen" (antwoorden offline). _Gewijzigd in versie 3.1:_ van Could naar **Should**, omdat de toepassing ook iPhones moet ondersteunen (V49). Volgens het technisch vooronderzoek van 21/12/2026 kan Safari op een iPhone bewaarde gegevens wissen als de website een week niet gebruikt wordt, en is een app op het beginscherm de betrouwbaarste vorm (hoofdstuk 14, punt 1). _Gewijzigd in versie 3.4:_ op V58a antwoordde Jurgen "Geen echte app in de stores. Verplicht op beginscherm is ok." (antwoorden offline, 19:39). Het gaat dus om de **webtoepassing op het beginscherm**, niet om een app uit de App Store of Play Store. Omdat de plaatsing op het beginscherm op een iPhone nodig is om offline te werken, en offline werken Must is (US-40 tot US-47, US-49), wordt deze story **Must**. Op Android blijft het beginscherm aanbevolen, niet verplicht (A52).
 
-- **US-48 AC-1**
+- **US-48 AC-1:**
   **Gegeven** ik open de toepassing in de browser van mijn gsm
   **Wanneer** ik via de browser kies om ze op het beginscherm te zetten
   **Dan** staat er een icoon met de naam van de toepassing op mijn beginscherm, en opent de toepassing van daaruit zonder adresbalk.
-- **US-48 AC-2**
+- **US-48 AC-2:**
   **Gegeven** de toepassing staat op mijn beginscherm en ik ben offline
   **Wanneer** ik het icoon aantik
   **Dan** werkt het raadplegen zoals in US-40, en het oppikken en afmelden zoals in US-44 en US-45.
-- **US-48 AC-3** _(nieuw in versie 3.1, gewijzigd in versie 3.4)_
+- **US-48 AC-3:** _(nieuw in versie 3.1, gewijzigd in versie 3.4)_
   **Gegeven** ik gebruik een iPhone en open de toepassing in Safari
   **Wanneer** de toepassing nog niet op mijn beginscherm staat
   **Dan** zie ik een korte uitleg dat ik ze op het beginscherm moet zetten om zonder verbinding te kunnen werken, hoe ik dat doe, en dat ik daarna in de app op het beginscherm opnieuw moet aanmelden (V58a).
-- **US-48 AC-4** _(nieuw in versie 3.4)_
+- **US-48 AC-4:** _(nieuw in versie 3.4)_
   **Gegeven** ik gebruik een iPhone en werk in Safari, niet vanuit de app op het beginscherm
   **Wanneer** ik de toepassing gebruik
   **Dan** belooft de toepassing daar geen offline werken: met verbinding werkt ze zoals vandaag, en de uitleg van AC-3 blijft bereikbaar. Offline raadplegen, oppikken en afmelden (US-40, US-44, US-45) gelden op een iPhone vanuit de app op het beginscherm (V58a: "Verplicht op beginscherm is ok."; A52).
 
 ### US-49 Zien wat nog niet doorgestuurd is (Must) _nieuw in versie 3.1_
 
+**Status:** Gepland (issue #250).
+
 **Als** technieker **wil ik** altijd zien welke van mijn handelingen nog niet doorgestuurd zijn, en of ze aanvaard of geweigerd werden **zodat** ik weet of kantoor mijn oppikken en afmelden al heeft, en ik niet vergeet verbinding te maken.
 Bron: **afgeleid**, met KO-7 ("niets gaat stil verloren") als grond: als handelingen later doorgestuurd worden (V41, antwoorden offline), moet de technieker kunnen zien wat nog niet bij kantoor is. Jurgen schreef dit niet zelf.
 
-- **US-49 AC-1**
+- **US-49 AC-1:**
   **Gegeven** ik heb offline twee handelingen gedaan
   **Wanneer** ik Mijn taken bekijk, met of zonder verbinding
   **Dan** zie ik bovenaan in tekst hoeveel handelingen nog niet doorgestuurd zijn (bv. "2 nog niet doorgestuurd"), en bij elke betrokken taak welke handeling het is.
-- **US-49 AC-2**
+- **US-49 AC-2:**
   **Gegeven** er staan handelingen klaar om door te sturen
   **Wanneer** ik de teller aantik
   **Dan** zie ik per handeling: de taak (klantnaam, datum), soort (oppikken of afmelden), bij afmelden de uren, het tijdstip waarop ik het deed, en de stand: "Wacht op verbinding", "Doorgestuurd" of "Niet aanvaard" met de reden.
-- **US-49 AC-3**
+- **US-49 AC-3:**
   **Gegeven** alle handelingen zijn aanvaard
   **Wanneer** ik Mijn taken bekijk
   **Dan** verdwijnt de teller, en zie ik eenmalig dat alles doorgestuurd is; een schermlezer leest dat voor zonder dat de focus verspringt (KO-8).
-- **US-49 AC-4**
+- **US-49 AC-4:**
   **Gegeven** ik heb verbinding en er staan handelingen klaar
   **Wanneer** het automatisch doorsturen mislukt (bv. zwak bereik)
   **Dan** blijven ze staan als "Wacht op verbinding", probeert de toepassing het later opnieuw, en kan ik zelf op "Nu doorsturen" tikken.
-- **US-49 AC-5**
+- **US-49 AC-5:**
   **Gegeven** ik gebruik een iPhone (A52)
   **Wanneer** er handelingen klaarstaan
   **Dan** zie ik bij de teller dat ze enkel doorgestuurd worden terwijl de toepassing open is (bv. "Open de app als je weer bereik hebt").
-- **US-49 AC-6**
+- **US-49 AC-6:**
   **Gegeven** een handeling werd niet aanvaard
   **Wanneer** ik ze bekijk
   **Dan** blijft ze zichtbaar met mijn ingevulde uren en notities tot kantoor ze verwerkt heeft (US-47 AC-4), maar hoogstens 7 dagen na het moment waarop ik ze deed (A49); ik kan ze niet zelf opnieuw indienen of wijzigen.
-- **US-49 AC-7** _(nieuw in versie 3.2)_
+- **US-49 AC-7:** _(nieuw in versie 3.2)_
   **Gegeven** een handeling staat bijna 7 dagen op mijn gsm, of mijn aanmelding verloopt binnen 24 uur (A55)
   **Wanneer** ik het overzicht bekijk
   **Dan** zie ik bij die handeling tot wanneer ze nog doorgestuurd kan worden (zoals US-44 AC-8; drempel van 24 uur: A55).

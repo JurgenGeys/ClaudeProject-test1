@@ -17,9 +17,18 @@ Werkwijze:
    Gebruik nooit `FETCH_HEAD`: parallelle sessies delen dat bestand. Vertrouw niet op een lokale `main` die
    verouderd kan zijn. De head van een pull request controleer je met de REST-API
    (`gh api repos/<eigenaar>/<repo>/pulls/<nr> --jq .head.sha`).
-3. Bekijk eerst de bestaande code en volg de patronen die er al zijn.
+3. Bekijk eerst de bestaande code en volg de patronen die er al zijn. Controleer de triage in het issue: is de
+   wijziging klein, dan werk je rechtstreeks; verandert ze toch gedrag dat een gebruiker ziet, stop dan en meld dat
+   (zie `CLAUDE.md`, "Triage van een wijziging"). Bij een grote wijziging bouw je enkel wat in de goedgekeurde, bijgewerkte
+   analyse en het ontwerp staat.
 4. Schrijf de tests mee met de code: unit tests voor logica, een e2e-test voor
    een nieuwe gebruikersstroom, een axe-scan voor een nieuw of gewijzigd scherm.
+   **Noem in de naam van elke test het id van het acceptatiecriterium dat hij afdekt** (`test("US-06 AC-2: ...")`,
+   of in het `describe`; meerdere mag: `US-05 AC-1, AC-2: ...`). Het script `scripts/ci/check-ac-coverage.mts` faalt
+   als een Must-criterium geen test heeft. Een bouwtaak zonder criterium (technisch werk) heeft geen id nodig.
+   Bouw je een story of criterium dat in de analyse op **Gepland** staat, **verwijder dan de markering Gepland in
+   dezelfde pull request, samen met de tests** (`**Status:** Gepland …` of `(Gepland #nn)`), en werk de wijzigingslog
+   bij. Een test die een nog geplande criterium noemt, laat het script falen.
 5. Draai `pnpm lint`, `pnpm typecheck` en `pnpm test` en los fouten op tot alles slaagt.
 6. Commit in kleine stappen volgens Conventional Commits.
 

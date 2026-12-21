@@ -61,7 +61,7 @@ const completion = {
 };
 
 describe("T2 links to the maps app and the phone (BT-19)", () => {
-  it("opens the address in the maps app, with only the address in the URL", () => {
+  it("US-09 AC-1: opens the address in the maps app, with only the address in the URL", () => {
     view();
     const link = within(screen.getByRole("region", { name: "Locatie" })).getByRole("link", {
       name: /Gasthuisstraat 23.*2300 Turnhout.*Open in kaarten/,
@@ -102,7 +102,7 @@ describe("T2 links to the maps app and the phone (BT-19)", () => {
 });
 
 describe("T2 for a task that is Toegewezen", () => {
-  it("shows number, status, customer, work type, planned moment, estimate and the blocks", () => {
+  it("US-01 AC-3, US-03 AC-3: shows number, status, customer, work type, planned moment, estimate and the blocks", () => {
     view();
     expect(screen.getByText("Toegewezen")).toBeInTheDocument();
     expect(screen.getByText("Taak #1042")).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe("T2 for a task that is Toegewezen", () => {
 });
 
 describe("T2 for a task that is Opgepikt", () => {
-  it("shows when it was picked up, in Belgian time, and no Oppikken button", () => {
+  it("US-11 AC-2: shows when it was picked up, in Belgian time, and no Oppikken button", () => {
     view({ status: "picked_up", pickedUpAt: new Date("2026-11-23T06:48:00Z") });
     expect(screen.getByRole("status")).toHaveTextContent("Opgepikt om 07:48");
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -170,7 +170,7 @@ describe("T2 for a task that is Opgepikt", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("has the big link Afmelden (48 px) to T3, with its hint", () => {
+  it("US-11 AC-2: has the big link Afmelden (48 px) to T3, with its hint", () => {
     view({ status: "picked_up", pickedUpAt: new Date("2026-11-23T06:48:00Z") });
     const link = screen.getByRole("link", { name: "Afmelden" });
     expect(link).toHaveAttribute("href", "/my-tasks/1042/complete");
@@ -181,7 +181,7 @@ describe("T2 for a task that is Opgepikt", () => {
 
 describe("T2 for a finished task", () => {
   it.each([["completed"], ["invoiced"]] as const)(
-    "shows a %s task as Afgewerkt, with his own report and a way back to the Afgewerkt tab",
+    "US-05 AC-5: shows a %s task as Afgewerkt, with his own report and a way back to the Afgewerkt tab",
     (status) => {
       view({
         status,

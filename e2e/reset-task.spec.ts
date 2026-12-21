@@ -96,7 +96,7 @@ async function expectTapTarget(locator: Locator, minimum: number): Promise<void>
 }
 
 test.describe("Terugzetten (B3)", () => {
-  test("the office puts a picked up task back for another technician and date, who then sees it", async ({
+  test("US-04 AC-2: the office puts a picked up task back for another technician and date, who then sees it", async ({
     page,
     token,
     technicians: { kevin, jens },

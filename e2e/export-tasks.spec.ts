@@ -78,7 +78,7 @@ async function openExportPage(page: Page, query = ""): Promise<void> {
 }
 
 test.describe("the export for invoicing (B4)", () => {
-  test("downloads the file with the right tasks, hours and protection, and offers the tab Afgewerkt", async ({
+  test("US-13 AC-1: downloads the file with the right tasks, hours and protection, and offers the tab Afgewerkt", async ({
     page,
     technician,
     token,
@@ -191,7 +191,9 @@ test.describe("the export for invoicing (B4)", () => {
     });
   });
 
-  test("tells that there is nothing to export for a period without tasks", async ({ page }) => {
+  test("US-13 AC-3: tells that there is nothing to export for a period without tasks", async ({
+    page,
+  }) => {
     await signInAsBackoffice(page);
     await openExportPage(page);
     await page.getByLabel("Van", { exact: true }).fill("2032-02-01");

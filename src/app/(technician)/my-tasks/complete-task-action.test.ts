@@ -113,7 +113,7 @@ describe("completeTask: access", () => {
 });
 
 describe("completeTask: validation", () => {
-  it("asks for hours with the sentence of the design, and does not open a transaction", async () => {
+  it("US-05 AC-2: asks for hours with the sentence of the design, and does not open a transaction", async () => {
     const result = await completeTask(null, valid({ workedMinutes: "0" }));
     expect(result).toEqual({
       ok: false,
