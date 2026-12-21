@@ -61,7 +61,22 @@ Elke Must-story en elke beveiligingseis staat hier. Een eis zonder test is een o
 
 Drempels gaan omhoog als de dekking stijgt en worden nooit verlaagd om een build te laten slagen.
 
-## 7. Bekende beperkingen en wat niet nagegaan is
+### Onderhoudbaarheid (SonarQube Cloud, informatief)
+
+Bron: <link naar het SonarQube-dashboard of de API-aanroep>, gemeten op <dd maand jjjj> voor `main` op `<hash>`.
+
+| Meting                  | Waarde | Vorige meting |
+| ----------------------- | ------ | ------------- |
+| Duplicatie app-code (%) |        |               |
+| Duplicatie tests (%)    |        |               |
+| Code smells (aantal)    |        |               |
+
+| Top 5 cognitieve complexiteit (bestand, functie) | Waarde |
+| ------------------------------------------------ | ------ |
+
+Richtlijn: `docs/tech-stack.md`, "Onderhoudbaarheid". Grenzen worden enkel strenger.
+
+## 7. Bekende beperkingen en wat niet nagegaan is## 7. Bekende beperkingen en wat niet nagegaan is
 
 - <bv. de passieve ZAP-scan vindt geen injectie of XSS; detail- en bewerkschermen worden niet gescand>
 - <bv. e2e en databasetests draaien enkel in CI>

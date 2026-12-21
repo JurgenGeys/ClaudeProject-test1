@@ -48,12 +48,18 @@ Sjabloon: `docs/quality/templates/kwaliteitsrapport.md`. Resultaat: `docs/qualit
 9. **Conclusie in gewone taal**: wat is aantoonbaar in orde, wat niet, en is het klaar om te leveren? De
    beslissing blijft van Jurgen.
 
-## Het rapport bevat
+10. **Onderhoudbaarheid**: haal de cijfers uit SonarQube Cloud (sonarcloud.io, API of dashboard) voor `main`:
+    duplicatie in app-code en in tests apart, de vijf functies met de hoogste cognitieve complexiteit, en het aantal
+    code smells. Noteer de link en de datum van de meting, en vergelijk met de stand in `docs/tech-stack.md`. Is
+    sonarcloud.io niet bereikbaar, zet het dan op "niet nagegaan" met de reden.
+
+## Het rapport bevat## Het rapport bevat
 
 - Overzicht (project, versie/commit, datum, wie).
 - Resultaat van de controles (lint, typecheck, tests, dekking, de zes verplichte controles) met link naar de run.
 - Traceerbaarheid eis, test en CI-bewijs, per user story en per beveiligingseis.
 - Beveiligingsstatus en verwijzing naar de audit.
+- Onderhoudbaarheid (SonarQube-cijfers met bron en datum).
 - Toegankelijkheid (axe: welke schermen, welke staten, laptop en gsm).
 - Bekende beperkingen en wat niet nagegaan is.
 - Open punten met issuenummers, en het advies.
