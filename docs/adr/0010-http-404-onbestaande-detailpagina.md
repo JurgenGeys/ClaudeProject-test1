@@ -1,8 +1,8 @@
-# ADR-0010: Echte HTTP 404 voor onbestaande detailpagina's (voorstel)
+# ADR-0010: Echte HTTP 404 voor onbestaande detailpagina's
 
-- **Status**: Voorgesteld
+- **Status**: Aanvaard (optie 3)
 - **Datum**: 2026-12-19
-- **Beslist door**: Jurgen (beslissing: open)
+- **Beslist door**: Jurgen, 21/12/2026 (optie 3: zo laten)
 - **Issue**: #114 (taakdetail met onbestaand nummer geeft HTTP 200). Vervolg op ADR-0009 (strenge CSP verworpen, `cacheComponents` blijft aan).
 
 ## Samenvatting voor Jurgen
@@ -156,4 +156,6 @@ zonder de fix falen, en een autorisatietest dat "bestaat niet" en "niet van jou"
 
 ## Beslissing
 
-Beslissing: open.
+Jurgen koos op 21/12/2026 **optie 3**: de status 200 met `noindex` blijft, en #114 wordt gesloten als aanvaard risico.
+Het restrisico staat onder "Gevolgen". Herzien als monitoring of een scanner een echte 404 vereist, of als
+`cacheComponents` ooit uitgezet wordt (dan volgt de 404 vanzelf uit `notFound()`).
