@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildCsv,
   CSV_BOM,
+  csvByteStream,
+  csvChunks,
   csvRow,
   csvTextCell,
   EXPORT_COLUMNS,
@@ -158,5 +160,59 @@ describe("exportFilename", () => {
     expect(() => exportFilename('2026-11-01"; x', "2026-11-30")).toThrow(RangeError);
     expect(() => exportFilename("2026-11-01", "../2026-11-30")).toThrow(RangeError);
     expect(() => exportFilename("2026-11-01", "2026-11-30\r\n")).toThrow(RangeError);
+  });
+});
+
+// Characters that take 2, 3 and 4 bytes in UTF-8, in several places of a line, so that a block
+// boundary falls between rows that hold them.
+const wide: ExportRow[] = Array.from({ length: 7 }, (_, i) => ({
+  ...row,
+  number: 2000 + i,
+  customerName: `Café Zoë ${i} – 🍺 日本`,
+  instructions: `Regel 1\nRegel 2; "citaat" 🚿 ${"é".repeat(i)}`,
+  notes: i % 2 === 0 ? "Klant tevreden 👍" : null,
+}));
+
+async function readAll(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
+  const parts: Uint8Array[] = [];
+  const reader = stream.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+  }
+  return Uint8Array.from(parts.flatMap((part) => [...part]));
+}
+
+describe("csvChunks", () => {
+  it("starts with the BOM and the header line, then gives the tasks per block", () => {
+    const chunks = [...csvChunks(wide, 3)];
+    expect(chunks).toHaveLength(1 + 3); // header + 3, 3 and 1 rows
+    expect(chunks[0]).toBe(CSV_BOM + EXPORT_COLUMNS.join(";") + "\r\n");
+    expect(chunks.slice(1).map((c) => c.split("\r\n").length - 1)).toEqual([3, 3, 1]);
+  });
+
+  it("gives only the header line for no tasks", () => {
+    expect([...csvChunks([], 3)]).toEqual([CSV_BOM + EXPORT_COLUMNS.join(";") + "\r\n"]);
+  });
+});
+
+describe("csvByteStream", () => {
+  it.each([1, 2, 3, 5, 500])(
+    "is byte for byte the same as buildCsv, also with a block of %i rows and non-ASCII text",
+    async (chunkRows) => {
+      const bytes = await readAll(csvByteStream(wide, chunkRows));
+      expect(Buffer.from(bytes).equals(Buffer.from(buildCsv(wide), "utf8"))).toBe(true);
+      expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    },
+  );
+
+  it("hands out the blocks one by one, not the whole file in one go", async () => {
+    const reader = csvByteStream(wide, 2).getReader();
+    const first = await reader.read();
+    const second = await reader.read();
+    const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
+    expect(decoder.decode(first.value)).toBe(CSV_BOM + EXPORT_COLUMNS.join(";") + "\r\n");
+    expect(decoder.decode(second.value).split("\r\n").length - 1).toBe(2);
   });
 });

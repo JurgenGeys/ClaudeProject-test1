@@ -40,7 +40,7 @@ vi.mock("@/lib/export/query", () => ({ queryExportRows }));
 vi.mock("@/db/client", () => ({ getDb: () => ({}) }));
 
 import { AuthError, type AuthErrorCode } from "@/lib/auth/session";
-import type { ExportRow } from "@/lib/export/csv";
+import { buildCsv, type ExportRow } from "@/lib/export/csv";
 
 import { GET } from "./route";
 
@@ -91,6 +91,29 @@ describe("GET /tasks/export/download", () => {
     expect(response.status).toBe(status);
     expect(response.headers.get("content-type")).toContain("text/plain");
     expect(queryExportRows).not.toHaveBeenCalled();
+  });
+
+  it("answers with a stream, without a Content-Length, and the same bytes as buildCsv", async () => {
+    const many = Array.from({ length: 1200 }, (_, i) => ({
+      ...row,
+      number: 5000 + i,
+      customerName: `Café Zoë ${i} 🍺`,
+    }));
+    queryExportRows.mockResolvedValue(many);
+    const response = await call(GOOD);
+    expect(response.status).toBe(200);
+    expect(response.body).toBeInstanceOf(ReadableStream);
+    expect(response.headers.get("content-length")).toBeNull();
+    expect(response.headers.get("x-export-count")).toBe("1200");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(Buffer.from(bytes).equals(Buffer.from(buildCsv(many), "utf8"))).toBe(true);
+  });
+
+  it("writes the audit event before the first byte is read", async () => {
+    const response = await call(GOOD);
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    await response.arrayBuffer();
+    expect(audit.record).toHaveBeenCalledTimes(1);
   });
 
   it("returns the file with the right headers, BOM and a safe file name", async () => {
