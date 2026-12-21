@@ -1,0 +1,3 @@
+Bron: Jurgen (chat met Claude), 21/12/2026, letterlijk:
+
+Wijziging 3: op basis van gepresteerde tijd en eventuele bijkomende materialen (vermeld in de afgewerkte taak) moet er automatisch, dagelijks, facturen opgemaakt worden. Daarvoor is dus ook een prijsberekening nodig in de backend.
