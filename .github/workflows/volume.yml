@@ -1,0 +1,111 @@
+name: Volume tests
+
+# Proof that the application stays fast with the data of a busy client: 10 years, 250 000 tasks,
+# 3 000 customers, 20 technicians (scripts/volume/seed-volume.mts). Three steps on a throwaway local
+# Supabase: the volume seed, `pnpm test:volume` (EXPLAIN ANALYZE of the heaviest queries: no full
+# scan of a big table, time per query under a generous limit) and `pnpm test:e2e:volume` (page loads
+# in a real browser against the production build). The tables go to the summary of the run and
+# to the artifact `volume-results`. See docs/quality/performance-2026-12.md.
+#
+# NOT a required check, on purpose: it takes about 15 minutes and must not slow the six required
+# checks down. It runs on a pull request that touches what the queries depend on (the paths below),
+# on every push to main, every Monday, and by hand ("Run workflow"). A failure means a query or a
+# page became much slower than the limits in the tests; read the summary first.
+on:
+  pull_request:
+    paths:
+      - "drizzle/**"
+      - "src/db/**"
+      - "src/lib/**"
+      - "src/app/**"
+      - "scripts/volume/**"
+      - "e2e/volume/**"
+      - "vitest.volume.config.mts"
+      - "playwright.volume.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/volume.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1" # weekly, Monday morning (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: volume-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  volume:
+    name: Volume tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Test credentials of the local Supabase that only exists on this runner. The seed and the
+      # tests refuse any other database.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      NEXT_PUBLIC_COMPANY_NAME: FrisAir Koeltechniek
+      SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - name: Start local Supabase
+        # Retries the start once; see scripts/ci/start-supabase.sh.
+        run: scripts/ci/start-supabase.sh
+      - name: Run Drizzle migrations
+        run: pnpm db:migrate
+      - name: Point the app and the tests at the local Supabase
+        # Same as the end-to-end job in ci.yml: throwaway local keys, kept out of the log anyway.
+        run: |
+          set -euo pipefail
+          supabase status -o env > "$RUNNER_TEMP/supabase-status.env"
+          set -a
+          source "$RUNNER_TEMP/supabase-status.env"
+          set +a
+          publishable_key="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
+          secret_key="${SECRET_KEY:-${SERVICE_ROLE_KEY:-}}"
+          : "${API_URL:?supabase status did not print API_URL}"
+          : "${publishable_key:?supabase status printed no publishable or anon key}"
+          : "${secret_key:?supabase status printed no secret or service role key}"
+          echo "::add-mask::$publishable_key"
+          echo "::add-mask::$secret_key"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$publishable_key"
+            echo "SUPABASE_SECRET_KEY=$secret_key"
+          } >> "$GITHUB_ENV"
+      - name: Seed the volume data
+        run: pnpm volume:seed
+      - name: Volume test of the queries
+        run: pnpm test:volume
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Volume test of the pages
+        run: pnpm test:e2e:volume
+      - name: Upload the results
+        # Also when a test failed: that is when the numbers are needed most. Timings and plans only.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: volume-results
+          path: |
+            test-results/volume/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
