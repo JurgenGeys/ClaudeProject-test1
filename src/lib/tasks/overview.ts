@@ -169,11 +169,17 @@ type StatusCount = { status: TaskStatus; total: number };
 /**
  * The number of tasks per status under the technician and period filters (not the tab).
  *
- * Without a period it is one query. With a period it is two, added up: the tasks that go by the
- * planned day (read through the index on the planned day) and those that go by the day of
- * completing (read through the index on `completed_at`). The same numbers as one query with the
- * "or" of both periods, but that one cannot use an index (the two conditions are on two tables) and
- * read all 250 000 tasks of the volume seed: 160 to 195 ms on every page view, against some 10 ms.
+ * Always two queries, added up. The statuses that go by the planned day (read through the index on
+ * the planned day when there is a period) and, apart, the statuses Afgewerkt and Gefactureerd,
+ * which are counted **through their completion** (an inner join with `task_completions`, filtered
+ * through the index on `completed_at` when there is a period). That last part is also what the
+ * list of those two tabs shows (`requiresCompletion`), so the number on a tab is always the number
+ * of rows the tab can show, also for a task that has lost its completion (which should not exist
+ * but would otherwise be counted and never be shown).
+ *
+ * The same numbers as one query with the "or" of both periods, but that one cannot use an index
+ * (the two conditions are on two tables) and read all 250 000 tasks of the volume seed: 160 to
+ * 195 ms on every page view, against some 10 ms.
  */
 async function countPerStatus(
   db: Pick<Database, "select">,
@@ -181,42 +187,32 @@ async function countPerStatus(
 ): Promise<Partial<Record<TaskStatus, number>>> {
   const technician = filters.technician ? eq(tasks.assigneeId, filters.technician) : undefined;
   const total = sql<number>`count(*)::int`;
-  let groups: StatusCount[][];
-  if (periodApplies(filters)) {
-    groups = await Promise.all([
-      db
-        .select({ status: tasks.status, total })
-        .from(tasks)
-        .where(
-          and(
-            technician,
-            notInArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
-            ...plannedDayConditions(filters),
-          ),
-        )
-        .groupBy(tasks.status),
-      db
-        .select({ status: tasks.status, total })
-        .from(tasks)
-        .innerJoin(taskCompletions, eq(taskCompletions.taskId, tasks.id))
-        .where(
-          and(
-            technician,
-            inArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
-            ...completedBetween(filters.from, filters.to),
-          ),
-        )
-        .groupBy(tasks.status),
-    ]);
-  } else {
-    groups = [
-      await db
-        .select({ status: tasks.status, total })
-        .from(tasks)
-        .where(technician)
-        .groupBy(tasks.status),
-    ];
-  }
+  const period = periodApplies(filters);
+  const groups: StatusCount[][] = await Promise.all([
+    db
+      .select({ status: tasks.status, total })
+      .from(tasks)
+      .where(
+        and(
+          technician,
+          notInArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
+          ...(period ? plannedDayConditions(filters) : []),
+        ),
+      )
+      .groupBy(tasks.status),
+    db
+      .select({ status: tasks.status, total })
+      .from(tasks)
+      .innerJoin(taskCompletions, eq(taskCompletions.taskId, tasks.id))
+      .where(
+        and(
+          technician,
+          inArray(tasks.status, [...COMPLETION_DAY_STATUSES]),
+          ...(period ? completedBetween(filters.from, filters.to) : []),
+        ),
+      )
+      .groupBy(tasks.status),
+  ]);
 
   const perStatus: Partial<Record<TaskStatus, number>> = {};
   for (const { status, total: count } of groups.flat()) {
