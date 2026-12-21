@@ -1,10 +1,10 @@
 # Functionele analyse: Taakplanning
 
 - **Onderwerp**: taakplanning
-- **Status**: Versie 3.2: uitbreiding "planning op een kalender", met de antwoorden van Jurgen en de opmerkingen
-  van de review van PR #236 verwerkt. **Ter goedkeuring door Jurgen.** Te bevestigen, maar niet blokkerend voor het
-  ontwerp: A25 (via V47 en V48), A30 (via V50), A31 (via V49), A38 (via V51), A39 (via V28), A41 en A42. A40 heeft
-  geen aparte vraag: het volgt rechtstreeks uit het antwoord op V26.
+- **Status**: Versie 3.3: uitbreiding "planning op een kalender", met de antwoorden van Jurgen (ook op V28 en
+  V49) en de opmerkingen van de review van PR #236 verwerkt. **Ter goedkeuring door Jurgen.** Te bevestigen, maar niet
+  blokkerend voor het ontwerp: A25 (via V47 en V48), A30 (via V50), A38 (via V51), A41 en A42. A31 en A39 steunen
+  nu op de antwoorden op V34, V49 en V28. A40 heeft geen aparte vraag: het volgt rechtstreeks uit het antwoord op V26.
 - **Bronnen**: eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede
   gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijzigingsvraag van Jurgen,
   21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-kalenderplanning.txt`); antwoorden van Jurgen op V25, V26,
@@ -14,6 +14,15 @@
 
 ## Wijzigingslog
 
+- **Versie 3.3, 21/12/2026**. Bron: antwoorden van Jurgen op V28 en V49, 21/12/2026 16:30
+  (`docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`, ook op issue #235). Samenvatting:
+  - **V28 "Nee"**: er zijn geen vaste afspraken met klanten die de planning niet mag verschuiven. US-26 (vastzetten)
+    gaat van Should naar **Could** en is enkel nog een gemak voor kantoor; de opmerking "te heroverwegen als Must" is
+    weg. A39 herschreven; tijdvensters zijn niet nodig (afgeleid). Aangepast: gegevens, "Niet in scope", stap 3,
+    hoofdstuk 14.
+  - **V49 "Ja"**: de automatische planning mag ook taken toewijzen die nog aan niemand toegewezen zijn. Nieuw: US-22
+    AC-8. Aangepast: A31, to-be deel 3, rechten, "Niet in scope" (punt weggehaald), hoofdstuk 14.
+  - V28 en V49 staan als beantwoord in hoofdstuk 12.
 - **Versie 3.2, 21/12/2026**. Bron: review van PR #236 (één blokkerend punt). Samenvatting:
   - **Eén model voor uur en reistijd** (blokkerend punt): kantoor plant het **aankomstuur** bij de klant; de rit wordt
     gerekend met vertrek = aankomstuur min reistijd, met de file van dat vertrekmoment; een rit mag nooit vóór het
@@ -282,7 +291,8 @@ gefactureerde taak versleep je niet (A29).
 techniekers en vraagt een voorstel (antwoord op V33). De toepassing verdeelt de taken over de techniekers en dagen en
 zoekt per technieker per dag een volgorde met zo weinig mogelijk reistijd, vanaf het depot en terug, met de verwachte
 file op het moment van elke rit (US-22, US-24). Ze mag taken daarvoor naar een andere technieker of dag verschuiven
-(antwoord op V34). De kantoormedewerker bekijkt het voorstel naast de huidige planning, met de reistijd voor en na, en
+(antwoord op V34), en mag ook taken die nog aan niemand zijn toegewezen aan een technieker geven (antwoord op V49).
+De kantoormedewerker bekijkt het voorstel naast de huidige planning, met de reistijd voor en na, en
 aanvaardt of verwerpt het (US-23, A30). Pas na aanvaarden verandert de planning.
 
 ```mermaid
@@ -324,8 +334,8 @@ V25, 21/12/2026). Elke stap is apart bruikbaar en apart te testen:
   techniekers. Geen nieuwe leverancier, geen doorgifte van adressen.
 - **Stap 2**: reistijd in de blokken, vanaf en terug naar het depot, met een externe route-/verkeersdienst (US-16). Hier
   begint de doorgifte van adressen (hoofdstuk 13).
-- **Stap 3**: de automatische planning met verwachte file (US-22 tot US-26). De vragen over werkuren (V27) en vaste
-  afspraken met klanten (V28) zijn best beantwoord voor deze stap gebouwd wordt.
+- **Stap 3**: de automatische planning met verwachte file (US-22 tot US-26). De vraag over werkuren (V27) is best
+  beantwoord voor deze stap gebouwd wordt. Vaste afspraken met klanten zijn er niet (V28).
 
 ---
 
@@ -356,8 +366,10 @@ volgt A15 en A24, en V39 voor de technieker):
 - **Taak verslepen** (ander uur, dag of technieker): backoffice en zaakvoerder, met dezelfde regels als "Taak wijzigen,
   toewijzen" hierboven. Technieker nee.
 - **Automatische planning vragen, voorstel aanvaarden of verwerpen**: de kantoormedewerker (antwoord op V33), en de
-  zaakvoerder met dezelfde rechten (A15). Technieker nee.
-- **Taak vastzetten** (niet laten verschuiven door de automatische planning, US-26): backoffice en zaakvoerder.
+  zaakvoerder met dezelfde rechten (A15). Technieker nee. Een aanvaard voorstel mag ook **open taken toewijzen** aan
+  een technieker (antwoord op V49). Dat is hetzelfde recht als "Taak toewijzen" hierboven: het gebeurt enkel door wie
+  het voorstel aanvaardt, en altijd aan een actieve technieker.
+- **Taak vastzetten** (niet laten verschuiven door de automatische planning, US-26, Could): backoffice en zaakvoerder.
 - **Adres van het depot instellen** (één adres voor het bedrijf, A40) en het **startuur van een technieker** (US-27):
   backoffice en zaakvoerder.
 - **Werkuren en eventuele vaardigheden van een technieker instellen** (alleen als de klant die nodig vindt, V27, V31):
@@ -390,6 +402,8 @@ US-22, US-23. Vervallen criteria: US-01 AC-5, US-15 AC-3. Vervallen stories: gee
 
 Versie 3.2 (review van PR #236): gewijzigd US-15, US-16, US-18, US-19 (verduidelijking), US-20 (bron), US-21 (nu
 Should), US-22, US-23, US-27. Nieuw criterium: US-22 AC-7. Vervallen: geen.
+
+Versie 3.3 (antwoorden op V28 en V49): nieuw criterium US-22 AC-8; US-26 van Should naar Could. Vervallen: geen.
 
 **Woordgebruik in deel 1 tot 3.** Het "startuur" van een **taak** (veld in het formulier) is het geplande
 **aankomstuur bij de klant**. Het "startuur" van een **technieker** is het vroegste vertrek op het depot (A25, US-27).
@@ -853,6 +867,9 @@ verschuiven; ritten starten en eindigen op het depot. **Waarom**: antwoorden op 
 _Gewijzigd in versie 3.2 (review):_ AC-1 spreekt van aankomsturen (A25); AC-7 nieuw (kantoor kiest het einduur, A37).
 AC-5 staat nu vóór AC-6, zonder hernummeren.
 
+_Gewijzigd in versie 3.3:_ AC-8 nieuw: het voorstel mag ook taken toewijzen die nog aan niemand toegewezen zijn.
+**Waarom**: antwoord op V49 ("Ja", 21/12/2026 16:30, `docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`).
+
 - **US-22 AC-1** _(gewijzigd in 3.2)_: **Gegeven** Kevin heeft dinsdag vier toegewezen taken met adres en geschatte duur
   **Wanneer** ik "Automatisch plannen" kies voor dinsdag en Kevin
   **Dan** krijg ik een voorstel met een volgorde en een aankomstuur per taak, waarin de totale reistijd van Kevin die
@@ -879,6 +896,12 @@ AC-5 staat nu vóór AC-6, zonder hernummeren.
   **Wanneer** het voorstel klaar is
   **Dan** komt geen enkele technieker in het voorstel na 17:00 terug op het depot, en zegt het voorstel welke taken
   daardoor niet ingepland konden worden (A37).
+- **US-22 AC-8** _(nieuw in 3.3)_: **Gegeven** er is een taak met status "Open" (nog aan niemand toegewezen) met een
+  datum in de gekozen periode
+  **Wanneer** ik een voorstel vraag
+  **Dan** mag het voorstel die taak aan een van de gekozen, actieve techniekers geven, met een dag en een aankomstuur;
+  in het voorstel staat ze als "nu: niet toegewezen", en na aanvaarden (US-23) krijgt ze status "Toegewezen" en
+  verschijnt ze in "Mijn taken" van die technieker (antwoord op V49, A31).
 
 ### US-23 Voorstel bekijken en aanvaarden of verwerpen (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
@@ -933,12 +956,14 @@ Bron: wijzigingsvraag van Jurgen ("mbv een AI agent?"); zie hoofdstuk 14 over de
   **Wanneer** ze gemaakt wordt
   **Dan** gebruikt ze enkel gemeenten, tijden en taaknummers, geen klantnamen, telefoonnummers, instructies of notities (hoofdstuk 13).
 
-### US-26 Taak vastzetten (Should) _nieuw in versie 3_
+### US-26 Taak vastzetten (Could) _nieuw in versie 3, gewijzigd in 3.3_
 
-**Als** backoffice-medewerker **wil ik** een taak vastzetten op haar uur **zodat** de automatische planning een met de klant afgesproken tijdstip niet verschuift.
-Bron: afgeleid; de wijzigingsvraag zegt niets over afspraken met klanten. Of er vaste afspraken of tijdvensters zijn: V28.
-Sinds versie 3.1 mag het voorstel taken naar een andere dag of technieker verschuiven (V34). Zolang V28 niet beantwoord
-is, is vastzetten de enige manier om een met de klant afgesproken dag en uur te beschermen. Te heroverwegen als Must.
+**Als** backoffice-medewerker **wil ik** een taak vastzetten op haar dag, uur en technieker **zodat** de automatische planning ze laat staan als ik dat om een eigen reden wil.
+Bron: afgeleid; de klant vroeg dit niet. Er zijn geen vaste afspraken met klanten die de planning niet mag verschuiven
+(antwoord op V28, 21/12/2026 16:30, `docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`).
+
+_Gewijzigd in versie 3.3:_ prioriteit van Should naar **Could**, en het doel is niet meer "een afspraak met de klant
+beschermen" maar een gemak voor kantoor. **Waarom**: antwoord op V28. De criteria blijven gelijk (A39).
 
 - **US-26 AC-1**: **Gegeven** een taak die ik vastzet
   **Wanneer** ik de kalender bekijk
@@ -975,8 +1000,8 @@ Nieuw bij de taak in versie 3:
 
 - **Plaats op de kaart** van de locatie (berekend uit het adres, niet door de gebruiker ingevuld), met de vermelding
   of het adres gevonden werd. Nodig voor de reistijd (US-16). Bron: wijzigingsvraag, 21/12/2026.
-- **Vastgezet ja/nee** (US-26, Should).
-- **Tijdvenster of vaste afspraak** (bv. "enkel voormiddag"): enkel als de klant dat nodig heeft (V28). Nog geen veld.
+- **Vastgezet ja/nee** (US-26, Could).
+- **Tijdvenster of vaste afspraak** (bv. "enkel voormiddag"): niet nodig, geen veld (antwoord op V28, A39).
 - **Dringendheid of prioriteit**: enkel als "her-prioritiseren" dat betekent (V30). Nog geen veld.
 - Datum, startuur en geschatte duur blijven de bestaande velden; slepen en het voorstel wijzigen die velden.
 - Sinds versie 3.1: het **startuur** van een taak betekent het geplande uur van **aankomst bij de klant** (A25, V47), en
@@ -1127,6 +1152,9 @@ US-26).
 _Uit deze lijst gehaald in versie 3.1:_ "Automatische planning over meerdere dagen of over techniekers heen". Dat valt
 nu binnen scope (antwoord op V34, 21/12/2026; US-22 AC-6).
 
+_Uit deze lijst gehaald in versie 3.3:_ "Open taken automatisch toewijzen in de automatische planning". Dat valt nu
+binnen scope (antwoord op V49, 21/12/2026 16:30; US-22 AC-8).
+
 Bewust niet in versie 3 (voorstel, tenzij de klant het anders wil):
 
 - **Live volgen** waar een technieker is (GPS), of de werkelijke rijtijd meten. De reistijd is een berekening (A33).
@@ -1135,10 +1163,8 @@ Bewust niet in versie 3 (voorstel, tenzij de klant het anders wil):
 - **De technieker een melding sturen** bij herplanning (A36, V36).
 - **Een kalender voor de technieker** op de gsm (V39). Hij behoudt "Mijn taken".
 - **Een kaart** met de route van de dag. Niet gevraagd; enkel de reistijd in de blokken.
-- **Open taken automatisch toewijzen** in de automatische planning (taken zonder technieker), tot V49 beantwoord is
-  (A31).
-- **Vaardigheden, tijdvensters en dringendheid** in de automatische planning, tot de klant zegt dat ze nodig zijn
-  (V28, V30, V31).
+- **Vaardigheden en dringendheid** in de automatische planning, tot de klant zegt dat ze nodig zijn (V30, V31).
+- **Tijdvensters of vaste afspraken met klanten**: niet nodig (antwoord op V28, A39).
 - **Een scherm met de geschiedenis** van verplaatsingen. Het auditlogboek legt ze vast, maar is in deze versie enkel via
   de database te lezen (ADR-0007, V44).
 
@@ -1218,9 +1244,10 @@ bevestigt of vervangt.
 - **A30** _(blijft een aanname, te bevestigen door Jurgen)_ De automatische planning maakt een **voorstel**. Er
   verandert niets tot de kantoormedewerker het aanvaardt. Beantwoord is enkel dat de kantoormedewerker de planning
   start (V33). (V50)
-- **A31** _(gewijzigd in 3.1)_ De automatische planning mag toegewezen taken naar **een andere technieker of een andere
-  dag** verschuiven (antwoord op V34), maar enkel binnen de periode en de techniekers die kantoor koos, en nooit naar
-  een uitgeschakelde technieker. Taken met status Open (zonder technieker) neemt ze niet mee tot V49 beantwoord is.
+- **A31** _(gewijzigd in 3.1 en 3.3)_ De automatische planning mag taken naar **een andere technieker of een andere
+  dag** verschuiven (antwoord op V34), en mag ook taken met status **Open** aan een technieker toewijzen (antwoord op
+  V49). Aanname: enkel binnen de periode en de techniekers die kantoor koos (een open taak telt mee als haar datum in
+  die periode valt), en nooit naar een uitgeschakelde technieker.
 - **A32** De berekende reistijd wordt niet gefactureerd en niet opgeteld bij de gewerkte uren. A16 blijft gelden. (V9, V37)
 - **A33** Techniekers worden niet live gevolgd. De reistijd is een berekende verwachting, geen gemeten tijd.
 - **A34** Een verplaatsing (slepen of een aanvaard voorstel) is een wijziging van de taak en wordt in het bestaande
@@ -1236,8 +1263,10 @@ bevestigt of vervangt.
   AC-7). Er zijn geen pauzes in de berekening. (V27)
 - **A38** _(nieuw in 3.1)_ Bestaande taken die al zonder geschatte duur bewaard werden, krijgen 45 minuten, zodat er
   nergens meer een taak zonder duur is. (V51)
-- **A39** _(nieuw in 3.1)_ Een met de klant afgesproken dag of uur beschermt kantoor door de taak vast te zetten
-  (US-26). Zonder vastzetten mag het voorstel de taak verschuiven (V34). (V28)
+- **A39** _(nieuw in 3.1, gewijzigd in 3.3)_ Er zijn geen vaste afspraken met klanten die de planning niet mag
+  verschuiven (antwoord op V28: "Nee"). Daaruit leiden we af dat er ook geen tijdvensters (bv. "enkel voormiddag")
+  nodig zijn. Vastzetten (US-26, Could) is enkel een gemak voor kantoor; zonder vastzetten mag het voorstel elke Open of
+  Toegewezen taak verschuiven (V34).
 - **A40** _(nieuw in 3.1)_ Er is één adres van het depot/kantoor voor het hele bedrijf, ingesteld door backoffice of
   zaakvoerder. Basis: antwoord op V26 ("depot/kantoor (dat is dezelfde locatie)"). Jurgen schreef "Je mag
   veronderstellen dat ..."; het blijft dus formeel een veronderstelling, maar zonder aparte vraag.
@@ -1276,13 +1305,17 @@ Bron: `docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt` (lett
 - **V26** Waar vertrekt en eindigt een technieker? **Beantwoord**: op het depot/kantoor, één locatie voor iedereen.
   Geen thuisadres nodig.
 - **V29** Is het startuur de aankomst bij de klant of het vertrek? **Beantwoord**: "het startuur van de technieker is
-  het vertrek op het depot". Onze lezing (het uur van een taak is de aankomst, afgeleid uit vertrek en reistijden) is
-  aanname A25, te bevestigen via V47.
+  het vertrek op het depot". Onze lezing (het uur van een taak is het aankomstuur dat kantoor plant; het vertrek wordt
+  teruggerekend en ligt nooit vóór het startuur) is aanname A25, te bevestigen via V47.
 - **V32** Geschatte duur verplicht, of een standaard? **Beantwoord**: aanpasbaar, standaard 45 minuten. Geen taak
   zonder duur.
 - **V33** Wie mag automatisch plannen, en altijd eerst een voorstel? **Beantwoord**: de kantoormedewerker start
   "automatisch plannen". Dat het eerst een voorstel is dat kantoor aanvaardt, blijft aanname A30, te bevestigen via V50.
 - **V34** Mag de planning taken naar een andere technieker of dag verschuiven? **Beantwoord**: ja.
+- **V28** _(beantwoord om 16:30)_ Zijn er vaste afspraken met klanten die de planning niet mag verschuiven?
+  **Beantwoord**: "Nee". Vastzetten (US-26) is niet meer nodig om afspraken te beschermen en wordt Could.
+- **V49** _(beantwoord om 16:30)_ Mag de automatische planning taken toewijzen die nog aan niemand toegewezen zijn?
+  **Beantwoord**: "Ja". Opgenomen in US-22 AC-8.
 
 ### Beantwoord in het tweede gesprek (23/11/2026)
 
@@ -1364,10 +1397,9 @@ _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De numm
 
 **Over afspraken met klanten**
 
-- **V28** **(nodig voor de automatische planning)** Spreekt u met klanten een vast uur af, of een periode zoals "enkel in
-  de voormiddag" of "tussen 13 en 16 uur"? Mag de toepassing zo'n afspraak verschuiven als dat rijtijd spaart? _(Nu:
-  geen tijdvensters; een vast uur of een vaste dag kan kantoor vastzetten, US-26, A39. Sinds 3.1 belangrijker, omdat het
-  voorstel taken naar een andere dag mag verschuiven.)_
+- **V28** _(beantwoord 21/12/2026 16:30: "Nee", zie hierboven)_ Spreekt u met klanten een vast uur af, of een periode
+  zoals "enkel in de voormiddag" of "tussen 13 en 16 uur"? Mag de toepassing zo'n afspraak verschuiven als dat rijtijd
+  spaart?
 - **V29** _(beantwoord 21/12/2026, zie hierboven)_ Is het startuur van een taak het uur waarop de technieker bij de
   klant aankomt, of het uur waarop hij vertrekt?
 - **V30** Wat bedoelt u met "her-prioritiseren": de volgorde van de dag veranderen, of zijn er ook dringende taken (bv.
@@ -1420,8 +1452,8 @@ Geen van deze vragen blokkeert het ontwerp; de aanname tussen haakjes geldt tot 
   één model.)_
 - **V48** Moet kantoor bij een nieuwe taak nog zelf een uur invullen, of volstaat een datum en berekent de planning het
   uur van aankomst? _(Nu: kantoor vult het uur in, zoals vandaag; de planning kan het daarna verschuiven.)_
-- **V49** Mag de automatische planning ook taken die nog aan niemand zijn toegewezen zelf aan een technieker geven? _(Aanname
-  A31: nee, enkel al toegewezen taken.)_
+- **V49** _(beantwoord 21/12/2026 16:30: "Ja", zie hierboven)_ Mag de automatische planning ook taken die nog aan
+  niemand zijn toegewezen zelf aan een technieker geven?
 - **V50** **(te bevestigen door Jurgen)** Klopt het dat de automatische planning eerst een voorstel toont, en dat er
   pas iets verandert als de kantoormedewerker het aanvaardt? _(Aanname A30.)_
 - **V51** Taken die al bewaard zijn zonder geschatte duur: mogen die 45 minuten krijgen? _(Aanname A38.)_
@@ -1506,12 +1538,16 @@ eventueel een ADR, volgens CLAUDE.md).
 **De automatische planning**
 
 - Wat gevraagd wordt is een bekend probleem: routeplanning voor meerdere voertuigen, met één depot als vertrek- en
-  eindpunt, eventueel met tijdvensters en met rijtijden die van het uur afhangen. Sinds 3.1 (V34) verdeelt de planning
-  taken ook over techniekers en over meerdere dagen; dat maakt het probleem groter dan "de beste volgorde van één dag".
-  Daar bestaan klassieke rekenmethodes voor, die voor deze kleine aantallen snel, herhaalbaar en testbaar zijn.
-- Het voorstel mag taken naar een andere dag schuiven, maar kent nog geen afspraken met klanten (V28). Hoe het
-  voorstel verschoven taken duidelijk toont, en hoe kantoor vastgezette taken (US-26) beschermt, verdient aandacht in
-  het ontwerp.
+  eindpunt en met rijtijden die van het uur afhangen. Tijdvensters zijn niet nodig (V28, A39). Sinds 3.1 (V34) verdeelt
+  de planning taken ook over techniekers en over meerdere dagen, en sinds 3.3 (V49) wijst ze ook open taken toe; dat
+  maakt het probleem groter dan "de beste volgorde van één dag". Daar bestaan klassieke rekenmethodes voor, die voor
+  deze kleine aantallen snel, herhaalbaar en testbaar zijn.
+- Het voorstel mag taken naar een andere dag of technieker schuiven en open taken toewijzen. Uit te zoeken: hoe het
+  voorstel verschoven en nieuw toegewezen taken duidelijk toont (US-23 AC-1), wat er gebeurt met open taken die niet
+  meer in de periode passen (die blijven Open en staan in het voorstel als "niet ingepland"), en hoe vastzetten (US-26,
+  Could) eruitziet als het gebouwd wordt.
+- Toewijzen door een aanvaard voorstel is een gewone toewijzing: dezelfde regels (enkel actieve techniekers),
+  dezelfde controle "intussen gewijzigd" en hetzelfde auditlogboek als bij het formulier (KB-07, KB-08).
 - Jurgen vraagt "mbv een AI agent?". Een taalmodel is geen betrouwbare manier om de kortste volgorde te berekenen:
   het resultaat is niet altijd hetzelfde en moeilijk te controleren. Een taalmodel kan wel nuttig zijn om het voorstel
   in gewone taal uit te leggen (US-25), op basis van wat de berekening gaf. De designer zet beide opties met voor- en

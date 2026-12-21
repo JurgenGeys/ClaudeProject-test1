@@ -18,3 +18,11 @@ De kantoormedewerker kan de 'automatisch plannen' functie starten
 
 V34 Mag de planning taken naar een andere technieker of dag schuiven, of enkel de volgorde van de dag?
 Dat mag ook naar een andere technieker of dag
+
+Aanvulling 21/12/2026 16:30 (chat, letterlijk):
+
+V28: zijn er vaste afspraken met klanten die de planning niet mag verschuiven?
+Nee
+
+V49: mag de automatische planning taken toewijzen die nog aan niemand toegewezen zijn?
+Ja
