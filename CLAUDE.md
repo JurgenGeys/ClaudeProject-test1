@@ -83,3 +83,19 @@ Niets wat nog moet gebeuren, blijft enkel in een chat, een PR-beschrijving of ee
 - Een pull request verwijst naar zijn issue met `Closes #<nummer>` in de beschrijving.
 - Beslist Jurgen iets, dan komt de beslissing als commentaar op het issue en wordt het issue gesloten
   (of omgezet in een bouwtaak).
+
+## Acties voor Jurgen
+
+Alles wat enkel Jurgen kan doen (een beslissing, een instelling in een dashboard, een handmatige test,
+een vraag aan de klant of een jurist), staat op één plaats, gescheiden van het werk van de agents.
+
+- Zo'n issue krijgt het label `actie: Jurgen`. Werk dat een agent kan doen, krijgt dat label nooit.
+- Het vastgepinde issue "📋 Mijn acties (Jurgen)" is de lijst, in volgorde van belang: per regel wat, waar en
+  waarom, met een verwijzing naar het issue. Wie een actie toevoegt of afrondt, werkt die lijst in dezelfde stap bij.
+- Is een actie klaar (Jurgen meldt het of vinkt af), dan wordt het onderliggende issue bijgewerkt of gesloten
+  en verdwijnt de regel uit de lijst.
+- In de chat eindigt een bericht met een blok **Jouw acties** alleen als die lijst veranderde, met de link.
+- Alles wat Claude of een agent op GitHub schrijft, gebeurt via het account van Jurgen. Daarom begint elk
+  commentaar en elke issuebeschrijving van een agent met `🤖 Claude:` en eindigt met de vaste voetregel
+  "🤖 Generated with Claude Code". Een beslissing van Jurgen wordt genoteerd als
+  "**Beslissing Jurgen (datum), genoteerd door Claude:** …".
