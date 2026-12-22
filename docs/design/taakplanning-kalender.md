@@ -1,16 +1,17 @@
 # Ontwerp: Taakplanning, epic kalenderplanning, slepen en automatische planning (wijziging 1)
 
-|                   |                                                                                                                                                                                                                            |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Onderwerp**     | taakplanning, wijziging 1: kalenderplanning (epic)                                                                                                                                                                         |
-| **Status**        | **Ter goedkeuring door Jurgen**, nadat de klant het prototype kon bekijken. De keuzes in ADR-0012 (dienst, kalendercomponent, optimalisatie, uitleg) zijn **niet** gemaakt: dit ontwerp beschrijft de geadviseerde opties. |
-| **Analyse**       | [`docs/analysis/taakplanning-kalender.md`](../analysis/taakplanning-kalender.md) (kalender 3.5), en de gewijzigde criteria van US-01, US-04 en US-06 in [`docs/analysis/taakplanning.md`](../analysis/taakplanning.md)     |
-| **Basisontwerp**  | [`taakplanning.md`](taakplanning.md): schermen B1 tot B7 en T1 tot T3, datamodel, statusregels. Wat daar verandert, staat in hoofdstuk 3.6 en is ook daar bijgewerkt.                                                      |
-| **Issues**        | Bouwen: #249 (epic). Klantvragen: #235.                                                                                                                                                                                    |
-| **Keuzes**        | [ADR-0012](../adr/0012-routeplanning-en-kalender.md) (Voorgesteld)                                                                                                                                                         |
-| **Mockups**       | [`docs/design/screens/taakplanning-kalender/index.html`](screens/taakplanning-kalender/index.html)                                                                                                                         |
-| **Versie, datum** | kalender 3.5 (zelfde versie als de analyse van 21/12/2026), ontwerp van 22/12/2026                                                                                                                                         |
-| **Huisstijl**     | Nog geen goedgekeurde huisstijl (uitzondering tot #227): het standaard shadcn-thema en dezelfde opbouw als de bestaande mockups.                                                                                           |
+|                    |                                                                                                                                                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Onderwerp**      | taakplanning, wijziging 1: kalenderplanning (epic)                                                                                                                                                                         |
+| **Status**         | **Ter goedkeuring door Jurgen**, nadat de klant het prototype kon bekijken. De keuzes in ADR-0012 (dienst, kalendercomponent, optimalisatie, uitleg) zijn **niet** gemaakt: dit ontwerp beschrijft de geadviseerde opties. |
+| **Analyse**        | [`docs/analysis/taakplanning-kalender.md`](../analysis/taakplanning-kalender.md) (kalender 3.5), en de gewijzigde criteria van US-01, US-04 en US-06 in [`docs/analysis/taakplanning.md`](../analysis/taakplanning.md)     |
+| **Basisontwerp**   | [`taakplanning.md`](taakplanning.md): schermen B1 tot B7 en T1 tot T3, datamodel, statusregels. Wat daar verandert, staat in hoofdstuk 3.6 en is ook daar bijgewerkt.                                                      |
+| **Issues**         | Bouwen: #249 (epic). Klantvragen: #235.                                                                                                                                                                                    |
+| **Keuzes**         | [ADR-0012](../adr/0012-routeplanning-en-kalender.md) (Voorgesteld)                                                                                                                                                         |
+| **Mockups**        | [`docs/design/screens/taakplanning-kalender/index.html`](screens/taakplanning-kalender/index.html)                                                                                                                         |
+| **Klantprototype** | [Claude Design-canvas](https://claude.ai/artifact/KuUAegPBc3T5xYwkNKVati) (privé: enkel Jurgen ziet het; hij beslist of hij het met de klant deelt). De HTML-schetsen hierboven blijven de werkspecificatie.               |
+| **Versie, datum**  | kalender 3.5 (zelfde versie als de analyse van 21/12/2026), ontwerp van 22/12/2026                                                                                                                                         |
+| **Huisstijl**      | Nog geen goedgekeurde huisstijl (uitzondering tot #227): het standaard shadcn-thema en dezelfde opbouw als de bestaande mockups.                                                                                           |
 
 ## Leeswijzer
 

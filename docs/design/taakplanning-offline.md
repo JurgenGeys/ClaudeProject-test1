@@ -10,6 +10,7 @@
 | **Voorgestelde ADR** | [ADR-0013 Offline opslag en synchronisatie](../adr/0013-offline-opslag-en-synchronisatie.md) (status Voorgesteld; Jurgen kiest)                                                                                                                                                            |
 | **Issues**           | Epic en bouwen: #250. Klantvragen: #238. Huisstijl: #227 (nog niet goedgekeurd: standaard shadcn-thema).                                                                                                                                                                                   |
 | **Mockups**          | [`docs/design/screens/taakplanning-offline/index.html`](screens/taakplanning-offline/index.html)                                                                                                                                                                                           |
+| **Klantprototype**   | [Claude Design-canvas](https://claude.ai/artifact/J68NmoJ3odb5L7LCWDVv3w) (privé: enkel Jurgen ziet het; hij beslist of hij het met de klant deelt). De HTML-schetsen hierboven blijven de werkspecificatie.                                                                               |
 | **Datum**            | 21/12/2026 (offline 3.6, dezelfde versie en datum als de analyse)                                                                                                                                                                                                                          |
 
 ## Leeswijzer
