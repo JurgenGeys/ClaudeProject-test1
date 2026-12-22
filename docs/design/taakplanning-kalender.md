@@ -21,7 +21,8 @@ staat wanneer de technieker op het depot vertrekt en wanneer hij terug is. Een b
 de toepassing past datum, uur en technieker aan en zegt het meteen als er te weinig tijd is voor de rit. Open taken
 staan in een lijst naast de kalender en sleep je zo op een technieker. Met **Automatisch plannen** kiest kantoor een
 periode, techniekers en het uur waarop iedereen terug moet zijn; de toepassing stelt een planning voor met minder
-rijden, en er verandert niets tot kantoor op **Voorstel aanvaarden** klikt. De technieker merkt alleen dat de tijden in
+rijden en toont het meteen op de kalender (verplaatste taken met hun oude plaats erbij, of als lijst), en er
+verandert niets tot kantoor op **Voorstel aanvaarden** klikt. De technieker merkt alleen dat de tijden in
 "Mijn taken" kloppen; zijn gsm-scherm verandert niet.
 
 **Vier nieuwe schermen**: B8 Kalender, B9 Depot en startuur, B10 Automatisch plannen, B11 Planningsvoorstel.
@@ -41,11 +42,12 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 
 ## Wijzigingslog
 
-| Versie       | Datum      | Issue      | Samenvatting                                                                                                                                                                                                                                                                                                                                      |
-| ------------ | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| kalender 3.5 | 22/12/2026 | #249, #235 | Eerste ontwerp van de epic: schermen B8 tot B11, wijzigingen aan B1, B2 en B3, datamodel, technische aanpak, bouwtaken BT-K01 tot BT-K18, traceerbaarheid, ADR-0012 (voorstel), klikbaar prototype.                                                                                                                                               |
-| kalender 3.5 | 22/12/2026 | #259       | Review van PR #259: rekenregel 4 rechtgezet, Gepland-markering bij stories over meerdere bouwtaken, BT-K10 must, bewaking US-22 AC-1 over het hele voorstel (met tests), tijdslimiet en voorwaardelijk terugschrijven, sleutel niet in de URL, grens van 3 voorstellen per dag en keuze K-K7 (maandbudget), AO-K14, nummers met "kalender" erbij. |
-| kalender 3.5 | 22/12/2026 | #259       | Herreview: grens van B11 gelijk aan §6.3 (`maxDuration` + 60 s), maandbudget als 2× het verwachte gebruik met de kost vooraf meegeteld, maximum zonder budget in OV-K1 en ADR-0012, randgeval van een dag die al te laat eindigt, OAuth met access key ID en secret, toestand "budget op" in B10.                                                 |
+| Versie       | Datum      | Issue      | Samenvatting                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| kalender 3.5 | 22/12/2026 | #249, #235 | Eerste ontwerp van de epic: schermen B8 tot B11, wijzigingen aan B1, B2 en B3, datamodel, technische aanpak, bouwtaken BT-K01 tot BT-K18, traceerbaarheid, ADR-0012 (voorstel), klikbaar prototype.                                                                                                                                                                                                               |
+| kalender 3.5 | 22/12/2026 | #259       | Review van PR #259: rekenregel 4 rechtgezet, Gepland-markering bij stories over meerdere bouwtaken, BT-K10 must, bewaking US-22 AC-1 over het hele voorstel (met tests), tijdslimiet en voorwaardelijk terugschrijven, sleutel niet in de URL, grens van 3 voorstellen per dag en keuze K-K7 (maandbudget), AO-K14, nummers met "kalender" erbij.                                                                 |
+| kalender 3.5 | 22/12/2026 | #259       | Herreview: grens van B11 gelijk aan §6.3 (`maxDuration` + 60 s), maandbudget als 2× het verwachte gebruik met de kost vooraf meegeteld, maximum zonder budget in OV-K1 en ADR-0012, randgeval van een dag die al te laat eindigt, OAuth met access key ID en secret, toestand "budget op" in B10.                                                                                                                 |
+| kalender 3.5 | 22/12/2026 | #259       | Feedback Jurgen 22/12/2026: voorstel op de kalender. B11 opent in een kalenderweergave (zoals B8, enkel lezen) met de labels "verplaatst" en "nieuw ingepland" in tekst en een vaste balk met aanvaarden en verwerpen; de lijst blijft als tweede weergave. Geen voor/na-schakelaar (motivatie in 3.5). Nieuw veld `travel_minutes_before` per item; voorbeeldgegevens van B11 consistent gemaakt (#1078, #1077). |
 
 ---
 
@@ -55,12 +57,12 @@ Codes volgen het basisontwerp: **B** = backoffice en zaakvoerder (laptop eerst, 
 
 ### Nieuwe schermen
 
-| Code | Scherm                 | Doel                                                                                                                                        | User stories                                                                                                | Mockup                                        |
-| ---- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| B8   | Kalender (dag en week) | Taken als blokken met reistijd en duur; startuur en terugkeer op het depot; slepen; waarschuwingen; open taken ernaast; op gsm een daglijst | US-15, US-16, US-17, US-18, US-19, US-20, US-21, US-26 (slotje), US-27 AC-2 en AC-3, US-06 AC-5, US-04 AC-4 | `b-kalender.html` (`?view=week` voor de week) |
-| B9   | Depot en startuur      | Adres van het depot en het standaard startuur van elke technieker                                                                           | US-27 AC-1, US-16 AC-6 (doel van de link)                                                                   | `b-depot-startuur.html`                       |
-| B10  | Automatisch plannen    | Periode, techniekers en einduur kiezen en een voorstel laten berekenen                                                                      | US-22, US-24 AC-3                                                                                           | `b-automatisch-plannen.html`                  |
-| B11  | Planningsvoorstel      | Het voorstel naast de huidige planning: per taak nu en voorgesteld, reistijd voor en na, niet ingepland; aanvaarden of verwerpen            | US-22 AC-2, AC-3, AC-7, AC-8, US-23, US-24 AC-2 en AC-3, US-25 (Could), US-21 AC-2                          | `b-voorstel.html`                             |
+| Code | Scherm                 | Doel                                                                                                                                                                        | User stories                                                                                                | Mockup                                                                         |
+| ---- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| B8   | Kalender (dag en week) | Taken als blokken met reistijd en duur; startuur en terugkeer op het depot; slepen; waarschuwingen; open taken ernaast; op gsm een daglijst                                 | US-15, US-16, US-17, US-18, US-19, US-20, US-21, US-26 (slotje), US-27 AC-2 en AC-3, US-06 AC-5, US-04 AC-4 | `b-kalender.html` (`?view=week` voor de week)                                  |
+| B9   | Depot en startuur      | Adres van het depot en het standaard startuur van elke technieker                                                                                                           | US-27 AC-1, US-16 AC-6 (doel van de link)                                                                   | `b-depot-startuur.html`                                                        |
+| B10  | Automatisch plannen    | Periode, techniekers en einduur kiezen en een voorstel laten berekenen                                                                                                      | US-22, US-24 AC-3                                                                                           | `b-automatisch-plannen.html`                                                   |
+| B11  | Planningsvoorstel      | Het voorstel op de kalender (standaard, opbouw van B8, enkel lezen) of als lijst (per taak nu en voorgesteld); reistijd voor en na, niet ingepland; aanvaarden of verwerpen | US-22 AC-2, AC-3, AC-7, AC-8, US-23, US-24 AC-2 en AC-3, US-25 (Could), US-21 AC-2                          | `b-voorstel.html` (`?weergave=lijst` voor de lijst, `?view=week` voor de week) |
 
 Dialogen (geen apart scherm, wel in de mockups te openen): **Startuur voor één dag** (B8), **Vastgezette taak
 verplaatsen** (B8), **Reistijd in detail** (B8, klein venster bij een reistijdstuk), **Voorstel aanvaarden** (B11).
@@ -92,7 +94,8 @@ flowchart TD
     B8 -->|Depot en startuur, of link bij 'adres van het depot ontbreekt'| B9[B9 Depot en startuur]
     B9 -->|Terug naar de kalender| B8
     B8 -->|Automatisch plannen| B10[B10 Automatisch plannen]
-    B10 -->|Voorstel berekenen| B11[B11 Planningsvoorstel]
+    B10 -->|Voorstel berekenen| B11[B11 Planningsvoorstel: kalender of lijst]
+    B11 -->|Kalender / Lijst, Dag / Week, technieker| B11
     B11 -->|wordt berekend: Naar de kalender| B8
     B8 -->|melding 'voorstel klaar': Bekijken| B11
     B11 -->|Aanvaarden + bevestigen| B8
@@ -348,31 +351,101 @@ pagina ververst zichzelf elke 3 seconden, tot de grens van "mislukt": `maxDurati
 dus 360 seconden, zie hoofdstuk 6.3); daarna "Het berekenen duurt langer dan verwacht. Probeer het opnieuw." (status
 mislukt). Zo kan er geen tweede berekening starten terwijl de eerste nog loopt.
 
-**Toestand "klaar"** (US-23 AC-1):
+**Toestand "klaar"** (US-23 AC-1). Gewijzigd na feedback van Jurgen (22/12/2026): het voorstel staat meteen op de
+kalender, omdat dat visueel veel duidelijker is dan een lijst. De lijst blijft als tweede weergave.
 
-- Kop: "Voorstel voor wo 25/11 tot do 26/11 · Kevin Wouters, Sarah Aerts, Jens Maes · terug op het depot vóór 17:00".
-  Daaronder "Gevraagd door Sofie Peeters om 10:42."
-- **Samenvatting**: "Reistijd: **7u20 nu**, **5u35 met dit voorstel** (1u45 minder)." Daaronder: "Daarnaast wordt 1
-  open taak toegewezen (0u35 rijden)." (open taken hebben nu geen reistijd en tellen apart).
-- **Per technieker**: tabel Technieker · Taken nu → voorstel · Reistijd nu → voorstel · Terug op het depot (laatste dag).
-- **Wat verandert** (verschoven taken eerst, US-23 AC-1): tabel met **Nr.**, **Klant, gemeente**, **Nu** (technieker,
-  dag, uur), **Voorstel** (technieker, dag, uur) en een label in tekst:
-  - "ander uur", "andere dag", "andere technieker", "andere technieker en dag";
-  - "nieuw toegewezen" met "nu: niet toegewezen" (US-22 AC-8).
-  - Wat verandert, staat vet in de kolom Voorstel.
-- **Blijft staan** (ingeklapt, met aantal): ongewijzigde taken, en "vast" met de reden: "opgepikt", "afgewerkt",
-  "vastgezet" (US-22 AC-3).
-- **Niet ingepland** (US-22 AC-2, AC-7, kalender A43): per taak de reden en wat er gebeurt:
-  - "Adres niet gevonden. Blijft bij Jens Maes op do 26/11 om 10:00." / bij een open taak "Blijft Open."
-  - "Past niet vóór 17:00 terug op het depot. Blijft bij Jens Maes op do 26/11 om 15:30."
-  - "Past niet vóór 17:00 terug op het depot. Blijft Open."
-- **File** (US-24 AC-2, AC-3): onder de samenvatting "Reistijden zijn verwachtingen voor het uur van elke rit, met de
-  gewone drukte op dat moment, niet de file van nu." Kon de dienst voor een dag geen verwachting geven: "Voor do 26/11
-  is er nog geen verwachting van de drukte. Die dag is gerekend met de gewone rijtijd."
+**Vaste balk bovenaan** (blijft staan bij scrollen, in beide weergaven, ook op gsm):
+
+- "**Voorstel: er is nog niets veranderd.**" Daaronder de samenvatting: "Reistijd **7u20 nu** → **5u35 met dit
+  voorstel** (1u45 minder). Daarnaast 1 open taak nieuw ingepland (0u35 rijden)." (open taken hebben nu geen reistijd
+  en tellen apart).
+- Knoppen **Verwerpen** en **Voorstel aanvaarden** (hoofdactie). Ze staan enkel in de balk, niet ook onderaan.
+- Vervallen of ouder dan een dag: **Voorstel aanvaarden** is uitgeschakeld; de melding staat onder de titel (zie
+  verder). Aanvaard of verworpen voorstel opnieuw geopend: de balk toont "Aanvaard door … op … om …. Dit voorstel kan
+  je enkel nog lezen." zonder knoppen.
+
+**Kop**: "Voorstel voor wo 25/11 tot do 26/11", daaronder "Kevin Wouters, Sarah Aerts, Jens Maes · terug op het depot
+vóór 17:00" en "Gevraagd door Sofie Peeters op ma 23/11 om 10:42." Dan de keuze **Kalender | Lijst** (Kalender
+standaard; `aria-current` op de actieve). Onder de keuze, in beide weergaven:
+
+- **File** (US-24 AC-2, AC-3): "Reistijden zijn verwachtingen voor het uur van elke rit, met de gewone drukte op dat
+  moment, niet de file van nu." Kon de dienst voor een dag geen verwachting geven: "Voor do 26/11 is er nog geen
+  verwachting van de drukte. Die dag is gerekend met de gewone rijtijd."
 - **Waarom deze volgorde?** (US-25, Could, enkel als gebouwd): uitklapbaar, een paar zinnen met enkel taaknummers,
   gemeenten, uren en reistijden (US-25 AC-2), bv. "Taak #1066 in Retie staat nu vóór #1047 in Oud-Turnhout: zo rijdt
   Kevin op wo 25/11 20 minuten minder." (D4 in ADR-0012).
-- Knoppen onderaan (op gsm vast onderaan): **Voorstel aanvaarden** (hoofdactie) en **Verwerpen**.
+
+**Kalenderweergave** (standaard). Dezelfde opbouw en rekenregels als B8 (hoofdstuk 3.1 en 3.2), maar met de plaatsen
+uit het voorstel:
+
+- **Werkbalk**: **Dag | Week**, bij Dag de knoppen vorige en volgende dag (enkel binnen de periode van het voorstel),
+  en het filter **Technieker** zoals in B8: bij Dag "Alle techniekers van het voorstel" of één technieker, bij Week één
+  technieker (standaard de eerste). Enkel de techniekers en dagen van het voorstel.
+- **Dag**: een kolom per technieker van het voorstel. **Week**: één technieker, een kolom per dag van de periode.
+- In elke kolom: de lijn "startuur depot 07:30", de reistijdstukken (gestreept, "25 min rijden", of "reistijd
+  onbekend"), de blokken op het voorgestelde aankomstuur, de rit terug en "aankomst depot ± 15:10". In de kolomkop:
+  "vertrek 09:20 · terug ± 15:10 · 1u10 rijden", met ", 2 ritten onbekend" als een adres niet gevonden is. Een dag met
+  enkel een nieuw ingeplande open taak: "open taak: reistijd apart geteld".
+- **Een blok** toont zoals in B8 nummer, uur, klant, gemeente en soort werk, plus één label in tekst en, waar nodig, een
+  regel met het verschil met nu:
+
+  | Taak in het voorstel                  | Label (tekst)           | Extra regel                                                                                          | Kader            |
+  | ------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- |
+  | Verschuift (uur, dag of technieker)   | "verplaatst"            | "was wo 25/11 13:00, Kevin W." (oude dag, uur en technieker)                                         | teal, doorlopend |
+  | Open taak die het voorstel toewijst   | "nieuw ingepland"       | "nu: niet toegewezen" (US-22 AC-8)                                                                   | teal, gestreept  |
+  | Niet ingepland, blijft op haar plaats | "niet ingepland"        | "⚠ adres niet gevonden · blijft staan" of "⚠ past niet vóór 17:00 terug op het depot · blijft staan" | amber            |
+  | Vastgezet, opgepikt, afgewerkt        | statuslabel zoals in B8 | slotje "vast", of "ligt vast" zoals in B8                                                            | zoals in B8      |
+  | Ongewijzigd                           | statuslabel zoals in B8 | geen                                                                                                 | zoals in B8      |
+
+  De technieker in "was …" is ingekort tot voornaam en initiaal; de toegankelijke naam van het blok bevat de volledige
+  tekst: "Taak 1066, Fam. Michiels, Retie, Nazicht, 09:45 tot 10:30, verplaatst, was wo 25/11 13:00 bij Kevin Wouters,
+  25 min rijden ervoor."
+
+- **Enkel lezen**: niets is versleepbaar, er is geen startuurdialoog en geen venster Reistijd in detail, en een blok is
+  geen link (zo verlaat niemand per ongeluk het voorstel). Onder het raster: "Dit is het voorstel, enkel om te lezen:
+  je kan hier niets verslepen. Wil je alles per taak als tekst, kies dan Lijst." Na aanvaarden kan alles op B8 verder
+  verschoven worden.
+- **Een dag die na het einduur eindigt** (enkel door een taak die blijft staan, zie hoofdstuk 6.3, randgeval): de
+  kolomkop zegt "⚠ terug na 17:00 door #1078 (niet ingepland): deze dag blijft zoals nu" en de aankomst "aankomst depot
+  ± 17:25 (na 17:00)".
+- **Legende** onder het raster: rit, verplaatst, nieuw ingepland, niet ingepland, "zonder label: blijft zoals nu".
+- **Niet ingepland** (US-22 AC-2, AC-7, kalender A43): een kolom rechts naast het raster (op gsm eronder), zoals in B8,
+  met per taak nummer, klant, gemeente, dag, uur, duur, de reden en wat er gebeurt:
+  - "Adres niet gevonden. Blijft bij Jens Maes op do 26/11 om 10:00." / bij een open taak "Blijft Open." (met de link
+    **Adres nakijken** naar B3)
+  - "Past niet vóór 17:00 terug op het depot. Blijft bij Sarah Aerts op wo 25/11 om 15:30."
+  - "Past niet vóór 17:00 terug op het depot. Blijft Open (nu: niet toegewezen)."
+    Toegewezen taken uit deze lijst staan ook in het raster, op hun huidige plaats; open taken enkel hier.
+- **Gsm** (KB-13): zoals in B8 de **daglijst** voor één technieker (filter bovenaan, standaard de eerste): "07:30
+  startuur depot", per rit "09:20 vertrek, 25 min rijden", per taak "09:45 tot 10:30 · #1066 Fam. Michiels, Retie ·
+  Nazicht" met het label en de extra regel in tekst, en "± 15:10 terug op het depot". Bij Week staan de dagen onder
+  elkaar.
+
+**Geen voor/na-schakelaar** (keuze van het ontwerp): de kalender toont enkel het voorstel, geen knop om de huidige
+planning in hetzelfde raster te tonen. Waarom: (1) bij elke verplaatste taak staat de oude plaats al in tekst, en de
+lijst toont per taak nu en voorstel naast elkaar; samen voldoet dat aan US-23 AC-1; (2) twee toestanden van hetzelfde
+raster maken het makkelijk te vergeten welke je bekijkt, en dus om te aanvaarden terwijl je naar "nu" kijkt; (3) de
+huidige planning staat ongewijzigd in B8, tot er aanvaard wordt; (4) eenvoud: één scherm minder om te bouwen en te
+testen. Vraagt de klant het toch, dan is het een kleine uitbreiding (zie P-K2).
+
+**Lijstweergave** (tweede weergave, en het tekstalternatief van de kalender, KB-12):
+
+- **Samenvatting**: "Reistijd: **7u20 nu**, **5u35 met dit voorstel** (1u45 minder)." Daaronder: "Daarnaast wordt 1
+  open taak toegewezen (0u35 rijden)."
+- **Per technieker**: tabel Technieker · Taken nu → voorstel · Reistijd nu → voorstel · Terug op het depot (per dag).
+- **Wat verandert** (verschoven taken eerst, US-23 AC-1): tabel met **Nr.**, **Klant, gemeente**, **Nu** (technieker,
+  dag, uur), **Voorstel** (technieker, dag, uur) en een label in tekst:
+  - "ander uur", "andere dag", "andere technieker", "andere technieker en dag";
+  - "nieuw ingepland" met "nu: niet toegewezen" (US-22 AC-8), hetzelfde woord als op de kalender.
+  - Wat verandert, staat vet in de kolom Voorstel.
+- **Blijft staan** (ingeklapt, met aantal): ongewijzigde taken, en "vast" met de reden: "opgepikt", "afgewerkt",
+  "vastgezet" (US-22 AC-3).
+- **Niet ingepland**: dezelfde lijst en teksten als naast de kalender.
+
+**Toegankelijkheid** (KB-12): het verschil is nooit enkel kleur: elk gewijzigd blok heeft een label en een regel in
+tekst, het kader verschilt ook in vorm (doorlopend of gestreept), en de lijst blijft het volledige tekstalternatief.
+Elke kolom is een lijst met de toegankelijke naam "Kevin Wouters, wo 25/11, voorstel"; de blokken staan in de volgorde
+van de dag. De keuzes Kalender | Lijst en Dag | Week zijn gewone links (bereikbaar met Tab).
 
 **Dialoog Voorstel aanvaarden** (US-23 AC-2):
 
@@ -400,8 +473,8 @@ blijft zoals ze is." Knop **Naar de kalender**. Wel zichtbaar: de lijst "Niet in
 veranderd. Probeer het over enkele minuten opnieuw. [Opnieuw proberen]". Een technische foutcode komt nooit op het
 scherm.
 
-**Aanvaard of verworpen voorstel opnieuw openen**: enkel lezen, met bovenaan "Aanvaard door Sofie Peeters op ma
-23/11 om 10:51." of "Verworpen op …". Geen knoppen.
+**Aanvaard of verworpen voorstel opnieuw openen**: enkel lezen, in de vaste balk "Aanvaard door Sofie Peeters op ma
+23/11 om 10:51." of "Verworpen op …". Geen knoppen. Kalender en lijst tonen het voorstel zoals het was.
 
 **Rechten**: backoffice en zaakvoerder. Aanvaarden en verwerpen mag ook een andere backoffice-gebruiker dan wie het
 voorstel vroeg (A15: dezelfde rechten).
@@ -578,6 +651,7 @@ erDiagram
         uuid proposed_assignee_id "optioneel"
         date proposed_date "optioneel"
         time proposed_start_time "optioneel"
+        integer travel_minutes_before "optioneel: rit naar deze taak in het voorstel; leeg = onbekend"
         proposal_item_outcome outcome "verplicht: moved, assigned, unchanged, fixed, not_planned"
         text reason "optioneel, vaste code: address_not_found, does_not_fit, picked_up, completed, pinned"
     }
@@ -629,6 +703,12 @@ erDiagram
   de cache). Er staan geen adressen, namen of vrije tekst in: enkel id's, datums, uren, totalen en vaste codes.
 - `task_version` maakt de controle "intussen gewijzigd" bij aanvaarden mogelijk (zelfde `updated_at`-versie als
   `updateTask`, ADR-0003).
+- **`travel_minutes_before`** (feedback Jurgen 22/12/2026, kalender in B11): de rit naar elke taak in het voorstel,
+  bewaard bij het berekenen, zodat de kalender van B11 precies de ritten toont waarop de totalen gebaseerd zijn (en
+  niet een nieuwe vraag aan de dienst of een cache die intussen vervallen kan zijn). De rit terug volgt uit
+  `return_at_proposed` min het einde van de laatste taak. De oude plaats ("was …") staat al in de `current_*`-velden.
+  Ook vaste taken en taken die niet ingepland worden, krijgen een item (`fixed`, `not_planned`), zodat het raster
+  volledig is.
 - **Indexen**: `technician_day_starts(day)`, `travel_time_cache(expires_at)`, `planning_proposals(status,
 requested_at)` (één berekening tegelijk, grens per dag), `planning_proposal_items(task_id)`. De kalender leest taken
   per periode met de bestaande `tasks(scheduled_date)`; die query komt in de volumetest (tech-stack, "Volumetest").
@@ -675,7 +755,9 @@ src/app/(backoffice)/tasks/calendar/
   settings/page.tsx             # B9
   settings/actions.ts           # saveDepot, saveTechnicianStartTimes
   proposals/new/page.tsx        # B10
-  proposals/[id]/page.tsx       # B11
+  proposals/[id]/page.tsx       # B11: leest display (calendar, list), view, date, technician uit searchParams (Zod)
+  proposals/[id]/proposal-calendar.tsx  # Server Component: het raster van B8 in leesmodus, met de labels van het voorstel
+  proposals/[id]/proposal-list.tsx      # Server Component: de lijstweergave
   proposals/actions.ts          # requestProposal, acceptProposal, rejectProposal
 src/app/(backoffice)/tasks/pin-actions.ts   # setTaskPinned (Could, BT-K16)
 src/lib/planning/
@@ -697,6 +779,10 @@ src/db/schema/planning.ts       # depot, technician_day_starts, travel_time_cach
 - De kalender is een route onder `tasks/` omdat ze een weergave van de taken is; de menubalk blijft gelijk.
 - **Server Components standaard**. Client Components enkel voor: het raster met slepen (`calendar-board.tsx`), het
   venster Reistijd in detail, de dialogen, en het verversen van B11 tijdens het berekenen.
+- **Eén raster voor B8 en B11** (onderhoudbaarheid, geen kopie): de opbouw van kolommen, blokken, ritten en kolomkop
+  zit in een gedeelde Server Component (bv. `calendar-grid.tsx`) met de berekende dagplannen als invoer. B8 legt er
+  het slepen over (`calendar-board.tsx`); B11 geeft per blok het label en de regel "was …" mee en geen sleepgedrag. De
+  daglijst op gsm idem. Zo is de kalender van B11 een Server Component zonder JavaScript in de browser.
 - **Snelheid**: `page.tsx` leest de taken van de periode (één query) en toont de blokken; de reistijden komen in een
   aparte `<Suspense>` (`travel-segments.tsx`) die de cache leest en enkel ontbrekende ritten vraagt (hoogstens 60 per
   pagina, de rest "reistijd wordt berekend…" bij de volgende verversing). Zo opent de kalender snel, ook als de dienst
@@ -808,6 +894,10 @@ met voorwaardelijke update, auditregel in dezelfde transactie, `revalidatePath`,
 In elke optie: de lijn met het uur tijdens het slepen, de optimistische weergave (`useOptimistic`) en het terugspringen
 bij een weigering.
 
+**Kalender van B11 (enkel lezen) per optie**: bij B en C is het hetzelfde gedeelde raster zonder sleeplaag (geen extra
+werk). Bij A wordt het dezelfde FullCalendar-weergave met `editable: false` en de eigen weergave per gebeurtenis voor
+label en "was …"; dat vraagt een Client Component, ook voor een scherm dat enkel leest.
+
 ### 6.6 Optimalisatie (ADR-0012 D3)
 
 - `planner.ts` krijgt een model zonder persoonsgegevens: plaatsen (enkel coördinaten), duur, technieker-nummers
@@ -827,6 +917,8 @@ bij een weigering.
   (1 tot 20, uniek), einduur (veelvoud van 15, tussen 12:00 en 22:00).
 - `startTimeSchema`: uur veelvoud van 15, tussen 05:00 en 12:00 (AO-K5). `depotSchema`: zoals de locatie van een taak.
 - Searchparams van B8: `view` (`day`, `week`), `date`, `technician`; ongeldig = genegeerd.
+- Searchparams van B11: `display` (`calendar`, standaard, of `list`), `view` (`day`, `week`), `date` (enkel een dag
+  van het voorstel), `technician` (enkel een technieker van het voorstel); ongeldig = genegeerd.
 - Limieten in `src/lib/tasks/limits.ts` en `src/lib/planning/limits.ts` (één plaats).
 
 ### 6.8 Tests (overzicht; per bouwtaak in hoofdstuk 7)
@@ -841,9 +933,10 @@ bij een weigering.
   `route-authorization.test.ts`; de guardtest van het auditlogboek (ADR-0007) vangt de nieuwe acties.
 - **End-to-end (Playwright, met `fake.ts`)**: slepen op laptop (muis en toetsenbord bij D2-B), weigering opgepikt,
   ongedaan maken, open taak toewijzen, technieker ziet het nieuwe uur in Mijn taken, voorstel vragen en aanvaarden,
-  vervallen voorstel; daglijst op gsm-viewport.
-- **Toegankelijkheid (axe)** op B8 (dag, week, gsm), B9, B10, B11 (alle toestanden), de dialogen en het venster
-  Reistijd in detail.
+  vervallen voorstel; B11 opent op de kalender met de labels "verplaatst" (met "was …") en "nieuw ingepland" in tekst,
+  geen blok is versleepbaar, en Lijst toont dezelfde wijzigingen; daglijst op gsm-viewport (B8 en B11).
+- **Toegankelijkheid (axe)** op B8 (dag, week, gsm), B9, B10, B11 (alle toestanden, kalender dag, week en gsm, en
+  lijst), de dialogen en het venster Reistijd in detail.
 - **Volumetest**: de query van B8 (taken per periode, alle techniekers) en die van `computeProposal`.
 
 ### 6.9 Dependencies en instellingen
@@ -876,26 +969,26 @@ bouwt, met hun tests. Dat omzetten is een wijziging van de analyse: de developer
 tekst van een criterium te veranderen), of vraagt het vooraf aan de analist; de reviewer controleert dat elk niet
 gebouwd criterium nog Gepland is. De laatste bouw-PR van de story haalt de laatste markeringen weg.
 
-| #      | Bouwtaak                                         | Inhoud                                                                                                                                                                                                                                                                                                                                                                                              | Criteria                                                                                                                     | Bewijs                                                                                                                       | Hangt af van                           | Prio                         |
-| ------ | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------- |
-| BT-K01 | Duur verplicht, standaard 0u45                   | Migratie: bestaande lege duur op 45 (A38, na bevestiging kalender V51), `estimated_minutes` verplicht met standaard 45. B2: keuzelijst zonder "Niet ingevuld", start op 0u45, hulpteksten (duur en startuur). Zod en `createTask`/`updateTask` aangepast. Bestaande tests van US-01 AC-3 meegewijzigd.                                                                                              | US-01 AC-3, AC-6                                                                                                             | unit, db (migratie), e2e, axe                                                                                                | (stap 1, geen ADR nodig)               | must                         |
-| BT-K02 | Datamodel depot en startuur                      | Migratie `depot`, `profiles.default_start_time`, `technician_day_starts`, RLS, constraints, trigger `depot_set_updated_at`; auditgebeurtenissen `technician_start_time_updated`, `depot_updated`; Zod-schema's en limieten.                                                                                                                                                                         | basis voor US-27, US-16 AC-6                                                                                                 | db, unit                                                                                                                     | BT-K01                                 | must                         |
-| BT-K03 | B9 Depot en startuur                             | Scherm B9, `saveDepot`, `saveTechnicianStartTimes` (versiecontrole), meldingen en lege toestand. Nog zonder adrescontrole (komt in BT-K08).                                                                                                                                                                                                                                                         | US-27 AC-1 (instellen)                                                                                                       | unit, e2e, axe, matrix                                                                                                       | BT-K02                                 | must                         |
-| BT-K04 | B8 Kalender lezen (zonder reistijd)              | Route `/tasks/calendar`, dag- en weekweergave, blokken met nummer, klant, gemeente, soort, status; geen geannuleerde; filter technieker; uitgeschakelde enkel met taken; klik naar B3; startuurlijn en terugkeer zonder rit; overlap van blokken (regel 8); daglijst op gsm; schakelaar Lijst/Kalender in B1. Volumetest voor de query.                                                             | US-15 AC-1, AC-4, AC-5, AC-6, US-27 AC-1 (tonen), US-06 AC-5                                                                 | unit (rekenregels), e2e (laptop en gsm), axe, volumetest                                                                     | BT-K03                                 | must                         |
-| BT-K05 | Niet ingepland naast de kalender                 | Kolom "Niet ingepland" (Te laat, dagen van de periode, "nog n later"), op gsm eronder.                                                                                                                                                                                                                                                                                                              | US-17 AC-1                                                                                                                   | unit, e2e, axe                                                                                                               | BT-K04                                 | should                       |
-| BT-K06 | Slepen                                           | Dependency volgens D2 (na goedkeuring). `calendar-board.tsx`, `moveTask`, `moveTaskInTransaction`, `checkTransition` met `moveTask`; snappen per kwartier; ander uur, dag, technieker; open taak toewijzen; weigeringen (opgepikt, afgewerkt, uitgeschakelde technieker, intussen gewijzigd); ongedaan maken; melding "voor vandaag"; `task_moved` in het auditlogboek; zonder slepen via B3 en B2. | US-19 AC-1 (zonder reistijd), AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, US-20 AC-1, AC-2, US-17 AC-2, US-04 AC-4, US-21 AC-1, AC-3 | unit, db (gelijktijdig), e2e (muis, toetsenbord), axe, matrix, auditguard                                                    | BT-K04, BT-K05, ADR-0012 D2            | must                         |
-| BT-K07 | Afwijkend startuur voor één dag                  | Dialoog Startuur voor één dag in B8, `setDayStartTime`, `clearDayStartTime`, tonen "(enkel vandaag)" en de afwijkingen in B9.                                                                                                                                                                                                                                                                       | US-27 AC-2                                                                                                                   | unit, e2e, axe, matrix                                                                                                       | BT-K04                                 | must                         |
-| BT-K08 | Koppeling met de routedienst                     | Volgens D1 (na goedkeuring en de voorwaarden van ADR-0012). `src/lib/routing/` (interface, adapter, nep-dienst, cache, toegelaten velden), `ROUTING_API_KEY`, migratie geo-velden op `tasks` en `depot` en `travel_time_cache`, opschoning; adres controleren na bewaren in B2 en B9 met de melding in B3 en B9.                                                                                    | US-01 AC-4; KB-01, KB-02, KB-04, KB-09, KB-10, KB-11                                                                         | unit (verzoekvelden, time-out), db, e2e (nep-dienst), test dat geen client-bundel de sleutel bevat                           | BT-K03, ADR-0012 D1, kalender V41, V42 | must                         |
-| BT-K09 | Reistijd in de kalender                          | Reistijdstukken (gestreept, tekst), rit van en naar het depot, kolomkop met vertrek, terugkeer en totaal, venster Reistijd in detail, "reistijd onbekend", "depot ontbreekt" met link, storing, voorbije dagen zonder reistijd; herberekening van enkel de betrokken dagen na slepen; reistijd telt niet in uren of export.                                                                         | US-15 AC-2, AC-7, US-16 AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, US-19 AC-1 (herberekening), US-20 AC-3, US-24 AC-2 (kalender)    | unit (rekenregels, zomer- en wintertijd), e2e, axe                                                                           | BT-K06, BT-K08                         | must                         |
-| BT-K10 | Waarschuwingen overlap en niet haalbaar          | Overlap met reistijd, niet haalbaar vóór het startuur, teller in de kolomkop, opnieuw berekend na een ander startuur; nooit blokkerend.                                                                                                                                                                                                                                                             | US-18 AC-1, AC-2, AC-3, US-27 AC-3                                                                                           | unit, e2e, axe                                                                                                               | BT-K07, BT-K09                         | must (dekt US-27 AC-3, Must) |
-| BT-K11 | Datamodel planningsvoorstel                      | Migratie `planning_proposals`, `_technicians`, `_items`, `_days`, enums, RLS, indexen, cascade, opschoning na 30 dagen; auditgebeurtenissen van het voorstel.                                                                                                                                                                                                                                       | basis voor US-22, US-23                                                                                                      | db, unit                                                                                                                     | BT-K08                                 | must                         |
-| BT-K12 | Planner en regels van het voorstel               | Volgens D3 (na goedkeuring en de proef): `planner.ts` met adapter, `proposal-rules.ts` (vast, einduur, open taken, enkel gekozen techniekers en periode, nooit uitgeschakeld, bewaking AC-1, niet ingepland met reden), reistijd nu en met voorstel uit dezelfde bron, zonder file-verwachting.                                                                                                     | US-22 AC-1, AC-2, AC-3, AC-4, AC-6, AC-7, AC-8, US-24 AC-1, AC-3                                                             | unit met vaste voorbeelden, ook de drie tests van de bewaking over het hele voorstel (hoofdstuk 6.3); proefmeting (ADR-0012) | BT-K11, ADR-0012 D3, V27 (best vooraf) | must                         |
-| BT-K13 | B10 Automatisch plannen en achtergrond           | Scherm B10 met validatie en grenzen (één tegelijk, 3 per dag, 7 dagen, maandbudget volgens K-K7), `requestProposal`, `computeProposal` in `after()` met `maxDuration`, tijdsbudget per stap en voorwaardelijk terugschrijven, grens van "mislukt" boven `maxDuration` (unit test), toestand "wordt berekend" in B11 en melding in B8.                                                               | US-22 AC-5, KB-11                                                                                                            | unit, db (één tegelijk), e2e, axe, matrix                                                                                    | BT-K12                                 | must                         |
-| BT-K14 | B11 Voorstel bekijken, aanvaarden, verwerpen     | Scherm B11 (klaar, geen beter voorstel, mislukt, vervallen, aanvaard, verworpen), dialoog aanvaarden, `acceptProposal` (alles of niets, gesorteerd vergrendelen), `rejectProposal`, auditregels.                                                                                                                                                                                                    | US-23 AC-1, AC-2, AC-3, AC-4, US-24 AC-2, US-21 AC-2                                                                         | unit, db (gelijktijdig aanvaarden en oppikken), e2e, axe, matrix, auditguard                                                 | BT-K13                                 | must                         |
-| BT-K15 | End-to-end kalenderstroom en audit-voorbereiding | Playwright: taak aanmaken met standaardduur, op de kalender slepen naar een andere technieker, technieker ziet ze in Mijn taken, voorstel vragen en aanvaarden. Controle van de beveiligingschecklist en input voor de beveiligingsaudit (KB-15).                                                                                                                                                   | US-19 AC-7, US-20 AC-1, US-23 AC-2 (stroom), KB-15                                                                           | e2e                                                                                                                          | BT-K14                                 | must                         |
-| BT-K16 | Vastzetten (Could)                               | `is_pinned` (migratie), `setTaskPinned`, knop in B3, slotje "vast" in B8 en B11, bevestiging bij slepen, het voorstel laat vaste taken staan.                                                                                                                                                                                                                                                       | US-26 AC-1, AC-2, AC-3, US-22 AC-3 (vastgezet)                                                                               | unit, e2e, axe, matrix                                                                                                       | BT-K06 (en BT-K12 voor AC-2)           | could                        |
-| BT-K17 | Uitleg bij het voorstel (Could)                  | Enkel als de klant het vraagt en volgens D4: "Waarom deze volgorde?" met vaste zinnen uit de berekening.                                                                                                                                                                                                                                                                                            | US-25 AC-1, AC-2                                                                                                             | unit (geen namen, telefoon, notities in de tekst), axe                                                                       | BT-K14, ADR-0012 D4                    | could                        |
-| BT-K18 | Volumetest en opschoning nakijken                | De queries van B8 en `computeProposal` in de volumetest; meting van de opschoning van cache en voorstellen op een volle seed.                                                                                                                                                                                                                                                                       | (kwaliteit)                                                                                                                  | volumetest                                                                                                                   | BT-K14                                 | should                       |
+| #      | Bouwtaak                                         | Inhoud                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Criteria                                                                                                                     | Bewijs                                                                                                                       | Hangt af van                           | Prio                         |
+| ------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------- |
+| BT-K01 | Duur verplicht, standaard 0u45                   | Migratie: bestaande lege duur op 45 (A38, na bevestiging kalender V51), `estimated_minutes` verplicht met standaard 45. B2: keuzelijst zonder "Niet ingevuld", start op 0u45, hulpteksten (duur en startuur). Zod en `createTask`/`updateTask` aangepast. Bestaande tests van US-01 AC-3 meegewijzigd.                                                                                                                                                                                                                               | US-01 AC-3, AC-6                                                                                                             | unit, db (migratie), e2e, axe                                                                                                | (stap 1, geen ADR nodig)               | must                         |
+| BT-K02 | Datamodel depot en startuur                      | Migratie `depot`, `profiles.default_start_time`, `technician_day_starts`, RLS, constraints, trigger `depot_set_updated_at`; auditgebeurtenissen `technician_start_time_updated`, `depot_updated`; Zod-schema's en limieten.                                                                                                                                                                                                                                                                                                          | basis voor US-27, US-16 AC-6                                                                                                 | db, unit                                                                                                                     | BT-K01                                 | must                         |
+| BT-K03 | B9 Depot en startuur                             | Scherm B9, `saveDepot`, `saveTechnicianStartTimes` (versiecontrole), meldingen en lege toestand. Nog zonder adrescontrole (komt in BT-K08).                                                                                                                                                                                                                                                                                                                                                                                          | US-27 AC-1 (instellen)                                                                                                       | unit, e2e, axe, matrix                                                                                                       | BT-K02                                 | must                         |
+| BT-K04 | B8 Kalender lezen (zonder reistijd)              | Route `/tasks/calendar`, dag- en weekweergave, blokken met nummer, klant, gemeente, soort, status; geen geannuleerde; filter technieker; uitgeschakelde enkel met taken; klik naar B3; startuurlijn en terugkeer zonder rit; overlap van blokken (regel 8); daglijst op gsm; schakelaar Lijst/Kalender in B1. Volumetest voor de query.                                                                                                                                                                                              | US-15 AC-1, AC-4, AC-5, AC-6, US-27 AC-1 (tonen), US-06 AC-5                                                                 | unit (rekenregels), e2e (laptop en gsm), axe, volumetest                                                                     | BT-K03                                 | must                         |
+| BT-K05 | Niet ingepland naast de kalender                 | Kolom "Niet ingepland" (Te laat, dagen van de periode, "nog n later"), op gsm eronder.                                                                                                                                                                                                                                                                                                                                                                                                                                               | US-17 AC-1                                                                                                                   | unit, e2e, axe                                                                                                               | BT-K04                                 | should                       |
+| BT-K06 | Slepen                                           | Dependency volgens D2 (na goedkeuring). `calendar-board.tsx`, `moveTask`, `moveTaskInTransaction`, `checkTransition` met `moveTask`; snappen per kwartier; ander uur, dag, technieker; open taak toewijzen; weigeringen (opgepikt, afgewerkt, uitgeschakelde technieker, intussen gewijzigd); ongedaan maken; melding "voor vandaag"; `task_moved` in het auditlogboek; zonder slepen via B3 en B2.                                                                                                                                  | US-19 AC-1 (zonder reistijd), AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, US-20 AC-1, AC-2, US-17 AC-2, US-04 AC-4, US-21 AC-1, AC-3 | unit, db (gelijktijdig), e2e (muis, toetsenbord), axe, matrix, auditguard                                                    | BT-K04, BT-K05, ADR-0012 D2            | must                         |
+| BT-K07 | Afwijkend startuur voor één dag                  | Dialoog Startuur voor één dag in B8, `setDayStartTime`, `clearDayStartTime`, tonen "(enkel vandaag)" en de afwijkingen in B9.                                                                                                                                                                                                                                                                                                                                                                                                        | US-27 AC-2                                                                                                                   | unit, e2e, axe, matrix                                                                                                       | BT-K04                                 | must                         |
+| BT-K08 | Koppeling met de routedienst                     | Volgens D1 (na goedkeuring en de voorwaarden van ADR-0012). `src/lib/routing/` (interface, adapter, nep-dienst, cache, toegelaten velden), `ROUTING_API_KEY`, migratie geo-velden op `tasks` en `depot` en `travel_time_cache`, opschoning; adres controleren na bewaren in B2 en B9 met de melding in B3 en B9.                                                                                                                                                                                                                     | US-01 AC-4; KB-01, KB-02, KB-04, KB-09, KB-10, KB-11                                                                         | unit (verzoekvelden, time-out), db, e2e (nep-dienst), test dat geen client-bundel de sleutel bevat                           | BT-K03, ADR-0012 D1, kalender V41, V42 | must                         |
+| BT-K09 | Reistijd in de kalender                          | Reistijdstukken (gestreept, tekst), rit van en naar het depot, kolomkop met vertrek, terugkeer en totaal, venster Reistijd in detail, "reistijd onbekend", "depot ontbreekt" met link, storing, voorbije dagen zonder reistijd; herberekening van enkel de betrokken dagen na slepen; reistijd telt niet in uren of export.                                                                                                                                                                                                          | US-15 AC-2, AC-7, US-16 AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, US-19 AC-1 (herberekening), US-20 AC-3, US-24 AC-2 (kalender)    | unit (rekenregels, zomer- en wintertijd), e2e, axe                                                                           | BT-K06, BT-K08                         | must                         |
+| BT-K10 | Waarschuwingen overlap en niet haalbaar          | Overlap met reistijd, niet haalbaar vóór het startuur, teller in de kolomkop, opnieuw berekend na een ander startuur; nooit blokkerend.                                                                                                                                                                                                                                                                                                                                                                                              | US-18 AC-1, AC-2, AC-3, US-27 AC-3                                                                                           | unit, e2e, axe                                                                                                               | BT-K07, BT-K09                         | must (dekt US-27 AC-3, Must) |
+| BT-K11 | Datamodel planningsvoorstel                      | Migratie `planning_proposals`, `_technicians`, `_items` (met `travel_minutes_before`), `_days`, enums, RLS, indexen, cascade, opschoning na 30 dagen; auditgebeurtenissen van het voorstel.                                                                                                                                                                                                                                                                                                                                          | basis voor US-22, US-23                                                                                                      | db, unit                                                                                                                     | BT-K08                                 | must                         |
+| BT-K12 | Planner en regels van het voorstel               | Volgens D3 (na goedkeuring en de proef): `planner.ts` met adapter, `proposal-rules.ts` (vast, einduur, open taken, enkel gekozen techniekers en periode, nooit uitgeschakeld, bewaking AC-1, niet ingepland met reden), reistijd nu en met voorstel uit dezelfde bron, zonder file-verwachting.                                                                                                                                                                                                                                      | US-22 AC-1, AC-2, AC-3, AC-4, AC-6, AC-7, AC-8, US-24 AC-1, AC-3                                                             | unit met vaste voorbeelden, ook de drie tests van de bewaking over het hele voorstel (hoofdstuk 6.3); proefmeting (ADR-0012) | BT-K11, ADR-0012 D3, V27 (best vooraf) | must                         |
+| BT-K13 | B10 Automatisch plannen en achtergrond           | Scherm B10 met validatie en grenzen (één tegelijk, 3 per dag, 7 dagen, maandbudget volgens K-K7), `requestProposal`, `computeProposal` in `after()` met `maxDuration`, tijdsbudget per stap en voorwaardelijk terugschrijven, grens van "mislukt" boven `maxDuration` (unit test), toestand "wordt berekend" in B11 en melding in B8.                                                                                                                                                                                                | US-22 AC-5, KB-11                                                                                                            | unit, db (één tegelijk), e2e, axe, matrix                                                                                    | BT-K12                                 | must                         |
+| BT-K14 | B11 Voorstel bekijken, aanvaarden, verwerpen     | Scherm B11 (klaar, geen beter voorstel, mislukt, vervallen, aanvaard, verworpen): vaste balk met samenvatting en knoppen; kalenderweergave (standaard) met het gedeelde raster van B8 in leesmodus, labels "verplaatst" met "was …" en "nieuw ingepland", dag en week, technieker-filter, daglijst op gsm; lijstweergave; dialoog aanvaarden, `acceptProposal` (alles of niets, gesorteerd vergrendelen), `rejectProposal`, auditregels. Mag in twee PR's (eerst lijst en aanvaarden, dan kalender) als de PR anders te groot wordt. | US-23 AC-1, AC-2, AC-3, AC-4, US-24 AC-2, US-21 AC-2                                                                         | unit (labels, "was …"), db (gelijktijdig aanvaarden en oppikken), e2e (kalender, lijst, gsm), axe, matrix, auditguard        | BT-K13, BT-K09 (raster met ritten)     | must                         |
+| BT-K15 | End-to-end kalenderstroom en audit-voorbereiding | Playwright: taak aanmaken met standaardduur, op de kalender slepen naar een andere technieker, technieker ziet ze in Mijn taken, voorstel vragen en aanvaarden. Controle van de beveiligingschecklist en input voor de beveiligingsaudit (KB-15).                                                                                                                                                                                                                                                                                    | US-19 AC-7, US-20 AC-1, US-23 AC-2 (stroom), KB-15                                                                           | e2e                                                                                                                          | BT-K14                                 | must                         |
+| BT-K16 | Vastzetten (Could)                               | `is_pinned` (migratie), `setTaskPinned`, knop in B3, slotje "vast" in B8 en B11, bevestiging bij slepen, het voorstel laat vaste taken staan.                                                                                                                                                                                                                                                                                                                                                                                        | US-26 AC-1, AC-2, AC-3, US-22 AC-3 (vastgezet)                                                                               | unit, e2e, axe, matrix                                                                                                       | BT-K06 (en BT-K12 voor AC-2)           | could                        |
+| BT-K17 | Uitleg bij het voorstel (Could)                  | Enkel als de klant het vraagt en volgens D4: "Waarom deze volgorde?" met vaste zinnen uit de berekening.                                                                                                                                                                                                                                                                                                                                                                                                                             | US-25 AC-1, AC-2                                                                                                             | unit (geen namen, telefoon, notities in de tekst), axe                                                                       | BT-K14, ADR-0012 D4                    | could                        |
+| BT-K18 | Volumetest en opschoning nakijken                | De queries van B8 en `computeProposal` in de volumetest; meting van de opschoning van cache en voorstellen op een volle seed.                                                                                                                                                                                                                                                                                                                                                                                                        | (kwaliteit)                                                                                                                  | volumetest                                                                                                                   | BT-K14                                 | should                       |
 
 Totaal: **18 bouwtaken**. Stap 1 = BT-K01 tot BT-K07, stap 2 = BT-K08 tot BT-K10, stap 3 = BT-K11 tot BT-K15 en
 BT-K18, en de twee Could-taken BT-K16 en BT-K17. Na BT-K07 is de kalender met slepen bruikbaar zonder externe dienst.
@@ -920,62 +1013,62 @@ Elk criterium van de epic en elk gewijzigd criterium van een bestaande story, me
 
 ### 8.2 Stories van de epic
 
-| Criterium  | Story (prio)                   | Scherm               | Bouwtaak                                      | Bewijs                                        |
-| ---------- | ------------------------------ | -------------------- | --------------------------------------------- | --------------------------------------------- |
-| US-15 AC-1 | US-15 Kalender bekijken (Must) | B8                   | BT-K04                                        | unit, e2e, axe                                |
-| US-15 AC-2 | US-15                          | B8                   | BT-K09                                        | unit, e2e                                     |
-| US-15 AC-3 | US-15                          | Vervallen            | -                                             | -                                             |
-| US-15 AC-4 | US-15                          | B8                   | BT-K04                                        | unit, e2e                                     |
-| US-15 AC-5 | US-15                          | B8                   | BT-K04                                        | unit, e2e                                     |
-| US-15 AC-6 | US-15                          | B8 naar B3           | BT-K04                                        | e2e                                           |
-| US-15 AC-7 | US-15                          | B8                   | BT-K04 (startuur, terugkeer), BT-K09 (ritten) | unit, e2e                                     |
-| US-16 AC-1 | US-16 Reistijd (Must)          | B8                   | BT-K09 (BT-K08)                               | unit                                          |
-| US-16 AC-2 | US-16                          | B8                   | BT-K09                                        | unit                                          |
-| US-16 AC-3 | US-16                          | B8                   | BT-K09 (BT-K08)                               | unit, e2e (nep-dienst)                        |
-| US-16 AC-4 | US-16                          | B8 (venster)         | BT-K09                                        | e2e, axe                                      |
-| US-16 AC-5 | US-16                          | T3, B4 (ongewijzigd) | BT-K09                                        | unit (export en uren zonder reistijd)         |
-| US-16 AC-6 | US-16                          | B8, B9               | BT-K09 (BT-K03)                               | e2e                                           |
-| US-17 AC-1 | US-17 Niet ingepland (Should)  | B8                   | BT-K05                                        | unit, e2e                                     |
-| US-17 AC-2 | US-17                          | B8                   | BT-K06                                        | unit, e2e                                     |
-| US-18 AC-1 | US-18 Overlap (Should)         | B8                   | BT-K10                                        | unit, e2e                                     |
-| US-18 AC-2 | US-18                          | B8                   | BT-K10                                        | unit                                          |
-| US-18 AC-3 | US-18                          | B8                   | BT-K10                                        | unit, e2e                                     |
-| US-27 AC-1 | US-27 Startuur (Must)          | B9, B8               | BT-K03, BT-K04                                | unit, e2e                                     |
-| US-27 AC-2 | US-27                          | B8 (dialoog)         | BT-K07                                        | unit, e2e                                     |
-| US-27 AC-3 | US-27                          | B8                   | BT-K10                                        | unit                                          |
-| US-19 AC-1 | US-19 Slepen (Must)            | B8                   | BT-K06, BT-K09 (herberekening)                | unit, e2e                                     |
-| US-19 AC-2 | US-19                          | B8                   | BT-K06                                        | unit                                          |
-| US-19 AC-3 | US-19                          | B8                   | BT-K06                                        | unit, e2e                                     |
-| US-19 AC-4 | US-19                          | B8                   | BT-K06                                        | unit, db                                      |
-| US-19 AC-5 | US-19                          | B8                   | BT-K06                                        | e2e                                           |
-| US-19 AC-6 | US-19                          | B3, B2               | BT-K06                                        | e2e (toetsenbord), axe                        |
-| US-19 AC-7 | US-19                          | T1                   | BT-K06, BT-K15                                | e2e                                           |
-| US-20 AC-1 | US-20 Andere technieker (Must) | B8, T1               | BT-K06                                        | unit, e2e                                     |
-| US-20 AC-2 | US-20                          | B8                   | BT-K06                                        | unit, db                                      |
-| US-20 AC-3 | US-20                          | B8                   | BT-K09                                        | unit                                          |
-| US-21 AC-1 | US-21 Vastgelegd (Should)      | (auditlogboek)       | BT-K06                                        | unit, auditguard                              |
-| US-21 AC-2 | US-21                          | (auditlogboek)       | BT-K14                                        | unit, db                                      |
-| US-21 AC-3 | US-21                          | (auditlogboek)       | BT-K06                                        | unit                                          |
-| US-22 AC-1 | US-22 Voorstel (Must)          | B11                  | BT-K12                                        | unit (vaste voorbeelden)                      |
-| US-22 AC-2 | US-22                          | B11                  | BT-K12                                        | unit, e2e                                     |
-| US-22 AC-3 | US-22                          | B11                  | BT-K12 (BT-K16 voor vastgezet)                | unit                                          |
-| US-22 AC-4 | US-22                          | B11                  | BT-K12                                        | unit                                          |
-| US-22 AC-5 | US-22                          | B10, B11, B8         | BT-K13                                        | e2e                                           |
-| US-22 AC-6 | US-22                          | B11                  | BT-K12                                        | unit                                          |
-| US-22 AC-7 | US-22                          | B10, B11             | BT-K12                                        | unit, e2e                                     |
-| US-22 AC-8 | US-22                          | B11                  | BT-K12, BT-K14                                | unit, e2e                                     |
-| US-23 AC-1 | US-23 Aanvaarden (Must)        | B11                  | BT-K14                                        | e2e, axe                                      |
-| US-23 AC-2 | US-23                          | B11, B8, T1          | BT-K14                                        | unit, db, e2e                                 |
-| US-23 AC-3 | US-23                          | B11                  | BT-K14                                        | unit, e2e                                     |
-| US-23 AC-4 | US-23                          | B11                  | BT-K14                                        | unit, db                                      |
-| US-24 AC-1 | US-24 File (Must)              | B11                  | BT-K12                                        | unit (nep-dienst met uurafhankelijke rijtijd) |
-| US-24 AC-2 | US-24                          | B11, B8              | BT-K14, BT-K09                                | e2e                                           |
-| US-24 AC-3 | US-24                          | B11, B8              | BT-K12                                        | unit, e2e                                     |
-| US-25 AC-1 | US-25 Uitleg (Could)           | B11                  | BT-K17                                        | unit                                          |
-| US-25 AC-2 | US-25                          | B11                  | BT-K17                                        | unit                                          |
-| US-26 AC-1 | US-26 Vastzetten (Could)       | B3, B8               | BT-K16                                        | e2e                                           |
-| US-26 AC-2 | US-26                          | B11                  | BT-K16                                        | unit                                          |
-| US-26 AC-3 | US-26                          | B8 (dialoog)         | BT-K16                                        | unit, e2e                                     |
+| Criterium  | Story (prio)                   | Scherm                        | Bouwtaak                                      | Bewijs                                        |
+| ---------- | ------------------------------ | ----------------------------- | --------------------------------------------- | --------------------------------------------- |
+| US-15 AC-1 | US-15 Kalender bekijken (Must) | B8                            | BT-K04                                        | unit, e2e, axe                                |
+| US-15 AC-2 | US-15                          | B8                            | BT-K09                                        | unit, e2e                                     |
+| US-15 AC-3 | US-15                          | Vervallen                     | -                                             | -                                             |
+| US-15 AC-4 | US-15                          | B8                            | BT-K04                                        | unit, e2e                                     |
+| US-15 AC-5 | US-15                          | B8                            | BT-K04                                        | unit, e2e                                     |
+| US-15 AC-6 | US-15                          | B8 naar B3                    | BT-K04                                        | e2e                                           |
+| US-15 AC-7 | US-15                          | B8                            | BT-K04 (startuur, terugkeer), BT-K09 (ritten) | unit, e2e                                     |
+| US-16 AC-1 | US-16 Reistijd (Must)          | B8                            | BT-K09 (BT-K08)                               | unit                                          |
+| US-16 AC-2 | US-16                          | B8                            | BT-K09                                        | unit                                          |
+| US-16 AC-3 | US-16                          | B8                            | BT-K09 (BT-K08)                               | unit, e2e (nep-dienst)                        |
+| US-16 AC-4 | US-16                          | B8 (venster)                  | BT-K09                                        | e2e, axe                                      |
+| US-16 AC-5 | US-16                          | T3, B4 (ongewijzigd)          | BT-K09                                        | unit (export en uren zonder reistijd)         |
+| US-16 AC-6 | US-16                          | B8, B9                        | BT-K09 (BT-K03)                               | e2e                                           |
+| US-17 AC-1 | US-17 Niet ingepland (Should)  | B8                            | BT-K05                                        | unit, e2e                                     |
+| US-17 AC-2 | US-17                          | B8                            | BT-K06                                        | unit, e2e                                     |
+| US-18 AC-1 | US-18 Overlap (Should)         | B8                            | BT-K10                                        | unit, e2e                                     |
+| US-18 AC-2 | US-18                          | B8                            | BT-K10                                        | unit                                          |
+| US-18 AC-3 | US-18                          | B8                            | BT-K10                                        | unit, e2e                                     |
+| US-27 AC-1 | US-27 Startuur (Must)          | B9, B8                        | BT-K03, BT-K04                                | unit, e2e                                     |
+| US-27 AC-2 | US-27                          | B8 (dialoog)                  | BT-K07                                        | unit, e2e                                     |
+| US-27 AC-3 | US-27                          | B8                            | BT-K10                                        | unit                                          |
+| US-19 AC-1 | US-19 Slepen (Must)            | B8                            | BT-K06, BT-K09 (herberekening)                | unit, e2e                                     |
+| US-19 AC-2 | US-19                          | B8                            | BT-K06                                        | unit                                          |
+| US-19 AC-3 | US-19                          | B8                            | BT-K06                                        | unit, e2e                                     |
+| US-19 AC-4 | US-19                          | B8                            | BT-K06                                        | unit, db                                      |
+| US-19 AC-5 | US-19                          | B8                            | BT-K06                                        | e2e                                           |
+| US-19 AC-6 | US-19                          | B3, B2                        | BT-K06                                        | e2e (toetsenbord), axe                        |
+| US-19 AC-7 | US-19                          | T1                            | BT-K06, BT-K15                                | e2e                                           |
+| US-20 AC-1 | US-20 Andere technieker (Must) | B8, T1                        | BT-K06                                        | unit, e2e                                     |
+| US-20 AC-2 | US-20                          | B8                            | BT-K06                                        | unit, db                                      |
+| US-20 AC-3 | US-20                          | B8                            | BT-K09                                        | unit                                          |
+| US-21 AC-1 | US-21 Vastgelegd (Should)      | (auditlogboek)                | BT-K06                                        | unit, auditguard                              |
+| US-21 AC-2 | US-21                          | (auditlogboek)                | BT-K14                                        | unit, db                                      |
+| US-21 AC-3 | US-21                          | (auditlogboek)                | BT-K06                                        | unit                                          |
+| US-22 AC-1 | US-22 Voorstel (Must)          | B11                           | BT-K12                                        | unit (vaste voorbeelden)                      |
+| US-22 AC-2 | US-22                          | B11                           | BT-K12                                        | unit, e2e                                     |
+| US-22 AC-3 | US-22                          | B11                           | BT-K12 (BT-K16 voor vastgezet)                | unit                                          |
+| US-22 AC-4 | US-22                          | B11                           | BT-K12                                        | unit                                          |
+| US-22 AC-5 | US-22                          | B10, B11, B8                  | BT-K13                                        | e2e                                           |
+| US-22 AC-6 | US-22                          | B11                           | BT-K12                                        | unit                                          |
+| US-22 AC-7 | US-22                          | B10, B11                      | BT-K12                                        | unit, e2e                                     |
+| US-22 AC-8 | US-22                          | B11 (label "nieuw ingepland") | BT-K12, BT-K14                                | unit, e2e                                     |
+| US-23 AC-1 | US-23 Aanvaarden (Must)        | B11 (kalender en lijst)       | BT-K14                                        | unit, e2e, axe                                |
+| US-23 AC-2 | US-23                          | B11, B8, T1                   | BT-K14                                        | unit, db, e2e                                 |
+| US-23 AC-3 | US-23                          | B11                           | BT-K14                                        | unit, e2e                                     |
+| US-23 AC-4 | US-23                          | B11                           | BT-K14                                        | unit, db                                      |
+| US-24 AC-1 | US-24 File (Must)              | B11                           | BT-K12                                        | unit (nep-dienst met uurafhankelijke rijtijd) |
+| US-24 AC-2 | US-24                          | B11, B8                       | BT-K14, BT-K09                                | e2e                                           |
+| US-24 AC-3 | US-24                          | B11, B8                       | BT-K12                                        | unit, e2e                                     |
+| US-25 AC-1 | US-25 Uitleg (Could)           | B11                           | BT-K17                                        | unit                                          |
+| US-25 AC-2 | US-25                          | B11                           | BT-K17                                        | unit                                          |
+| US-26 AC-1 | US-26 Vastzetten (Could)       | B3, B8                        | BT-K16                                        | e2e                                           |
+| US-26 AC-2 | US-26                          | B11                           | BT-K16                                        | unit                                          |
+| US-26 AC-3 | US-26                          | B8 (dialoog)                  | BT-K16                                        | unit, e2e                                     |
 
 Alle Must-stories (US-15, US-16, US-19, US-20, US-22, US-23, US-24, US-27) en hun criteria zijn gedekt, net als de
 Must-criteria van US-01 en US-06. De kwaliteits- en beveiligingseisen: KB-01, KB-02, KB-04, KB-09 tot KB-11 in BT-K08;
@@ -1020,11 +1113,11 @@ Waar de analyse zwijgt, kiest het ontwerp het eenvoudigste. Elke aanname is te v
 
 Niet in de schermen, het datamodel of de bouwtaken. Jurgen beslist of ze erbij komen.
 
-| #    | Voorstel                                                                                                                  | Waarom                                                                          | Kost                                    |
-| ---- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------- |
-| P-K1 | Een dialoog **Verplaatsen naar…** op de kalender (technieker, dag, uur), naast het formulier B2                           | Sneller dan B2 voor wie niet sleept, en op gsm; het vooronderzoek raadt het aan | Klein: één dialoog, dezelfde `moveTask` |
-| P-K2 | In B11 een knop **Bekijk op de kalender**: het voorstel als kalender, naast de huidige                                    | Visueler dan een tabel voor wie twijfelt                                        | Middel: een tweede weergave van B8      |
-| P-K3 | Een melding in B8 als een technieker te laat terug zou zijn op het depot (na zijn einduur), zodra de werkuren gekend zijn | Vult "te volle dag" echt in                                                     | Klein, maar wacht op V27                |
+| #    | Voorstel                                                                                                                                                                                   | Waarom                                                                                                  | Kost                                               |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| P-K1 | Een dialoog **Verplaatsen naar…** op de kalender (technieker, dag, uur), naast het formulier B2                                                                                            | Sneller dan B2 voor wie niet sleept, en op gsm; het vooronderzoek raadt het aan                         | Klein: één dialoog, dezelfde `moveTask`            |
+| P-K2 | **Deels verwerkt** (feedback Jurgen 22/12/2026): B11 toont het voorstel nu standaard op de kalender. Wat overblijft: een schakelaar **Huidige planning / Voorstel** in de kalender van B11 | Voor wie de hele dag van nu en straks in hetzelfde raster wil vergelijken; bewust niet gedaan (zie 3.5) | Klein: hetzelfde raster met de `current_*`-waarden |
+| P-K3 | Een melding in B8 als een technieker te laat terug zou zijn op het depot (na zijn einduur), zodra de werkuren gekend zijn                                                                  | Vult "te volle dag" echt in                                                                             | Klein, maar wacht op V27                           |
 
 ---
 

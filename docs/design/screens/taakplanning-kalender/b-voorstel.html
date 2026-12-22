@@ -18,6 +18,8 @@
       body[data-state~="aanvaard"] .when-aanvaard,
       body[data-state~="uitleg"] .when-uitleg,
       body[data-state~="onbekend"] .when-onbekend,
+      body[data-weergave="kalender"] .when-kalender,
+      body[data-weergave="lijst"] .when-lijst,
       body[data-klaar] .when-klaar {
         display: revert;
       }
@@ -26,6 +28,13 @@
       }
       dialog::backdrop {
         background: rgb(15 23 42 / 0.5);
+      }
+      .stripes {
+        background-image: repeating-linear-gradient(
+          45deg,
+          rgb(226 232 240) 0 6px,
+          rgb(248 250 252) 6px 12px
+        );
       }
     </style>
   </head>
@@ -37,7 +46,9 @@
       ><span>Backoffice · B11 Planningsvoorstel · Gepland (#249)</span>
       <a href="index.html" class="underline">Alle schermen</a>
       <span class="flex flex-wrap gap-x-3"
-        >Variant: <a href="?" class="underline">voorstel klaar</a>
+        >Variant: <a href="?" class="underline">voorstel klaar (kalender, dag)</a>
+        <a href="?view=week" class="underline">kalender, week (Kevin)</a>
+        <a href="?weergave=lijst" class="underline">lijst</a>
         <a href="?state=berekenen" class="underline">wordt berekend</a>
         <a href="?state=zonder-file" class="underline">dag zonder file-verwachting</a>
         <a href="?state=uitleg" class="underline">met uitleg (Could)</a>
@@ -48,10 +59,16 @@
         <a href="?state=aanvaard" class="underline">later opnieuw geopend (aanvaard)</a>
         <a href="?state=onbekend" class="underline">onbekend voorstel</a></span
       >
+      <span class="text-amber-800"
+        >Het voorstel is enkel lezen: niets is versleepbaar. Maak het venster smal voor de
+        gsm-weergave.</span
+      >
     </div>
 
     <header class="bg-white border-b border-slate-200">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div
+        class="max-w-[90rem] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2"
+      >
         <a href="../taakplanning/b-taken.html" class="font-semibold">FrisAir Planning</a>
         <nav class="flex gap-1 text-sm font-medium" aria-label="Hoofdmenu">
           <a href="b-kalender.html" aria-current="page" class="rounded-md bg-slate-100 px-3 py-2"
@@ -77,7 +94,52 @@
       </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-28 sm:pb-6">
+    <!-- Vaste balk bovenaan (voorstel klaar, vervallen, oud, aanvaard) -->
+    <div class="when-klaar sticky top-0 z-30">
+      <div class="border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+        <section
+          aria-label="Voorstel"
+          class="max-w-[90rem] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div class="min-w-0 text-sm">
+            <p class="unless-aanvaard font-semibold text-slate-900">
+              Voorstel: er is nog niets veranderd.
+            </p>
+            <p class="when-aanvaard font-semibold text-slate-900">
+              Aanvaard door Sofie Peeters op ma 23/11 om 10:51. Dit voorstel kan je enkel nog lezen.
+            </p>
+            <p class="mt-0.5 text-slate-700">
+              Reistijd <strong>7u20 nu</strong> → <strong>5u35 met dit voorstel</strong>
+              <span
+                class="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800"
+                >1u45 minder</span
+              >
+              <span class="block sm:inline sm:ml-1"
+                >Daarnaast 1 open taak nieuw ingepland (0u35 rijden).</span
+              >
+            </p>
+          </div>
+          <div class="unless-aanvaard">
+            <div class="flex flex-wrap gap-2">
+              <a
+                href="b-kalender.html?state=verworpen"
+                class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+                >Verwerpen</a
+              >
+              <button
+                type="button"
+                id="btn-aanvaard"
+                class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
+              >
+                Voorstel aanvaarden
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <main class="max-w-[90rem] mx-auto px-4 sm:px-6 py-6">
       <a href="b-kalender.html" class="text-sm text-slate-700 underline-offset-4 hover:underline"
         >← Kalender</a
       >
@@ -169,26 +231,15 @@
 
       <!-- Voorstel (klaar, vervallen, oud, aanvaard) -->
       <div class="when-klaar">
-        <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 class="text-2xl font-semibold tracking-tight">
-              Voorstel voor wo 25/11 tot do 26/11
-            </h1>
-            <p class="mt-1 text-slate-700">
-              Kevin Wouters, Sarah Aerts, Jens Maes · terug op het depot vóór 17:00
-            </p>
-            <p class="text-sm text-slate-600">Gevraagd door Sofie Peeters op ma 23/11 om 10:42.</p>
-          </div>
+        <div class="mt-2">
+          <h1 class="text-2xl font-semibold tracking-tight">Voorstel voor wo 25/11 tot do 26/11</h1>
+          <p class="mt-1 text-slate-700">
+            Kevin Wouters, Sarah Aerts, Jens Maes · terug op het depot vóór 17:00
+          </p>
+          <p class="text-sm text-slate-600">Gevraagd door Sofie Peeters op ma 23/11 om 10:42.</p>
         </div>
 
         <div class="mt-4 space-y-2">
-          <div class="when-aanvaard">
-            <div
-              class="rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-800"
-            >
-              Aanvaard door Sofie Peeters op ma 23/11 om 10:51. Dit voorstel kan je enkel nog lezen.
-            </div>
-          </div>
           <div class="when-vervallen">
             <div
               role="alert"
@@ -222,71 +273,26 @@
           </div>
         </div>
 
-        <!-- Samenvatting -->
-        <section
-          class="mt-5 rounded-lg border border-slate-200 bg-white p-5"
-          aria-labelledby="h-sam"
+        <!-- Kalender | Lijst -->
+        <nav
+          class="mt-5 inline-flex rounded-md bg-slate-100 p-1 text-sm font-medium"
+          aria-label="Weergave van het voorstel"
         >
-          <h2 id="h-sam" class="text-sm font-semibold text-slate-500">Samenvatting</h2>
-          <p class="mt-2 text-lg">
-            Reistijd: <strong>7u20 nu</strong>, <strong>5u35 met dit voorstel</strong>
-            <span
-              class="ml-1 rounded-full bg-green-100 px-2.5 py-0.5 text-sm font-medium text-green-800"
-              >1u45 minder</span
-            >
-          </p>
-          <p class="mt-1 text-sm text-slate-700">
-            Daarnaast wordt 1 open taak toegewezen (0u35 rijden).
-          </p>
-          <p class="mt-2 text-sm text-slate-600">
-            Reistijden zijn verwachtingen voor het uur van elke rit, met de gewone drukte op dat
-            moment, niet de file van nu.
-          </p>
-          <p
-            class="when-zonder-file mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-          >
-            Voor do 26/11 is er nog geen verwachting van de drukte. Die dag is gerekend met de
-            gewone rijtijd.
-          </p>
+          <a id="tab-kalender" class="rounded px-3 py-1.5">Kalender</a>
+          <a id="tab-lijst" class="rounded px-3 py-1.5">Lijst</a>
+        </nav>
 
-          <div class="mt-4 overflow-x-auto">
-            <table class="min-w-full text-left text-sm">
-              <caption class="sr-only">
-                Per technieker, nu en met dit voorstel
-              </caption>
-              <thead
-                class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"
-              >
-                <tr>
-                  <th scope="col" class="py-2 pr-4 font-medium">Technieker</th>
-                  <th scope="col" class="py-2 pr-4 font-medium">Taken</th>
-                  <th scope="col" class="py-2 pr-4 font-medium">Reistijd</th>
-                  <th scope="col" class="py-2 font-medium">Terug op het depot</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                <tr>
-                  <th scope="row" class="py-2 pr-4 font-medium">Kevin Wouters</th>
-                  <td class="py-2 pr-4">4 → 4</td>
-                  <td class="py-2 pr-4">2u45 → <strong>2u05</strong></td>
-                  <td class="py-2">wo 15:20 → 15:05 · do 15:10 → 11:05</td>
-                </tr>
-                <tr>
-                  <th scope="row" class="py-2 pr-4 font-medium">Sarah Aerts</th>
-                  <td class="py-2 pr-4">3 → 3</td>
-                  <td class="py-2 pr-4">2u20 → <strong>1u50</strong></td>
-                  <td class="py-2">wo 12:30 → 12:30 · do 15:20 → 10:25</td>
-                </tr>
-                <tr>
-                  <th scope="row" class="py-2 pr-4 font-medium">Jens Maes</th>
-                  <td class="py-2 pr-4">3 → 4</td>
-                  <td class="py-2 pr-4">2u15 → <strong>1u40</strong></td>
-                  <td class="py-2">wo 15:05 → geen taken · do 16:40 → 16:45</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <!-- File en uitleg: in beide weergaven -->
+        <p class="mt-3 text-sm text-slate-600">
+          Reistijden zijn verwachtingen voor het uur van elke rit, met de gewone drukte op dat
+          moment, niet de file van nu.
+        </p>
+        <p
+          class="when-zonder-file mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          Voor do 26/11 is er nog geen verwachting van de drukte. Die dag is gerekend met de gewone
+          rijtijd.
+        </p>
 
         <!-- Uitleg (Could) -->
         <section
@@ -313,125 +319,299 @@
           </details>
         </section>
 
-        <!-- Wat verandert -->
-        <section class="mt-4 rounded-lg border border-slate-200 bg-white" aria-labelledby="h-wat">
-          <h2 id="h-wat" class="px-5 pt-5 font-semibold">
-            Wat verandert <span class="font-normal text-slate-500">6 taken, en 1 open taak</span>
-          </h2>
-          <div class="mt-3 overflow-x-auto">
-            <table class="min-w-full text-left text-sm">
-              <thead
-                class="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"
+        <!-- ================= Kalenderweergave ================= -->
+        <div class="when-kalender">
+          <form
+            class="mt-4 flex flex-wrap items-end gap-3"
+            onsubmit="return false;"
+            aria-label="Dag en technieker"
+          >
+            <div class="flex gap-1" id="dagnav">
+              <a
+                id="btn-vorige"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-sm hover:bg-slate-50"
+                ><span aria-hidden="true">‹</span><span class="sr-only">Vorige dag</span></a
               >
-                <tr>
-                  <th scope="col" class="px-5 py-2 font-medium">Nr.</th>
-                  <th scope="col" class="px-3 py-2 font-medium">Klant</th>
-                  <th scope="col" class="px-3 py-2 font-medium">Nu</th>
-                  <th scope="col" class="px-3 py-2 font-medium">Voorstel</th>
-                  <th scope="col" class="px-5 py-2 font-medium">Wat</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100" id="wijzigingen"></tbody>
-            </table>
-          </div>
-        </section>
+              <a
+                id="btn-volgende"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-sm hover:bg-slate-50"
+                ><span aria-hidden="true">›</span><span class="sr-only">Volgende dag</span></a
+              >
+            </div>
+            <p class="h-10 inline-flex items-center text-lg font-semibold" id="periode-titel"></p>
+            <nav
+              class="flex rounded-md bg-slate-100 p-1 text-sm font-medium"
+              aria-label="Dag of week"
+            >
+              <a id="tab-dag" class="rounded px-3 py-1.5">Dag</a>
+              <a id="tab-week" class="rounded px-3 py-1.5">Week</a>
+            </nav>
+            <div>
+              <label for="f-tech" class="block text-xs font-medium text-slate-700"
+                >Technieker</label
+              >
+              <select
+                id="f-tech"
+                class="mt-1 h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+              ></select>
+            </div>
+          </form>
 
-        <!-- Blijft staan -->
-        <section
-          class="mt-4 rounded-lg border border-slate-200 bg-white p-5"
-          aria-labelledby="h-blijft"
-        >
-          <details>
-            <summary id="h-blijft" class="cursor-pointer font-semibold">
-              Blijft staan <span class="font-normal text-slate-500">2 taken</span>
-            </summary>
+          <div class="mt-4 flex flex-col gap-6 lg:flex-row">
+            <div class="min-w-0 flex-1">
+              <!-- Raster (laptop) -->
+              <div class="hidden md:block rounded-lg border border-slate-200 bg-white">
+                <div class="overflow-x-auto">
+                  <div id="raster" class="flex min-w-max"></div>
+                </div>
+                <div class="border-t border-slate-200 px-4 py-2 text-xs text-slate-700">
+                  <p class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span
+                      ><span
+                        class="inline-block h-3 w-5 align-middle stripes border border-slate-300 rounded-sm"
+                      ></span>
+                      rit</span
+                    >
+                    <span
+                      ><span
+                        class="inline-block h-3 w-5 align-middle rounded-sm border-2 border-teal-600"
+                      ></span>
+                      verplaatst (met de oude plaats in tekst)</span
+                    >
+                    <span
+                      ><span
+                        class="inline-block h-3 w-5 align-middle rounded-sm border-2 border-dashed border-teal-600"
+                      ></span>
+                      nieuw ingepland (nu: niet toegewezen)</span
+                    >
+                    <span
+                      ><span
+                        class="inline-block h-3 w-5 align-middle rounded-sm border-2 border-amber-500"
+                      ></span>
+                      niet ingepland, blijft staan</span
+                    >
+                    <span>zonder label: blijft zoals nu</span>
+                  </p>
+                  <p class="mt-1 text-slate-600">
+                    Dit is het voorstel, enkel om te lezen: je kan hier niets verslepen. Wil je
+                    alles per taak als tekst, kies dan
+                    <a id="legende-lijst" class="underline underline-offset-4">Lijst</a>.
+                  </p>
+                </div>
+              </div>
+              <!-- Daglijst (gsm) -->
+              <div class="md:hidden" id="daglijst"></div>
+            </div>
+
+            <!-- Niet ingepland -->
+            <aside class="w-full lg:w-72 shrink-0" aria-labelledby="h-niet-k">
+              <div class="rounded-lg border border-amber-300 bg-white p-4">
+                <h2 id="h-niet-k" class="font-semibold">
+                  Niet ingepland <span class="text-slate-500 font-normal">3</span>
+                </h2>
+                <p class="mt-1 text-xs text-slate-600">
+                  Deze taken neemt het voorstel niet mee. Ze blijven waar ze nu staan.
+                </p>
+                <ul class="mt-3 space-y-2 text-sm">
+                  <li class="rounded-md border border-slate-200 p-2.5">
+                    <span class="flex justify-between gap-2 text-xs text-slate-600"
+                      ><span>#1089</span><span>do 26/11 · 10:00 · 0u45</span></span
+                    >
+                    <span class="block font-medium">Nieuwbouw Kanaalzicht, Dessel</span>
+                    <span class="block text-slate-700"
+                      ><span aria-hidden="true">⚠</span> Adres niet gevonden. Blijft bij Jens Maes
+                      op do 26/11 om 10:00.</span
+                    >
+                    <a
+                      href="../taakplanning/b-taak-toegewezen.html"
+                      class="text-xs underline underline-offset-4"
+                      >Adres nakijken</a
+                    >
+                  </li>
+                  <li class="rounded-md border border-slate-200 p-2.5">
+                    <span class="flex justify-between gap-2 text-xs text-slate-600"
+                      ><span>#1078</span><span>wo 25/11 · 15:30 · 1u15</span></span
+                    >
+                    <span class="block font-medium">Fam. Lauwers, Balen</span>
+                    <span class="block text-slate-700"
+                      ><span aria-hidden="true">⚠</span> Past niet vóór 17:00 terug op het depot.
+                      Blijft bij Sarah Aerts op wo 25/11 om 15:30.</span
+                    >
+                  </li>
+                  <li class="rounded-md border border-slate-200 p-2.5">
+                    <span class="flex justify-between gap-2 text-xs text-slate-600"
+                      ><span>#1077</span><span>wo 25/11 · 08:00 · 8u30</span></span
+                    >
+                    <span class="block font-medium">Fam. Op de Beeck, Westerlo</span>
+                    <span class="block text-slate-700"
+                      ><span aria-hidden="true">⚠</span> Past niet vóór 17:00 terug op het depot.
+                      Blijft Open (nu: niet toegewezen).</span
+                    >
+                  </li>
+                </ul>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- ================= Lijstweergave ================= -->
+        <div class="when-lijst">
+          <!-- Samenvatting -->
+          <section
+            class="mt-4 rounded-lg border border-slate-200 bg-white p-5"
+            aria-labelledby="h-sam"
+          >
+            <h2 id="h-sam" class="text-sm font-semibold text-slate-500">Samenvatting</h2>
+            <p class="mt-2 text-lg">
+              Reistijd: <strong>7u20 nu</strong>, <strong>5u35 met dit voorstel</strong>
+              <span
+                class="ml-1 rounded-full bg-green-100 px-2.5 py-0.5 text-sm font-medium text-green-800"
+                >1u45 minder</span
+              >
+            </p>
+            <p class="mt-1 text-sm text-slate-700">
+              Daarnaast wordt 1 open taak toegewezen (0u35 rijden).
+            </p>
+
+            <div class="mt-4 overflow-x-auto">
+              <table class="min-w-full text-left text-sm">
+                <caption class="sr-only">
+                  Per technieker, nu en met dit voorstel
+                </caption>
+                <thead
+                  class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"
+                >
+                  <tr>
+                    <th scope="col" class="py-2 pr-4 font-medium">Technieker</th>
+                    <th scope="col" class="py-2 pr-4 font-medium">Taken</th>
+                    <th scope="col" class="py-2 pr-4 font-medium">Reistijd</th>
+                    <th scope="col" class="py-2 font-medium">Terug op het depot</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <th scope="row" class="py-2 pr-4 font-medium">Kevin Wouters</th>
+                    <td class="py-2 pr-4">4 → 4</td>
+                    <td class="py-2 pr-4">2u45 → <strong>2u05</strong></td>
+                    <td class="py-2">wo 14:10 → 15:10 · do 15:10 → 11:10</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2 pr-4 font-medium">Sarah Aerts</th>
+                    <td class="py-2 pr-4">4 → 4</td>
+                    <td class="py-2 pr-4">3u15 → <strong>2u45</strong></td>
+                    <td class="py-2">wo 17:25 → 17:25 · do 14:55 → 10:15</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2 pr-4 font-medium">Jens Maes</th>
+                    <td class="py-2 pr-4">2 → 3</td>
+                    <td class="py-2 pr-4">1u20 → <strong>0u45</strong></td>
+                    <td class="py-2">wo 15:15 → geen taken · do onbekend → 13:05</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Wat verandert -->
+          <section class="mt-4 rounded-lg border border-slate-200 bg-white" aria-labelledby="h-wat">
+            <h2 id="h-wat" class="px-5 pt-5 font-semibold">
+              Wat verandert <span class="font-normal text-slate-500">6 taken, en 1 open taak</span>
+            </h2>
+            <div class="mt-3 overflow-x-auto">
+              <table class="min-w-full text-left text-sm">
+                <thead
+                  class="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"
+                >
+                  <tr>
+                    <th scope="col" class="px-5 py-2 font-medium">Nr.</th>
+                    <th scope="col" class="px-3 py-2 font-medium">Klant</th>
+                    <th scope="col" class="px-3 py-2 font-medium">Nu</th>
+                    <th scope="col" class="px-3 py-2 font-medium">Voorstel</th>
+                    <th scope="col" class="px-5 py-2 font-medium">Wat</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100" id="wijzigingen"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Blijft staan -->
+          <section
+            class="mt-4 rounded-lg border border-slate-200 bg-white p-5"
+            aria-labelledby="h-blijft"
+          >
+            <details>
+              <summary id="h-blijft" class="cursor-pointer font-semibold">
+                Blijft staan <span class="font-normal text-slate-500">2 taken</span>
+              </summary>
+              <ul class="mt-3 divide-y divide-slate-100 text-sm">
+                <li class="py-2">
+                  <span class="tabular-nums text-slate-600">#1072</span> Fam. De Bie, Hoogstraten ·
+                  Sarah Aerts, wo 25/11 om 11:00 · <span class="text-slate-600">ongewijzigd</span>
+                </li>
+                <li class="py-2">
+                  <span class="tabular-nums text-slate-600">#1075</span> Fam. Torfs, Kasterlee ·
+                  Sarah Aerts, wo 25/11 om 08:30 ·
+                  <span class="font-medium"
+                    ><svg
+                      aria-hidden="true"
+                      class="inline h-3.5 w-3.5 -mt-0.5"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                    >
+                      <path d="M5 9V7a5 5 0 0110 0v2h1v9H4V9h1zm2 0h6V7a3 3 0 00-6 0v2z" />
+                    </svg>
+                    vast: vastgezet</span
+                  >
+                </li>
+              </ul>
+              <p class="mt-2 text-xs text-slate-600">
+                Opgepikte, afgewerkte en vastgezette taken blijven op hun plaats; het voorstel houdt
+                er rekening mee.
+              </p>
+            </details>
+          </section>
+
+          <!-- Niet ingepland -->
+          <section
+            class="mt-4 rounded-lg border border-amber-300 bg-white p-5"
+            aria-labelledby="h-niet"
+          >
+            <h2 id="h-niet" class="font-semibold">
+              Niet ingepland <span class="font-normal text-slate-500">3 taken</span>
+            </h2>
             <ul class="mt-3 divide-y divide-slate-100 text-sm">
               <li class="py-2">
-                <span class="tabular-nums text-slate-600">#1072</span> Fam. De Bie, Hoogstraten ·
-                Sarah Aerts, wo 25/11 om 11:00 · <span class="text-slate-600">ongewijzigd</span>
+                <span class="tabular-nums text-slate-600">#1089</span>
+                <span class="font-medium">Nieuwbouw Kanaalzicht, Dessel</span>
+                <span class="block text-slate-700"
+                  ><span aria-hidden="true">⚠</span> Adres niet gevonden. Blijft bij Jens Maes op do
+                  26/11 om 10:00.
+                  <a
+                    href="../taakplanning/b-taak-toegewezen.html"
+                    class="underline underline-offset-4"
+                    >Adres nakijken</a
+                  ></span
+                >
               </li>
               <li class="py-2">
-                <span class="tabular-nums text-slate-600">#1075</span> Fam. Torfs, Kasterlee · Sarah
-                Aerts, wo 25/11 om 08:30 ·
-                <span class="font-medium"
-                  ><svg
-                    aria-hidden="true"
-                    class="inline h-3.5 w-3.5 -mt-0.5"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path d="M5 9V7a5 5 0 0110 0v2h1v9H4V9h1zm2 0h6V7a3 3 0 00-6 0v2z" />
-                  </svg>
-                  vast: vastgezet</span
+                <span class="tabular-nums text-slate-600">#1078</span>
+                <span class="font-medium">Fam. Lauwers, Balen</span>
+                <span class="block text-slate-700"
+                  ><span aria-hidden="true">⚠</span> Past niet vóór 17:00 terug op het depot. Blijft
+                  bij Sarah Aerts op wo 25/11 om 15:30.</span
+                >
+              </li>
+              <li class="py-2">
+                <span class="tabular-nums text-slate-600">#1077</span>
+                <span class="font-medium">Fam. Op de Beeck, Westerlo</span>
+                <span class="block text-slate-700"
+                  ><span aria-hidden="true">⚠</span> Past niet vóór 17:00 terug op het depot. Blijft
+                  Open (nu: niet toegewezen).</span
                 >
               </li>
             </ul>
-            <p class="mt-2 text-xs text-slate-600">
-              Opgepikte, afgewerkte en vastgezette taken blijven op hun plaats; het voorstel houdt
-              er rekening mee.
-            </p>
-          </details>
-        </section>
-
-        <!-- Niet ingepland -->
-        <section
-          class="mt-4 rounded-lg border border-amber-300 bg-white p-5"
-          aria-labelledby="h-niet"
-        >
-          <h2 id="h-niet" class="font-semibold">
-            Niet ingepland <span class="font-normal text-slate-500">3 taken</span>
-          </h2>
-          <ul class="mt-3 divide-y divide-slate-100 text-sm">
-            <li class="py-2">
-              <span class="tabular-nums text-slate-600">#1089</span>
-              <span class="font-medium">Nieuwbouw Kanaalzicht, Dessel</span>
-              <span class="block text-slate-700"
-                ><span aria-hidden="true">⚠</span> Adres niet gevonden. Blijft bij Jens Maes op do
-                26/11 om 10:00.
-                <a
-                  href="../taakplanning/b-taak-toegewezen.html"
-                  class="underline underline-offset-4"
-                  >Adres nakijken</a
-                ></span
-              >
-            </li>
-            <li class="py-2">
-              <span class="tabular-nums text-slate-600">#1078</span>
-              <span class="font-medium">Fam. Lauwers, Balen</span>
-              <span class="block text-slate-700"
-                ><span aria-hidden="true">⚠</span> Past niet vóór 17:00 terug op het depot. Blijft
-                bij Jens Maes op do 26/11 om 15:30.</span
-              >
-            </li>
-            <li class="py-2">
-              <span class="tabular-nums text-slate-600">#1077</span>
-              <span class="font-medium">Fam. Op de Beeck, Westerlo</span>
-              <span class="block text-slate-700"
-                ><span aria-hidden="true">⚠</span> Past niet vóór 17:00 terug op het depot. Blijft
-                Open (nu: niet toegewezen).</span
-              >
-            </li>
-          </ul>
-        </section>
-
-        <!-- Knoppen -->
-        <div
-          class="unless-aanvaard fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white p-4 sm:static sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0"
-        >
-          <div class="flex flex-wrap justify-end gap-2 sm:justify-start">
-            <a
-              href="b-kalender.html?state=verworpen"
-              class="inline-flex h-11 items-center rounded-md border border-slate-300 bg-white px-5 text-sm font-medium hover:bg-slate-50"
-              >Verwerpen</a
-            >
-            <button
-              type="button"
-              id="btn-aanvaard"
-              class="h-11 rounded-md bg-slate-900 px-5 text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
-            >
-              Voorstel aanvaarden
-            </button>
-          </div>
+          </section>
         </div>
       </div>
     </main>
@@ -466,13 +646,456 @@
     </dialog>
 
     <script>
-      const state = (new URLSearchParams(location.search).get("state") || "")
-        .split(/[\s+]/)
-        .filter(Boolean);
+      // ---------- Toestand van de mockup ----------
+      const params = new URLSearchParams(location.search);
+      const state = (params.get("state") || "").split(/[\s+]/).filter(Boolean);
+      const has = (s) => state.includes(s);
       document.body.dataset.state = state.join(" ");
       const anders = ["berekenen", "mislukt", "geen-winst", "onbekend"];
       if (!state.some((s) => anders.includes(s))) document.body.dataset.klaar = "1";
+      const weergave = params.get("weergave") === "lijst" ? "lijst" : "kalender";
+      const view = params.get("view") === "week" ? "week" : "dag";
+      document.body.dataset.weergave = weergave;
+      const $ = (id) => document.getElementById(id);
+      const url = (wijzig) => {
+        const p = new URLSearchParams(location.search);
+        Object.entries(wijzig).forEach(([k, v]) => (v == null ? p.delete(k) : p.set(k, v)));
+        const s = p.toString();
+        return s ? "?" + s : "?";
+      };
 
+      // ---------- Kalender | Lijst ----------
+      function zetTab(el, actief, href) {
+        el.href = href;
+        if (actief) {
+          el.classList.add("bg-white", "shadow-sm");
+          el.setAttribute("aria-current", "page");
+        } else el.classList.add("text-slate-600", "hover:text-slate-900");
+      }
+      zetTab($("tab-kalender"), weergave === "kalender", url({ weergave: null }));
+      zetTab($("tab-lijst"), weergave === "lijst", url({ weergave: "lijst" }));
+      $("legende-lijst").href = url({ weergave: "lijst" });
+
+      // ---------- Het voorstel (vaste voorbeeldgegevens) ----------
+      const PX = 1.6; // pixels per minuut
+      const DAY_START = 7 * 60;
+      const DAY_END = 19 * 60;
+      const EINDUUR = 17 * 60;
+      const DAYS = ["2026-11-25", "2026-11-26"];
+      const DAGNAAM = { "2026-11-25": "wo 25/11", "2026-11-26": "do 26/11" };
+      const dag = DAYS.includes(params.get("dag")) ? params.get("dag") : DAYS[0];
+      const TECHS = [
+        { id: "kevin", naam: "Kevin Wouters", start: 450 },
+        { id: "sarah", naam: "Sarah Aerts", start: 480 },
+        { id: "jens", naam: "Jens Maes", start: 450 },
+      ];
+      const tech = (id) => TECHS.find((t) => t.id === id);
+      const h = (s) => {
+        const [a, b] = s.split(":").map(Number);
+        return a * 60 + b;
+      };
+      // soort: verplaatst | nieuw | niet | vast | ongewijzigd. rit = minuten ervoor (null = onbekend).
+      const P = (nr, techId, d, uur, duur, klant, gem, werk, soort, rit, extra = {}) => ({
+        nr,
+        tech: techId,
+        dag: d,
+        uur: h(uur),
+        duur,
+        klant,
+        gem,
+        werk,
+        soort,
+        rit,
+        ...extra,
+      });
+      const VOORSTEL = [
+        P(
+          1066,
+          "kevin",
+          "2026-11-25",
+          "09:45",
+          45,
+          "Fam. Michiels",
+          "Retie",
+          "Nazicht",
+          "verplaatst",
+          25,
+          { was: ["wo 25/11 13:00", "kevin"] },
+        ),
+        P(
+          1047,
+          "kevin",
+          "2026-11-25",
+          "11:15",
+          60,
+          "Restaurant 't Pleintje",
+          "Oud-Turnhout",
+          "Herstelling",
+          "verplaatst",
+          15,
+          { was: ["wo 25/11 10:00", "kevin"] },
+        ),
+        P(
+          1073,
+          "kevin",
+          "2026-11-25",
+          "14:15",
+          45,
+          "Fam. Van Looy",
+          "Beerse",
+          "Nazicht",
+          "verplaatst",
+          20,
+          { was: ["do 26/11 14:00", "sarah"] },
+        ),
+        P(
+          1079,
+          "kevin",
+          "2026-11-26",
+          "10:00",
+          45,
+          "Fam. Cools",
+          "Arendonk",
+          "Nazicht",
+          "verplaatst",
+          30,
+          { was: ["do 26/11 14:00", "kevin"] },
+        ),
+        P(
+          1075,
+          "sarah",
+          "2026-11-25",
+          "08:30",
+          60,
+          "Fam. Torfs",
+          "Kasterlee",
+          "Onderhoud",
+          "vast",
+          30,
+        ),
+        P(
+          1072,
+          "sarah",
+          "2026-11-25",
+          "11:00",
+          60,
+          "Fam. De Bie",
+          "Hoogstraten",
+          "Nazicht",
+          "ongewijzigd",
+          45,
+        ),
+        P(
+          1078,
+          "sarah",
+          "2026-11-25",
+          "15:30",
+          75,
+          "Fam. Lauwers",
+          "Balen",
+          "Herstelling",
+          "niet",
+          50,
+          { reden: "past niet vóór 17:00 terug op het depot" },
+        ),
+        P(
+          1049,
+          "sarah",
+          "2026-11-26",
+          "08:30",
+          90,
+          "Fam. Wuyts",
+          "Merksplas",
+          "Onderhoud",
+          "nieuw",
+          20,
+        ),
+        P(
+          1071,
+          "jens",
+          "2026-11-26",
+          "08:45",
+          45,
+          "Bloemen Lies",
+          "Geel",
+          "Herstelling",
+          "verplaatst",
+          25,
+          { was: ["wo 25/11 14:00", "jens"] },
+        ),
+        P(
+          1089,
+          "jens",
+          "2026-11-26",
+          "10:00",
+          45,
+          "Nieuwbouw Kanaalzicht",
+          "Dessel",
+          "Nazicht",
+          "niet",
+          null,
+          { reden: "adres niet gevonden" },
+        ),
+        P(
+          1070,
+          "jens",
+          "2026-11-26",
+          "11:15",
+          90,
+          "Fam. Verbist",
+          "Mol",
+          "Onderhoud",
+          "verplaatst",
+          null,
+          { was: ["do 26/11 09:00", "kevin"] },
+        ),
+      ];
+      const TERUGRIT = {
+        "kevin|2026-11-25": 10,
+        "kevin|2026-11-26": 25,
+        "sarah|2026-11-25": 40,
+        "sarah|2026-11-26": 15,
+        "jens|2026-11-26": 20,
+      };
+      const KOLOMNOOT = {
+        "sarah|2026-11-26": "open taak: reistijd apart geteld",
+      };
+
+      // ---------- Hulpfuncties ----------
+      const pad = (n) => String(n).padStart(2, "0");
+      const hhmm = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+      const duurTxt = (m) => Math.floor(m / 60) + "u" + pad(m % 60);
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const kort = (id) => {
+        const [v, a] = tech(id).naam.split(" ");
+        return v + " " + a[0] + ".";
+      };
+      const SLOT =
+        '<svg aria-hidden="true" class="inline h-3 w-3 -mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path d="M5 9V7a5 5 0 0110 0v2h1v9H4V9h1zm2 0h6V7a3 3 0 00-6 0v2z"/></svg>';
+      const STIJL = {
+        verplaatst: {
+          kader: "border-2 border-teal-600",
+          label: "verplaatst",
+          labelCls: "bg-teal-50 text-teal-900 ring-1 ring-inset ring-teal-600",
+        },
+        nieuw: {
+          kader: "border-2 border-dashed border-teal-600",
+          label: "nieuw ingepland",
+          labelCls: "bg-teal-50 text-teal-900 ring-1 ring-inset ring-teal-600",
+        },
+        niet: {
+          kader: "border-2 border-amber-500",
+          label: "niet ingepland",
+          labelCls: "bg-amber-100 text-amber-900",
+        },
+        vast: {
+          kader: "border border-slate-300 border-l-4 border-l-blue-500",
+          label: "Toegewezen",
+          labelCls: "bg-blue-100 text-blue-800",
+        },
+        ongewijzigd: {
+          kader: "border border-slate-300 border-l-4 border-l-blue-500",
+          label: "Toegewezen",
+          labelCls: "bg-blue-100 text-blue-800",
+        },
+      };
+      // De regel onder klant en gemeente: het verschil met nu, altijd in tekst.
+      function verschilTekst(t) {
+        if (t.soort === "verplaatst") return `was ${t.was[0]}, ${kort(t.was[1])}`;
+        if (t.soort === "nieuw") return "nu: niet toegewezen";
+        if (t.soort === "niet") return `⚠ ${t.reden} · blijft staan`;
+        if (t.soort === "vast") return "vast · blijft staan";
+        return "";
+      }
+      function schermlezerTekst(t) {
+        const verschil =
+          t.soort === "verplaatst"
+            ? `verplaatst, was ${t.was[0]} bij ${tech(t.was[1]).naam}`
+            : t.soort === "nieuw"
+              ? "nieuw ingepland, nu niet toegewezen"
+              : t.soort === "niet"
+                ? `niet ingepland: ${t.reden}, blijft staan`
+                : t.soort === "vast"
+                  ? "vast, blijft staan"
+                  : "blijft zoals nu";
+        const rit = t.rit == null ? "reistijd ervoor onbekend" : `${t.rit} min rijden ervoor`;
+        return `Taak ${t.nr}, ${t.klant}, ${t.gem}, ${t.werk}, ${hhmm(t.uur)} tot ${hhmm(t.uur + t.duur)}, ${verschil}, ${rit}.`;
+      }
+
+      function planKolom(techId, d) {
+        const items = VOORSTEL.filter((t) => t.tech === techId && t.dag === d).sort(
+          (a, b) => a.uur - b.uur,
+        );
+        const sleutel = techId + "|" + d;
+        let totaal = 0;
+        let onbekend = 0;
+        items.forEach((t) => (t.rit == null ? onbekend++ : (totaal += t.rit)));
+        let terug = null;
+        if (items.length) {
+          const laatste = items[items.length - 1];
+          const rit = TERUGRIT[sleutel];
+          terug = { dep: laatste.uur + laatste.duur, rit, arr: laatste.uur + laatste.duur + rit };
+          totaal += rit;
+        }
+        const telaat = terug && terug.arr > EINDUUR ? items.find((t) => t.soort === "niet") : null;
+        return { items, terug, totaal, onbekend, telaat, noot: KOLOMNOOT[sleutel] };
+      }
+
+      function kopTekst(p) {
+        if (!p.items.length) return "Geen taken in het voorstel";
+        const eerste = p.items[0];
+        const vertrek =
+          eerste.rit != null ? "vertrek " + hhmm(eerste.uur - eerste.rit) : "vertrek onbekend";
+        let rijden = duurTxt(p.totaal) + " rijden";
+        if (p.onbekend) rijden += `, ${p.onbekend} ${p.onbekend === 1 ? "rit" : "ritten"} onbekend`;
+        return `${vertrek} · terug ± ${hhmm(p.terug.arr)} · ${rijden}`;
+      }
+      function teLaatTekst(p) {
+        return p.telaat
+          ? `terug na 17:00 door #${p.telaat.nr} (niet ingepland): deze dag blijft zoals nu`
+          : "";
+      }
+
+      // ---------- Werkbalk ----------
+      const kiesTech = params.get("tech");
+      const weekTech = () => (tech(kiesTech) ? kiesTech : "kevin");
+      $("periode-titel").textContent =
+        view === "week" ? "wo 25/11 tot do 26/11/2026" : DAGNAAM[dag] + "/2026";
+      zetTab($("tab-dag"), view === "dag", url({ view: null }));
+      zetTab($("tab-week"), view === "week", url({ view: "week" }));
+      (function dagKnoppen() {
+        if (view === "week") {
+          $("dagnav").classList.add("hidden");
+          return;
+        }
+        const i = DAYS.indexOf(dag);
+        [
+          ["btn-vorige", DAYS[i - 1]],
+          ["btn-volgende", DAYS[i + 1]],
+        ].forEach(([id, doel]) => {
+          const el = $(id);
+          if (doel) el.href = url({ dag: doel });
+          else {
+            el.setAttribute("aria-disabled", "true");
+            el.classList.add("opacity-40", "pointer-events-none");
+          }
+        });
+      })();
+      (function vulFilter() {
+        const sel = $("f-tech");
+        const huidig = view === "week" ? weekTech() : kiesTech || "alle";
+        const opties = view === "week" ? [] : [["alle", "Alle techniekers van het voorstel"]];
+        TECHS.forEach((t) => opties.push([t.id, t.naam]));
+        sel.innerHTML = opties
+          .map(([v, l]) => `<option value="${v}" ${v === huidig ? "selected" : ""}>${l}</option>`)
+          .join("");
+        sel.onchange = () => (location.search = url({ tech: sel.value }).slice(1));
+      })();
+
+      function kolommen() {
+        if (view === "week")
+          return DAYS.map((d) => ({ techId: weekTech(), dag: d, titel: DAGNAAM[d] }));
+        const lijst = kiesTech && tech(kiesTech) ? [tech(kiesTech)] : TECHS;
+        return lijst.map((t) => ({ techId: t.id, dag, titel: t.naam }));
+      }
+
+      // ---------- Raster (laptop) ----------
+      function renderRaster() {
+        const hoogte = (DAY_END - DAY_START) * PX;
+        const top = (m) => (m - DAY_START) * PX;
+        let html = `<div class="w-14 shrink-0 border-r border-slate-200" aria-hidden="true"><div class="h-24 border-b border-slate-200"></div><div class="relative" style="height:${hoogte}px">`;
+        for (let m = DAY_START; m < DAY_END; m += 60)
+          html += `<span class="absolute right-2 -translate-y-1/2 text-xs tabular-nums text-slate-500" style="top:${top(m)}px">${hhmm(m)}</span>`;
+        html += `</div></div>`;
+        kolommen().forEach((c) => {
+          const p = planKolom(c.techId, c.dag);
+          const t0 = tech(c.techId);
+          const naam = `${t0.naam}, ${DAGNAAM[c.dag]}`;
+          html += `<div class="w-60 shrink-0 border-r border-slate-200 last:border-r-0">
+            <div class="h-24 border-b border-slate-200 px-3 py-2">
+              <h3 class="font-semibold text-sm truncate">${esc(c.titel)}</h3>
+              <p class="text-xs text-slate-600">${kopTekst(p)}</p>
+              ${p.noot ? `<p class="text-xs text-slate-600">${p.noot}</p>` : ""}
+              ${p.telaat ? `<p class="mt-0.5 text-xs font-medium text-amber-900"><span aria-hidden="true">⚠</span> ${teLaatTekst(p)}</p>` : ""}
+            </div>
+            <div class="relative" style="height:${hoogte}px;background-image:repeating-linear-gradient(to bottom, rgb(241 245 249) 0 1px, transparent 1px ${60 * PX}px)">
+              <div class="absolute inset-x-0 z-20 border-t border-dashed border-slate-500" style="top:${top(t0.start)}px" aria-hidden="true"><span class="absolute -top-3 left-1 rounded bg-white px-1.5 text-[11px] font-medium text-slate-700 border border-slate-300">startuur depot ${hhmm(t0.start)}</span></div>
+              <ol aria-label="${esc(naam)}, voorstel">`;
+          p.items.forEach((t) => {
+            const s = STIJL[t.soort];
+            if (t.rit != null)
+              html += `<li aria-hidden="true" class="absolute left-3 right-1 z-0 rounded-sm border stripes border-slate-300 text-[11px] leading-tight text-slate-700 px-1.5 overflow-hidden" style="top:${top(t.uur - t.rit)}px;height:${t.rit * PX}px">${t.rit} min rijden</li>`;
+            else
+              html += `<li aria-hidden="true" class="absolute left-3 right-1 z-0 rounded-sm border border-slate-300 bg-slate-100 text-[11px] text-slate-700 px-1.5 truncate" style="top:${top(t.uur) - 17}px;height:16px">reistijd onbekend</li>`;
+            const verschil = verschilTekst(t);
+            html += `<li class="absolute left-1 right-1 z-10 overflow-hidden rounded-md ${s.kader} bg-white px-2 py-1 text-[11px] leading-tight shadow-sm" style="top:${top(t.uur)}px;height:${t.duur * PX - 2}px">
+              <span class="sr-only">${esc(schermlezerTekst(t))}</span>
+              <span aria-hidden="true">
+                <span class="flex items-center justify-between gap-1"><span class="tabular-nums text-slate-600">#${t.nr} · ${hhmm(t.uur)}</span><span class="rounded-full ${s.labelCls} px-1.5 text-[10px] font-medium">${s.label}</span></span>
+                <span class="block truncate font-semibold text-slate-900">${esc(t.klant)}</span>
+                <span class="block truncate text-slate-600">${esc(t.gem)} · ${t.werk}${t.soort === "vast" ? ` · <span class="font-medium text-slate-800">${SLOT} vast</span>` : ""}</span>
+                ${verschil && t.soort !== "vast" ? `<span class="block truncate font-medium ${t.soort === "niet" ? "text-amber-900" : "text-teal-900"}">${esc(verschil)}</span>` : ""}
+              </span>
+            </li>`;
+          });
+          html += `</ol>`;
+          if (p.terug)
+            html += `<div aria-hidden="true" class="absolute left-3 right-1 rounded-sm border stripes border-slate-300 text-[11px] text-slate-700 px-1.5 overflow-hidden" style="top:${top(p.terug.dep)}px;height:${p.terug.rit * PX}px">terug naar depot, ${p.terug.rit} min</div>
+              <p class="absolute left-1 text-[11px] font-medium ${p.telaat ? "text-amber-900" : "text-slate-700"}" style="top:${top(p.terug.arr) + 2}px">aankomst depot ± ${hhmm(p.terug.arr)}${p.telaat ? " (na 17:00)" : ""}</p>`;
+          else
+            html += `<p class="absolute inset-x-0 top-40 text-center text-xs text-slate-500">Geen taken</p>`;
+          html += `</div></div>`;
+        });
+        $("raster").innerHTML = html;
+      }
+
+      // ---------- Daglijst (gsm): dagweergave per technieker, zoals B8 ----------
+      function renderDaglijst() {
+        const techId = view === "week" ? weekTech() : tech(kiesTech) ? kiesTech : "kevin";
+        const dagen = view === "week" ? DAYS : [dag];
+        let html = "";
+        dagen.forEach((d) => {
+          const p = planKolom(techId, d);
+          const t0 = tech(techId);
+          html += `<section class="mt-2 rounded-lg border border-slate-200 bg-white p-4" aria-label="${esc(t0.naam)}, ${DAGNAAM[d]}, voorstel">
+            <h2 class="font-semibold">${esc(t0.naam)} · ${DAGNAAM[d]}</h2>
+            <p class="text-sm text-slate-600">${kopTekst(p)}</p>
+            ${p.noot ? `<p class="text-sm text-slate-600">${p.noot}</p>` : ""}
+            ${p.telaat ? `<p class="text-sm font-medium text-amber-900"><span aria-hidden="true">⚠</span> ${teLaatTekst(p)}</p>` : ""}
+            <ol class="mt-3 space-y-3 text-sm">`;
+          if (p.items.length)
+            html += `<li class="text-slate-600">${hhmm(t0.start)} startuur depot</li>`;
+          p.items.forEach((t) => {
+            const s = STIJL[t.soort];
+            html +=
+              t.rit != null
+                ? `<li class="text-slate-600 pl-3 border-l-2 border-dashed border-slate-300">${hhmm(t.uur - t.rit)} vertrek, ${t.rit} min rijden</li>`
+                : `<li class="text-slate-600 pl-3 border-l-2 border-dashed border-slate-300">reistijd onbekend</li>`;
+            const verschil = verschilTekst(t);
+            html += `<li class="rounded-md ${s.kader} bg-white p-3">
+              <span class="flex justify-between gap-2"><span class="font-medium tabular-nums">${hhmm(t.uur)} tot ${hhmm(t.uur + t.duur)}</span><span class="rounded-full ${s.labelCls} px-2 text-xs font-medium">${s.label}</span></span>
+              <span class="block">#${t.nr} ${esc(t.klant)}, ${esc(t.gem)}</span>
+              <span class="block text-slate-600">${t.werk}${t.soort === "vast" ? " · vast" : ""}</span>
+              ${verschil && t.soort !== "vast" ? `<span class="block font-medium ${t.soort === "niet" ? "text-amber-900" : "text-teal-900"}">${esc(verschil)}</span>` : ""}
+            </li>`;
+          });
+          if (!p.items.length) html += `<li class="text-slate-500">Geen taken in het voorstel</li>`;
+          else
+            html += `<li class="text-slate-600">± ${hhmm(p.terug.arr)} terug op het depot (${p.terug.rit} min rijden)</li>`;
+          html += `</ol></section>`;
+        });
+        html += `<p class="mt-3 text-sm text-slate-600">Dit is het voorstel, enkel om te lezen. Alles per taak als tekst: kies Lijst bovenaan.</p>`;
+        $("daglijst").innerHTML = html;
+      }
+
+      renderRaster();
+      renderDaglijst();
+
+      // ---------- Lijstweergave: wat verandert ----------
       const rijen = [
         [
           "1066",
@@ -542,28 +1165,29 @@
           "do 26/11 · 09:00",
           "**Sarah Aerts**",
           "do 26/11 · **08:30**",
-          "nieuw toegewezen",
+          "nieuw ingepland",
         ],
       ];
       const vet = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong class="text-slate-900">$1</strong>');
-      document.getElementById("wijzigingen").innerHTML = rijen
+      $("wijzigingen").innerHTML = rijen
         .map(
           ([nr, klant, gem, nuT, nuW, vT, vW, wat]) => `<tr>
             <td class="px-5 py-3 tabular-nums text-slate-600">#${nr}</td>
             <td class="px-3 py-3"><span class="font-medium">${klant}</span><span class="block text-slate-600">${gem}</span></td>
             <td class="px-3 py-3 text-slate-700">${nuT || '<span class="italic text-slate-500">nu: niet toegewezen</span>'}<span class="block">${nuW}</span></td>
             <td class="px-3 py-3 text-slate-700">${vet(vT)}<span class="block">${vet(vW)}</span></td>
-            <td class="px-5 py-3"><span class="rounded-full ${wat === "nieuw toegewezen" ? "bg-blue-100 text-blue-800" : wat === "ander uur" ? "bg-slate-100 text-slate-700" : "bg-amber-100 text-amber-900"} px-2.5 py-0.5 text-xs font-medium">${wat}</span></td>
+            <td class="px-5 py-3"><span class="rounded-full ${wat === "nieuw ingepland" ? "bg-teal-50 text-teal-900 ring-1 ring-inset ring-teal-600" : wat === "ander uur" ? "bg-slate-100 text-slate-700" : "bg-amber-100 text-amber-900"} px-2.5 py-0.5 text-xs font-medium">${wat}</span></td>
           </tr>`,
         )
         .join("");
 
-      document.getElementById("btn-aanvaard").onclick = () => {
-        if (state.includes("vervallen") || state.includes("oud")) return;
-        document.getElementById("dlg-aanvaard").showModal();
+      // ---------- Aanvaarden ----------
+      const geblokkeerd = has("vervallen") || has("oud");
+      $("btn-aanvaard").onclick = () => {
+        if (!geblokkeerd) $("dlg-aanvaard").showModal();
       };
-      if (state.includes("vervallen") || state.includes("oud")) {
-        const b = document.getElementById("btn-aanvaard");
+      if (geblokkeerd) {
+        const b = $("btn-aanvaard");
         b.disabled = true;
         b.classList.add("opacity-50", "cursor-not-allowed");
       }
