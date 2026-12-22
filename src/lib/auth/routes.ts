@@ -93,11 +93,18 @@ export const SET_PASSWORD_RESET_PATH = `${SET_PASSWORD_PATH}?mode=${SET_PASSWORD
  * "link is no longer valid" message to visitors without one; the page decides for itself
  * what a visitor may see. `/forgot-password` is where somebody who cannot sign in asks for a link.
  */
+/**
+ * The offline shell (ADR-0013). Public: it is static, holds no data, and the service worker has to
+ * be able to show it after signing out.
+ */
+export const OFFLINE_PATH = "/offline";
+
 const PUBLIC_PATHS = [
   LOGIN_PATH,
   FORGOT_PASSWORD_PATH,
   CLEAR_SESSION_PATH,
   CONFIRM_PATH,
+  OFFLINE_PATH,
   SET_PASSWORD_PATH,
 ];
 

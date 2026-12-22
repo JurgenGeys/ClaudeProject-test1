@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase/proxy", () => ({
   updateSession: (request: NextRequest) => updateSession(request),
 }));
 
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 const request = (url: string, headers: Record<string, string> = {}) =>
   new NextRequest(url, { headers });
@@ -69,4 +69,22 @@ describe("proxy security headers", () => {
     const response = await proxy(request("https://localhost:3000/login"));
     expect(response.headers.get("Strict-Transport-Security")).toBeNull();
   });
+});
+
+describe("proxy matcher", () => {
+  const matcher = new RegExp(`^${config.matcher[0]}$`);
+
+  it.each(["/sw.js", "/manifest.webmanifest", "/apple-icon/180", "/apple-icon/512"])(
+    "skips %s, which holds nothing of a user",
+    (path) => {
+      expect(matcher.test(path)).toBe(false);
+    },
+  );
+
+  it.each(["/offline", "/my-tasks", "/sw.js/x", "/apple-icon/1800", "/tasks/manifest.webmanifest"])(
+    "still runs for %s",
+    (path) => {
+      expect(matcher.test(path)).toBe(true);
+    },
+  );
 });
