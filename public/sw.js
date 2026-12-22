@@ -50,10 +50,14 @@ async function findShellCache() {
   return undefined;
 }
 
-/** @param {string} keep */
-async function deleteOtherShells(keep) {
+/**
+ * The app has no other use for Cache Storage, so everything else goes, also a cache that is not
+ * ours.
+ * @param {string} keep
+ */
+async function deleteOtherCaches(keep) {
   for (const name of await caches.keys()) {
-    if (name.startsWith(CACHE_PREFIX) && name !== keep) await caches.delete(name);
+    if (name !== keep) await caches.delete(name);
   }
 }
 
@@ -62,7 +66,8 @@ async function deleteOtherShells(keep) {
  * always belongs to one release and is never half there.
  */
 async function buildShell() {
-  const name = `${CACHE_PREFIX}${Date.now()}`;
+  // Unique: a failed build deletes its cache, which must never be the one in use.
+  const name = `${CACHE_PREFIX}${crypto.randomUUID()}`;
   const cache = await caches.open(name);
   try {
     const shell = await download(SHELL_PATH);
@@ -73,7 +78,7 @@ async function buildShell() {
     await caches.delete(name);
     throw error;
   }
-  await deleteOtherShells(name);
+  await deleteOtherCaches(name);
 }
 
 /** One build at a time, also across an old and a new version of this worker. */
@@ -81,14 +86,24 @@ function refreshShell() {
   return navigator.locks.request("offline-shell", buildShell);
 }
 
+/**
+ * Only our own shell cache is read, never `caches.match`: that would also answer from a cache
+ * that a script on a page made, for as long as that cache exists.
+ * @param {Request} request @param {CacheQueryOptions} [options]
+ */
+async function findKept(request, options) {
+  const cache = await findShellCache();
+  return cache?.match(request, { ignoreVary: true, ...options });
+}
+
 /** @param {Request} request @param {CacheQueryOptions} [options] */
 async function cachedOrNetwork(request, options) {
-  return (await caches.match(request, { ignoreVary: true, ...options })) ?? fetch(request);
+  return (await findKept(request, options)) ?? fetch(request);
 }
 
 /** Files under /_next/static carry a hash in their name: a kept copy is always right. */
 async function staticFile(/** @type {Request} */ request) {
-  const kept = await caches.match(request, { ignoreVary: true });
+  const kept = await findKept(request);
   if (kept) return kept;
   const response = await fetch(request);
   if (isCacheable(response)) {

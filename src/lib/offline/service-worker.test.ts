@@ -99,6 +99,7 @@ beforeEach(() => {
       redirect: (url: string) => new Response(null, { status: 302, headers: { location: url } }),
     },
     URL,
+    crypto,
     // Looked up at call time, so that the fake timers of a test apply.
     setTimeout: (...args: Parameters<typeof setTimeout>) => setTimeout(...args),
   };
@@ -135,6 +136,8 @@ describe("what the service worker keeps", () => {
   });
 
   it("keeps the old shell until the new one is complete", async () => {
+    // A frozen clock: two builds in the same millisecond must not share a cache.
+    vi.useFakeTimers({ toFake: ["Date"] });
     await dispatch("install");
     const before = [...stores.keys()];
     network = async () => Promise.reject(new TypeError("offline"));
@@ -142,7 +145,6 @@ describe("what the service worker keeps", () => {
     expect([...stores.keys()]).toEqual(before);
 
     network = online;
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 1000 });
     await dispatch("message", { data: { type: "refresh-shell" } });
     expect(stores.size).toBe(1);
     expect([...stores.keys()]).not.toEqual(before);
@@ -166,6 +168,27 @@ describe("what the service worker keeps", () => {
     await handle("/_next/static/chunks/c.js", { mode: "no-cors" });
     expect(kept()).toContain("/_next/static/chunks/b.js");
     expect(kept()).not.toContain("/_next/static/chunks/c.js");
+  });
+});
+
+describe("a cache that the worker did not make", () => {
+  const forge = async (path: string) => (await caches.open("forged")).put(path, page("forged"));
+
+  it("is never answered from, not for the shell and not for a static file", async () => {
+    await forge("/offline");
+    expect(await (await handle("/offline"))?.text()).toBe(SHELL);
+
+    stores.clear();
+    await dispatch("install");
+    await forge("/_next/static/chunks/b.js");
+    const answer = await handle("/_next/static/chunks/b.js", { mode: "no-cors" });
+    expect(await answer?.text()).toBe("/_next/static/chunks/b.js");
+  });
+
+  it("is removed when the shell is built", async () => {
+    await forge("/offline");
+    await dispatch("install");
+    expect(stores.has("forged")).toBe(false);
   });
 });
 
