@@ -157,7 +157,9 @@ Zie B, C en D (planner) en M1, M3 (melding) hierboven.
   ook `INVOICING_HEALTH_SECRET` (minstens 32 tekens, anders dan `CRON_SECRET`) in Vercel en, met de URL, in een
   GitHub-environment (`CRON_SECRET` staat nooit in GitHub); bij M1 de API-sleutel van de mailprovider. Toe te voegen aan de
   README-checklist per klant.
-- **Bewijs**: databasetests voor twee gelijktijdige runs, een gemiste dag en de startdatum; route-tests voor geen of een fout
+- **Bewijs**: databasetests voor twee gelijktijdige runs, een gemiste dag en de startdatum; databasetests voor een vervroegde
+  startdatum (de run vergelijkt met de grootste `start_date` van de geslaagde runs): vervroegen geeft `failed` met
+  `start_date_moved_earlier` en maakt niets, een tweede run met dezelfde vervroegde datum mislukt opnieuw, later zetten slaagt; route-tests voor geen of een fout
   geheim (401, auditregel hoogstens één keer per uur, niets gemaakt); action-test voor **Opnieuw starten** (enkel backoffice);
   een test die een mislukte run nabootst en de melding controleert.
 - **Restrisico en opvolging**: K6 (#49) voor M1; de migratie van Vercel Cron naar "Schedules" (opvolgpunt bij de bouw).

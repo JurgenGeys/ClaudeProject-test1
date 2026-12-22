@@ -24,6 +24,7 @@
         >Variant: <a href="?" class="underline">standaard</a>
         <a href="?state=leeg" class="underline">leeg</a>
         <a href="?state=mislukt" class="underline">run mislukt</a>
+        <a href="?state=startdatum" class="underline">startdatum vervroegd</a>
         <a href="?state=uit" class="underline">nog niet ingeschakeld</a></span
       >
       <span class="text-amber-800"
@@ -126,6 +127,22 @@
           <span data-unless="mislukt">laatste run wo 13/01 om 20:03: 3 nieuwe voorstellen</span
           ><span data-when="mislukt" hidden>laatste geslaagde run di 12/01 om 20:02</span>
         </p>
+
+        <!-- Startdatum vervroegd (O-8): geen knop Opnieuw starten -->
+        <div
+          data-when="startdatum"
+          hidden
+          class="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          role="alert"
+        >
+          <p class="font-medium">
+            De startdatum van de facturatie is vervroegd. Elmija moet dit nakijken.
+          </p>
+          <p class="mt-1">
+            Tot dan worden er geen nieuwe voorstellen gemaakt. De voorstellen hieronder kan je
+            gewoon verder afhandelen.
+          </p>
+        </div>
 
         <!-- Run mislukt -->
         <div
