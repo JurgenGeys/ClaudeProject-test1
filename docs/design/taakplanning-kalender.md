@@ -49,6 +49,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | kalender 3.5 | 22/12/2026 | #259       | Herreview: grens van B11 gelijk aan §6.3 (`maxDuration` + 60 s), maandbudget als 2× het verwachte gebruik met de kost vooraf meegeteld, maximum zonder budget in OV-K1 en ADR-0012, randgeval van een dag die al te laat eindigt, OAuth met access key ID en secret, toestand "budget op" in B10.                                                                                                                                                                                        |
 | kalender 3.5 | 22/12/2026 | #259       | Feedback Jurgen 22/12/2026: voorstel op de kalender. B11 opent in een kalenderweergave (zoals B8, enkel lezen) met de labels "verplaatst" en "nieuw ingepland" in tekst en een vaste balk met aanvaarden en verwerpen; de lijst blijft als tweede weergave. Geen voor/na-schakelaar (motivatie in 3.5). Nieuw veld `travel_minutes_before` per item; voorbeeldgegevens van B11 consistent gemaakt (#1078, #1077).                                                                        |
 | kalender 3.5 | 22/12/2026 | #259       | Review van de kalender in B11: een dag met een onbekende plaats blijft zoals nu en onbekende ritten tellen aan geen kant mee (6.3, tests 5 en 6); afronding per rit; `estimated_minutes` per item en `travel_minutes_return` per dag bewaard; velden per uitkomst met check constraint; één set URL-parameters; "nieuw ingepland" overal; `scroll-padding-top` bij de vaste balk; kost P-K2 bijgesteld. Voorbeeld herrekend: 6u35 nu, 5u35 met voorstel (1u00 minder); #1077 duurt 8u00. |
+| kalender 3.5 | 22/12/2026 | #259       | Herreview: reden `address_unchecked` (adres nog niet nagekeken) in datamodel, tabel per uitkomst, check constraint (ook de toegelaten redenen per uitkomst), B10 en B11, met test (7); vaste taken op een dag die blijft staan houden `fixed`; "(do: 2 ritten onbekend)" bij Jens in B11.                                                                                                                                                                                                |
 
 ---
 
@@ -327,7 +328,7 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 - **Wat telt mee** (vaste tekst): "Taken met status Toegewezen bij de gekozen techniekers in deze periode, en open taken
   met een datum in deze periode. Die mogen naar een andere technieker of dag verschuiven. Opgepikte, afgewerkte en
   vastgezette taken blijven op hun plaats; het voorstel houdt er wel rekening mee. Taken met een adres dat niet op de
-  kaart gevonden wordt, blijven staan. De hele dag van die technieker blijft dan zoals hij is: kijk eerst het adres na
+  kaart gevonden wordt of nog niet nagekeken is, blijven staan. De hele dag van die technieker blijft dan zoals hij is: kijk eerst het adres na
   als je die dag wilt laten herplannen." (US-22 AC-2, AC-3, AC-6, AC-8; regel in hoofdstuk 6.3)
 - Knoppen: **Voorstel berekenen** (hoofdactie) en **Annuleren** (terug naar B8).
 - **Foutmeldingen** (onder het veld; samenvatting bovenaan zoals in B2):
@@ -392,20 +393,21 @@ uit het voorstel:
   onbekend"), de blokken op het voorgestelde aankomstuur, de rit terug en "aankomst depot ± 15:15". In de kolomkop:
   "vertrek 09:20 · terug ± 15:15 · 1u20 rijden". Een dag met enkel een nieuw ingeplande open taak: "open taak: reistijd
   apart geteld". Een dag met een taak waarvan het adres niet gevonden is, blijft zoals nu (hoofdstuk 6.3): "vertrek
-  onbekend · terug onbekend · 2 ritten onbekend" en "deze dag blijft zoals nu: adres van #1089 niet gevonden".
+  onbekend · terug onbekend · 2 ritten onbekend" en "deze dag blijft zoals nu: adres van #1089 niet gevonden" (of "…
+  adres van #… nog niet nagekeken"). In de lijst per technieker staat bij de reistijd "(do: 2 ritten onbekend)".
 - **Ritten en duur komen uit het bewaarde voorstel** (`travel_minutes_before` en `estimated_minutes` per item,
   `travel_minutes_return` per dag), niet uit de taak van nu: een aanvaard of verworpen voorstel blijft er later uitzien
   zoals het was.
 - **Een blok** toont zoals in B8 nummer, uur, klant, gemeente en soort werk, plus één label in tekst en, waar nodig, een
   regel met het verschil met nu:
 
-  | Taak in het voorstel                  | Label (tekst)           | Extra regel                                                                                          | Kader            |
-  | ------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- |
-  | Verschuift (uur, dag of technieker)   | "verplaatst"            | "was wo 25/11 13:00, Kevin W." (oude dag, uur en technieker)                                         | teal, doorlopend |
-  | Open taak die het voorstel toewijst   | "nieuw ingepland"       | "nu: niet toegewezen" (US-22 AC-8)                                                                   | teal, gestreept  |
-  | Niet ingepland, blijft op haar plaats | "niet ingepland"        | "⚠ adres niet gevonden · blijft staan" of "⚠ past niet vóór 17:00 terug op het depot · blijft staan" | amber            |
-  | Vastgezet, opgepikt, afgewerkt        | statuslabel zoals in B8 | slotje "vast", of "ligt vast" zoals in B8                                                            | zoals in B8      |
-  | Ongewijzigd                           | statuslabel zoals in B8 | geen                                                                                                 | zoals in B8      |
+  | Taak in het voorstel                  | Label (tekst)           | Extra regel                                                                                                                                       | Kader            |
+  | ------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+  | Verschuift (uur, dag of technieker)   | "verplaatst"            | "was wo 25/11 13:00, Kevin W." (oude dag, uur en technieker)                                                                                      | teal, doorlopend |
+  | Open taak die het voorstel toewijst   | "nieuw ingepland"       | "nu: niet toegewezen" (US-22 AC-8)                                                                                                                | teal, gestreept  |
+  | Niet ingepland, blijft op haar plaats | "niet ingepland"        | "⚠ adres niet gevonden · blijft staan", "⚠ adres nog niet nagekeken · blijft staan" of "⚠ past niet vóór 17:00 terug op het depot · blijft staan" | amber            |
+  | Vastgezet, opgepikt, afgewerkt        | statuslabel zoals in B8 | slotje "vast", of "ligt vast" zoals in B8                                                                                                         | zoals in B8      |
+  | Ongewijzigd                           | statuslabel zoals in B8 | geen                                                                                                                                              | zoals in B8      |
 
   De technieker in "was …" is ingekort tot voornaam en initiaal; de toegankelijke naam van het blok bevat de volledige
   tekst: "Taak 1066, Fam. Michiels, Retie, Nazicht, 09:45 tot 10:30, verplaatst, was wo 25/11 13:00 bij Kevin Wouters,
@@ -422,7 +424,10 @@ uit het voorstel:
 - **Niet ingepland** (US-22 AC-2, AC-7, kalender A43): een kolom rechts naast het raster (op gsm eronder), zoals in B8,
   met per taak nummer, klant, gemeente, dag, uur, duur, de reden en wat er gebeurt:
   - "Adres niet gevonden. Blijft bij Jens Maes op do 26/11 om 10:00; die dag blijft zoals nu." / bij een open taak
-    "Blijft Open." (met de link **Adres nakijken** naar B3)
+    "Blijft Open." (met de link **Adres nakijken** naar B3) (`address_not_found`)
+  - "Adres nog niet nagekeken. Blijft bij … op … om …; deze dag blijft zoals hij is." / bij een open taak "Blijft
+    Open." (`address_unchecked`: het adres kon bij het berekenen niet nagekeken worden; een nieuw voorstel probeert het
+    opnieuw)
   - "Past niet vóór 17:00 terug op het depot. Blijft bij Sarah Aerts op wo 25/11 om 15:30."
   - "Past niet vóór 17:00 terug op het depot. Blijft Open (nu: niet toegewezen)."
     Toegewezen taken uit deze lijst staan ook in het raster, op hun huidige plaats; open taken enkel hier.
@@ -665,7 +670,7 @@ erDiagram
         integer estimated_minutes "verplicht: duur van de taak bij het berekenen"
         integer travel_minutes_before "optioneel: rit naar deze taak in het voorstel; leeg = onbekend"
         proposal_item_outcome outcome "verplicht: moved, assigned, unchanged, fixed, not_planned"
-        text reason "optioneel, vaste code: address_not_found, does_not_fit, picked_up, completed, pinned"
+        text reason "optioneel, vaste code: address_not_found, address_unchecked, does_not_fit, picked_up, completed, pinned"
     }
     PLANNING_PROPOSAL_DAYS {
         uuid proposal_id PK "FK"
@@ -728,13 +733,13 @@ erDiagram
 - **Welke velden per uitkomst** (check constraint `planning_proposal_items_outcome_fields`, met een databasetest per
   uitkomst):
 
-  | `outcome`     | `current_assignee_id` | `proposed_*` (alle drie)                       | `reason`                              | Plaats in het voorstel                               |
-  | ------------- | --------------------- | ---------------------------------------------- | ------------------------------------- | ---------------------------------------------------- |
-  | `moved`       | gevuld                | gevuld, minstens één verschilt van `current_*` | leeg                                  | `proposed_*`                                         |
-  | `assigned`    | leeg (open taak)      | gevuld                                         | leeg                                  | `proposed_*`                                         |
-  | `unchanged`   | gevuld                | leeg                                           | leeg                                  | `current_*`                                          |
-  | `fixed`       | gevuld                | leeg                                           | `picked_up`, `completed` of `pinned`  | `current_*`                                          |
-  | `not_planned` | gevuld of leeg        | leeg                                           | `address_not_found` of `does_not_fit` | `current_*` (een open taak staat niet in het raster) |
+  | `outcome`     | `current_assignee_id` | `proposed_*` (alle drie)                       | `reason`                                                   | Plaats in het voorstel                               |
+  | ------------- | --------------------- | ---------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
+  | `moved`       | gevuld                | gevuld, minstens één verschilt van `current_*` | leeg                                                       | `proposed_*`                                         |
+  | `assigned`    | leeg (open taak)      | gevuld                                         | leeg                                                       | `proposed_*`                                         |
+  | `unchanged`   | gevuld                | leeg                                           | leeg                                                       | `current_*`                                          |
+  | `fixed`       | gevuld                | leeg                                           | `picked_up`, `completed` of `pinned`                       | `current_*`                                          |
+  | `not_planned` | gevuld of leeg        | leeg                                           | `address_not_found`, `address_unchecked` of `does_not_fit` | `current_*` (een open taak staat niet in het raster) |
 
   ```sql
   check (
@@ -744,13 +749,17 @@ erDiagram
     and (outcome <> 'assigned' or current_assignee_id is null)
     and (outcome not in ('moved', 'unchanged', 'fixed') or current_assignee_id is not null)
     and ((outcome in ('fixed', 'not_planned')) = (reason is not null))
+    and (outcome <> 'fixed' or reason in ('picked_up', 'completed', 'pinned'))
+    and (outcome <> 'not_planned' or reason in ('address_not_found', 'address_unchecked', 'does_not_fit'))
     and (outcome <> 'moved' or proposed_assignee_id is distinct from current_assignee_id
          or proposed_date <> current_scheduled_date or proposed_start_time <> current_start_time)
   )
   ```
 
-  Welke `reason` bij welke uitkomst hoort, staat in Zod (`proposal-rules.ts`); de constraint bewaakt enkel leeg of
-  gevuld.
+  Welke `reason` bij welke uitkomst hoort, staat zowel in Zod (`proposal-rules.ts`) als in de constraint; een
+  databasetest probeert per uitkomst een verkeerde code. `address_unchecked` betekent: het adres kon bij het berekenen
+  niet nagekeken worden (geocodeerbudget op of dienst onbereikbaar, `geo_status` bleef `pending`); `address_not_found`:
+  de dienst vond het adres niet (`not_found`). Beide gelden als onbekende plaats (regel in hoofdstuk 6.3).
 
 - **Indexen**: `technician_day_starts(day)`, `travel_time_cache(expires_at)`, `planning_proposals(status,
 requested_at)` (één berekening tegelijk, grens per dag), `planning_proposal_items(task_id)`. De kalender leest taken
@@ -886,10 +895,11 @@ met voorwaardelijke update, auditregel in dezelfde transactie, `revalidatePath`,
   dag telt mee in de totalen met zijn huidige reistijd. Test (4) controleert dat zo'n dag ongewijzigd blijft en dat de
   te late taken bij "Niet ingepland" staan.
 - **Regel: een dag met een onbekende plaats blijft zoals nu** (review #259). Heeft een technieker-dag een taak
-  waarvan het adres niet gevonden of niet gecontroleerd is, dan zijn de ritten ervoor en erna onbekend. Om nu en
-  voorstel altijd met dezelfde ritten te vergelijken, geldt:
-  - Zo'n dag blijft **precies zoals nu**: er komt geen taak bij, er gaat er geen af, en niets verschuift (de andere taken
-    van die dag krijgen `unchanged`). De planner krijgt de dag als bezette tijd, net als een vaste taak. Zo komt er
+  waarvan het adres niet gevonden (`address_not_found`) of nog niet nagekeken (`address_unchecked`) is, dan zijn de
+  ritten ervoor en erna onbekend. Om nu en voorstel altijd met dezelfde ritten te vergelijken, geldt:
+  - Zo'n dag blijft **precies zoals nu**: er komt geen taak bij, er gaat er geen af, en niets verschuift. De andere
+    taken van die dag krijgen `unchanged`; vaste taken (opgepikt, afgewerkt, vastgezet) houden `fixed` met hun eigen
+    reden. De planner krijgt de dag als bezette tijd, net als een vaste taak. Zo komt er
     nooit een taak vlak voor of na een plaats zonder gekend adres.
   - De onbekende ritten van die dag zijn dan dezelfde in nu en voorstel en tellen **aan beide kanten niet** mee. B11
     zegt dat in tekst ("De ritten van en naar #1089 (adres niet gevonden) zijn onbekend en tellen nu en in het voorstel
@@ -903,7 +913,9 @@ met voorwaardelijke update, auditregel in dezelfde transactie, `revalidatePath`,
   - **Tests** (BT-K12): (5) een dag met een taak met niet gevonden adres blijft identiek (zelfde taken, uren en
     volgorde), ook als een andere taak daar minder rijden zou geven, en zijn onbekende ritten tellen in nu en voorstel
     niet mee; (6) een voorstel waarin een dag die verandert een onbekende rit heeft, wordt `failed` en bewaart geen
-    items.
+    items; (7) is het geocodeerbudget op, dan krijgt een taak met een nog niet nagekeken adres `not_planned` met
+    `address_unchecked` (niet `address_not_found`), blijft haar dag zoals nu, en houdt een vaste taak op die dag
+    `fixed`.
 - **Afronding**: elke rit wordt één keer afgerond op hele minuten en zo bewaard (`travel_minutes_before`,
   `travel_minutes_return`). Alle totalen (per dag, per technieker, nu en voorstel) zijn de som van die afgeronde
   minuten, nooit een afzonderlijk afgerond totaal; een unit test controleert dat de som van de items gelijk is aan het
@@ -915,8 +927,8 @@ met voorwaardelijke update, auditregel in dezelfde transactie, `revalidatePath`,
     `PROPOSAL_MAX_DURATION_SECONDS` en volgt het Vercel-plan (volgens het vooronderzoek standaard 300 seconden).
   - **Totaal tijdsbudget** binnen die functie, met een deadline die elke stap meekrijgt: geocoderen van ontbrekende
     adressen hoogstens 20 seconden, de planner hoogstens 60 seconden, de ritten nu en met voorstel hoogstens 40
-    seconden; samen 120 seconden, ruim onder `maxDuration`. Is een budget op, dan stopt die stap: niet gevonden adressen
-    worden "niet ingepland" (reden: adres niet gecontroleerd), een planner zonder antwoord geeft `failed` (`timeout`),
+    seconden; samen 120 seconden, ruim onder `maxDuration`. Is een budget op, dan stopt die stap: taken waarvan het adres nog
+    niet nagekeken is, worden `not_planned` met `address_unchecked` (en hun dag blijft zoals nu), een planner zonder antwoord geeft `failed` (`timeout`),
     ritten zonder antwoord geven `failed` (de vergelijking nu en voorstel moet volledig zijn).
   - **Terugschrijven gebeurt voorwaardelijk**: items, totalen en de nieuwe status worden in één transactie bewaard met
     `update planning_proposals set status = … where id = $1 and status = 'computing'`. Raakt die 0 rijen (het
@@ -1048,7 +1060,7 @@ gebouwd criterium nog Gepland is. De laatste bouw-PR van de story haalt de laats
 | BT-K09 | Reistijd in de kalender                          | Reistijdstukken (gestreept, tekst), rit van en naar het depot, kolomkop met vertrek, terugkeer en totaal, venster Reistijd in detail, "reistijd onbekend", "depot ontbreekt" met link, storing, voorbije dagen zonder reistijd; herberekening van enkel de betrokken dagen na slepen; reistijd telt niet in uren of export.                                                                                                                                                                                                          | US-15 AC-2, AC-7, US-16 AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, US-19 AC-1 (herberekening), US-20 AC-3, US-24 AC-2 (kalender)    | unit (rekenregels, zomer- en wintertijd), e2e, axe                                                                                                                                                                                                                                                                                | BT-K06, BT-K08                         | must                         |
 | BT-K10 | Waarschuwingen overlap en niet haalbaar          | Overlap met reistijd, niet haalbaar vóór het startuur, teller in de kolomkop, opnieuw berekend na een ander startuur; nooit blokkerend.                                                                                                                                                                                                                                                                                                                                                                                              | US-18 AC-1, AC-2, AC-3, US-27 AC-3                                                                                           | unit, e2e, axe                                                                                                                                                                                                                                                                                                                    | BT-K07, BT-K09                         | must (dekt US-27 AC-3, Must) |
 | BT-K11 | Datamodel planningsvoorstel                      | Migratie `planning_proposals`, `_technicians`, `_items` (met `estimated_minutes`, `travel_minutes_before` en de check constraint per uitkomst), `_days` (met `travel_minutes_return`), enums, RLS, indexen, cascade, opschoning na 30 dagen; auditgebeurtenissen van het voorstel.                                                                                                                                                                                                                                                   | basis voor US-22, US-23                                                                                                      | db, unit                                                                                                                                                                                                                                                                                                                          | BT-K08                                 | must                         |
-| BT-K12 | Planner en regels van het voorstel               | Volgens D3 (na goedkeuring en de proef): `planner.ts` met adapter, `proposal-rules.ts` (vast, einduur, open taken, enkel gekozen techniekers en periode, nooit uitgeschakeld, bewaking AC-1, een dag met een onbekende plaats blijft zoals nu, niet ingepland met reden), reistijd nu en met voorstel uit dezelfde bron en met dezelfde afgeronde minuten per rit, zonder file-verwachting.                                                                                                                                          | US-22 AC-1, AC-2, AC-3, AC-4, AC-6, AC-7, AC-8, US-24 AC-1, AC-3                                                             | unit met vaste voorbeelden, ook de tests (1) tot (6) van hoofdstuk 6.3 (bewaking over het hele voorstel, randgeval, dag met onbekende plaats, onbekende rit in een gewijzigde dag) en de test op de afronding; db (check constraint per uitkomst); proefmeting (ADR-0012)                                                         | BT-K11, ADR-0012 D3, V27 (best vooraf) | must                         |
+| BT-K12 | Planner en regels van het voorstel               | Volgens D3 (na goedkeuring en de proef): `planner.ts` met adapter, `proposal-rules.ts` (vast, einduur, open taken, enkel gekozen techniekers en periode, nooit uitgeschakeld, bewaking AC-1, een dag met een onbekende plaats blijft zoals nu, niet ingepland met reden), reistijd nu en met voorstel uit dezelfde bron en met dezelfde afgeronde minuten per rit, zonder file-verwachting.                                                                                                                                          | US-22 AC-1, AC-2, AC-3, AC-4, AC-6, AC-7, AC-8, US-24 AC-1, AC-3                                                             | unit met vaste voorbeelden, ook de tests (1) tot (7) van hoofdstuk 6.3 (bewaking over het hele voorstel, randgeval, dag met onbekende plaats, onbekende rit in een gewijzigde dag) en de test op de afronding; db (check constraint per uitkomst); proefmeting (ADR-0012)                                                         | BT-K11, ADR-0012 D3, V27 (best vooraf) | must                         |
 | BT-K13 | B10 Automatisch plannen en achtergrond           | Scherm B10 met validatie en grenzen (één tegelijk, 3 per dag, 7 dagen, maandbudget volgens K-K7), `requestProposal`, `computeProposal` in `after()` met `maxDuration`, tijdsbudget per stap en voorwaardelijk terugschrijven, grens van "mislukt" boven `maxDuration` (unit test), toestand "wordt berekend" in B11 en melding in B8.                                                                                                                                                                                                | US-22 AC-5, KB-11                                                                                                            | unit, db (één tegelijk), e2e, axe, matrix                                                                                                                                                                                                                                                                                         | BT-K12                                 | must                         |
 | BT-K14 | B11 Voorstel bekijken, aanvaarden, verwerpen     | Scherm B11 (klaar, geen beter voorstel, mislukt, vervallen, aanvaard, verworpen): vaste balk met samenvatting en knoppen; kalenderweergave (standaard) met het gedeelde raster van B8 in leesmodus, labels "verplaatst" met "was …" en "nieuw ingepland", dag en week, technieker-filter, daglijst op gsm; lijstweergave; dialoog aanvaarden, `acceptProposal` (alles of niets, gesorteerd vergrendelen), `rejectProposal`, auditregels. Mag in twee PR's (eerst lijst en aanvaarden, dan kalender) als de PR anders te groot wordt. | US-23 AC-1, AC-2, AC-3, AC-4, US-24 AC-2, US-21 AC-2                                                                         | unit (labels, "was …"; searchparams: een technieker die niet in dit voorstel zit en een dag buiten de periode worden genegeerd), db (gelijktijdig aanvaarden en oppikken), e2e (kalender, lijst, gsm; een aanvaard voorstel toont dezelfde ritten en duur nadat een taak intussen een andere duur kreeg), axe, matrix, auditguard | BT-K13, BT-K09 (raster met ritten)     | must                         |
 | BT-K15 | End-to-end kalenderstroom en audit-voorbereiding | Playwright: taak aanmaken met standaardduur, op de kalender slepen naar een andere technieker, technieker ziet ze in Mijn taken, voorstel vragen en aanvaarden. Controle van de beveiligingschecklist en input voor de beveiligingsaudit (KB-15).                                                                                                                                                                                                                                                                                    | US-19 AC-7, US-20 AC-1, US-23 AC-2 (stroom), KB-15                                                                           | e2e                                                                                                                                                                                                                                                                                                                               | BT-K14                                 | must                         |
