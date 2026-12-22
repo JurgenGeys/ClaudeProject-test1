@@ -154,7 +154,8 @@ soort, wel in tijd (de gegevens staan er ook na het sluiten). Mitigaties blijven
   het sessiecookie, zodat het ook meegaat bij een link van buitenaf; `Max-Age` = `SESSION_COOKIE_MAX_AGE_SECONDS`).
   Het cookie wordt **eerst** gezet (`document.cookie`, synchroon), pas daarna de vlag en het wissen (in één IndexedDB-transactie).
   `src/proxy.ts` controleert dat cookie bij elk verzoek, vóór het verversen van de sessie, en **weigert dan elk verzoek behalve
-  `/auth/finish-sign-out`**: een navigatie krijgt een 303 naar die route, elk ander verzoek (RSC-ophaling en prefetch, Server
+  `/auth/finish-sign-out`**: een navigatie (ook een GET zonder `Sec-Fetch-Mode` en zonder de RSC- en action-headers, buiten
+  `/api/*`) krijgt een 303 naar die route, elk ander verzoek (RSC-ophaling en prefetch, Server
   Action, `/api/*`) een 401, en er wordt niets uitgevoerd. Next.js haalt pagina's binnen de app met `fetch` op en een Server
   Action is een POST naar de pagina-URL; enkel navigaties en `/api/*` tegenhouden zou een open tabblad nog gegevens laten ophalen
   of `completeTask` laten uitvoeren met het HttpOnly-sessiecookie. Dat vroege antwoord krijgt dezelfde CSP- en HSTS-headers als
@@ -219,8 +220,21 @@ soort, wel in tijd (de gegevens staan er ook na het sluiten). Mitigaties blijven
   - **Wat de app wel afdekt**: een link van buitenaf (markeercookie `Lax`), een open tabblad dat nog RSC ophaalt of een Server
     Action verstuurt (401 van de proxy), de terugknop (bij `pageshow` met `event.persisted` altijd herladen, ook na een afgerond
     uitloggen), een tweede tabblad (`BroadcastChannel` "signing-out"; verbinding sluiten; na de vlag schrijft de sync niets meer)
-    en een crash na het cookie of na het wissen (de schil, de provider van `(technician)` en G1 lezen eerst cookie en vlag en
-    wissen stil; `reason=signed-out` toont geen T5). Geen van die paden toont of wijzigt nog gegevens van het vorige account.
+    en een crash na het cookie of na het wissen (de schil, de provider van `(technician)` en G1 lezen eerst cookie en vlag, ook
+    bij `visibilitychange`, en wissen stil; `reason=signed-out` toont geen T5). De server toont en doet niets voor het vorige
+    account zolang het markeercookie staat. Op de gsm toont geen van die paden nog gegevens van het vorige account, **op
+    voorwaarde dat** elk wegnavigeren in het uitlogpad een volledige documentnavigatie is (`location.replace` naar
+    `/auth/finish-sign-out` of naar de schil `/offline?signed-out`), nooit `router.push`/`router.replace`, state of een
+    hash-wissel: de router-cache van Next.js houdt eerdere pagina's in het geheugen van het document, en de terugknop zou ze
+    zonder serververzoek en zonder `pageshow` terugtonen. Eén helper doet die navigatie; een test bewaakt het. Uitzondering: het
+    ene beeld van de bfcache hieronder.
+  - **Weigeren door de proxy**: een navigatie (`Sec-Fetch-Mode: navigate`, of een GET buiten `/api/*` zonder `RSC`,
+    `Next-Action` en `Next-Router-Prefetch`, voor browsers zonder `Sec-Fetch-Mode`) krijgt een 303 naar
+    `/auth/finish-sign-out`; al het overige een 401. Een 401 van de proxy is voor de gsm geen "offline": de handeling gaat niet
+    in de wachtrij.
+  - **Afronden mislukt** (vlag niet weg te halen, of het markeercookie blijft): G1 navigeert bij `reason=signed-out` nooit
+    automatisch verder (geen lus), houdt het formulier weg zolang de vlag staat en toont een melding met **Opnieuw proberen**
+    en **Bel kantoor** (ontwerp 5.9).
   - **Terugknop**: een pagina uit de bfcache kan één beeld lang zichtbaar zijn vóór ze herlaadt. Ze kan in die tijd niets ophalen
     of uitvoeren. Aanvaardbaar binnen A51.
   - T5 kan "mogelijk niet doorgestuurd" tonen voor een handeling die wel verwerkt is (het antwoord ging verloren en daarna verliep
