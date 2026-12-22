@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Te factureren · FrisAir Planning (mockup)</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
     <style>
       [hidden] {
         display: none !important;
@@ -135,7 +135,7 @@
           role="alert"
         >
           <p class="font-medium">De dagelijkse facturatie van wo 13/01 is niet gelukt.</p>
-          <p class="mt-1">Er zijn geen nieuwe voorstellen gemaakt. Elmija is verwittigd.</p>
+          <p class="mt-1">Er zijn geen nieuwe voorstellen gemaakt.</p>
           <button
             type="button"
             id="restart"
@@ -228,7 +228,7 @@
                         ><input
                           type="checkbox"
                           class="sel-concept h-4 w-4"
-                          aria-label="Selecteer voorstel V-1047, Bakkerij De Gouden Korst"
+                          aria-label="Selecteer voorstel V-1047, Bakkerij Voorbeeld"
                       /></label>
                     </td>
                     <td class="px-3 py-2">
@@ -239,7 +239,7 @@
                       >
                     </td>
                     <td class="px-3 py-2">
-                      Bakkerij De Gouden Korst<br /><span class="text-slate-600">Turnhout</span>
+                      Bakkerij Voorbeeld<br /><span class="text-slate-600">Turnhout</span>
                     </td>
                     <td class="px-3 py-2">
                       #1068 · wo 13/01<br /><span class="text-slate-600">Onderhoud</span>
@@ -256,7 +256,7 @@
                           aria-disabled="true"
                           aria-describedby="p-1048"
                           class="h-4 w-4 opacity-40"
-                          aria-label="Selecteer voorstel V-1048, Fam. Hermans"
+                          aria-label="Selecteer voorstel V-1048, Fam. Testmans"
                           onclick="return false;"
                       /></label>
                     </td>
@@ -268,7 +268,7 @@
                       >
                     </td>
                     <td class="px-3 py-2">
-                      Fam. Hermans<br /><span class="text-slate-600">Geel</span>
+                      Fam. Testmans<br /><span class="text-slate-600">Geel</span>
                     </td>
                     <td class="px-3 py-2">
                       #1069 · wo 13/01<br /><span class="text-slate-600">Herstelling</span>
@@ -292,7 +292,7 @@
                           aria-disabled="true"
                           aria-describedby="p-1049"
                           class="h-4 w-4 opacity-40"
-                          aria-label="Selecteer voorstel V-1049, Kapsalon Studio Noor"
+                          aria-label="Selecteer voorstel V-1049, Kapsalon Voorbeeld"
                           onclick="return false;"
                       /></label>
                     </td>
@@ -304,7 +304,7 @@
                       >
                     </td>
                     <td class="px-3 py-2">
-                      Kapsalon Studio Noor<br /><span class="text-slate-600">Herentals</span>
+                      Kapsalon Voorbeeld<br /><span class="text-slate-600">Herentals</span>
                     </td>
                     <td class="px-3 py-2">
                       #1070 · wo 13/01<br /><span class="text-slate-600">Nazicht</span>
@@ -363,7 +363,7 @@
                     class="font-medium underline underline-offset-4"
                     >V-1043-2</a
                   >
-                  · Fam. Jacobs, Beerse · #1062</span
+                  · Fam. Proefmans, Beerse · #1062</span
                 >
                 <span class="text-slate-600"
                   >€ 102,85 incl. btw · goedgekeurd vr 08/01 door Sofie Peeters</span
@@ -376,7 +376,7 @@
                     class="font-medium underline underline-offset-4"
                     >V-1045</a
                   >
-                  · Fam. Verlinden, Kasterlee · #1065</span
+                  · Fam. Fictief, Kasterlee · #1065</span
                 >
                 <span class="text-slate-600"
                   >€ 121,00 incl. btw · goedgekeurd ma 11/01 door Sofie Peeters</span
@@ -389,7 +389,7 @@
                     class="font-medium underline underline-offset-4"
                     >V-1046</a
                   >
-                  · Notariskantoor Lambrechts, Mol · #1066</span
+                  · Kantoor Voorbeeld, Mol · #1066</span
                 >
                 <span class="text-slate-600"
                   >€ 205,70 incl. btw · goedgekeurd ma 11/01 door Sofie Peeters</span
@@ -427,7 +427,7 @@
                           type="checkbox"
                           id="sel-1042"
                           class="h-4 w-4"
-                          aria-label="Selecteer voorstel V-1042, Brasserie 't Hoekske"
+                          aria-label="Selecteer voorstel V-1042, Brasserie Voorbeeld"
                       /></label>
                     </td>
                     <td class="px-3 py-2">
@@ -438,7 +438,7 @@
                       >
                     </td>
                     <td class="px-3 py-2">
-                      Brasserie 't Hoekske<br /><span class="text-slate-600">Retie</span>
+                      Brasserie Voorbeeld<br /><span class="text-slate-600">Retie</span>
                     </td>
                     <td class="px-3 py-2 text-right tabular-nums">€ 240,55</td>
                     <td class="px-3 py-2">
@@ -527,7 +527,7 @@
         </p>
         <div class="mt-4">
           <label for="cf-nr" class="block text-sm font-medium"
-            >V-1042 · Brasserie 't Hoekske · € 240,55</label
+            >V-1042 · Brasserie Voorbeeld · € 240,55</label
           >
           <span class="block text-xs text-slate-600" id="cf-hulp"
             >Factuurnummer in het pakket (niet verplicht)</span
@@ -589,7 +589,7 @@
         const li = document.createElement("li");
         li.className = "flex flex-wrap items-center justify-between gap-2 px-4 py-3";
         li.innerHTML =
-          '<span><a href="f-voorstel.html?nr=1047" class="font-medium underline underline-offset-4">V-1047</a> · Bakkerij De Gouden Korst, Turnhout · #1068</span><span class="text-slate-600">€ 139,15 incl. btw · goedgekeurd do 14/01 door Sofie Peeters</span>';
+          '<span><a href="f-voorstel.html?nr=1047" class="font-medium underline underline-offset-4">V-1047</a> · Bakkerij Voorbeeld, Turnhout · #1068</span><span class="text-slate-600">€ 139,15 incl. btw · goedgekeurd do 14/01 door Sofie Peeters</span>';
         document.getElementById("list-klaar").appendChild(li);
       });
       const sel1042 = document.getElementById("sel-1042");

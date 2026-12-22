@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Klant · FrisAir Planning (mockup)</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
     <style>
       [hidden] {
         display: none !important;
@@ -19,11 +19,12 @@
       ><span>Backoffice · B6 Klant, met facturatiegegevens</span>
       <a href="index.html" class="underline">Alle schermen</a>
       <span class="flex flex-wrap gap-x-3"
-        >Variant: <a href="?" class="underline">Bakkerij De Gouden Korst</a>
-        <a href="?state=noor" class="underline">Kapsalon Studio Noor (nummer ontbreekt)</a></span
+        >Variant: <a href="?" class="underline">Bakkerij Voorbeeld</a>
+        <a href="?state=noor" class="underline">Kapsalon Voorbeeld (nummer ontbreekt)</a></span
       >
       <span class="text-amber-800"
-        >Tip: vul "BE 0999.123.456" in voor de foutmelding; "BE 0999.678.931" klopt.</span
+        >Alle ondernemingsnummers hier zijn fictief. Tip: vul "BE 0000.000.000" in voor de
+        foutmelding; "BE 0000.000.691" klopt.</span
       >
     </div>
 
@@ -118,14 +119,14 @@
             <input
               id="vat"
               aria-describedby="vat-hulp vat-err"
-              placeholder="BE 0123.456.789"
+              placeholder="BE 0000.000.097"
               class="mt-1 block w-60 h-10 rounded-md border border-slate-300 px-3 text-sm placeholder:text-slate-500"
             />
             <p id="vat-hulp" class="mt-1 text-xs text-slate-600">
               Nodig om een voorstel voor een onderneming goed te keuren.
             </p>
             <p id="vat-err" hidden class="mt-1 text-sm font-medium text-red-700">
-              Dit ondernemingsnummer klopt niet. Vul het in zoals BE 0123.456.789.
+              Dit ondernemingsnummer klopt niet. Vul het in zoals BE 0000.000.097.
             </p>
           </div>
           <div class="mt-4">
@@ -201,20 +202,20 @@
     <script>
       const K = {
         standaard: {
-          name: "Bakkerij De Gouden Korst",
-          addr: "Gasthuisstraat 23, 2300 Turnhout",
-          tel: "014 41 22 87",
-          mail: "info@goudenkorst.example",
+          name: "Bakkerij Voorbeeld",
+          addr: "Voorbeeldstraat 1, 2300 Turnhout",
+          tel: "014 00 00 00",
+          mail: "info@voorbeeld.example",
           notes: "Leveringen achteraan, bel aan bij het atelier.",
           kind: "business",
-          vat: "BE 0999.123.457",
+          vat: "BE 0000.000.196",
           pkg: "40187",
           vs: [["1047", "wo 13/01/2027", "€ 139,15", "Concept", "bg-slate-100 text-slate-800"]],
         },
         noor: {
-          name: "Kapsalon Studio Noor",
-          addr: "Grote Markt 12, 2200 Herentals",
-          tel: "014 21 55 03",
+          name: "Kapsalon Voorbeeld",
+          addr: "Voorbeeldstraat 3, 2200 Herentals",
+          tel: "014 00 00 00",
           mail: "",
           notes: "",
           kind: "business",

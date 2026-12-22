@@ -28,12 +28,16 @@ deze versie.
 
 - Hosting: Vercel, functies in Frankfurt (ADR-0004). Vercel-configuratie mag in `vercel.json`, maar geen `@vercel/*`-pakketten
   zonder goedkeuring. Elke klant heeft een eigen Vercel-project en een eigen Supabase-project (ADR-0002).
-- Een functie op Vercel heeft een **tijdslimiet** (afhankelijk van het plan; de route zet `maxDuration` en de run werkt met
-  een tijdsbudget van 50 seconden en gaat de volgende keer verder).
-- Volgens het vooronderzoek (D2): Vercel Cron draait op Hobby hoogstens één keer per dag, ergens binnen het gekozen UTC-uur;
-  op Pro per minuut. Vercel probeert **niet opnieuw** bij een fout, en een taak kan **wegvallen of twee keer draaien**. Cron
-  werkt in **UTC** (België is UTC+1, in de zomer UTC+2). Vercel noemt Cron Jobs "legacy" en migreert naar "Schedules" met
-  tijdzones. Supabase Cron (`pg_cron`) draait in de database en logt elke run.
+- Een functie op Vercel heeft een **tijdslimiet**. De route zet die met `maxDuration` (route segment config van Next.js,
+  die Vercel als limiet van de functie gebruikt; de grens per plan staat in de documentatie van Vercel, niet nagegaan voor
+  ons plan). De run werkt met een tijdsbudget van 50 seconden en gaat de volgende keer verder.
+- Volgens het vooronderzoek (`docs/research/2026-12-21-facturatie-onderzoek.md`, punt D2, met als bronnen
+  vercel.com/docs/schedules/cron-jobs/usage-and-pricing, bijgewerkt 05-11-2026, en
+  vercel.com/docs/schedules/cron-jobs/manage-cron-jobs, bijgewerkt 11-12-2026): Vercel Cron draait op Hobby hoogstens één keer
+  per dag, ergens binnen het gekozen UTC-uur; op Pro per minuut. Het draait **enkel op de productie-deployment**, niet op
+  previews. Vercel probeert **niet opnieuw** bij een fout, en een taak kan **wegvallen of twee keer draaien**. Cron werkt in
+  **UTC** (België is UTC+1, in de zomer UTC+2). Volgens dezelfde bronnen noemt Vercel Cron Jobs "legacy" en migreert het naar
+  "Schedules" met tijdzones. Supabase Cron (`pg_cron`) draait in de database en logt elke run (supabase.com/docs/guides/cron).
 - Volume: een KMO van 0 tot 20 werknemers heeft enkele tot enkele tientallen afgewerkte taken per dag.
 - Eisen uit de analyse (Bijlage A, "Dagelijkse run"): enkel de geplande start of een aangemelde backoffice-gebruiker kan
   starten; geen anonieme start; geheim enkel op de server; twee runs tegelijk geven geen dubbels; een mislukking is zichtbaar
@@ -62,6 +66,11 @@ stuurt het geheim `CRON_SECRET` mee als `Authorization: Bearer …`.
 - Voordelen: enkel configuratie in `vercel.json` (binnen ADR-0004), geen pakket, geen nieuwe leverancier; draait in
   Frankfurt naast de database; het geheim per Vercel-project = per klant; eenvoudig te testen (de route is een gewone
   route handler).
+- **Uitzondering: een GET met een neveneffect.** Elders in de toepassing verandert een GET nooit gegevens. Vercel Cron stuurt
+  echter enkel een GET. Dat is hier aanvaardbaar omdat het adres zonder het geheim niets doet (401), nergens in een link of
+  pagina staat (dus geen prefetch, crawler of klik), en de run idempotent is (twee keer lopen maakt geen dubbels).
+- Cron draait enkel op productie: op een preview start niets vanzelf; testen gebeurt met **Opnieuw starten** of in de
+  route-tests.
 - Nadelen: geen nieuwe poging bij een fout, en een run kan wegvallen (opgevangen door het inhalen en de melding na 26 uur);
   het uur is in UTC (een uur verschil tussen zomer en winter; of de klant dat erg vindt: V80); op Hobby ergens binnen het uur
   (commercieel gebruik vraagt toch Pro, ADR-0004); de migratie naar "Schedules" moet later gevolgd worden.
@@ -95,8 +104,9 @@ Zoals de opschoning van het auditlogboek (ADR-0007), in `after()`.
   pakket). Kan pas als K6 beslist is: nieuwe leverancier, verwerkersovereenkomst, API-sleutel per klant als omgevingsvariabele.
   Inhoud: enkel "de dagelijkse facturatie van <klant> is mislukt op <datum>, soort fout <vaste waarde>", geen klantgegevens.
 - **M2. Dagelijkse bewaking in GitHub Actions** (aanbevolen tot M1 kan): een geplande workflow, een uur na de run, vraagt per
-  klant `GET /api/cron/daily-invoicing/health` op (met hetzelfde geheim) en faalt als de laatste run mislukte of ouder is
-  dan 26 uur. GitHub mailt Jurgen bij een mislukte workflow. Het antwoord bevat enkel `ok` of een vaste foutcode. Vraagt een
+  klant `GET /api/cron/daily-invoicing/health` op en faalt als de laatste run mislukte, vastliep of ouder is dan 26 uur. Dat
+  adres vraagt een **eigen geheim** `INVOICING_HEALTH_SECRET` dat **enkel lezen** toelaat; het is **niet** `CRON_SECRET`, zodat
+  wie de bewaking kan lezen (de GitHub-environment) de run niet kan starten. Zonder of met een fout geheim: 401 zonder inhoud. GitHub mailt Jurgen bij een mislukte workflow. Het antwoord bevat enkel `ok` of een vaste foutcode. Vraagt een
   wijziging van de CI-configuratie (goedkeuring Jurgen) en een environment per klant. Vangt ook een weggevallen Vercel-run op.
 - **M3. Geen e-mail**, enkel de melding in de toepassing en de Vercel-logs. Wijkt af van A89 en US-66 AC-6; enkel als Jurgen
   dat zo aanvaardt.
@@ -123,8 +133,9 @@ Zie B, C en D (planner) en M1, M3 (melding) hierboven.
 - Positief: geen nieuw pakket; de run is veilig bij overslaan en dubbel lopen; de backoffice ziet altijd of de facturatie
   gelopen is; Jurgen krijgt een melding zonder nieuwe leverancier.
 - Negatief / risico's: Vercel probeert niet opnieuw (opgevangen door inhalen, melding en **Opnieuw starten**); UTC-uur
-  verschuift een uur met zomer- en wintertijd; M2 maakt de bewaking afhankelijk van GitHub Actions; per klant twee geheimen
-  (Vercel en GitHub-environment) die gelijk moeten zijn.
+  verschuift een uur met zomer- en wintertijd; M2 maakt de bewaking afhankelijk van GitHub Actions; per klant een extra
+  geheim (`INVOICING_HEALTH_SECRET`) dat in Vercel en in de GitHub-environment gelijk moet zijn; de uitzondering "GET met
+  neveneffect" voor het startadres.
 - Wat agents hierdoor wel en niet mogen doen: de planner enkel in `vercel.json` (geen `@vercel/*`-pakket); de workflow voor
   M2 en elke wijziging van CI-configuratie enkel na goedkeuring van Jurgen; `CRON_SECRET` nooit in code, logs, URL's of een
   `NEXT_PUBLIC_`-variabele; niets uit de facturatietabellen wissen zonder nieuwe beslissing.
@@ -143,7 +154,8 @@ Zie B, C en D (planner) en M1, M3 (melding) hierboven.
 - **Lekken**: het startadres antwoordt 401 zonder inhoud; het geheim komt nooit in een URL (enkel in een header), log of
   melding; foutcodes zijn vaste waarden.
 - **Instellingen buiten de repository**: per klant `CRON_SECRET` (minstens 32 tekens) en `INVOICING_START_DATE` in Vercel; bij M2
-  dezelfde `CRON_SECRET` en de URL in een GitHub-environment; bij M1 de API-sleutel van de mailprovider. Toe te voegen aan de
+  ook `INVOICING_HEALTH_SECRET` (minstens 32 tekens, anders dan `CRON_SECRET`) in Vercel en, met de URL, in een
+  GitHub-environment (`CRON_SECRET` staat nooit in GitHub); bij M1 de API-sleutel van de mailprovider. Toe te voegen aan de
   README-checklist per klant.
 - **Bewijs**: databasetests voor twee gelijktijdige runs, een gemiste dag en de startdatum; route-tests voor geen of een fout
   geheim (401, auditregel hoogstens één keer per uur, niets gemaakt); action-test voor **Opnieuw starten** (enkel backoffice);
