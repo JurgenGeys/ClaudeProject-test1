@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depot en startuur · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body [class*="when-"] {
+        display: none;
+      }
+      body[data-state~="geen-depot"] .when-geen-depot,
+      body[data-state~="fout"] .when-fout,
+      body[data-state~="niet-gevonden"] .when-niet-gevonden,
+      body[data-state~="bewaard"] .when-bewaard,
+      body[data-state~="gewijzigd"] .when-gewijzigd {
+        display: revert;
+      }
+      body[data-state~="geen-depot"] .unless-geen-depot {
+        display: none;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Backoffice · B9 Depot en startuur · Gepland (#249)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">ingesteld</a>
+        <a href="?state=geen-depot" class="underline">depot nog niet ingesteld</a>
+        <a href="?state=bewaard" class="underline">na bewaren</a>
+        <a href="?state=niet-gevonden" class="underline">adres niet gevonden</a>
+        <a href="?state=fout" class="underline">foutmeldingen</a>
+        <a href="?state=gewijzigd" class="underline">intussen gewijzigd</a></span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="../taakplanning/b-taken.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a href="b-kalender.html" aria-current="page" class="rounded-md bg-slate-100 px-3 py-2"
+            >Taken</a
+          >
+          <a
+            href="../taakplanning/b-klanten.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-6">
+      <a href="b-kalender.html" class="text-sm text-slate-700 underline-offset-4 hover:underline"
+        >← Kalender</a
+      >
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight">Depot en startuur</h1>
+      <p class="mt-1 text-sm text-slate-600">
+        De kalender en automatisch plannen rekenen hiermee de ritten van en naar het depot.
+      </p>
+
+      <div class="mt-4 space-y-2">
+        <div class="when-bewaard">
+          <div
+            role="status"
+            class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+          >
+            Depot bewaard. Startuur bewaard voor 2 techniekers.
+          </div>
+        </div>
+        <div class="when-niet-gevonden">
+          <div
+            role="status"
+            class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            Depot bewaard, maar we vinden dit adres niet op de kaart. Kijk het na: zonder gevonden
+            adres kunnen we de rit van en naar het depot niet berekenen.
+          </div>
+        </div>
+        <div class="when-gewijzigd">
+          <div
+            role="alert"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            Deze instellingen zijn intussen gewijzigd. Bekijk ze opnieuw.
+            <a
+              href="?"
+              class="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 font-medium text-slate-900 hover:bg-slate-50"
+              >Pagina herladen</a
+            >
+          </div>
+        </div>
+        <div class="when-geen-depot">
+          <div
+            role="status"
+            class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            Stel het adres van het depot in. Zonder dat adres kan de kalender de rit van en naar het
+            depot niet berekenen.
+          </div>
+        </div>
+        <div class="when-fout">
+          <div
+            role="alert"
+            tabindex="-1"
+            class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            <p class="font-medium">Er is niets bewaard. Kijk de 3 gemarkeerde velden na.</p>
+          </div>
+        </div>
+      </div>
+
+      <form
+        class="mt-6 space-y-6"
+        onsubmit="
+          location.search = '?state=bewaard';
+          return false;
+        "
+      >
+        <section class="rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-depot">
+          <h2 id="h-depot" class="text-lg font-semibold">Depot</h2>
+          <p class="mt-1 text-sm text-slate-600">
+            Hier vertrekken de techniekers 's morgens en komen ze 's avonds terug.
+          </p>
+          <div class="mt-3 grid gap-4 sm:grid-cols-[1fr_8rem_1fr]">
+            <div class="sm:col-span-3">
+              <label for="straat" class="block text-sm font-medium"
+                >Straat en nummer <span class="text-red-700" aria-hidden="true">*</span></label
+              >
+              <input
+                id="straat"
+                required
+                aria-describedby="straat-fout"
+                class="depot-veld mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                data-waarde="Industriepark 7"
+              />
+              <p id="straat-fout" class="when-fout mt-1 text-sm font-medium text-red-700">
+                Vul de straat en het huisnummer in.
+              </p>
+            </div>
+            <div>
+              <label for="pc" class="block text-sm font-medium"
+                >Postcode <span class="text-red-700" aria-hidden="true">*</span></label
+              >
+              <input
+                id="pc"
+                required
+                inputmode="numeric"
+                maxlength="4"
+                aria-describedby="pc-fout"
+                class="depot-veld mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                data-waarde="2300"
+              />
+              <p id="pc-fout" class="when-fout mt-1 text-sm font-medium text-red-700">
+                Vul een geldige postcode in (4 cijfers).
+              </p>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="gem" class="block text-sm font-medium"
+                >Gemeente <span class="text-red-700" aria-hidden="true">*</span></label
+              >
+              <input
+                id="gem"
+                required
+                class="depot-veld mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                data-waarde="Turnhout"
+              />
+            </div>
+          </div>
+          <p class="mt-3 text-xs text-slate-600">
+            Is dit ook een thuisadres? Dan geldt het als persoonsgegeven; het wordt enkel gebruikt
+            om rijtijden te berekenen.
+          </p>
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-start">
+          <h2 id="h-start" class="text-lg font-semibold">Startuur per technieker</h2>
+          <p class="mt-1 text-sm text-slate-600">
+            Het startuur is het vroegste moment waarop de technieker op het depot vertrekt. De
+            kalender waarschuwt als een rit vroeger zou moeten vertrekken. Een afwijking voor één
+            dag stel je in op de kalender, met een klik op "startuur depot".
+          </p>
+          <div class="mt-4 overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead
+                class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"
+              >
+                <tr>
+                  <th scope="col" class="py-2 pr-4 font-medium">Technieker</th>
+                  <th scope="col" class="py-2 pr-4 font-medium">Standaard startuur</th>
+                  <th scope="col" class="py-2 font-medium">Afwijkingen</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100" id="rijen"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-5 text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
+          >
+            Bewaren
+          </button>
+          <a
+            href="b-kalender.html"
+            class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-5 text-sm font-medium hover:bg-slate-50"
+            >Terug naar de kalender</a
+          >
+        </div>
+        <p class="text-xs text-slate-600">
+          In de toepassing bewaart elk blok apart ("Depot bewaren", "Startuur bewaren"); in de
+          mockup is dat één knop.
+        </p>
+      </form>
+    </main>
+
+    <script>
+      const state = (new URLSearchParams(location.search).get("state") || "")
+        .split(/[\s+]/)
+        .filter(Boolean);
+      document.body.dataset.state = state.join(" ");
+      const geenDepot = state.includes("geen-depot");
+      const fout = state.includes("fout");
+      document.querySelectorAll(".depot-veld").forEach((v) => {
+        if (!geenDepot) v.value = v.dataset.waarde;
+      });
+      if (fout) {
+        document.getElementById("straat").value = "";
+        document.getElementById("pc").value = "230";
+        document.getElementById("straat").setAttribute("aria-invalid", "true");
+        document.getElementById("pc").setAttribute("aria-invalid", "true");
+      }
+      const techs = [
+        ["Bram Claes", "08:00", ""],
+        [
+          "Dries Vermeulen",
+          "07:30",
+          '<a class="underline underline-offset-4" href="b-kalender.html">ma 23/11: 13:00</a>',
+        ],
+        ["Jens Maes", "07:30", ""],
+        ["Kevin Wouters", "07:30", ""],
+        ["Lotte Janssens", "", ""],
+        ["Sarah Aerts", "08:00", ""],
+        ["Yana Willems (uitgenodigd)", "", ""],
+      ];
+      document.getElementById("rijen").innerHTML = techs
+        .map(([naam, uur, afw], i) => {
+          const leeg = !uur;
+          const fouteRij = fout && i === 2;
+          return `<tr>
+            <th scope="row" class="py-3 pr-4 font-medium">${naam}</th>
+            <td class="py-3 pr-4">
+              <label class="sr-only" for="uur-${i}">Standaard startuur van ${naam}</label>
+              <input id="uur-${i}" type="time" step="900" value="${fouteRij ? "07:40" : uur}" ${fouteRij ? 'aria-invalid="true" aria-describedby="uur-fout-' + i + '"' : leeg ? 'aria-describedby="uur-leeg-' + i + '"' : ""} class="h-10 w-32 rounded-md border ${fouteRij ? "border-red-500" : "border-slate-300"} px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              ${fouteRij ? `<p id="uur-fout-${i}" class="mt-1 text-sm font-medium text-red-700">Kies een uur per kwartier, bv. 07:30.</p>` : ""}
+              ${leeg ? `<p id="uur-leeg-${i}" class="mt-1 text-xs text-slate-600">Nog niet ingesteld: deze technieker kan niet mee in een automatisch voorstel.</p>` : ""}
+            </td>
+            <td class="py-3 text-slate-700">${afw || '<span class="text-slate-500">geen</span>'}</td>
+          </tr>`;
+        })
+        .join("");
+    </script>
+  </body>
+</html>

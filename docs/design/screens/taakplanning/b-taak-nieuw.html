@@ -27,7 +27,10 @@
         >Variant: <a href="?" class="underline">leeg formulier</a>
         <a href="?state=fout" class="underline">foutmeldingen</a></span
       >
-      <span class="text-amber-800">Typ "bak" in het klantveld, of kies "+ Nieuwe klant".</span>
+      <span class="text-amber-800"
+        >Typ "bak" in het klantveld, of kies "+ Nieuwe klant". Gepland (#249): geschatte duur
+        verplicht, standaard 0u45.</span
+      >
     </div>
 
     <header class="bg-white border-b border-slate-200">
@@ -342,17 +345,28 @@
                 type="time"
                 step="900"
                 required
+                aria-describedby="uur-hulp"
                 class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
               />
+              <!-- Gepland (#249): hulptekst, het uur is het aankomstuur (A25) -->
+              <p id="uur-hulp" class="mt-1 text-xs text-slate-600">
+                Het uur waarop de technieker bij de klant aankomt.
+              </p>
             </div>
             <div>
-              <label for="duur" class="block text-sm font-medium">Geschatte duur</label>
+              <!-- Gepland (#249): duur verplicht, standaard 0u45 (US-01 AC-3, AC-6) -->
+              <label for="duur" class="block text-sm font-medium"
+                >Geschatte duur <span class="text-red-700" aria-hidden="true">*</span></label
+              >
               <select
                 id="duur"
+                required
+                aria-describedby="duur-hulp"
                 class="mt-1 block w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
-              >
-                <option value="">Niet ingevuld</option>
-              </select>
+              ></select>
+              <p id="duur-hulp" class="mt-1 text-xs text-slate-600">
+                Standaard 0u45. Hoe lang de technieker ongeveer bij de klant is, zonder de rit.
+              </p>
             </div>
             <div class="sm:col-span-3">
               <label for="tech" class="block text-sm font-medium">Technieker</label>
@@ -399,6 +413,7 @@
         const o = document.createElement("option");
         o.value = m;
         o.textContent = Math.floor(m / 60) + "u" + String(m % 60).padStart(2, "0");
+        if (m === 45) o.selected = true;
         duur.appendChild(o);
       }
       $("klant-zoek").oninput = (e) => {

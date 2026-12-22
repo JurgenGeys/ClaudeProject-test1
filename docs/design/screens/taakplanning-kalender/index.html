@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prototype kalenderplanning · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <main class="max-w-5xl mx-auto px-4 py-10">
+      <p
+        class="text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 inline-block"
+      >
+        Mockups: klikbaar ontwerp, geen werkende toepassing. Gegevens zijn verzonnen. Alles hier is
+        Gepland (#249), nog niet gebouwd.
+      </p>
+      <h1 class="mt-4 text-3xl font-semibold tracking-tight">
+        Kalenderplanning, slepen en automatische planning
+      </h1>
+      <p class="mt-2 text-slate-600 max-w-2xl">
+        Voor FrisAir Koeltechniek in Turnhout. Kantoor ziet de taken van elke technieker als blokken
+        op een kalender, met de rit ernaartoe. Taken verplaats je door te slepen. "Automatisch
+        plannen" stelt een planning voor met minder rijden; er verandert niets tot kantoor het
+        voorstel aanvaardt.
+      </p>
+
+      <section class="mt-8 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 class="text-lg font-semibold">Zo klik je erdoor</h2>
+        <ol class="mt-3 list-decimal pl-5 space-y-2 text-slate-700 text-sm">
+          <li>
+            Open de <a class="underline underline-offset-4" href="b-kalender.html">kalender</a> (ma
+            23/11, vandaag). Kijk naar de kolom van <strong>Jens Maes</strong> (overlap: te weinig
+            tijd voor de rit) en <strong>Dries Vermeulen</strong> (vertrekt vandaag pas om 13:00: de
+            eerste taak is niet haalbaar).
+          </li>
+          <li>
+            <strong>Sleep</strong> taak #1043 (Fam. Van Dyck) van Kevin naar Sarah, of naar een
+            ander uur. Kijk naar de melding met <strong>Ongedaan maken</strong>. Probeer ook #1042
+            (opgepikt): die ligt vast.
+          </li>
+          <li>
+            Sleep een taak uit <strong>Niet ingepland</strong> (rechts) op een technieker: ze wordt
+            toegewezen.
+          </li>
+          <li>
+            Klik op <strong>startuur depot</strong> in een kolom om het startuur voor één dag te
+            wijzigen, of op een <strong>gestreepte rit</strong> om te zien van waar naar waar en
+            voor welk vertrekuur.
+          </li>
+          <li>
+            <a class="underline underline-offset-4" href="b-automatisch-plannen.html"
+              >Automatisch plannen</a
+            >
+            → Voorstel berekenen →
+            <a class="underline underline-offset-4" href="b-voorstel.html">het voorstel</a> →
+            Voorstel aanvaarden.
+          </li>
+        </ol>
+        <p class="mt-3 text-sm text-slate-600">
+          Bovenaan elk scherm staat een gele mockupbalk. Daarmee schakel je tussen varianten, zoals
+          een foutmelding, een storing of de lege toestand. Slepen werkt in de mockup enkel met de
+          muis op een laptop; in de toepassing kan het ook met het toetsenbord, en zonder slepen via
+          de taak (Bewerken).
+        </p>
+      </section>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-2">
+        <section class="rounded-lg border border-slate-200 bg-white p-5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-lg font-semibold">Nieuwe schermen</h2>
+            <span class="rounded-full bg-violet-100 text-violet-800 px-2 py-0.5 text-xs font-medium"
+              >Backoffice en zaakvoerder</span
+            >
+          </div>
+          <ul class="mt-4 space-y-3 text-sm">
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-kalender.html"
+                >B8 Kalender: dag</a
+              ><br /><span class="text-slate-600"
+                >Kolom per technieker, rit en duur, startuur en terug op het depot, waarschuwingen,
+                niet ingepland, slepen</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-kalender.html?view=week"
+                >B8 Kalender: week</a
+              ><br /><span class="text-slate-600"
+                >Eén technieker, maandag tot vrijdag; sleep naar een andere dag</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-kalender.html?state=stap1"
+                >B8 Kalender in stap 1</a
+              ><br /><span class="text-slate-600">Eerste bouwstap: nog zonder reistijd</span>
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-kalender.html"
+                >B8 Kalender op gsm</a
+              ><br /><span class="text-slate-600"
+                >Maak het venster smal: een daglijst per technieker, zonder slepen</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-depot-startuur.html"
+                >B9 Depot en startuur</a
+              ><br /><span class="text-slate-600"
+                >Adres van het depot, standaard startuur per technieker</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-automatisch-plannen.html"
+                >B10 Automatisch plannen</a
+              ><br /><span class="text-slate-600">Periode, techniekers, einduur</span>
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-voorstel.html"
+                >B11 Planningsvoorstel</a
+              ><br /><span class="text-slate-600"
+                >Het voorstel op de kalender (of als lijst), reistijd voor en na, niet ingepland,
+                aanvaarden of verwerpen</span
+              >
+            </li>
+          </ul>
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5">
+          <h2 class="text-lg font-semibold">Bestaande schermen die veranderen</h2>
+          <ul class="mt-4 space-y-3 text-sm">
+            <li>
+              <a
+                class="font-medium underline underline-offset-4"
+                href="../taakplanning/b-taken.html"
+                >B1 Takenoverzicht</a
+              ><br /><span class="text-slate-600">Schakelaar Lijst / Kalender</span>
+            </li>
+            <li>
+              <a
+                class="font-medium underline underline-offset-4"
+                href="../taakplanning/b-taak-nieuw.html"
+                >B2 Nieuwe taak</a
+              ><br /><span class="text-slate-600">Geschatte duur verplicht, standaard 0u45</span>
+            </li>
+            <li>
+              <a
+                class="font-medium underline underline-offset-4"
+                href="../taakplanning/b-taak-toegewezen.html?state=bewaard+adres"
+                >B3 Taak: adres niet gevonden</a
+              ><br /><span class="text-slate-600"
+                >Bewaard, met de vraag het adres na te kijken</span
+              >
+            </li>
+            <li>
+              <a
+                class="font-medium underline underline-offset-4"
+                href="../taakplanning/b-taak-toegewezen.html?state=vast"
+                >B3 Taak: vastgezet</a
+              ><br /><span class="text-slate-600">Could: automatisch plannen laat ze staan</span>
+            </li>
+          </ul>
+          <h2 class="mt-6 text-lg font-semibold">Technieker (gsm)</h2>
+          <p class="mt-2 text-sm text-slate-600">
+            Verandert niet. De technieker ziet in
+            <a class="underline underline-offset-4" href="../taakplanning/t-mijn-taken.html"
+              >Mijn taken</a
+            >
+            de nieuwe datum en het nieuwe uur van een verplaatste taak. Hij krijgt geen melding;
+            voor een taak van vandaag laat kantoor het hem weten.
+          </p>
+        </section>
+      </div>
+
+      <section class="mt-8 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 class="text-lg font-semibold">Hoe lees je een blok?</h2>
+        <ul class="mt-3 space-y-1 text-sm text-slate-700">
+          <li>
+            Het blok begint op het uur waarop de technieker bij de klant <strong>aankomt</strong>.
+          </li>
+          <li>
+            Het gestreepte stuk erboven is de <strong>rit</strong> ernaartoe, met de verwachte
+            drukte op dat uur.
+          </li>
+          <li>De lijn "startuur depot" is het vroegste vertrek van de technieker.</li>
+          <li>Rood met ⚠ is een waarschuwing; die blokkeert niets.</li>
+          <li>
+            "ligt vast": opgepikt of afgewerkt. "vast" met een slotje: vastgezet door kantoor.
+          </li>
+        </ul>
+        <p class="mt-3 text-sm text-slate-600">
+          Het ontwerp staat in
+          <code class="rounded bg-slate-100 px-1">docs/design/taakplanning-kalender.md</code>, de
+          keuzes in
+          <code class="rounded bg-slate-100 px-1">docs/adr/0012-routeplanning-en-kalender.md</code>.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
