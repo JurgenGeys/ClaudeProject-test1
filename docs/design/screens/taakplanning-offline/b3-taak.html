@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taak · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Backoffice · B3 Taak (offline afmelding)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant:
+        <a href="?" class="underline">niet aanvaard: aan collega gegeven</a>
+        <a href="?state=geannuleerd" class="underline">niet aanvaard: geannuleerd</a>
+        <a href="?state=opgepikt-collega" class="underline">overnemen niet mogelijk</a>
+        <a href="?state=fout" class="underline">afwijzen zonder reden</a>
+        <a href="?state=overgenomen" class="underline">na overnemen</a>
+        <a href="?state=afgewezen" class="underline">na afwijzen</a>
+        <a href="?state=offline-aanvaard" class="underline">offline afgemeld en aanvaard</a>
+      </span>
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b1-taken.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a href="b1-taken.html" aria-current="page" class="rounded-md bg-slate-100 px-3 py-2"
+            >Taken</a
+          >
+          <a
+            href="../taakplanning/b-klanten.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50"
+            >Techniekers</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <div
+        data-when="overgenomen"
+        hidden
+        role="status"
+        class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      >
+        De uren van Kevin Wouters zijn overgenomen. De taak staat op Afgewerkt.
+      </div>
+      <div
+        data-when="afgewezen"
+        hidden
+        role="status"
+        class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      >
+        De afmelding van Kevin Wouters is afgewezen.
+      </div>
+
+      <a href="b1-taken.html" class="text-sm text-slate-700 underline-offset-4 hover:underline"
+        >← Taken</a
+      >
+
+      <!-- Kop per variant -->
+      <div class="mt-2">
+        <div data-when="standaard opgepikt-collega fout afgewezen" hidden>
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              data-unless="opgepikt-collega"
+              class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
+              >Toegewezen</span
+            >
+            <span
+              data-when="opgepikt-collega"
+              hidden
+              class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-xs font-medium"
+              >Opgepikt</span
+            >
+            <span class="text-sm text-slate-600">Taak #1048</span>
+          </div>
+          <h1 class="mt-2 text-2xl font-semibold tracking-tight">Brasserie De Kroon</h1>
+          <p class="mt-1 text-slate-700">
+            <span class="font-medium text-slate-900">Herstelling</span> · ma 23/11/2026 om 10:30 ·
+            technieker Sarah Janssens
+          </p>
+        </div>
+        <div data-when="overgenomen" hidden>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-green-100 text-green-800 px-2.5 py-0.5 text-xs font-medium"
+              >Afgewerkt</span
+            >
+            <span class="text-sm text-slate-600">Taak #1048</span>
+          </div>
+          <h1 class="mt-2 text-2xl font-semibold tracking-tight">Brasserie De Kroon</h1>
+          <p class="mt-1 text-slate-700">
+            <span class="font-medium text-slate-900">Herstelling</span> · ma 23/11/2026 om 10:30 ·
+            technieker Kevin Wouters
+          </p>
+        </div>
+        <div data-when="geannuleerd" hidden>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-red-100 text-red-800 px-2.5 py-0.5 text-xs font-medium"
+              >Geannuleerd</span
+            >
+            <span class="text-sm text-slate-600">Taak #1039</span>
+          </div>
+          <h1 class="mt-2 text-2xl font-semibold tracking-tight">Fam. Peeters-Smets</h1>
+          <p class="mt-1 text-slate-700">
+            <span class="font-medium text-slate-900">Nazicht</span> · ma 23/11/2026 om 09:00 ·
+            technieker Bram Claes
+          </p>
+        </div>
+        <div data-when="offline-aanvaard" hidden>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-green-100 text-green-800 px-2.5 py-0.5 text-xs font-medium"
+              >Afgewerkt</span
+            >
+            <span class="text-sm text-slate-600">Taak #1042</span>
+          </div>
+          <h1 class="mt-2 text-2xl font-semibold tracking-tight">Bakkerij De Gouden Korst</h1>
+          <p class="mt-1 text-slate-700">
+            <span class="font-medium text-slate-900">Onderhoud</span> · ma 23/11/2026 om 08:00 ·
+            technieker Kevin Wouters
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
+        <div class="space-y-4">
+          <!-- Blok geweigerde afmelding (US-47 AC-4) -->
+          <section
+            data-when="standaard geannuleerd opgepikt-collega fout"
+            hidden
+            aria-labelledby="h-rej"
+            class="rounded-lg border-2 border-amber-400 bg-amber-50 p-5"
+          >
+            <h2 id="h-rej" class="font-semibold text-amber-950">Offline afmelding niet aanvaard</h2>
+            <p class="mt-1 text-sm text-amber-950" data-unless="geannuleerd">
+              Kevin Wouters meldde deze taak offline af, maar de taak was intussen aan Sarah
+              Janssens gegeven. Beslis wat er met zijn uren gebeurt.
+            </p>
+            <p class="mt-1 text-sm text-amber-950" data-when="geannuleerd" hidden>
+              Bram Claes meldde deze taak offline af, maar de taak was intussen geannuleerd. Er kan
+              werk gedaan zijn dat gefactureerd moet worden. Beslis wat er met zijn uren gebeurt.
+            </p>
+            <dl class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2 text-sm">
+              <div>
+                <dt class="text-slate-600">Gewerkte uren</dt>
+                <dd class="text-2xl font-semibold" data-unless="geannuleerd">1u15</dd>
+                <dd class="text-2xl font-semibold" data-when="geannuleerd" hidden>0u45</dd>
+              </div>
+              <div>
+                <dt class="text-slate-600">Reden</dt>
+                <dd class="font-medium" data-unless="geannuleerd">Aan een collega gegeven</dd>
+                <dd class="font-medium" data-when="geannuleerd" hidden>Geannuleerd</dd>
+              </div>
+              <div>
+                <dt class="text-slate-600">Afgemeld op de gsm</dt>
+                <dd>ma 23/11 om 11:47</dd>
+              </div>
+              <div>
+                <dt class="text-slate-600">Ontvangen</dt>
+                <dd>ma 23/11 om 14:02</dd>
+              </div>
+              <div class="sm:col-span-2">
+                <dt class="text-slate-600">Notities</dt>
+                <dd data-unless="geannuleerd">
+                  Ventilator verdamper vervangen, koelcel weer op 3 °C.
+                </dd>
+                <dd data-when="geannuleerd" hidden>
+                  Klant was thuis, toestel nagekeken, geen defect gevonden.
+                </dd>
+              </div>
+            </dl>
+
+            <p
+              data-when="opgepikt-collega"
+              hidden
+              id="takeover-why"
+              class="mt-4 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              Sarah Janssens heeft deze taak opgepikt. Zet de taak eerst terug, of wijs de afmelding
+              af.
+            </p>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-unless="opgepikt-collega"
+                onclick="document.getElementById('dlg-take').showModal()"
+                class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
+              >
+                Uren overnemen
+              </button>
+              <button
+                type="button"
+                data-when="opgepikt-collega"
+                hidden
+                aria-disabled="true"
+                aria-describedby="takeover-why"
+                class="h-10 rounded-md bg-slate-300 px-4 text-sm font-medium text-slate-700"
+              >
+                Uren overnemen
+              </button>
+              <button
+                type="button"
+                onclick="document.getElementById('dlg-dismiss').showModal()"
+                class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium"
+              >
+                Afwijzen
+              </button>
+            </div>
+          </section>
+
+          <section
+            data-when="overgenomen offline-aanvaard"
+            hidden
+            class="rounded-lg border border-slate-200 bg-white p-5"
+            aria-labelledby="h-afm"
+          >
+            <h2 id="h-afm" class="text-sm font-semibold text-slate-500">Afmelding</h2>
+            <p class="mt-2 text-3xl font-semibold" data-when="overgenomen" hidden>1u15</p>
+            <p class="mt-2 text-3xl font-semibold" data-when="offline-aanvaard" hidden>1u30</p>
+            <p class="mt-1 text-sm text-slate-700" data-when="overgenomen" hidden>
+              Ventilator verdamper vervangen, koelcel weer op 3 °C.
+            </p>
+            <p class="mt-1 text-sm text-slate-700" data-when="offline-aanvaard" hidden>
+              Filters gereinigd, condensafvoer atelier ontstopt.
+            </p>
+            <p class="mt-2 text-sm text-slate-600">
+              Afgemeld door Kevin Wouters, offline op de gsm
+              <span data-when="overgenomen" hidden
+                >op ma 23/11 om 11:47 (ontvangen om 14:02; uren overgenomen door Sofie
+                Peeters)</span
+              ><span data-when="offline-aanvaard" hidden
+                >op ma 23/11 om 09:35 (ontvangen om 10:58)</span
+              >.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a
+                href="../taakplanning/b-taak-afgewerkt.html"
+                class="inline-flex h-10 items-center rounded-md border border-slate-300 px-4 text-sm font-medium"
+                >Uren corrigeren</a
+              >
+              <a
+                href="../taakplanning/b-taak-afgewerkt.html"
+                class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
+                >Markeer als gefactureerd</a
+              >
+            </div>
+          </section>
+
+          <section
+            class="rounded-lg border border-slate-200 bg-white p-5"
+            aria-labelledby="h-instr"
+          >
+            <h2 id="h-instr" class="text-sm font-semibold text-slate-500">Instructies</h2>
+            <p class="mt-2 leading-relaxed">
+              Koelcel keuken bereikt temperatuur niet. Verdamper en ventilator nakijken, koelmiddel
+              meten.
+            </p>
+          </section>
+        </div>
+
+        <aside class="space-y-4">
+          <section class="rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-tl">
+            <h2 id="h-tl" class="text-sm font-semibold text-slate-500">Tijdlijn</h2>
+            <ol class="mt-3 space-y-3 text-sm">
+              <li>Aangemaakt door Sofie Peeters op vr 20/11 om 16:05</li>
+              <li data-unless="offline-aanvaard geannuleerd">Toegewezen aan Kevin Wouters</li>
+              <li data-when="standaard opgepikt-collega fout afgewezen" hidden>
+                Toegewezen aan Sarah Janssens (gewijzigd door Sofie Peeters op ma 23/11 om 10:50)
+              </li>
+              <li data-when="opgepikt-collega" hidden>Opgepikt door Sarah Janssens om 13:10</li>
+              <li data-when="geannuleerd" hidden>
+                Geannuleerd door Sofie Peeters op ma 23/11 om 08:40. Reden: klant belde af.
+              </li>
+              <li data-when="offline-aanvaard" hidden>
+                Opgepikt om 07:48
+                <span class="text-slate-600">(offline op de gsm; ontvangen om 10:58)</span>
+              </li>
+              <li data-when="offline-aanvaard" hidden>
+                Afgemeld op ma 23/11 om 09:35
+                <span class="text-slate-600">(offline op de gsm; ontvangen om 10:58)</span>
+              </li>
+              <li
+                data-when="standaard geannuleerd opgepikt-collega fout"
+                hidden
+                class="font-medium text-amber-900"
+              >
+                Offline afmelding ontvangen om 14:02, niet aanvaard
+              </li>
+              <li data-when="overgenomen" hidden>
+                Offline afmelding van Kevin Wouters (1u15) overgenomen door Sofie Peeters op ma
+                23/11 om 17:55. De toewijzing aan Sarah Janssens vervalt.
+              </li>
+              <li data-when="afgewezen" hidden>
+                Offline afmelding van Kevin Wouters (1u15) afgewezen door Sofie Peeters op ma 23/11
+                om 17:55. Reden: Sarah heeft het werk gedaan; Kevin is er niet geweest.
+              </li>
+            </ol>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <dialog
+      id="dlg-take"
+      aria-labelledby="t-take"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl"
+    >
+      <div class="p-6">
+        <h2 id="t-take" class="text-lg font-semibold" data-unless="geannuleerd">
+          Uren van Kevin Wouters overnemen?
+        </h2>
+        <h2 class="text-lg font-semibold" data-when="geannuleerd" hidden>
+          Uren van Bram Claes overnemen?
+        </h2>
+        <p class="mt-2 text-sm text-slate-700" data-unless="geannuleerd">
+          De taak krijgt status Afgewerkt, met 1u15 van Kevin Wouters, afgemeld op ma 23/11 om
+          11:47. Ze is daarna klaar om te factureren. De toewijzing aan Sarah Janssens vervalt.
+        </p>
+        <p class="mt-2 text-sm text-slate-700" data-when="geannuleerd" hidden>
+          De taak krijgt status Afgewerkt, met 0u45 van Bram Claes, afgemeld op ma 23/11 om 11:47.
+          Ze is daarna klaar om te factureren. De annulering wordt opgeheven.
+        </p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            autofocus
+            onclick="this.closest('dialog').close()"
+            class="h-10 rounded-md border border-slate-300 px-4 text-sm font-medium"
+          >
+            Annuleren
+          </button>
+          <a
+            href="?state=overgenomen"
+            class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
+            >Uren overnemen</a
+          >
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="dlg-dismiss"
+      aria-labelledby="t-dis"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl"
+    >
+      <form class="p-6" action="b3-taak.html" method="get">
+        <input type="hidden" name="state" value="afgewezen" />
+        <h2 id="t-dis" class="text-lg font-semibold" data-unless="geannuleerd">
+          Afmelding van Kevin Wouters afwijzen?
+        </h2>
+        <h2 class="text-lg font-semibold" data-when="geannuleerd" hidden>
+          Afmelding van Bram Claes afwijzen?
+        </h2>
+        <p class="mt-2 text-sm text-slate-700">
+          Zijn uren worden dan niet bij de taak gezet en niet gefactureerd. De afwijzing blijft
+          zichtbaar in de tijdlijn.
+        </p>
+        <label for="reason" class="mt-4 block text-sm font-medium">Reden *</label>
+        <textarea
+          id="reason"
+          rows="3"
+          aria-describedby="reason-err"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          placeholder="Bv. Sarah heeft het werk gedaan; Kevin is er niet geweest."
+        ></textarea>
+        <p id="reason-err" data-when="fout" hidden class="mt-1 text-sm text-red-700">
+          Geef een reden voor het afwijzen.
+        </p>
+        <p class="mt-1 text-xs text-slate-600">Hoogstens 500 tekens.</p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            autofocus
+            onclick="this.closest('dialog').close()"
+            class="h-10 rounded-md border border-slate-300 px-4 text-sm font-medium"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
+          >
+            Afwijzen
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const raw = new URLSearchParams(location.search).get("state") || "standaard";
+      const states = raw.split(/[ +]/).filter(Boolean);
+      const has = (list) => list.split(" ").some((s) => states.includes(s));
+      document.querySelectorAll("[data-when]").forEach((el) => (el.hidden = !has(el.dataset.when)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (has(el.dataset.unless)) el.hidden = true;
+      });
+      if (states.includes("fout")) document.getElementById("dlg-dismiss").showModal();
+    </script>
+  </body>
+</html>

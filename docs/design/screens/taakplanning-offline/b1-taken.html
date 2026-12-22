@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taken · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Backoffice · B1 Takenoverzicht (geweigerde afmeldingen)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">2 afmeldingen te verwerken</a>
+        <a href="?state=geen" class="underline">niets te verwerken</a></span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b1-taken.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a href="b1-taken.html" aria-current="page" class="rounded-md bg-slate-100 px-3 py-2"
+            >Taken</a
+          >
+          <a
+            href="../taakplanning/b-klanten.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50"
+            >Techniekers</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <!-- Balk: geweigerde offline afmeldingen (US-47 AC-4) -->
+      <section
+        data-unless="geen"
+        aria-labelledby="h-geweigerd"
+        class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950"
+      >
+        <h2 id="h-geweigerd" class="font-semibold">
+          2 offline afmeldingen wachten op je beslissing.
+        </h2>
+        <p class="mt-1 text-sm">
+          De server kon ze niet automatisch aanvaarden, omdat de taak intussen gewijzigd was. Bekijk
+          de uren en beslis.
+        </p>
+        <ul class="mt-3 space-y-1 text-sm">
+          <li>
+            <a href="b3-taak.html" class="font-medium underline underline-offset-4"
+              >#1048 Brasserie De Kroon</a
+            >
+            · Kevin Wouters · 1u15 · reden: aan een collega gegeven
+          </li>
+          <li>
+            <a
+              href="b3-taak.html?state=geannuleerd"
+              class="font-medium underline underline-offset-4"
+              >#1039 Fam. Peeters-Smets</a
+            >
+            · Bram Claes · 0u45 · reden: geannuleerd
+          </li>
+        </ul>
+      </section>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold tracking-tight">Taken</h1>
+        <div class="flex gap-2">
+          <a
+            href="../taakplanning/b-export.html"
+            class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium"
+            >Exporteren</a
+          >
+          <a
+            href="../taakplanning/b-taak-nieuw.html"
+            class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
+            >Nieuwe taak</a
+          >
+        </div>
+      </div>
+
+      <nav class="mt-4 flex flex-wrap gap-1 border-b border-slate-200 text-sm" aria-label="Status">
+        <a href="?" aria-current="page" class="border-b-2 border-slate-900 px-3 py-2 font-medium"
+          >Actief (14)</a
+        >
+        <a href="?" class="px-3 py-2 text-slate-600">Open (2)</a>
+        <a href="?" class="px-3 py-2 text-slate-600">Toegewezen (7)</a>
+        <a href="?" class="px-3 py-2 text-slate-600">Opgepikt (2)</a>
+        <a href="?" class="px-3 py-2 text-slate-600">Afgewerkt (3)</a>
+        <a href="?" class="px-3 py-2 text-slate-600">Gefactureerd</a>
+        <a href="?" class="px-3 py-2 text-slate-600">Geannuleerd</a>
+        <a href="?" class="px-3 py-2 text-slate-600">Alle</a>
+      </nav>
+
+      <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-slate-600">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-medium">Nr.</th>
+              <th scope="col" class="px-4 py-3 font-medium">Datum</th>
+              <th scope="col" class="px-4 py-3 font-medium">Klant</th>
+              <th scope="col" class="px-4 py-3 font-medium">Soort</th>
+              <th scope="col" class="px-4 py-3 font-medium">Technieker</th>
+              <th scope="col" class="px-4 py-3 font-medium">Status</th>
+              <th scope="col" class="px-4 py-3 font-medium">Uren</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="px-4 py-3">
+                <a href="b3-taak.html" class="font-medium underline-offset-4 hover:underline"
+                  >#1048</a
+                >
+              </td>
+              <td class="px-4 py-3">ma 23/11 10:30</td>
+              <td class="px-4 py-3">
+                Brasserie De Kroon<br /><span class="text-slate-600">Kasterlee</span>
+              </td>
+              <td class="px-4 py-3">Herstelling</td>
+              <td class="px-4 py-3">Sarah Janssens</td>
+              <td class="px-4 py-3">
+                <span
+                  class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
+                  >Toegewezen</span
+                >
+                <span
+                  data-unless="geen"
+                  class="ml-1 rounded-full border border-amber-400 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900"
+                  >Afmelding te verwerken</span
+                >
+              </td>
+              <td class="px-4 py-3">—</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3">
+                <a href="b3-taak.html?state=offline-aanvaard" class="font-medium hover:underline"
+                  >#1042</a
+                >
+              </td>
+              <td class="px-4 py-3">ma 23/11 08:00</td>
+              <td class="px-4 py-3">
+                Bakkerij De Gouden Korst<br /><span class="text-slate-600">Turnhout</span>
+              </td>
+              <td class="px-4 py-3">Onderhoud</td>
+              <td class="px-4 py-3">Kevin Wouters</td>
+              <td class="px-4 py-3">
+                <span
+                  class="rounded-full bg-green-100 text-green-800 px-2.5 py-0.5 text-xs font-medium"
+                  >Afgewerkt</span
+                >
+              </td>
+              <td class="px-4 py-3">1u30</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3"><a href="#" class="font-medium hover:underline">#1043</a></td>
+              <td class="px-4 py-3">ma 23/11 13:30</td>
+              <td class="px-4 py-3">
+                Fam. Van Dyck<br /><span class="text-slate-600">Herentals</span>
+              </td>
+              <td class="px-4 py-3">Nazicht</td>
+              <td class="px-4 py-3">Kevin Wouters</td>
+              <td class="px-4 py-3">
+                <span
+                  class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
+                  >Toegewezen</span
+                >
+              </td>
+              <td class="px-4 py-3">—</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3"><a href="#" class="font-medium hover:underline">#1049</a></td>
+              <td class="px-4 py-3">ma 23/11 15:30</td>
+              <td class="px-4 py-3">
+                Kinderdagverblijf Het Mierennest<br /><span class="text-slate-600">Vosselaar</span>
+              </td>
+              <td class="px-4 py-3">Onderhoud</td>
+              <td class="px-4 py-3">Kevin Wouters</td>
+              <td class="px-4 py-3">
+                <span
+                  class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
+                  >Toegewezen</span
+                >
+              </td>
+              <td class="px-4 py-3">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p
+        class="mt-3 inline-block rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900"
+      >
+        Mockup-opmerking: een geannuleerde taak met een afmelding te verwerken (#1039) staat onder
+        de tab Geannuleerd, en altijd in de balk bovenaan.
+      </p>
+    </main>
+
+    <script>
+      const raw = new URLSearchParams(location.search).get("state") || "standaard";
+      const states = raw.split(/[ +]/).filter(Boolean);
+      const has = (list) => list.split(" ").some((s) => states.includes(s));
+      document.querySelectorAll("[data-when]").forEach((el) => (el.hidden = !has(el.dataset.when)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (has(el.dataset.unless)) el.hidden = true;
+      });
+    </script>
+  </body>
+</html>

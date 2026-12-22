@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nog niet doorgestuurd · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Technieker · T4 Doorsturen</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant:
+        <a href="?" class="underline">offline, wacht</a>
+        <a href="?state=online" class="underline">verbinding terug</a>
+        <a href="?state=bezig" class="underline">bezig</a>
+        <a href="?state=resultaat" class="underline">doorgestuurd en niet aanvaard</a>
+        <a href="?state=mislukt" class="underline">doorsturen mislukt</a>
+        <a href="?state=bijna" class="underline">bijna te laat</a>
+        <a href="?state=iphone" class="underline">iPhone</a>
+        <a href="?state=leeg" class="underline">alles doorgestuurd</a>
+      </span>
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
+        <a
+          href="t1-mijn-taken.html?state=wachtrij"
+          class="text-sm font-medium underline-offset-4 hover:underline"
+          >← Mijn taken</a
+        >
+        <span class="text-sm text-slate-600">Kevin Wouters</span>
+      </div>
+    </header>
+
+    <div role="status" aria-live="polite" class="max-w-md mx-auto px-4">
+      <div
+        data-when="standaard bijna iphone"
+        hidden
+        class="mt-3 flex items-start gap-3 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+      >
+        <span
+          aria-hidden="true"
+          class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-slate-500"
+        ></span>
+        <p><span class="font-semibold">Offline</span> · bijgewerkt vandaag om 07:45</p>
+      </div>
+      <div
+        data-when="leeg"
+        hidden
+        class="mt-3 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      >
+        Alles is doorgestuurd naar kantoor.
+      </div>
+    </div>
+
+    <main class="max-w-md mx-auto px-4 pb-10">
+      <h1 class="mt-5 text-2xl font-semibold tracking-tight" tabindex="-1">
+        Nog niet doorgestuurd
+      </h1>
+      <p class="mt-1 text-sm text-slate-700" data-unless="leeg">
+        Wat je zonder verbinding deed, staat hier tot kantoor het heeft. Oudste eerst: in deze
+        volgorde wordt het doorgestuurd.
+      </p>
+      <p data-when="iphone" hidden class="mt-2 text-sm text-slate-700">
+        Op een iPhone wordt enkel doorgestuurd terwijl de app open is. Open de app als je weer
+        bereik hebt.
+      </p>
+
+      <div
+        data-when="leeg"
+        hidden
+        class="mt-8 rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center"
+      >
+        <p class="font-medium">Alles is doorgestuurd.</p>
+        <p class="mt-1 text-sm text-slate-600">
+          Er staat niets meer op deze gsm dat kantoor nog niet heeft.
+        </p>
+        <a
+          href="t1-mijn-taken.html?state=alles"
+          class="mt-5 inline-flex h-11 items-center rounded-md bg-slate-900 px-5 text-sm font-semibold text-white"
+          >Terug naar mijn taken</a
+        >
+      </div>
+
+      <div
+        data-when="mislukt"
+        hidden
+        tabindex="-1"
+        class="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+      >
+        Doorsturen lukte niet. We proberen het straks opnieuw.
+      </div>
+
+      <ol class="mt-5 space-y-3" data-unless="leeg">
+        <li>
+          <a
+            href="t2-taak.html?state=opgepikt-wacht"
+            class="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+          >
+            <p class="text-sm text-slate-600">#1042 · ma 23/11</p>
+            <p class="font-semibold">Bakkerij De Gouden Korst</p>
+            <p class="mt-1 text-sm"><span class="font-medium">Oppikken</span> · gedaan om 07:48</p>
+            <p class="mt-2 text-sm font-medium" data-when="standaard mislukt iphone bijna" hidden>
+              <span class="text-amber-900">Wacht op verbinding</span>
+            </p>
+            <p class="mt-2 text-sm font-medium text-slate-700" data-when="bezig online" hidden>
+              Bezig met doorsturen…
+            </p>
+            <p class="mt-2 text-sm font-semibold text-green-800" data-when="resultaat" hidden>
+              ✓ Doorgestuurd
+            </p>
+            <p class="mt-1 text-sm text-amber-900" data-when="bijna" hidden>
+              Kan nog doorgestuurd worden tot di 24/11 om 08:12.
+            </p>
+          </a>
+        </li>
+        <li>
+          <a
+            href="t2-taak.html?state=niet-aanvaard"
+            class="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+          >
+            <p class="text-sm text-slate-600">#1048 · ma 23/11</p>
+            <p class="font-semibold">Brasserie De Kroon</p>
+            <p class="mt-1 text-sm">
+              <span class="font-medium">Afmelden</span> · 1u15 · gedaan om 11:47
+            </p>
+            <p class="text-sm text-slate-600">
+              "Ventilator verdamper vervangen, koelcel weer op 3 °C."
+            </p>
+            <p
+              class="mt-2 text-sm font-medium text-amber-900"
+              data-when="standaard mislukt iphone bijna online"
+              hidden
+            >
+              Wacht op verbinding
+            </p>
+            <p class="mt-2 text-sm font-medium text-slate-700" data-when="bezig" hidden>
+              Wacht op de vorige…
+            </p>
+            <div
+              data-when="resultaat"
+              hidden
+              class="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-950"
+            >
+              <p class="font-semibold">Niet aanvaard</p>
+              <p>
+                Deze taak is niet meer aan jou toegewezen. Kantoor ziet je uren en beslist. Bel
+                kantoor:
+                <span class="font-medium underline">014 00 00 00</span>.
+              </p>
+            </div>
+            <p class="mt-1 text-sm text-amber-900" data-when="bijna" hidden>
+              Kan nog doorgestuurd worden tot di 24/11 om 08:12.
+            </p>
+          </a>
+        </li>
+      </ol>
+
+      <div class="mt-6" data-unless="leeg resultaat">
+        <button
+          type="button"
+          data-when="online mislukt"
+          hidden
+          class="flex w-full h-12 items-center justify-center rounded-md bg-slate-900 text-base font-semibold text-white"
+        >
+          Nu doorsturen
+        </button>
+        <button
+          type="button"
+          data-when="bezig"
+          hidden
+          aria-disabled="true"
+          class="flex w-full h-12 items-center justify-center rounded-md bg-slate-700 text-base font-semibold text-white"
+        >
+          Bezig met doorsturen…
+        </button>
+        <button
+          type="button"
+          data-when="standaard iphone bijna"
+          hidden
+          aria-disabled="true"
+          class="flex w-full h-12 items-center justify-center rounded-md border border-slate-300 bg-slate-100 text-base font-medium text-slate-600"
+        >
+          Nu doorsturen (geen verbinding)
+        </button>
+      </div>
+      <p class="mt-4 text-sm text-slate-600" data-when="resultaat" hidden>
+        "Doorgestuurd" verdwijnt na de volgende bijwerking. Een afmelding die niet aanvaard is,
+        blijft hier staan tot kantoor beslist, hoogstens 7 dagen.
+      </p>
+    </main>
+
+    <script>
+      const raw = new URLSearchParams(location.search).get("state") || "standaard";
+      const states = raw.split(/[ +]/).filter(Boolean);
+      const has = (list) => list.split(" ").some((s) => states.includes(s));
+      document.querySelectorAll("[data-when]").forEach((el) => (el.hidden = !has(el.dataset.when)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (has(el.dataset.unless)) el.hidden = true;
+      });
+    </script>
+  </body>
+</html>

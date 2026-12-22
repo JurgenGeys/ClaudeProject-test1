@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aanmelden · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Iedereen · G1 Aanmelden (meldingen offline-epic)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant:
+        <a href="?" class="underline">na uitloggen</a>
+        <a href="?state=verlopen" class="underline">sessie verlopen</a>
+        <a href="?state=uitgeschakeld" class="underline">account uitgeschakeld</a>
+        <a href="?state=offline" class="underline">geen verbinding (app op beginscherm)</a>
+        <a href="?state=afronden" class="underline">opruimstap bezig</a>
+        <a href="?state=niet-afgerond" class="underline">uitloggen niet afgerond</a>
+        <a href="?state=niet-afgerond+niet-gewist" class="underline">idem, niet gewist</a>
+        <a href="?state=niet-afgerond+geen-telefoon" class="underline"
+          >idem, zonder telefoonnummer</a
+        >
+        <a href="?state=vaste-pagina" class="underline"
+          >vaste pagina van de server (uitloggen vastgelopen)</a
+        >
+        <a href="?state=vaste-pagina+geen-telefoon" class="underline"
+          >idem, zonder telefoonnummer</a
+        >
+        <a href="t5-niet-doorgestuurd.html" class="underline">opruimstap met wachtrij (T5)</a>
+      </span>
+    </div>
+
+    <main class="min-h-[80vh] flex items-center justify-center px-4 py-10">
+      <div class="w-full max-w-sm">
+        <p class="text-center text-lg font-semibold">FrisAir Koeltechniek</p>
+        <h1
+          class="mt-1 text-center text-2xl font-semibold tracking-tight"
+          data-unless="afronden niet-afgerond vaste-pagina"
+        >
+          Aanmelden
+        </h1>
+
+        <!-- Vaste pagina van /auth/finish-sign-out?retry=1 (8.5, "Geen serverlus"): geen G1, maar een kleine HTML-pagina die
+             de route zelf geeft als het markeercookie blijft staan. Geen script, geen gegevens van een account. Altijd de
+             variant "niet gewist": de server weet niet of de gsm gewist is. -->
+        <div
+          data-when="vaste-pagina"
+          hidden
+          class="mt-6 rounded-lg border border-slate-300 bg-white p-6"
+        >
+          <h1 class="text-xl font-semibold tracking-tight">Uitloggen is nog niet helemaal klaar</h1>
+          <p class="mt-2 text-sm text-slate-700">
+            De app kon het uitloggen niet afronden. Tik op
+            <span class="font-semibold">Opnieuw proberen</span>. Lukt het niet, sluit de app dan
+            helemaal en open ze opnieuw. Lukt het dan nog niet, bel kantoor.
+          </p>
+          <!-- Echte pagina: link naar /login?reason=signed-out -->
+          <a
+            href="?state=afronden"
+            class="mt-4 flex h-11 w-full items-center justify-center rounded-md bg-slate-900 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            >Opnieuw proberen</a
+          >
+          <!-- Enkel als COMPANY_PHONE ingesteld is -->
+          <a
+            href="tel:+3214000000"
+            data-unless="geen-telefoon"
+            class="mt-3 flex h-11 w-full items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-semibold"
+            >Bel kantoor</a
+          >
+        </div>
+
+        <!-- Uitloggen niet afgerond (5.9 stap 0): de vlag "uitloggen bezig" kon niet weggehaald worden, of het
+             markeercookie staat er nog. Het formulier blijft weg: anders zou de vlag het volgende account meteen weer
+             afmelden. Geen automatische herhaling; enkel de knop. -->
+        <div
+          data-when="niet-afgerond"
+          hidden
+          role="alert"
+          class="mt-6 rounded-lg border border-slate-300 bg-white p-6"
+        >
+          <h2 class="text-lg font-semibold" tabindex="-1">Uitloggen is nog niet helemaal klaar</h2>
+          <!-- Variant "gewist": het wissen lukte, enkel het afronden niet. -->
+          <p class="mt-2 text-sm text-slate-700" data-unless="niet-gewist">
+            De gegevens van de vorige aanmelding zijn van deze gsm gewist, maar de app kon het
+            uitloggen niet afronden. Tik op <span class="font-semibold">Opnieuw proberen</span>.
+            Lukt het niet, sluit de app dan helemaal en open ze opnieuw. Lukt het dan nog niet, bel
+            kantoor.
+          </p>
+          <!-- Variant "niet gewist": ook het wissen lukte niet; de tekst beweert dan niet dat er gewist is. -->
+          <p class="mt-2 text-sm text-slate-700" data-when="niet-gewist" hidden>
+            De app kon het uitloggen niet afronden. Tik op
+            <span class="font-semibold">Opnieuw proberen</span>. Lukt het niet, sluit de app dan
+            helemaal en open ze opnieuw. Lukt het dan nog niet, bel kantoor.
+          </p>
+          <button
+            type="button"
+            class="mt-4 h-11 w-full rounded-md bg-slate-900 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          >
+            Opnieuw proberen
+          </button>
+          <!-- Zonder COMPANY_PHONE: geen belknop; de tekst zegt nog altijd "bel kantoor". -->
+          <a
+            href="tel:+3214000000"
+            data-unless="geen-telefoon"
+            class="mt-3 flex h-11 w-full items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-semibold"
+            >Bel kantoor</a
+          >
+        </div>
+
+        <!-- Opruimstap (LocalDataGuard): kort zichtbaar terwijl G1 nagaat of er nog gegevens van een vorig account staan.
+             Het afronden van een offline uitloggen (/auth/finish-sign-out) is een route handler zonder scherm. -->
+        <div
+          data-when="afronden"
+          hidden
+          role="status"
+          class="mt-6 rounded-lg border border-slate-200 bg-white p-6 text-center"
+        >
+          <p class="text-base font-semibold">Even geduld…</p>
+          <p class="mt-2 text-sm text-slate-600">
+            We kijken of er nog gegevens van een vorige aanmelding op deze gsm staan.
+          </p>
+          <a href="?" class="mt-4 inline-block text-sm underline underline-offset-4"
+            >(mockup: verder naar aanmelden)</a
+          >
+        </div>
+
+        <div
+          data-when="standaard"
+          hidden
+          role="status"
+          class="mt-6 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+        >
+          Je bent uitgelogd. Er staan geen taken of klantgegevens meer op deze gsm.
+        </div>
+        <div
+          data-when="verlopen"
+          hidden
+          role="status"
+          class="mt-6 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+        >
+          Je sessie is verlopen. Meld je opnieuw aan.
+        </div>
+        <div
+          data-when="uitgeschakeld"
+          hidden
+          role="status"
+          class="mt-6 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+        >
+          Je account is uitgeschakeld. Neem contact op met kantoor.
+        </div>
+        <div
+          data-when="offline"
+          hidden
+          role="status"
+          class="mt-6 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+        >
+          <span class="font-semibold">Geen verbinding.</span> Aanmelden kan zodra je weer verbinding
+          hebt.
+        </div>
+
+        <form
+          data-unless="afronden niet-afgerond vaste-pagina"
+          class="mt-6 space-y-4 rounded-lg border border-slate-200 bg-white p-6"
+          action="#"
+        >
+          <div>
+            <label for="email" class="text-sm font-medium">E-mailadres</label>
+            <input
+              id="email"
+              type="email"
+              autocomplete="username"
+              class="mt-1 h-11 w-full rounded-md border border-slate-300 px-3 disabled:bg-slate-100"
+            />
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <label for="pw" class="text-sm font-medium">Wachtwoord</label>
+              <a
+                href="../taakplanning/wachtwoord-vergeten.html"
+                class="text-sm underline underline-offset-4"
+                >Wachtwoord vergeten?</a
+              >
+            </div>
+            <input
+              id="pw"
+              type="password"
+              autocomplete="current-password"
+              class="mt-1 h-11 w-full rounded-md border border-slate-300 px-3 disabled:bg-slate-100"
+            />
+          </div>
+          <button
+            type="submit"
+            id="submit"
+            class="h-11 w-full rounded-md bg-slate-900 text-sm font-semibold text-white disabled:bg-slate-400"
+          >
+            Aanmelden
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      const raw = new URLSearchParams(location.search).get("state") || "standaard";
+      const states = raw.split(/[ +]/).filter(Boolean);
+      const has = (list) => list.split(" ").some((s) => states.includes(s));
+      document.querySelectorAll("[data-when]").forEach((el) => (el.hidden = !has(el.dataset.when)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (has(el.dataset.unless)) el.hidden = true;
+      });
+      if (states.includes("offline")) {
+        document.querySelectorAll("form input, form button").forEach((el) => (el.disabled = true));
+      }
+    </script>
+  </body>
+</html>
