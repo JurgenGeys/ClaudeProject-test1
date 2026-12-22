@@ -5,37 +5,54 @@
 | Epic                                                                          | Wijziging                      | Klantvragen                                                          | Bouwen                                                               |
 | ----------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | [Kalenderplanning, slepen en automatische planning](taakplanning-kalender.md) | Wijziging 1 (kalender 3.0–3.5) | [#235](https://github.com/JurgenGeys/ClaudeProject-test1/issues/235) | [#249](https://github.com/JurgenGeys/ClaudeProject-test1/issues/249) |
+| [Offline raadplegen, oppikken en afmelden](taakplanning-offline.md)           | Wijziging 2 (offline 3.0–3.6)  | [#238](https://github.com/JurgenGeys/ClaudeProject-test1/issues/238) | [#250](https://github.com/JurgenGeys/ClaudeProject-test1/issues/250) |
 
-|               |                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Onderwerp** | taakplanning                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Status**    | Kalender 3.5: de kalenderplanning (wijziging 1) staat in een eigen bestand, [`taakplanning-kalender.md`](taakplanning-kalender.md), en wacht daar op goedkeuring door Jurgen via de merge van PR #236. Dit bestand beschrijft de bestaande toepassing en de gewijzigde bestaande stories (US-01, US-04, US-06).                                                                                                                                  |
-| **Bronnen**   | eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijzigingsvraag van Jurgen, 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-kalenderplanning.txt`); antwoorden van Jurgen op V25, V26, V29, V32, V33 en V34, 21/12/2026 (`docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`, ook op issue #235) |
-| **Datum**     | 21/12/2026 (versie 2: 23/11/2026)                                                                                                                                                                                                                                                                                                                                                                                                                |
+|               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Onderwerp** | taakplanning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Status**    | Kalender 3.5 en offline 3.6: de wijzigingen "kalenderplanning" (wijziging 1) en "offline raadplegen en handelen" (wijziging 2) staan elk in een eigen epic-bestand, [`taakplanning-kalender.md`](taakplanning-kalender.md) en [`taakplanning-offline.md`](taakplanning-offline.md), en wachten daar op goedkeuring door Jurgen via de merge van PR #236 en PR #239. Dit bestand beschrijft de bestaande toepassing en de gewijzigde bestaande stories (kalender: US-01, US-04, US-06; offline: US-03, US-05, US-08 AC-4, US-11). Versie 2 (de basis van het huidige ontwerp en de gebouwde toepassing) blijft geldig.                                                                                                 |
+| **Bronnen**   | eerste gesprek, 23/11/2026 (`docs/input/taakplanning/2026-11-23-eerste-gesprek.txt`); tweede gesprek, 23/11/2026 (antwoorden van de klant, doorgegeven door Jurgen); wijzigingsvraag van Jurgen, 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-kalenderplanning.txt`); antwoorden van Jurgen op V25, V26, V29, V32, V33 en V34, 21/12/2026 (`docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`, ook op issue #235); wijziging offline, 21/12/2026 (`docs/input/taakplanning/2026-12-21-wijziging-offline.txt`); antwoorden van Jurgen op de offline-vragen, 21/12/2026 16:25, 16:29 en 19:39 (`docs/input/taakplanning/2026-12-21-antwoorden-offline.txt`, verder "antwoorden offline") |
+| **Datum**     | 21/12/2026 (kalender 3.5, offline 3.6; versie 2: 23/11/2026)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## Wijzigingslog
 
-| Versie       | Datum      | Issue               | Samenvatting                                                                                                                                                                                                                                                             |
-| ------------ | ---------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1            | 23/11/2026 | -                   | Eerste analyse (eerste gesprek): US-01 tot US-10.                                                                                                                                                                                                                        |
-| 2            | 23/11/2026 | -                   | Tweede gesprek: nieuwe stories US-11 tot US-14, aannames A12 tot A22, vervallen blokkerende vragen.                                                                                                                                                                      |
-| 2.1          | 21/12/2026 | #230                | Elk acceptatiecriterium kreeg een id (US-xx AC-n) zodat tests ernaar kunnen verwijzen. De inhoud van de criteria is niet gewijzigd. Geen story is vervallen of nieuw.                                                                                                    |
-| kalender 3.0 | 21/12/2026 | #235 (bouwen: #249) | Wijzigingsvraag van Jurgen: planning op een kalender, slepen en automatische planning. Nieuwe stories US-15 tot US-26, gewijzigd US-01, US-04 en US-06, aannames A23 tot A37, open vragen V25 tot V46, hoofdstukken 13 en 14. Alles nieuw staat op Gepland (issue #249). |
-| kalender 3.1 | 21/12/2026 | #235                | Antwoorden van Jurgen op V25, V26, V29, V32, V33 en V34: nieuwe story US-27; US-01 AC-3 gewijzigd, AC-5 vervallen, AC-6 nieuw; US-15 AC-3 vervallen; US-20 wordt Must; aannames A38 tot A40, vragen V47 tot V51.                                                         |
-| kalender 3.2 | 21/12/2026 | #235                | Review van PR #236: één model voor uur en reistijd (aankomstuur, A25); nieuw US-22 AC-7; US-21 wordt Should; KB-01, KB-02 en bronnen rechtgezet.                                                                                                                         |
-| kalender 3.3 | 21/12/2026 | #235                | Antwoorden van Jurgen op V28 en V49: US-26 wordt Could; nieuw US-22 AC-8; A31 en A39 herschreven.                                                                                                                                                                        |
-| kalender 3.4 | 21/12/2026 | #235                | Herreview van PR #236: gewijzigd US-21 AC-2, US-22 AC-3, AC-4 en AC-7, US-23 AC-2; nieuwe aanname A43; KB-02 toetsbaar.                                                                                                                                                  |
-| kalender 3.5 | 21/12/2026 | #235                | Kalender verplaatst naar taakplanning-kalender.md: de stories US-15 tot US-27 en alles wat enkel de kalenderplanning betreft. De gewijzigde criteria van US-01, US-04 en US-06 blijven hier staan.                                                                       |
+Dit document is een levende specificatie: elke wijziging krijgt hier een regel. Elke epic heeft zijn eigen versienummering
+met een prefix (kalender 3.0 tot 3.5, offline 3.0 tot 3.6), zodat dezelfde nummers niet twee keer iets anders betekenen.
+Wat verandert, is in de hoofdstukken gemarkeerd met _nieuw in versie 3_, _gewijzigd in versie 3.1_ en dergelijke; zo'n
+markering hoort bij de epic van de story: US-01, US-04 en US-06 bij de kalender, US-03, US-05, US-08 en US-11 bij offline.
+De details staan in het wijzigingslog van het epic-bestand.
+
+| Versie          | Datum      | Issue               | Samenvatting                                                                                                                                                                                                                                                                                                                    |
+| --------------- | ---------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1               | 23/11/2026 | -                   | Eerste analyse (eerste gesprek): US-01 tot US-10.                                                                                                                                                                                                                                                                               |
+| 2               | 23/11/2026 | -                   | Tweede gesprek: nieuwe stories US-11 tot US-14, aannames A12 tot A22, vervallen blokkerende vragen.                                                                                                                                                                                                                             |
+| 2.1             | 21/12/2026 | #230                | Elk acceptatiecriterium kreeg een id (US-xx AC-n) zodat tests ernaar kunnen verwijzen. De inhoud van de criteria is niet gewijzigd. Geen story is vervallen of nieuw.                                                                                                                                                           |
+| kalender 3.0    | 21/12/2026 | #235 (bouwen: #249) | Wijzigingsvraag van Jurgen: planning op een kalender, slepen en automatische planning. Nieuwe stories US-15 tot US-26, gewijzigd US-01, US-04 en US-06, aannames A23 tot A37, open vragen V25 tot V46, hoofdstukken 13 en 14. Alles nieuw staat op Gepland (issue #249).                                                        |
+| kalender 3.1    | 21/12/2026 | #235                | Antwoorden van Jurgen op V25, V26, V29, V32, V33 en V34: nieuwe story US-27; US-01 AC-3 gewijzigd, AC-5 vervallen, AC-6 nieuw; US-15 AC-3 vervallen; US-20 wordt Must; aannames A38 tot A40, vragen V47 tot V51.                                                                                                                |
+| kalender 3.2    | 21/12/2026 | #235                | Review van PR #236: één model voor uur en reistijd (aankomstuur, A25); nieuw US-22 AC-7; US-21 wordt Should; KB-01, KB-02 en bronnen rechtgezet.                                                                                                                                                                                |
+| kalender 3.3    | 21/12/2026 | #235                | Antwoorden van Jurgen op V28 en V49: US-26 wordt Could; nieuw US-22 AC-8; A31 en A39 herschreven.                                                                                                                                                                                                                               |
+| kalender 3.4    | 21/12/2026 | #235                | Herreview van PR #236: gewijzigd US-21 AC-2, US-22 AC-3, AC-4 en AC-7, US-23 AC-2; nieuwe aanname A43; KB-02 toetsbaar.                                                                                                                                                                                                         |
+| kalender 3.5    | 21/12/2026 | #235                | Kalender verplaatst naar taakplanning-kalender.md: de stories US-15 tot US-27 en alles wat enkel de kalenderplanning betreft. De gewijzigde criteria van US-01, US-04 en US-06 blijven hier staan.                                                                                                                              |
+| offline 3.0–3.6 | 21/12/2026 | #238 (bouwen: #250) | **Wijziging 2 (offline):** offline raadplegen, oppikken en afmelden. Nieuwe stories US-40 tot US-49; nieuw criterium US-08 AC-4; gewijzigd US-03, US-05 en US-11. Alles wat enkel over offline gaat, staat letterlijk in [taakplanning-offline.md](taakplanning-offline.md), met een eigen wijzigingslog (offline 3.0 tot 3.6). |
 
 De details van kalender 3.0 tot en met 3.4 (wat er per versie veranderde en waarom) staan in het wijzigingslog van
-[`taakplanning-kalender.md`](taakplanning-kalender.md); de versies 1 en 2 staan alleen in de tabel.
+[`taakplanning-kalender.md`](taakplanning-kalender.md), die van offline 3.0 tot en met 3.6 in
+[`taakplanning-offline.md`](taakplanning-offline.md); de versies 1 en 2 staan alleen in de tabel.
+
+**Nummering bij offline.** De nummers voor de offline-wijziging (US-40 en hoger, A40 en hoger, V40 en hoger, KO-12 en KO-13) en de uitleg erover staan in [taakplanning-offline.md](taakplanning-offline.md#wijzigingslog) (sectie Wijzigingslog).
 
 > **Lees dit eerst.**
 >
-> - Alles wat niet letterlijk in de input staat, staat in dit document als **aanname** (hoofdstuk 11) of als
->   **open vraag** (hoofdstuk 12), nooit als feit.
+> - Alles wat niet letterlijk door de klant of door Jurgen gezegd is, staat in dit document als **aanname**
+>   (hoofdstuk 11) of als **open vraag** (hoofdstuk 12), nooit als feit.
+> - Voor versie 2 zijn er **geen blokkerende vragen** meer: die zijn vervangen door een bescheiden aanname
+>   (A12 tot A22), en het ontwerp en de bouw zijn daarop gebaseerd.
+> - **Ook voor de wijziging offline (offline 3.0 tot 3.6) zijn er geen blokkerende vragen meer** (_gewijzigd in versie 3.4_).
+>   Jurgen beantwoordde ze op 21/12/2026 ("antwoorden offline"); de laatste vier (V48, V50, V57 en V58a) om 19:39.
+>   Wat nog open is in hoofdstuk 12, heeft een aanname waarmee de designer verder kan.
 > - De kalenderplanning (kalender 3.0: kalender, slepen, automatische planning) staat in
->   [`taakplanning-kalender.md`](taakplanning-kalender.md). Dit document beschrijft de bestaande toepassing en de
+>   [`taakplanning-kalender.md`](taakplanning-kalender.md), het offline raadplegen en handelen in
+>   [`taakplanning-offline.md`](taakplanning-offline.md). Dit document beschrijft de bestaande toepassing en de
 >   gewijzigde bestaande stories.
 > - Dit document gebruikt de statussen van de analyse. Het ontwerp voegde de status **Geannuleerd** toe (voorstel P2,
 >   goedgekeurd door Jurgen op 24/11/2026, `docs/design/taakplanning.md`). Geannuleerde taken staan niet op de kalender.
@@ -44,7 +61,7 @@ De details van kalender 3.0 tot en met 3.4 (wat er per versie veranderde en waar
 
 ## 1. Samenvatting
 
-Het bedrijf doet nazicht en onderhoud van aircos en geeft opdrachten vandaag via papieren bonnen door aan de techniekers. Dat werkt te traag (tweede gesprek, 23/11/2026). De klant wil een toepassing waarin de backoffice-medewerker taken inplant met instructies, locatie en klantinformatie, en elke taak toewijst aan één technieker (eerste gesprek, 23/11/2026). De technieker laat weten wanneer hij vertrekt ("oppikken") en meldt de taak af met de gewerkte uren en notities. De backoffice ziet dat en gebruikt de uren om te factureren (tweede gesprek). We stellen een kleine eerste versie voor die de papieren bon vervangt en een export van de gewerkte uren voor de facturatie geeft, zonder koppeling met andere software.
+Het bedrijf doet nazicht en onderhoud van aircos en gaf opdrachten via papieren bonnen door aan de techniekers, wat te traag werkte (tweede gesprek, 23/11/2026). De toepassing laat de backoffice taken inplannen en toewijzen aan één technieker, die de taak oppikt en afmeldt met gewerkte uren en notities; de backoffice gebruikt die uren om te factureren (eerste en tweede gesprek). De eerste versie vervangt de papieren bon en geeft een export van de gewerkte uren, zonder koppeling met andere software. _Nieuw in versie 3:_ de technieker moet zijn taken ook zonder internetverbinding kunnen raadplegen, met gegevens die op de gsm bewaard en bijgewerkt worden zodra er weer verbinding is (wijziging van Jurgen, 21/12/2026). _Gewijzigd in versie 3.1:_ zonder verbinding kan de technieker ook een taak **oppikken en afmelden**, wat de gsm later doorstuurt (de server beslist bij conflicten), en omdat offline werken tijdelijk is (bv. in een betonnen gebouw) bewaart de gsm enkel de taken van vandaag met de gegevens die nodig zijn om het werk uit te voeren (antwoorden offline, 21/12/2026, bij V41, V42 en V43).
 
 **Uitbreiding van versie 3** (kalenderplanning): zie [`taakplanning-kalender.md`](taakplanning-kalender.md).
 
@@ -78,6 +95,11 @@ Bij versie 3 (kalenderplanning): wie wat mag, staat in [`taakplanning-kalender.m
 - **Inplannen**: een taak aanmaken en in de tijd zetten. De klant plant "in uren" (tweede gesprek). Wij lezen dat als een datum met een startuur (A22).
 - **Oppikken**: de technieker geeft aan dat hij aan de taak begint: hij rijdt eerst naar de klant en voert dan het werk uit (tweede gesprek, 23/11/2026).
 - **Afmelden** (onze term): de technieker geeft aan dat de taak gedaan is, met gewerkte uren en notities (eerste gesprek).
+- **Offline** (_nieuw in versie 3_, woord van Jurgen, 21/12/2026): de gsm heeft geen bruikbare internetverbinding. _Gewijzigd in versie 3.1:_ Jurgen: "we gaan er vanuit dat offline werken slechts tijdelijk is (bvb in een betonnen gebouw)" (antwoorden offline, bij V42) en "in principe is offline slechts kortstondig nodig" (bij V44). Hoe vaak het voorkomt, is niet gekend (V17, V40).
+- **Raadplegen** (Jurgen, 21/12/2026): bekijken, zonder iets te wijzigen.
+- **Synchroniseren** (Jurgen schrijft "syncroniseren", 21/12/2026): zodra er weer verbinding is, de gegevens op de gsm gelijk brengen met die van de toepassing. Voor het raadplegen betekent dat: de nieuwste stand van de eigen taken ophalen. _Gewijzigd in versie 3.1:_ het betekent ook dat offline gedane handelingen (oppikken, afmelden) **later doorgestuurd** worden (op de vraag "Alleen raadplegen, of ook oppikken en afmelden zonder verbinding (later doorsturen)?" antwoordde Jurgen "Ook oppikken en afmelden"; antwoorden offline, bij V41).
+- **Nog niet doorgestuurd** / **wachtrij** (_nieuw in versie 3.1_, onze term): een oppik- of afmeldhandeling die de technieker offline deed en die de gsm nog naar de toepassing moet sturen.
+- **App-versie** (Jurgen, 21/12/2026): Jurgen schrijft "de app-versie moet dus de data lokaal kunnen bewaren". Vandaag is de toepassing een website die de technieker opent in de browser van zijn gsm; er is geen aparte app uit de App Store of Play Store. Op V49 antwoordde Jurgen "De app zou beide moeten kunnen ondersteunen" (antwoorden offline). ~~Of hij daarmee een app uit een store of de toepassing in de browser bedoelt, is nog open (V58a).~~ _Gewijzigd in versie 3.4:_ op V58a antwoordde Jurgen "Geen echte app in de stores. Verplicht op beginscherm is ok." (antwoorden offline, 19:39). "De app" is dus de **webtoepassing, als icoon op het beginscherm** van de gsm gezet; op een iPhone is dat verplicht om offline te werken (US-48).
 
 Begrippen van de kalenderplanning (voorziene duur, depot, startuur van de technieker, reistijd, herplannen,
 automatische planning, verwachte file): zie [`taakplanning-kalender.md`](taakplanning-kalender.md).
@@ -86,6 +108,8 @@ automatische planning, verwachte file): zie [`taakplanning-kalender.md`](taakpla
 
 - **Papieren bonnen** (tweede gesprek, 23/11/2026).
 - Er zijn geen andere tools genoemd. Het boekhoud- of facturatieprogramma is niet gekend (V12).
+- _Nieuw in versie 3:_ de **eigen toepassing** (versie 2, gebouwd): de technieker gebruikt ze in de browser van zijn gsm en ze werkt vandaag **enkel met internet** (ontwerp `docs/design/taakplanning.md`, bij V17).
+- _Gewijzigd in versie 3.1:_ de toepassing moet **zowel iPhone als Android** ondersteunen ("De app zou beide moeten kunnen ondersteunen", antwoorden offline, bij V49). Het kan gaan om een **eigen werkgsm, een privégsm of een gedeeld toestel** ("Al deze opties zijn mogelijk", bij V46). Welke browsers ze gebruiken, is niet gekend (V58b). _Versie 3.4:_ er komt geen app in de App Store of Play Store ("Geen echte app in de stores.", bij V58a).
 - Hoe de planning vandaag gemaakt wordt (agenda, papier, in het hoofd) en wie de volgorde van de ritten bepaalt, is
   niet gekend (V45).
 
@@ -137,6 +161,11 @@ Mogelijke knelpunten die hieruit volgen, nog te bevestigen bij de klant (V4):
 - Een handgeschreven bon kan slecht leesbaar of onvolledig zijn.
 
 Knelpunten die de kalenderplanning aanpakt: zie [`taakplanning-kalender.md`](taakplanning-kalender.md).
+
+_Nieuw in versie 3_ (wijziging van Jurgen, 21/12/2026):
+
+- In de huidige toepassing kan de technieker **zonder internetverbinding zijn taken niet openen**: de toepassing werkt enkel met internet (ontwerp, bij V17). Hij ziet dan geen adres, telefoonnummer of instructies. Jurgen wil dat hij zijn taken ook offline kan raadplegen.
+- ~~Waarom en waar de techniekers zonder verbinding zitten, staat niet in de input.~~ _Gewijzigd in versie 3.1:_ volgens Jurgen is de technieker **slechts tijdelijk** zonder verbinding, bijvoorbeeld in een betonnen gebouw (antwoorden offline, bij V42). Afgeleid: wie daar het werk uitvoert, kan in de huidige toepassing pas oppikken of afmelden als hij weer bereik heeft, en moet het tot dan onthouden.
 
 ---
 
@@ -209,6 +238,8 @@ Het ontwerp voegde de status **Geannuleerd** toe (vanuit Open of Toegewezen; P2,
 De uitbreiding met kalender, slepen en automatische planning staat in
 [`taakplanning-kalender.md`](taakplanning-kalender.md), onder "Gewenst proces (to-be)". De statussen veranderen niet.
 
+_Wijziging 2 (offline):_ het gewenste proces voor offline raadplegen en handelen staat in [taakplanning-offline.md](taakplanning-offline.md#5-gewenst-proces-to-be-offline-raadplegen-en-handelen).
+
 ---
 
 ## 6. Rollen en rechten
@@ -233,12 +264,15 @@ Voorstel voor de eerste versie (A5, A15). Nog te bevestigen door de klant (V6, V
 Rechten bij de kalenderplanning (kalender bekijken, slepen, automatisch plannen, vastzetten, depot en startuur):
 zie [`taakplanning-kalender.md`](taakplanning-kalender.md).
 
+_Rechten offline:_ de rechten voor offline raadplegen en handelen staan in [taakplanning-offline.md](taakplanning-offline.md#6-rollen-en-rechten-offline).
+
 **Vervanging bij afwezigheid** (A15):
 
 - Als de backoffice-medewerker afwezig is, neemt de zaakvoerder over. Die heeft dezelfde rechten.
 - Als een technieker ziek is, wijst de backoffice zijn taken toe aan een andere technieker (US-04). Met versie 3 kan dat
   ook door de blokken naar een collega te slepen (US-20) of de automatische planning opnieuw te vragen; of de zieke
   technieker dan uit het voorstel blijft, hangt af van V27 (afwezigheden).
+- _Vervanging bij afwezigheid en offline:_ zie [taakplanning-offline.md](taakplanning-offline.md#6-rollen-en-rechten-offline).
 
 ---
 
@@ -254,6 +288,8 @@ De stories van de kalenderplanning (US-15 tot US-27, Gepland #249) staan in
 [`taakplanning-kalender.md`](taakplanning-kalender.md). Gewijzigd in dit document: US-01, US-04 en US-06; hun
 criteria staan hier bij de story, met `(Gepland #249)` als ze nieuw zijn. Een overzicht staat in het epic-bestand,
 onder "Wijzigingen aan bestaande stories". Nummers worden nooit hergebruikt.
+
+_Versie 3:_ de stories voor offline werken (US-40 tot US-49), hun overzichtstabel en de nummering staan in [taakplanning-offline.md](taakplanning-offline.md#7-user-stories-us-40-tot-us-49).
 
 ### US-01 Taak aanmaken (Must) _gewijzigd in versie 3 en 3.1_
 
@@ -305,6 +341,9 @@ Bron: eerste gesprek, 23/11/2026; één technieker per taak, geen teams: tweede 
 **Als** technieker **wil ik** op mijn gsm een lijst van mijn taken zien **zodat** ik weet wat ik moet doen.
 Bron: eerste gesprek, 23/11/2026; gsm-gebruik: A4.
 
+_Gewijzigd in versie 3:_ de criteria hieronder gelden **met** verbinding. Het raadplegen **zonder** verbinding staat in
+US-40 tot US-43 (wijziging van Jurgen, 21/12/2026). De tekst van de criteria zelf verandert niet.
+
 - **US-03 AC-1:** **Gegeven** ik ben aangemeld als technieker en er zijn drie taken aan mij toegewezen
   **Wanneer** ik "Mijn taken" open
   **Dan** zie ik die drie taken, gesorteerd op datum en startuur, en geen taken van andere techniekers.
@@ -346,6 +385,10 @@ voor beide manieren gelijk zijn (A29).
 Bron: eerste gesprek, 23/11/2026; uren en facturatie: tweede gesprek, 23/11/2026; vorm van de uren: A17; zonder verplaatsing: A16.
 
 _Gewijzigd t.o.v. versie 1:_ afmelden kan enkel na het oppikken. Afmelden betekent altijd "gedaan", want een taak raakt in één keer af (tweede gesprek). De uren worden ingevuld per kwartier.
+
+_Gewijzigd in versie 3.1:_ afmelden kan ook **zonder verbinding** (Jurgen: "Ook oppikken en afmelden", antwoorden offline, bij V41). Hoe dat
+werkt, staat in US-44 (Must). De criteria hieronder blijven gelden, online en offline; offline controleert de server ze
+opnieuw bij het doorsturen (US-44 AC-3, US-46 AC-4).
 
 - **US-05 AC-1:** **Gegeven** een taak met status "Opgepikt" die aan mij is toegewezen
   **Wanneer** ik "Afmelden" kies, de gewerkte uren invul (bv. 1u30) en bevestig
@@ -417,6 +460,13 @@ Bron: A15; nodig om taken te kunnen toewijzen.
 - **US-08 AC-3:** **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
   **Wanneer** ik die uitschakel
   **Dan** krijg ik een melding dat die taken eerst opnieuw toegewezen moeten worden.
+- **US-08 AC-4 (Gepland #250):** _Nieuw in versie 3._
+  **Gegeven** een technieker die taken op zijn gsm bewaard heeft (US-40)
+  **Wanneer** ik die technieker uitschakel
+  **Dan** worden de bewaarde gegevens op zijn gsm gewist zodra die gsm nog eens contact maakt met de toepassing, en kan hij ze vanaf dan ook offline niet meer openen.
+  _Beperking:_ zolang de gsm offline blijft, kan de toepassing niets wissen. Hoe lang de gegevens dan hoogstens blijven staan, volgt uit A43 (V44, V50).
+  ~~_Gewijzigd in versie 3.1:_ een afmelding met uren wordt als geweigerde afmelding aan kantoor getoond.~~ _Gewijzigd in versie 3.2_ (één regel; _beslist in versie 3.4:_ Jurgen antwoordde "Akkoord" op V50, antwoorden offline, 19:39):
+  handelingen die deze technieker nog offline deed, worden bij het doorsturen **niet aanvaard en niet bewaard** op de server (KO-5); de gsm toont hem wat niet doorgestuurd werd (uren en notitie), zodat hij of kantoor het manueel kan doorgeven, en wist daarna alles (US-43 AC-3, US-46 AC-3). Omdat uitschakelen pas kan nadat zijn open taken opnieuw toegewezen zijn (AC-3 hierboven), gaat het om taken die intussen al bij een collega liggen.
 
 ### US-09 Locatie openen in navigatie (Could)
 
@@ -440,6 +490,9 @@ Bron: niet gevraagd; enkel als de klant dit wil (V13).
 
 **Als** technieker **wil ik** aangeven dat ik aan een taak begin **zodat** de backoffice weet dat ik onderweg of bezig ben.
 Bron: tweede gesprek, 23/11/2026 ("aangeven dat die technieker er aan gaat starten; eerst er naartoe rijden en dan het werk uitvoeren").
+
+_Gewijzigd in versie 3.1:_ oppikken kan ook **zonder verbinding** (Jurgen: "Ook oppikken en afmelden", antwoorden offline, bij V41). Hoe dat
+werkt, staat in US-45 (Must). De criteria hieronder blijven gelden, online en offline.
 
 - **US-11 AC-1:** **Gegeven** een taak met status "Toegewezen" die aan mij is toegewezen
   **Wanneer** ik "Oppikken" kies
@@ -504,6 +557,8 @@ Bron: A20; volgt uit het gebruik van de uren voor de facturatie (tweede gesprek)
 Deze stories staan in [`taakplanning-kalender.md`](taakplanning-kalender.md), in drie delen: kalender per technieker,
 verslepen om te herplannen, en automatische planning.
 
+_Offline:_ US-40 tot US-49 staan in [taakplanning-offline.md](taakplanning-offline.md#7-user-stories-us-40-tot-us-49). De wijzigingen aan US-03, US-05, US-08 en US-11 staan bij die stories en samengevat in [taakplanning-offline.md](taakplanning-offline.md#wijzigingen-aan-bestaande-stories).
+
 ---
 
 ## 8. Gegevens
@@ -512,18 +567,18 @@ Functionele beschrijving, geen databaseontwerp.
 
 ### Taak
 
-| Veld                               | Toelichting                                         | Bron                                              |
-| ---------------------------------- | --------------------------------------------------- | ------------------------------------------------- |
-| Omschrijving / instructies         | Wat er gedaan moet worden (bv. nazicht, onderhoud)  | Eerste gesprek; soort werk: tweede gesprek        |
-| Locatie                            | Adres waar het werk gebeurt                         | Eerste gesprek                                    |
-| Klant                              | Voor wie het werk is                                | Eerste gesprek                                    |
-| Geplande datum en startuur         | Wanneer de taak moet gebeuren; verplicht            | "in uren gepland", tweede gesprek; invulling: A22 |
-| Geschatte duur                     | In uren; standaard 0u45                             | A22                                               |
-| Toegewezen technieker              | Precies één technieker                              | Eerste en tweede gesprek ("geen teams")           |
-| Status                             | Open, Toegewezen, Opgepikt, Afgewerkt, Gefactureerd | Opgepikt: tweede gesprek; Gefactureerd: A20       |
-| Opgepikt op                        | Tijdstip van oppikken (automatisch)                 | Tweede gesprek; tijdstip bewaren: A16             |
-| Gefactureerd op, gefactureerd door | Bij status Gefactureerd                             | A20                                               |
-| Aangemaakt door, aangemaakt op     | Voor opvolging                                      | Aanname                                           |
+| Veld                               | Toelichting                                                      | Bron                                                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Omschrijving / instructies         | Wat er gedaan moet worden (bv. nazicht, onderhoud)               | Eerste gesprek; soort werk: tweede gesprek                                                                  |
+| Locatie                            | Adres waar het werk gebeurt                                      | Eerste gesprek                                                                                              |
+| Klant                              | Voor wie het werk is                                             | Eerste gesprek                                                                                              |
+| Geplande datum en startuur         | Wanneer de taak moet gebeuren; verplicht                         | "in uren gepland", tweede gesprek; invulling: A22                                                           |
+| Geschatte duur                     | In uren; standaard 0u45                                          | A22                                                                                                         |
+| Toegewezen technieker              | Precies één technieker                                           | Eerste en tweede gesprek ("geen teams")                                                                     |
+| Status                             | Open, Toegewezen, Opgepikt, Afgewerkt, Gefactureerd, Geannuleerd | Opgepikt: tweede gesprek; Gefactureerd: A20; Geannuleerd: ontwerp, voorstel P2 (_toegevoegd in versie 3.2_) |
+| Opgepikt op                        | Tijdstip van oppikken (automatisch)                              | Tweede gesprek; tijdstip bewaren: A16                                                                       |
+| Gefactureerd op, gefactureerd door | Bij status Gefactureerd                                          | A20                                                                                                         |
+| Aangemaakt door, aangemaakt op     | Voor opvolging                                                   | Aanname                                                                                                     |
 
 Nieuw bij de taak door de kalenderplanning (plaats op de kaart, vastzetten, betekenis van het startuur): zie
 [`taakplanning-kalender.md`](taakplanning-kalender.md).
@@ -568,7 +623,11 @@ Nieuw door de kalenderplanning (startuur van de technieker, depot, planningsvoor
 - Een **klant** heeft nul of meer **taken**.
 - Een **taak** hoort bij precies één **klant** en is toegewezen aan hoogstens één **technieker** (geen teams, tweede gesprek).
 - Een **taak** heeft hoogstens één **afmelding** (in één keer af, tweede gesprek).
+- _Offline:_ de relatie tussen een taak en geweigerde afmeldingen staat in [taakplanning-offline.md](taakplanning-offline.md#8-gegevens-offline).
+- Een taak wordt nooit verwijderd, enkel geannuleerd (ontwerp `docs/design/taakplanning.md`: "niets wordt in de eerste versie verwijderd").
 - Relaties van de kalenderplanning (planningsvoorstel, reistijd, depot): zie [`taakplanning-kalender.md`](taakplanning-kalender.md).
+
+_Offline:_ de bewaarde gegevens op de gsm, de velden voor offline afmelden, de geweigerde afmelding en de persoonsgegevens op de gsm staan in [taakplanning-offline.md](taakplanning-offline.md#8-gegevens-offline).
 
 ### Persoonsgegevens en GDPR
 
@@ -598,6 +657,8 @@ In de gesprekken wordt **geen koppeling** gevraagd. Wel worden de uren gebruikt 
 Koppelingen van de kalenderplanning (route- en verkeersdienst, AI-dienst voor de uitleg): zie
 [`taakplanning-kalender.md`](taakplanning-kalender.md).
 
+_Offline:_ zie [taakplanning-offline.md](taakplanning-offline.md#9-koppelingen-offline) (geen nieuwe koppeling met een andere tool).
+
 ---
 
 ## 10. Niet in scope (eerste versie)
@@ -612,7 +673,7 @@ Voorstel; de klant kan items naar voren halen.
 - Terugkerende taken, bv. automatisch jaarlijks onderhoud plannen. Is voor een aircobedrijf mogelijk interessant voor een volgende versie.
 - Materiaal- of voorraadbeheer (gebruikte onderdelen, koelmiddel).
 - Handtekening van de klant bij afmelding.
-- Werken zonder internetverbinding (offline).
+- _Offline:_ wat wel en niet in scope is voor offline werken, staat in [taakplanning-offline.md](taakplanning-offline.md#10-niet-in-scope-offline).
 - Klanten die zelf taken aanvragen of de status opvolgen.
 - Meldingen per sms of pushbericht.
 - Foto's bij afmelding (US-10, Could).
@@ -661,6 +722,8 @@ minuten). Zie "Effect van versie 3 op bestaande aannames" in [`taakplanning-kale
 
 De aannames A23 tot A43 van de kalenderplanning staan in [`taakplanning-kalender.md`](taakplanning-kalender.md).
 
+_Aannames A40 tot A56 (offline):_ zie [taakplanning-offline.md](taakplanning-offline.md#11-aannames-offline).
+
 ---
 
 ## 12. Open vragen voor de klant
@@ -670,6 +733,8 @@ aanname (zie hoofdstuk 11). Jurgen bevestigt ze later met de klant.
 
 De vragen van de kalenderplanning (V25 tot V51), met de antwoorden van Jurgen van 21/12/2026, staan in
 [`taakplanning-kalender.md`](taakplanning-kalender.md).
+
+Voor het offline-deel (wijziging 2) staan de vragen en antwoorden in [taakplanning-offline.md](taakplanning-offline.md#12-open-vragen-voor-de-klant-offline).
 
 ### Beantwoord in het tweede gesprek (23/11/2026)
 
@@ -728,9 +793,14 @@ De vragen van de kalenderplanning (V25 tot V51), met de antwoorden van Jurgen va
 _Vraag 8 is volledig beantwoord en staat daarom niet meer in deze lijst. De nummers van versie 1 blijven behouden, zodat eerdere verwijzingen kloppen._
 
 De nieuwe vragen van de kalenderplanning (V25 tot V51) staan in [`taakplanning-kalender.md`](taakplanning-kalender.md).
+De vragen van de offline-wijziging staan in [`taakplanning-offline.md`](taakplanning-offline.md#12-open-vragen-voor-de-klant-offline).
 
 ---
 
-## 13 en 14. Kalenderplanning: kwaliteits- en beveiligingseisen en aandachtspunten voor ontwerp
+## 13 en 14. Kwaliteits- en beveiligingseisen en aandachtspunten voor ontwerp
 
-Verplaatst naar [`taakplanning-kalender.md`](taakplanning-kalender.md) (hoofdstuk 13 en 14 daar, met dezelfde nummers).
+- Kalenderplanning: verplaatst naar [`taakplanning-kalender.md`](taakplanning-kalender.md) (hoofdstuk 13 en 14 daar, met dezelfde nummers).
+- Offline, kwaliteits- en beveiligingseisen: verplaatst naar [taakplanning-offline.md](taakplanning-offline.md#13-kwaliteits--en-beveiligingseisen-voor-offline-nieuw-in-versie-3) (KO-1 tot KO-13).
+- Offline, aandachtspunten voor ontwerp: verplaatst naar [taakplanning-offline.md](taakplanning-offline.md#14-aandachtspunten-voor-ontwerp-nieuw-in-versie-3).
+
+---
