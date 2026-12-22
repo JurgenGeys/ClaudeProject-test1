@@ -12,6 +12,7 @@
       body[data-state~="fout"] .when-fout,
       body[data-state~="bezig"] .when-bezig,
       body[data-state~="limiet"] .when-limiet,
+      body[data-state~="budget"] .when-budget,
       body[data-state~="geen-taken"] .when-geen-taken,
       body[data-state~="geen-depot"] .when-geen-depot {
         display: revert;
@@ -30,6 +31,9 @@
         <a href="?state=fout" class="underline">foutmeldingen</a>
         <a href="?state=bezig" class="underline">er wordt al een voorstel berekend</a>
         <a href="?state=limiet" class="underline">grens per dag bereikt</a>
+        <a href="?state=budget" class="underline"
+          >budget op (enkel als K-K7 een maandbudget kiest)</a
+        >
         <a href="?state=geen-taken" class="underline">niets te plannen</a>
         <a href="?state=geen-depot" class="underline">depot ontbreekt</a></span
       >
@@ -104,6 +108,21 @@
             class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
           >
             Je vroeg vandaag al 3 voorstellen. Morgen kan het weer.
+          </div>
+        </div>
+        <!-- Enkel als Jurgen bij K-K7 een maandbudget kiest -->
+        <div class="when-budget">
+          <div
+            role="alert"
+            class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            <p class="font-medium">
+              Het budget voor automatisch plannen is deze maand op. Neem contact op met Jurgen.
+            </p>
+            <p class="mt-1">
+              De kalender en het slepen werken gewoon verder. Vanaf 1 december kan je weer een
+              voorstel vragen.
+            </p>
           </div>
         </div>
         <div class="when-geen-taken">

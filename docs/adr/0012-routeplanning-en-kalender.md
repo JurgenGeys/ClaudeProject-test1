@@ -13,12 +13,12 @@
 De kalenderplanning vraagt vier keuzes die een nieuwe leverancier, een nieuwe dependency of een structurele keuze
 zijn. Er is niets gebouwd en niets gekozen. Hieronder staat per keuze mijn advies; de beslissing ligt bij jou.
 
-| #   | Keuze                                  | Advies                                                                                                                                              | Kost per klant per maand (schatting)                                                        | Belangrijkste voorwaarde                                                                             |
-| --- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| D1  | Route- en verkeersdienst               | **HERE** (adres naar plaats, en rijtijd per rit met verwachte file), met een eigen account per klant                                                | Kalender: waarschijnlijk **$0** (binnen het gratis volume)                                  | HERE bevestigt schriftelijk verwerking in de EU, **of** jij aanvaardt hier een uitzondering op KB-01 |
-| D2  | Kalendercomponent                      | **Zelf bouwen met `@dnd-kit/core`** (MIT, gratis)                                                                                                   | **$0**                                                                                      | Goedkeuring van één nieuwe dependency                                                                |
-| D3  | Optimalisatie (automatische planning)  | **HERE Tour Planning** achter een eigen tussenlaag, na een korte proef met geanonimiseerde gegevens. Terugvaloptie: een eigen planner in TypeScript | **ongeveer $8** (1 voorstel per werkdag) tot **ongeveer $56** (3 per werkdag), kleine klant | Dezelfde als D1. De proef moet tonen dat het voorstel echt minder rijden geeft                       |
-| D4  | Uitleg bij het voorstel (US-25, Could) | **Geen taalmodel (LLM).** Wil de klant US-25, dan een uitleg met vaste zinnen, opgebouwd uit de berekening                                          | **$0**                                                                                      | Geen                                                                                                 |
+| #   | Keuze                                  | Advies                                                                                                                                              | Kost per klant per maand (schatting)                                                                                                                                                                    | Belangrijkste voorwaarde                                                                             |
+| --- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| D1  | Route- en verkeersdienst               | **HERE** (adres naar plaats, en rijtijd per rit met verwachte file), met een eigen account per klant                                                | Kalender: waarschijnlijk **$0** (binnen het gratis volume)                                                                                                                                              | HERE bevestigt schriftelijk verwerking in de EU, **of** jij aanvaardt hier een uitzondering op KB-01 |
+| D2  | Kalendercomponent                      | **Zelf bouwen met `@dnd-kit/core`** (MIT, gratis)                                                                                                   | **$0**                                                                                                                                                                                                  | Goedkeuring van één nieuwe dependency                                                                |
+| D3  | Optimalisatie (automatische planning)  | **HERE Tour Planning** achter een eigen tussenlaag, na een korte proef met geanonimiseerde gegevens. Terugvaloptie: een eigen planner in TypeScript | **ongeveer $8** (1 voorstel per werkdag) tot **ongeveer $56** (3 per werkdag), kleine klant. Wat de app hoogstens toelaat zonder maandbudget: ~$490 (K), ~$2.000 (G); zie "Kost in het slechtste geval" | Dezelfde als D1. De proef moet tonen dat het voorstel echt minder rijden geeft                       |
+| D4  | Uitleg bij het voorstel (US-25, Could) | **Geen taalmodel (LLM).** Wil de klant US-25, dan een uitleg met vaste zinnen, opgebouwd uit de berekening                                          | **$0**                                                                                                                                                                                                  | Geen                                                                                                 |
 
 De grootste open vraag is niet technisch: **geen enkele dienst met verwachte file is in het vooronderzoek bevestigd
 als "verwerking enkel in de EU"**. HERE en TomTom zijn Nederlandse bedrijven met een verwerkersovereenkomst, maar
@@ -112,7 +112,9 @@ scenario's:
   `NEXT_PUBLIC_`), per klant (KB-09). De browser praat nooit met de dienst; `connect-src 'self'` blijft.
 - **Sleutel niet in de URL, als het kan (na te kijken bij HERE).** HERE gebruikt vaak `apiKey` in de querystring; zo'n
   URL kan in logs van tussenliggende systemen of in een foutmelding van `fetch` terechtkomen. Voorkeur: OAuth 2.0 met
-  een kortlevend token in de header `Authorization: Bearer …` (server-side opgehaald, enkel in het geheugen). Kan dat
+  een kortlevend token in de header `Authorization: Bearer …` (server-side opgehaald, enkel in het geheugen). Bij HERE
+  vraagt dat een **access key ID en een access key secret** in plaats van één API-sleutel: twee server-only
+  omgevingsvariabelen (`ROUTING_ACCESS_KEY_ID`, `ROUTING_ACCESS_KEY_SECRET`). Kan dat
   niet voor een dienst, dan logt de adapter nooit een URL, querystring of fout-object van `fetch`, enkel een vaste
   foutcode, en bewijst een unit test (time-out, HTTP-fout) dat geen logregel de sleutel of `apiKey=` bevat.
 - Een eigen tussenlaag `src/lib/routing/` met twee functies: `geocode(adres)` en `travelTime(van, naar, vertrekuur)`.
@@ -165,25 +167,41 @@ Uitleg bij de bedragen (vooronderzoek, prijzen van 21/12/2026):
 **Kost in het slechtste geval (KB-11).** De bedragen hierboven gaan uit van normaal gebruik. Wat de grenzen toelaten,
 is veel meer. Bij Tour Planning telt een voorstel van 7 dagen 7 × 35 = 245 plaatsen (K) of 7 × 140 = 980 (G):
 
-| Grens in de app                           | K (klein), per maand | G (groot), per maand |
-| ----------------------------------------- | -------------------- | -------------------- |
-| 20 voorstellen per dag, elk van 7 dagen   | **~$3.400**          | **~$13.500**         |
-| 3 voorstellen per dag, elk van 7 dagen    | ~$490                | ~$2.000              |
-| 3 per dag, plus een maandbudget (bv. $50) | hoogstens het budget | hoogstens het budget |
+| Grens in de app                         | Dienst                                 | K (klein), per maand                                           | G (groot), per maand                                                         |
+| --------------------------------------- | -------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 20 voorstellen per dag, elk van 7 dagen | Tour Planning (optie A)                | **~$3.400**                                                    | **~$13.600**                                                                 |
+| 3 voorstellen per dag, elk van 7 dagen  | Tour Planning (optie A)                | ~$490                                                          | ~$2.000                                                                      |
+| 3 voorstellen per dag, elk van 7 dagen  | Matrix, 4 tijdvakken (terugvaloptie B) | ~$1.200                                                        | ~$4.800                                                                      |
+| 20 voorstellen per dag, elk van 7 dagen | Matrix, 4 tijdvakken (terugvaloptie B) | ~$8.100                                                        | ~$32.400                                                                     |
+| 3 voorstellen per dag, elk van 7 dagen  | Routing v8 (ritten nu en met voorstel) | $0 (~26.500 ritten, binnen 30.000 gratis)                      | boven het gratis volume (~106.000 ritten); **prijs per 1.000 niet gevonden** |
+| 20 voorstellen per dag, elk van 7 dagen | Routing v8 (ritten nu en met voorstel) | boven het gratis volume (~176.000 ritten); prijs niet gevonden | ver boven het gratis volume (~706.000 ritten)                                |
+| 3 per dag, plus een maandbudget         | alle diensten samen                    | hoogstens het budget                                           | hoogstens het budget                                                         |
 
-(21 werkdagen; bv. K bij 20 per dag: 245 × 20 × 21 = 102.900 plaatsen, min 500 gratis, × $0,033.) Een grens per dag
-alleen begrenst de kost dus niet genoeg. **Voorstel**: hoogstens 3 voorstellen per dag **en** een maandbudget per klant,
-dat de app zelf bijhoudt (geteld aantal verwerkte plaatsen of matrixtransacties per kalendermaand, omgerekend met de
-prijs als constante). Boven het budget weigert B10 met "Het budget voor automatisch plannen is deze maand op. Neem
-contact op met Jurgen.", en de kalender blijft werken. Daarnaast een budgetwaarschuwing in het account van de dienst.
-De grenzen en het bedrag kiest Jurgen (keuze K-K7 in het ontwerp).
+Berekening (21 werkdagen, prijzen uit het vooronderzoek):
+
+- Tour Planning: K bij 20 per dag 245 × 20 × 21 = 102.900 plaatsen, min 500 gratis, × $0,033 ≈ $3.400; G 980 × 20 × 21
+  = 411.600, ≈ $13.600.
+- Matrix (optie B): een voorstel van 7 dagen heeft 176 plaatsen (K) of 701 (G); per tijdvak 5 × 176 = 880 of 5 × 701 =
+  3.505 transacties, × 4 tijdvakken, min 2.500 gratis, × $0,0055.
+- Routing v8: per voorstel de ritten nu en met voorstel, ongeveer 2 × 7 × 30 = 420 (K) of 2 × 7 × 120 = 1.680 (G).
+
+Een grens per dag alleen begrenst de kost dus niet genoeg. **Voorstel**: hoogstens 3 voorstellen per dag **en** een
+maandbudget per klant van ongeveer **2× het verwachte gebruik van die klant** (bv. ~$110 voor klant K bij 3 voorstellen
+per werkdag, ~$160 voor klant G bij 1 voorstel per werkdag). De app houdt het verbruik zelf bij (geteld aantal verwerkte
+plaatsen, matrixtransacties en ritten boven het gratis volume per kalendermaand, omgerekend met de prijzen als
+constanten) en telt **vóór elke aanvraag de geschatte kost van die aanvraag** mee (aantal plaatsen en ritten van het
+gevraagde voorstel). Zou het budget daarmee overschreden worden, dan weigert B10 met "Het budget voor automatisch
+plannen is deze maand op. Neem contact op met Jurgen.", en de kalender blijft werken. Daarnaast een budgetwaarschuwing
+in het account van de dienst. De grenzen en het bedrag kiest Jurgen (keuze K-K7 in het ontwerp).
 
 **Waarom optie A, met een proef.** Voor een eenmansbedrijf met AI-agents als ontwikkelaars weegt de hoeveelheid eigen
 rekencode zwaar: de automatische planning moet tegelijk techniekers, dagen, open taken, een einduur, vaste taken en
 een rijtijd die van het uur afhangt aankunnen. Voor een kleine klant is Tour Planning bovendien niet duurder dan een
 eigen planner met vier tijdvakken. De kwaliteit is niet gemeten; daarom eerst een **proef van één of twee dagen**:
 een week met verzonnen (of geanonimiseerde) taken in de Kempen, en meten (1) of het voorstel minder rijden geeft dan
-een gewone planning, (2) hoe lang het rekenen duurt, (3) of de verzoeken enkel de toegelaten velden bevatten. Valt de
+een gewone planning, (2) hoe lang het rekenen duurt: op schaal G de rekentijd van de planner binnen 60 seconden en de
+ritten nu en met voorstel binnen 40 seconden, met de verzoeklimieten van HERE (het tijdsbudget van het ontwerp,
+hoofdstuk 6.3), (3) of de verzoeken enkel de toegelaten velden bevatten. Valt de
 proef tegen, dan optie B, zonder dat de schermen veranderen: de tussenlaag `src/lib/planning/planner.ts` verbergt welke
 optie gebruikt wordt.
 
@@ -219,8 +237,9 @@ Voorgesteld, nog niet beslist:
 4. **D4**: geen taalmodel. US-25 voorlopig niet bouwen; komt het er toch, dan met vaste zinnen.
 
 Na je beslissing worden `docs/tech-stack.md` (nieuwe lagen "Route- en verkeersdienst", "Kalender" en "Automatische
-planning") en dit ADR bijgewerkt, en wordt `ROUTING_API_KEY` toegevoegd aan `.env.example` (zonder waarde) en aan de
-README-checklist voor een nieuw project.
+planning") en dit ADR bijgewerkt. De sleutels komen in `.env.example` (zonder waarde) en in de README-checklist voor
+een nieuw project: bij OAuth `ROUTING_ACCESS_KEY_ID` en `ROUTING_ACCESS_KEY_SECRET` (aan te maken in het HERE-account
+van de klant, per omgeving, en beperkt tot de gebruikte diensten als HERE dat toelaat), anders `ROUTING_API_KEY`.
 
 ## Overwogen alternatieven
 
@@ -296,4 +315,6 @@ README-checklist voor een nieuw project.
 5. Alleen bij D2-A: bij FullCalendar navragen of één licentie meerdere klantprojecten dekt.
 6. De grenzen op de kost kiezen: voorstellen per dag, en het maandbudget per klant (zie "Kost in het slechtste geval").
 7. Bij HERE navragen of OAuth met een token in de header kan voor Geocoding, Routing en Tour Planning, zodat de sleutel
-   niet in de URL staat.
+   niet in de URL staat; dat werkt met een access key ID en een access key secret per account (hoe lang een token
+   geldt en of het paar per dienst te beperken is, ook navragen). Ook navragen: de prijs van Routing v8 boven het
+   gratis volume.

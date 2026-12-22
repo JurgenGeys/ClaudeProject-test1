@@ -37,7 +37,7 @@ kalender V42.
 **Nummers van aannames en vragen.** A- en V-nummers in dit document zijn die van de kalender-analyse. Omdat V40 tot V51
 en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" erbij (bv. "kalender V41").
 
-**Wat Jurgen moet beslissen**: hoofdstuk 11 (keuzes K-K1 tot K-K6, open vragen OV-K1 tot OV-K8).
+**Wat Jurgen moet beslissen**: hoofdstuk 11 (keuzes K-K1 tot K-K7, open vragen OV-K1 tot OV-K8).
 
 ## Wijzigingslog
 
@@ -45,6 +45,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | ------------ | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | kalender 3.5 | 22/12/2026 | #249, #235 | Eerste ontwerp van de epic: schermen B8 tot B11, wijzigingen aan B1, B2 en B3, datamodel, technische aanpak, bouwtaken BT-K01 tot BT-K18, traceerbaarheid, ADR-0012 (voorstel), klikbaar prototype.                                                                                                                                               |
 | kalender 3.5 | 22/12/2026 | #259       | Review van PR #259: rekenregel 4 rechtgezet, Gepland-markering bij stories over meerdere bouwtaken, BT-K10 must, bewaking US-22 AC-1 over het hele voorstel (met tests), tijdslimiet en voorwaardelijk terugschrijven, sleutel niet in de URL, grens van 3 voorstellen per dag en keuze K-K7 (maandbudget), AO-K14, nummers met "kalender" erbij. |
+| kalender 3.5 | 22/12/2026 | #259       | Herreview: grens van B11 gelijk aan §6.3 (`maxDuration` + 60 s), maandbudget als 2× het verwachte gebruik met de kost vooraf meegeteld, maximum zonder budget in OV-K1 en ADR-0012, randgeval van een dag die al te laat eindigt, OAuth met access key ID en secret, toestand "budget op" in B10.                                                 |
 
 ---
 
@@ -343,8 +344,9 @@ ADR-0010).
 
 **Toestand "wordt berekend"** (US-22 AC-5): "Het voorstel wordt berekend… Dat duurt meestal minder dan een minuut. Je
 kan intussen de kalender bekijken: de melding bovenaan de kalender brengt je terug." Knop **Naar de kalender**. De
-pagina ververst zichzelf elke 3 seconden, hoogstens 3 minuten; daarna "Het berekenen duurt langer dan verwacht.
-Probeer het opnieuw." (status mislukt).
+pagina ververst zichzelf elke 3 seconden, tot de grens van "mislukt": `maxDuration` plus 60 seconden (bij 300 seconden
+dus 360 seconden, zie hoofdstuk 6.3); daarna "Het berekenen duurt langer dan verwacht. Probeer het opnieuw." (status
+mislukt). Zo kan er geen tweede berekening starten terwijl de eerste nog loopt.
 
 **Toestand "klaar"** (US-23 AC-1):
 
@@ -747,7 +749,13 @@ met voorwaardelijke update, auditregel in dezelfde transactie, `revalidatePath`,
   (BT-K12): (1) een voorstel dat een taak tussen twee techniekers en dagen verschuift en in totaal slechter is, geeft
   `no_gain` en laat geen enkele taak dubbel of weg; (2) een voorstel dat in totaal beter is maar één dag met enkel een
   slechtere volgorde heeft, houdt voor die dag de huidige volgorde; (3) na de bewaking staat elke taak precies één keer
-  in het voorstel, en geen dag eindigt na het einduur.
+  in het voorstel, en geen dag die het voorstel verandert, eindigt na het einduur; (4) het randgeval hieronder.
+- **Randgeval: een dag die nu al te laat eindigt.** Eindigt een technieker-dag in de huidige planning al na het einduur,
+  en wordt die dag door de bewaking teruggezet naar de huidige volgorde, dan blijft hij precies zoals nu (ook te laat).
+  Het voorstel verschuift dan niets op die dag, en zet de taken die na het einduur vallen bij "Niet ingepland" met
+  "Past niet vóór 17:00 terug op het depot. Blijft bij … op … om …" (zoals kalender A43: ze blijven op hun plaats). Die
+  dag telt mee in de totalen met zijn huidige reistijd. Test (4) controleert dat zo'n dag ongewijzigd blijft en dat de
+  te late taken bij "Niet ingepland" staan.
 - **Waar het draait en hoe lang** (ADR-0004, ADR-0012):
   - `computeProposal` draait in `after()` van de Server Action `requestProposal`, dus **binnen dezelfde serverfunctie
     als de pagina B10** (`/tasks/calendar/proposals/new`). De `maxDuration` van die route (segmentconfiguratie in
@@ -779,8 +787,9 @@ met voorwaardelijke update, auditregel in dezelfde transactie, `revalidatePath`,
   (KB-02). De ritten van alle techniekers van een dag worden in willekeurige volgorde gevraagd, zonder volgnummer.
 - Time-out 5 seconden per verzoek, geen herhaling binnen dezelfde pagina. Logregels: enkel het soort fout.
 - **Sleutel nooit in een URL als het kan** (na te kijken bij HERE): HERE gebruikt vaak `apiKey` in de querystring.
-  Voorkeur: OAuth 2.0 met een kortlevend token in de header `Authorization: Bearer …` (het token server-side
-  opgehaald met de sleutel, enkel in het geheugen). Kan dat niet voor een bepaalde dienst, dan: (1) de adapter logt
+  Voorkeur: OAuth 2.0 met een kortlevend token in de header `Authorization: Bearer …`. Bij HERE vraagt dat een
+  **access key ID en een access key secret** (in plaats van één API-sleutel); de server haalt daarmee het token op en
+  houdt het enkel in het geheugen. Kan dat niet voor een bepaalde dienst, dan: (1) de adapter logt
   nooit een URL, querystring of fout-object van `fetch` naar de dienst, enkel een vaste foutcode; (2) een unit test
   laat de adapter falen met een time-out en een HTTP-fout en controleert dat geen logregel de sleutel, `apiKey=` of
   de host van de dienst met een querystring bevat; (3) er gaan geen verzoeken naar de dienst via de browser, dus de
@@ -841,8 +850,10 @@ bij een weigering.
 
 - **Nieuw, enkel na goedkeuring** (ADR-0012): `@dnd-kit/core` (D2-B) of FullCalendar Premium en `temporal-polyfill`
   (D2-A). Geen pakket voor de routedienst: gewone `fetch` vanuit server-code.
-- **Omgevingsvariabele**: `ROUTING_API_KEY` (server-only), in `.env.example` zonder waarde, in Vercel per omgeving, in
-  de README-checklist. Geen `NEXT_PUBLIC_`-variabele.
+- **Omgevingsvariabelen** (server-only, in `.env.example` zonder waarde, in Vercel per omgeving, in de
+  README-checklist; geen `NEXT_PUBLIC_`-variabele): bij OAuth `ROUTING_ACCESS_KEY_ID` en `ROUTING_ACCESS_KEY_SECRET`;
+  enkel als OAuth niet kan `ROUTING_API_KEY`. Welke van de twee, hangt af van het antwoord van HERE (ADR-0012). Waar
+  dit document `ROUTING_API_KEY` schrijft, geldt hetzelfde voor het OAuth-paar.
 - **CSP**: ongewijzigd (`connect-src 'self'`): de browser praat nooit met de dienst.
 - **Geen CI-wijziging** nodig: e2e gebruikt de nep-dienst.
 
@@ -1021,28 +1032,28 @@ Niet in de schermen, het datamodel of de bouwtaken. Jurgen beslist of ze erbij k
 
 ### Keuzes voor Jurgen (ADR-0012)
 
-| #    | Keuze                                                                                                                     | Advies                                                                                                                                                           | Nodig vóór |
-| ---- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| K-K1 | **D2 Kalendercomponent**: FullCalendar Premium, eigen bouw met `@dnd-kit/core`, of zonder dependency                      | Eigen bouw met `@dnd-kit/core`                                                                                                                                   | BT-K06     |
-| K-K2 | **D1 Routedienst**: HERE, TomTom, of een andere                                                                           | HERE, na schriftelijke bevestiging van EU-verwerking of jouw uitzondering op KB-01                                                                               | BT-K08     |
-| K-K3 | **D3 Optimalisatie**: HERE Tour Planning of een eigen planner                                                             | HERE Tour Planning, na een proef van 1 tot 2 dagen; anders een eigen planner                                                                                     | BT-K12     |
-| K-K4 | **D4 Uitleg**: geen, vaste zinnen, of een taalmodel                                                                       | Geen taalmodel; US-25 voorlopig niet bouwen                                                                                                                      | BT-K17     |
-| K-K5 | **Wie betaalt de dienst**: een account per klant, of één account met doorrekening                                         | Een account per klant, zoals het Supabase-project                                                                                                                | BT-K08     |
-| K-K6 | **Migratie van de duur**: bestaande taken zonder duur krijgen 45 minuten (kalender A38, kalender V51)                     | Ja; het vult enkel lege waarden in, verwijdert of hernoemt niets                                                                                                 | BT-K01     |
-| K-K7 | **Grens op de kost van voorstellen** (KB-11): 3 voorstellen per dag, een budgetlimiet per maand met een melding, of beide | Beide: 3 per dag, en een maandbudget per klant (bv. $50) waarboven B10 meldt "Het budget voor automatisch plannen is deze maand op. Neem contact op met Jurgen." | BT-K13     |
+| #    | Keuze                                                                                                                     | Advies                                                                                                                                                                                                                                                                                                                                                                                                                  | Nodig vóór |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| K-K1 | **D2 Kalendercomponent**: FullCalendar Premium, eigen bouw met `@dnd-kit/core`, of zonder dependency                      | Eigen bouw met `@dnd-kit/core`                                                                                                                                                                                                                                                                                                                                                                                          | BT-K06     |
+| K-K2 | **D1 Routedienst**: HERE, TomTom, of een andere                                                                           | HERE, na schriftelijke bevestiging van EU-verwerking of jouw uitzondering op KB-01                                                                                                                                                                                                                                                                                                                                      | BT-K08     |
+| K-K3 | **D3 Optimalisatie**: HERE Tour Planning of een eigen planner                                                             | HERE Tour Planning, na een proef van 1 tot 2 dagen; anders een eigen planner                                                                                                                                                                                                                                                                                                                                            | BT-K12     |
+| K-K4 | **D4 Uitleg**: geen, vaste zinnen, of een taalmodel                                                                       | Geen taalmodel; US-25 voorlopig niet bouwen                                                                                                                                                                                                                                                                                                                                                                             | BT-K17     |
+| K-K5 | **Wie betaalt de dienst**: een account per klant, of één account met doorrekening                                         | Een account per klant, zoals het Supabase-project                                                                                                                                                                                                                                                                                                                                                                       | BT-K08     |
+| K-K6 | **Migratie van de duur**: bestaande taken zonder duur krijgen 45 minuten (kalender A38, kalender V51)                     | Ja; het vult enkel lege waarden in, verwijdert of hernoemt niets                                                                                                                                                                                                                                                                                                                                                        | BT-K01     |
+| K-K7 | **Grens op de kost van voorstellen** (KB-11): 3 voorstellen per dag, een budgetlimiet per maand met een melding, of beide | Beide: 3 per dag, en een maandbudget per klant van ongeveer 2× het verwachte gebruik van die klant (bv. ~$110 voor klant K bij 3 voorstellen per werkdag, ~$160 voor klant G bij 1 per werkdag; ADR-0012). Vóór elke aanvraag telt de app de geschatte kost van die aanvraag mee; zou het budget overschreden worden, dan meldt B10 "Het budget voor automatisch plannen is deze maand op. Neem contact op met Jurgen." | BT-K13     |
 
 ### Open vragen (met advies; geen enkele blokkeert stap 1)
 
-| #     | Vraag                                                                                                                               | Voor                | Advies of huidige aanname                                                                                         | Nodig vóór     |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------- |
-| OV-K1 | **Kalender V41 en V42**: wat mag de dienst per maand kosten, en gaat de klant akkoord met de doorgifte van adressen (zonder namen)? | Klant               | Kost per maand voor een kleine klant volgens ADR-0012: rond $8, tot rond $56 bij veel voorstellen                 | BT-K08         |
-| OV-K2 | **EU-verwerking en bewaren** bij HERE (of TomTom): bevestigd, en hoe lang mogen plaatsen en reistijden bewaard worden?              | Jurgen, leverancier | Navragen; bepaalt KB-01 en de termijn in `geo_expires_at` en de cache                                             | BT-K08         |
-| OV-K3 | Wat is het **gewone startuur** van de techniekers? Mag een nieuwe technieker dat meteen krijgen?                                    | Klant               | Nu: geen standaard (AO-K3). Kent de klant één gewoon uur (bv. 07:30), dan wordt dat de standaard                  | BT-K03         |
-| OV-K4 | **V27**: vaste werkuren en middagpauze? Hoe weet kantoor wie met verlof is?                                                         | Klant               | Nu: enkel startuur en einduur per voorstel (A37, AO-K7, AO-K9). Best beantwoord vóór stap 3                       | BT-K12         |
-| OV-K5 | Is **17:00** een goed standaard einduur bij een voorstel, en volstaat **7 dagen** als langste periode (V38)?                        | Klant               | Ja als aanname (AO-K6, AO-K9)                                                                                     | BT-K13         |
-| OV-K6 | **V39**: wil de technieker op zijn gsm zijn vertrekuur en rijtijden zien?                                                           | Klant               | Nu niet (A24). Kan later in T1 als regel "vertrek 07:50" zonder nieuw scherm                                      | -              |
-| OV-K7 | **Kalender V47 en V50**: klopt het model "uur van een taak = aankomstuur" en "eerst een voorstel, pas aanvaarden verandert"?        | Jurgen              | Het ontwerp volgt beide (A25, A30). Een ander antwoord op kalender V47 verandert de rekenregels, niet de schermen | BT-K04         |
-| OV-K8 | Mogen voorstellen 30 dagen bewaard worden (AO-K11), en voorbije dagen zonder reistijd getoond worden (AO-K8)?                       | Jurgen              | Ja als aanname; korter bewaren kan altijd                                                                         | BT-K09, BT-K11 |
+| #     | Vraag                                                                                                                               | Voor                | Advies of huidige aanname                                                                                                                                                                                                  | Nodig vóór     |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| OV-K1 | **Kalender V41 en V42**: wat mag de dienst per maand kosten, en gaat de klant akkoord met de doorgifte van adressen (zonder namen)? | Klant               | Kost per maand volgens ADR-0012, kleine klant: rond $8, tot rond $56 bij 3 voorstellen per werkdag. Zonder maandbudget laat de app hoogstens ~$490 (K) of ~$2.000 (G) toe; met een maandbudget (K-K7) hoogstens dat budget | BT-K08         |
+| OV-K2 | **EU-verwerking en bewaren** bij HERE (of TomTom): bevestigd, en hoe lang mogen plaatsen en reistijden bewaard worden?              | Jurgen, leverancier | Navragen; bepaalt KB-01 en de termijn in `geo_expires_at` en de cache                                                                                                                                                      | BT-K08         |
+| OV-K3 | Wat is het **gewone startuur** van de techniekers? Mag een nieuwe technieker dat meteen krijgen?                                    | Klant               | Nu: geen standaard (AO-K3). Kent de klant één gewoon uur (bv. 07:30), dan wordt dat de standaard                                                                                                                           | BT-K03         |
+| OV-K4 | **V27**: vaste werkuren en middagpauze? Hoe weet kantoor wie met verlof is?                                                         | Klant               | Nu: enkel startuur en einduur per voorstel (A37, AO-K7, AO-K9). Best beantwoord vóór stap 3                                                                                                                                | BT-K12         |
+| OV-K5 | Is **17:00** een goed standaard einduur bij een voorstel, en volstaat **7 dagen** als langste periode (V38)?                        | Klant               | Ja als aanname (AO-K6, AO-K9)                                                                                                                                                                                              | BT-K13         |
+| OV-K6 | **V39**: wil de technieker op zijn gsm zijn vertrekuur en rijtijden zien?                                                           | Klant               | Nu niet (A24). Kan later in T1 als regel "vertrek 07:50" zonder nieuw scherm                                                                                                                                               | -              |
+| OV-K7 | **Kalender V47 en V50**: klopt het model "uur van een taak = aankomstuur" en "eerst een voorstel, pas aanvaarden verandert"?        | Jurgen              | Het ontwerp volgt beide (A25, A30). Een ander antwoord op kalender V47 verandert de rekenregels, niet de schermen                                                                                                          | BT-K04         |
+| OV-K8 | Mogen voorstellen 30 dagen bewaard worden (AO-K11), en voorbije dagen zonder reistijd getoond worden (AO-K8)?                       | Jurgen              | Ja als aanname; korter bewaren kan altijd                                                                                                                                                                                  | BT-K09, BT-K11 |
 
 Verder blijven de vragen uit de analyse open die het ontwerp niet veranderen: V30 (dringendheid), V31 (vaardigheden),
 V36 (meldingen), kalender V40 (onvolledige adressen), kalender V43 (AI-uitleg), kalender V44 (vorige uur zien),
