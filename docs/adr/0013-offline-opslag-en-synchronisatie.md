@@ -234,9 +234,13 @@ soort, wel in tijd (de gegevens staan er ook na het sluiten). Mitigaties blijven
     in de wachtrij.
   - **Afronden mislukt** (vlag niet weg te halen, of het markeercookie blijft): G1 navigeert bij `reason=signed-out` nooit
     automatisch verder (geen lus), houdt het formulier weg zolang de vlag staat en toont een melding met **Opnieuw proberen**
-    en **Bel kantoor** (ontwerp 5.9). Op de server: blijft het markeercookie na de route bestaan, dan probeert
-    `/auth/finish-sign-out?retry=1` het nog één keer en antwoordt daarna zelf met een vaste pagina zonder gegevens, zonder
-    doorverwijzing (ontwerp 8.5, "Geen serverlus"). Laatste uitweg: de websitegegevens van de app wissen (toestelchecklist).
+    en **Bel kantoor** (ontwerp 5.9). Op de server: blijft het markeercookie na de route bestaan, dan stuurt de proxy een
+    navigatie naar `/login?reason=signed-out` naar `/auth/finish-sign-out?retry=1` (RSC en prefetch houden de 401). Die probeert
+    het nog één keer en antwoordt daarna zelf met een vaste pagina zonder gegevens, zonder script en zonder doorverwijzing
+    (ontwerp 8.5, "Geen serverlus"). De pagina beweert niet dat de gsm gewist is ("De app kon het uitloggen niet afronden…"):
+    de server weet dat niet. **Restrisico**: staat het cookie vast na een crash vóór het wissen, dan blijven de gegevens
+    onzichtbaar en versleuteld op de gsm tot de schil (opening zonder verbinding) of G1 (zodra het cookie verdwijnt) opnieuw
+    draait. Laatste uitweg: de websitegegevens van de app wissen (toestelchecklist).
   - **Terugknop**: een pagina uit de bfcache kan één beeld lang zichtbaar zijn vóór ze herlaadt. Ze kan in die tijd niets ophalen
     of uitvoeren. Aanvaardbaar binnen A51.
   - T5 kan "mogelijk niet doorgestuurd" tonen voor een handeling die wel verwerkt is (het antwoord ging verloren en daarna verliep
