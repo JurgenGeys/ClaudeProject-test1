@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Schermontwerpen Facturatie · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <main class="max-w-5xl mx-auto px-4 py-10">
+      <p
+        class="text-sm font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 inline-block"
+      >
+        Mockups: klikbaar ontwerp, geen werkende toepassing. Alle namen, adressen, nummers en
+        bedragen zijn verzonnen.
+      </p>
+      <h1 class="mt-4 text-3xl font-semibold tracking-tight">
+        Facturatie voor FrisAir Koeltechniek
+      </h1>
+      <p class="mt-2 text-slate-700 max-w-2xl">
+        Epic 3: dagelijkse factuurvoorstellen met prijsberekening. De technieker vult bij het
+        afmelden de gebruikte materialen in. Elke avond zet de toepassing per afgewerkte taak een
+        factuurvoorstel klaar. Kantoor kijkt het na, keurt het goed en levert het als bestand aan
+        het boekhoudpakket. Het pakket maakt de echte factuur.
+      </p>
+      <p class="mt-2 text-sm text-slate-600">
+        In de mockups is het <strong>donderdag 14/01/2027</strong>. De facturatie loopt sinds
+        maandag 04/01/2027.
+      </p>
+
+      <section class="mt-8 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 class="text-lg font-semibold">Zo klik je door de hoofdstroom</h2>
+        <ol class="mt-3 list-decimal pl-5 space-y-2 text-slate-700 text-sm">
+          <li>
+            Technieker (op gsm):
+            <a class="underline underline-offset-4" href="t-afmelden-materialen.html"
+              >Afmelden met materialen</a
+            >
+            → "Materiaal toevoegen" → Filter binnenunit, 2 stuks → Taak afmelden. Daarna
+            <a class="underline underline-offset-4" href="t-taak-afgewerkt-materialen.html"
+              >de afgewerkte taak</a
+            >
+            (zonder prijzen).
+          </li>
+          <li>
+            's Avonds maakt de toepassing de voorstellen. Kantoor ziet de melding in het
+            <a class="underline underline-offset-4" href="b-taken-facturatie.html"
+              >Takenoverzicht</a
+            >
+            en opent
+            <a class="underline underline-offset-4" href="f-te-factureren.html">Te factureren</a>.
+          </li>
+          <li>
+            Voorstel met een probleem openen:
+            <a class="underline underline-offset-4" href="f-voorstel.html?nr=1048">V-1048</a> →
+            "Prijs invullen" → goedkeuren.
+          </li>
+          <li>
+            <a class="underline underline-offset-4" href="f-exportbestanden.html"
+              >Exportbestand maken</a
+            >
+            en inlezen in het boekhoudpakket (<a
+              class="underline underline-offset-4"
+              href="voorbeeld-factuurvoorstellen.csv"
+              >voorbeeldbestand</a
+            >).
+          </li>
+          <li>
+            Terug in Te factureren: "Gefactureerd in het pakket" bevestigen, eventueel met het
+            factuurnummer.
+          </li>
+        </ol>
+        <p class="mt-3 text-sm text-slate-600">
+          Bovenaan elk scherm staat een gele mockupbalk. Daarmee schakel je tussen varianten, zoals
+          de
+          <strong>lege toestand</strong>, een <strong>foutmelding</strong> of een andere
+          <strong>status</strong>.
+        </p>
+      </section>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-2">
+        <section class="rounded-lg border border-slate-200 bg-white p-5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-lg font-semibold">Kantoor: Facturatie (nieuw)</h2>
+            <span class="rounded-full bg-violet-100 text-violet-800 px-2 py-0.5 text-xs font-medium"
+              >Laptop eerst</span
+            >
+          </div>
+          <ul class="mt-4 space-y-3 text-sm">
+            <li>
+              <a class="font-medium underline underline-offset-4" href="f-te-factureren.html"
+                >F2 Te factureren</a
+              ><br />
+              <span class="text-slate-600"
+                >Varianten: leeg, run mislukt, startdatum vervroegd, facturatie nog niet
+                ingeschakeld</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="f-voorstellen.html"
+                >F3 Voorstellen</a
+              >
+              <br /><span class="text-slate-600"
+                >Alle voorstellen, filteren op periode, klant en status</span
+              >
+            </li>
+            <li>
+              <span class="font-medium">F4 Voorstel</span>, per status:
+              <ul class="mt-1 ml-4 list-disc space-y-1">
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1047"
+                    >Concept (V-1047)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1048"
+                    >Concept met probleem: prijs ontbreekt (V-1048)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1049"
+                    >Concept met probleem: klantgegeven ontbreekt (V-1049)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1046"
+                    >Goedgekeurd (V-1046)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1043"
+                    >Goedgekeurd, versie 2 na terugzetten (V-1043)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1042"
+                    >Aangeleverd, wacht op bevestiging (V-1042)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1044"
+                    >Gefactureerd (V-1044)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1040"
+                    >Gecrediteerd (V-1040)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1041"
+                    >Niet factureren (V-1041)</a
+                  >
+                </li>
+                <li>
+                  <a class="underline underline-offset-4" href="f-voorstel.html?nr=1039"
+                    >Vervangen (V-1039)</a
+                  >
+                </li>
+              </ul>
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="f-exportbestanden.html"
+                >F5 Exportbestanden</a
+              ><br /><span class="text-slate-600"
+                >Nieuw bestand maken; een eerder bestand opnieuw downloaden met waarschuwing</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="f-prijzen.html"
+                >F1 Prijzen</a
+              ><br />
+              <span class="text-slate-600">Uurtarief en materiaallijst, met "geldig vanaf"</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5">
+          <h2 class="text-lg font-semibold">Bestaande schermen die wijzigen</h2>
+          <ul class="mt-4 space-y-3 text-sm">
+            <li>
+              <a class="font-medium underline underline-offset-4" href="t-afmelden-materialen.html"
+                >T3 Afmelden, met materialen</a
+              >
+              <span class="rounded-full bg-blue-100 text-blue-800 px-2 py-0.5 text-xs font-medium"
+                >Gsm</span
+              >
+            </li>
+            <li>
+              <a
+                class="font-medium underline underline-offset-4"
+                href="t-taak-afgewerkt-materialen.html"
+                >T2 Taak afgewerkt, met materialen</a
+              >
+              <span class="rounded-full bg-blue-100 text-blue-800 px-2 py-0.5 text-xs font-medium"
+                >Gsm</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-taken-facturatie.html"
+                >B1 Takenoverzicht, met melding facturatie</a
+              ><br /><span class="text-slate-600"
+                >Variant: tab Afgewerkt, taken in een voorstel niet aan te vinken</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-taak-materialen.html"
+                >B3 Taak afgewerkt, met materialen en voorstel</a
+              ><br /><span class="text-slate-600"
+                >Varianten: vergrendeld, gefactureerd via voorstel</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b-klant-facturatie.html"
+                >B6 Klant, met facturatiegegevens</a
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="niet-gevonden.html"
+                >G4 Niet gevonden</a
+              ><br /><span class="text-slate-600"
+                >Wat een technieker ziet op elk facturatieadres</span
+              >
+            </li>
+          </ul>
+          <p class="mt-4 text-sm text-slate-600">
+            De andere schermen staan in de
+            <a class="underline underline-offset-4" href="../taakplanning/index.html"
+              >mockups van de taakplanning</a
+            >.
+          </p>
+        </section>
+      </div>
+
+      <section class="mt-8 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 class="text-lg font-semibold">Statussen van een factuurvoorstel</h2>
+        <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <span class="rounded-full bg-slate-100 text-slate-800 px-2.5 py-0.5 text-xs font-medium"
+            >Concept</span
+          ><span aria-hidden="true">→</span>
+          <span class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
+            >Goedgekeurd</span
+          ><span aria-hidden="true">→</span>
+          <span class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-xs font-medium"
+            >Aangeleverd</span
+          ><span aria-hidden="true">→</span>
+          <span class="rounded-full bg-violet-100 text-violet-800 px-2.5 py-0.5 text-xs font-medium"
+            >Gefactureerd</span
+          ><span aria-hidden="true">→</span>
+          <span class="rounded-full bg-red-100 text-red-800 px-2.5 py-0.5 text-xs font-medium"
+            >Gecrediteerd</span
+          >
+        </div>
+        <ul class="mt-3 space-y-1 text-sm text-slate-700 list-disc pl-5">
+          <li>
+            <span
+              class="rounded-full border border-slate-400 bg-white text-slate-700 px-2 py-0.5 text-xs font-medium"
+              >Niet factureren</span
+            >
+            voor werk dat niet gefactureerd wordt (bv. garantie). Met "Toch factureren" wordt het
+            <span
+              class="rounded-full border border-slate-400 bg-white text-slate-700 px-2 py-0.5 text-xs font-medium"
+              >Vervangen</span
+            >
+            en komt de taak in een nieuw voorstel.
+          </li>
+          <li>
+            Lukte het inlezen in het pakket niet? Terug naar concept: het voorstel krijgt een nieuwe
+            versie (V-1043-2).
+          </li>
+          <li>
+            Bedragen zijn exclusief btw, behalve waar "incl. btw" staat. De btw is altijd 21 %.
+          </li>
+        </ul>
+        <p class="mt-3 text-sm text-slate-600">
+          Het volledige ontwerp staat in
+          <code class="rounded bg-slate-100 px-1">docs/design/taakplanning-facturatie.md</code>.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

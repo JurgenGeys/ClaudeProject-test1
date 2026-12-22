@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taak · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Backoffice · B3 Taak afgewerkt, met materialen</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">in een concept (#1069)</a>
+        <a href="?state=vergrendeld" class="underline">vergrendeld, voorstel goedgekeurd (#1066)</a>
+        <a href="?state=gefactureerd" class="underline">gefactureerd via voorstel (#1063)</a>
+        <a href="?state=vrij" class="underline">nog in geen voorstel (#1071)</a></span
+      >
+      <span class="text-amber-800">Tip: wijzig een aantal zonder reden voor de foutmelding.</span>
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b-taken-facturatie.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex flex-wrap gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b-taken-facturatie.html"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Taken</a
+          >
+          <a
+            href="b-klant-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+          <a
+            href="f-te-factureren.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="max-w-6xl mx-auto px-4 sm:px-6 py-6"></main>
+
+    <dialog
+      id="dlg"
+      aria-labelledby="d-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form id="d-form" class="p-6" novalidate>
+        <h2 id="d-t" class="text-lg font-semibold"></h2>
+        <p id="d-body" class="mt-2 text-sm text-slate-700"></p>
+        <div id="d-pick-wrap" class="mt-4">
+          <label for="d-pick" class="block text-sm font-medium"
+            >Materiaal <span class="text-red-700" aria-hidden="true">*</span></label
+          >
+          <select
+            id="d-pick"
+            class="mt-1 block w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+          >
+            <option value="Filter binnenunit|stuk|1250">Filter binnenunit (stuk)</option>
+            <option value="Koelmiddel R32|kg|4800">Koelmiddel R32 (kg)</option>
+            <option value="Condensafvoerslang 16 mm|meter|240">
+              Condensafvoerslang 16 mm (meter)
+            </option>
+            <option value="Wandbeugel buitenunit|stuk|3490">Wandbeugel buitenunit (stuk)</option>
+          </select>
+        </div>
+        <div id="d-q-wrap" class="mt-4">
+          <label for="d-q" class="block text-sm font-medium"
+            >Aantal <span class="text-red-700" aria-hidden="true">*</span></label
+          >
+          <input
+            id="d-q"
+            inputmode="decimal"
+            aria-describedby="d-q-err"
+            class="mt-1 block w-32 h-10 rounded-md border border-slate-300 px-3 text-sm"
+          />
+          <p id="d-q-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+        </div>
+        <div id="d-h-wrap" class="mt-4">
+          <label for="d-h" class="block text-sm font-medium"
+            >Nieuwe uren <span class="text-red-700" aria-hidden="true">*</span></label
+          >
+          <select
+            id="d-h"
+            class="mt-1 block w-40 h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+          ></select>
+        </div>
+        <div class="mt-4">
+          <label for="d-r" class="block text-sm font-medium"
+            >Reden <span class="text-red-700" aria-hidden="true">*</span></label
+          >
+          <textarea
+            id="d-r"
+            rows="3"
+            maxlength="500"
+            aria-describedby="d-r-err"
+            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm placeholder:text-slate-500"
+          ></textarea>
+          <p id="d-r-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+        </div>
+        <p class="mt-3 text-xs text-slate-600">
+          Wat de technieker invulde, blijft zichtbaar. Een conceptvoorstel wordt herberekend.
+        </p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            onclick="document.getElementById('dlg').close()"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            id="d-ok"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Bewaren
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const eur = (c) => "€\u00a0" + (c / 100).toFixed(2).replace(".", ",");
+      const amt = (q, p) => (p === null ? null : Math.floor((q * p + 50) / 100));
+      const qty = (q) =>
+        (q / 100)
+          .toFixed(2)
+          .replace(/\.?0+$/, "")
+          .replace(".", ",");
+      const T = {
+        standaard: {
+          nr: 1069,
+          name: "Fam. Testmans",
+          work: "Herstelling",
+          day: "wo 13/01/2027 om 13:30",
+          tech: "Jens Maes",
+          hours: "0u45",
+          orig: "1u00",
+          corr: "Gecorrigeerd door Sofie Peeters op do 14/01 om 08:40. Oorspronkelijk door Jens Maes ingevuld: 1u00. Reden: 15 min wachttijd op de klant niet aanrekenen.",
+          mats: [
+            {
+              d: 'Koperleiding 1/4" geïsoleerd',
+              u: "meter",
+              q: 150,
+              p: 1233,
+              by: "door Jens Maes",
+            },
+            {
+              d: "Koperen bocht 1/4",
+              u: "stuk",
+              q: 200,
+              p: null,
+              by: "door Jens Maes · ander materiaal",
+            },
+          ],
+          notes:
+            "Lek aan de koperleiding binnenunit hersteld, 1,5 m leiding en 2 bochtjes vervangen.",
+          proposal: { nr: 1048, status: "Concept", total: "nog onvolledig (1 prijs ontbreekt)" },
+          locked: false,
+        },
+        vergrendeld: {
+          nr: 1066,
+          name: "Kantoor Voorbeeld",
+          work: "Onderhoud",
+          day: "vr 08/01/2027 om 10:00",
+          tech: "Jens Maes",
+          hours: "2u00",
+          mats: [{ d: "Filter binnenunit", u: "stuk", q: 400, p: 1250, by: "door Jens Maes" }],
+          notes: "4 units gereinigd, alle filters vervangen.",
+          proposal: { nr: 1046, status: "Goedgekeurd", total: "€ 205,70 incl. btw" },
+          locked: true,
+        },
+        gefactureerd: {
+          nr: 1063,
+          name: "Garage Voorbeeld",
+          work: "Nazicht",
+          day: "di 05/01/2027 om 14:00",
+          tech: "Tom Hendrickx",
+          hours: "0u45",
+          mats: [
+            { d: "Reinigingsspray verdamper", u: "stuk", q: 100, p: 975, by: "door Tom Hendrickx" },
+          ],
+          notes: "Nazicht in orde. Verdamper gereinigd.",
+          proposal: {
+            nr: 1044,
+            status: "Gefactureerd",
+            total: "€ 66,25 incl. btw",
+            inv: "2027/0007",
+          },
+          locked: true,
+          invoiced: true,
+        },
+        vrij: {
+          nr: 1071,
+          name: "Fam. Probeer",
+          work: "Onderhoud",
+          day: "do 14/01/2027 om 08:00",
+          tech: "Kevin Wouters",
+          hours: "1u00",
+          mats: [],
+          notes: "Jaarlijks onderhoud, niets bijzonders.",
+          proposal: null,
+          locked: false,
+        },
+      };
+      const state = new URLSearchParams(location.search).get("state") || "standaard";
+      const t = T[state] || T.standaard;
+      let flash = "";
+      const main = document.getElementById("main");
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      function render() {
+        const lockMsg = t.invoiced
+          ? `De uren en materialen liggen vast: deze taak is gefactureerd via voorstel V-${t.proposal.nr}. Een fout zet je recht in het pakket met een creditnota; duid het voorstel daarna aan als Gecrediteerd en corrigeer de taak.`
+          : `De uren en materialen liggen vast, want deze taak zit in voorstel V-${t.proposal && t.proposal.nr} (${t.proposal && t.proposal.status}). Zet het voorstel eerst terug naar concept. Is het al gefactureerd, zet de fout dan recht in het pakket met een creditnota, duid het voorstel aan als Gecrediteerd en corrigeer daarna de taak.`;
+        const dis = t.locked
+          ? 'aria-disabled="true" aria-describedby="lock" class="h-10 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-400 cursor-not-allowed"'
+          : 'class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"';
+        const rows = t.mats.length
+          ? t.mats
+              .map((m, i) => {
+                const a = amt(m.q, m.p);
+                const acts =
+                  t.locked || m.removed
+                    ? ""
+                    : `<div class="mt-1 flex gap-3 text-xs"><button type="button" data-act="edit:${i}" class="underline underline-offset-4">Wijzigen</button><button type="button" data-act="remove:${i}" class="underline underline-offset-4">Schrappen</button></div>`;
+                const s = m.removed ? " line-through text-slate-500" : "";
+                return `<tr class="align-top"><td class="px-3 py-2${s}"><span class="font-medium">${esc(m.d)}</span><br><span class="text-xs text-slate-600">${m.by}${m.removed ? " · geschrapt" : ""}</span>${m.note ? `<p class="text-xs text-slate-700">${esc(m.note)}</p>` : ""}${acts}</td><td class="px-3 py-2 text-right tabular-nums${s}">${qty(m.q)}</td><td class="px-3 py-2${s}">${m.u}</td><td class="px-3 py-2 text-right tabular-nums${s}">${m.p === null ? '<span class="text-orange-900">nog geen prijs</span>' : eur(m.p)}</td><td class="px-3 py-2 text-right tabular-nums${s}">${a === null ? (t.proposal ? `<a href="f-voorstel.html?nr=${t.proposal.nr}" class="text-orange-900 underline underline-offset-4">Prijs invullen in het voorstel</a>` : "—") : eur(a)}</td></tr>`;
+              })
+              .join("")
+          : '<tr><td colspan="5" class="px-3 py-3 text-slate-600">Geen materialen gebruikt.</td></tr>';
+        const prop = t.proposal
+          ? `<p>In voorstel <a href="f-voorstel.html?nr=${t.proposal.nr}" class="font-medium underline underline-offset-4">V-${t.proposal.nr}</a> · ${t.proposal.status}</p><p class="text-slate-600">${t.proposal.total}</p>${t.proposal.inv ? `<p class="mt-1">Gefactureerd in het pakket · factuurnummer <strong>${t.proposal.inv}</strong></p>` : ""}`
+          : "<p>Nog in geen voorstel. Komt in het voorstel van vanavond.</p>";
+        const badge = t.invoiced
+          ? '<span class="rounded-full bg-violet-100 text-violet-800 px-2.5 py-0.5 text-xs font-medium">Gefactureerd</span>'
+          : '<span class="rounded-full bg-green-100 text-green-800 px-2.5 py-0.5 text-xs font-medium">Afgewerkt</span>';
+        const markBtn =
+          !t.proposal && !t.invoiced
+            ? '<button type="button" class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800">Markeer als gefactureerd</button>'
+            : "";
+        main.innerHTML = `
+          ${flash ? `<div id="flash" tabindex="-1" role="status" class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">${flash}</div>` : ""}
+          <a href="b-taken-facturatie.html?state=afgewerkt" class="text-sm text-slate-700 underline-offset-4 hover:underline">← Taken</a>
+          <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">${badge}<span class="text-sm text-slate-600">Taak #${t.nr}</span></div>
+              <h1 class="mt-2 text-2xl font-semibold tracking-tight">${t.name}</h1>
+              <p class="mt-1 text-slate-700"><span class="font-medium text-slate-900">${t.work}</span> · ${t.day} · ${t.tech}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${t.invoiced ? "" : `<button type="button" data-act="hours" ${dis}>Uren corrigeren</button>`}
+              ${markBtn}
+            </div>
+          </div>
+          ${t.locked ? `<div id="lock" class="mt-4 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm">${lockMsg}</div>` : ""}
+          <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
+            <div class="space-y-4">
+              <section class="rounded-lg border border-green-200 bg-white p-5" aria-labelledby="h-afm">
+                <h2 id="h-afm" class="text-sm font-semibold text-slate-500">Afmelding</h2>
+                <p class="mt-2 text-3xl font-semibold">${t.hours} <span class="text-sm font-normal text-slate-600">gewerkte uren, zonder verplaatsing</span></p>
+                ${t.corr ? `<div class="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">${t.corr}</div>` : ""}
+                <h3 class="mt-4 text-sm font-semibold text-slate-500">Notities van de technieker</h3>
+                <p class="mt-1">${esc(t.notes)}</p>
+              </section>
+              <section class="rounded-lg border border-slate-200 bg-white" aria-labelledby="h-mat">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
+                  <h2 id="h-mat" class="text-sm font-semibold text-slate-500">Materialen</h2>
+                  ${t.locked ? "" : '<button type="button" data-act="add" class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50">Materiaal toevoegen</button>'}
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="mt-2 w-full text-sm">
+                    <thead class="text-left text-slate-600"><tr><th class="px-3 py-2 font-medium">Omschrijving</th><th class="px-3 py-2 font-medium text-right">Aantal</th><th class="px-3 py-2 font-medium">Eenheid</th><th class="px-3 py-2 font-medium text-right">Prijs excl. btw</th><th class="px-3 py-2 font-medium text-right">Bedrag excl. btw</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">${rows}</tbody>
+                  </table>
+                </div>
+                <p class="px-5 pb-5 pt-2 text-xs text-slate-600">Prijzen van de dag van het werk. De technieker ziet geen prijzen.</p>
+              </section>
+            </div>
+            <aside class="space-y-4">
+              <section class="rounded-lg border border-slate-200 bg-white p-5 text-sm" aria-labelledby="h-fv">
+                <h2 id="h-fv" class="text-sm font-semibold text-slate-500">Factuurvoorstel</h2>
+                <div class="mt-2 space-y-1">${prop}</div>
+              </section>
+              <section class="rounded-lg border border-slate-200 bg-white p-5 text-sm" aria-labelledby="h-klant">
+                <h2 id="h-klant" class="text-sm font-semibold text-slate-500">Klant</h2>
+                <p class="mt-2"><a href="b-klant-facturatie.html" class="font-medium underline underline-offset-4">${t.name}</a></p>
+              </section>
+            </aside>
+          </div>`;
+        const f = document.getElementById("flash");
+        if (f) f.focus();
+      }
+      // Dialog
+      const dlg = document.getElementById("dlg");
+      let mode = null,
+        idx = null;
+      const hSel = document.getElementById("d-h");
+      for (let m = 15; m <= 960; m += 15) {
+        const o = document.createElement("option");
+        o.value = m;
+        o.textContent = Math.floor(m / 60) + "u" + String(m % 60).padStart(2, "0");
+        if (m === 45) o.selected = true;
+        hSel.appendChild(o);
+      }
+      function open(m, i) {
+        mode = m;
+        idx = i;
+        const mat = i != null ? t.mats[i] : null;
+        document.getElementById("d-t").textContent = {
+          edit: "Aantal wijzigen: " + (mat && mat.d),
+          remove: "Schrappen: " + (mat && mat.d),
+          add: "Materiaal toevoegen",
+          hours: "Uren corrigeren",
+        }[m];
+        document.getElementById("d-body").textContent = {
+          edit: `Ingevuld door de technieker: ${mat ? qty(mat.q) + " " + mat.u : ""}.`,
+          remove: "Het materiaal telt dan niet meer mee. Het blijft doorstreept zichtbaar.",
+          add: "Een materiaal dat de technieker vergat.",
+          hours: `Ingevuld door ${t.tech}: ${t.orig || t.hours}. De oorspronkelijke uren blijven zichtbaar.`,
+        }[m];
+        document.getElementById("d-pick-wrap").hidden = m !== "add";
+        document.getElementById("d-q-wrap").hidden = !(m === "edit" || m === "add");
+        document.getElementById("d-h-wrap").hidden = m !== "hours";
+        document.getElementById("d-q").value = mat && m === "edit" ? qty(mat.q) : "1";
+        document.getElementById("d-r").value = "";
+        document.getElementById("d-r").placeholder =
+          m === "hours" ? "Bv. pauze niet afgetrokken" : "Bv. technieker telde de reserve mee";
+        ["d-q-err", "d-r-err"].forEach((e) => (document.getElementById(e).hidden = true));
+        document.getElementById("d-ok").textContent = m === "remove" ? "Schrappen" : "Bewaren";
+        dlg.showModal();
+      }
+      document.getElementById("d-form").onsubmit = (e) => {
+        e.preventDefault();
+        let bad = false;
+        let q = null;
+        if (mode === "edit" || mode === "add") {
+          const raw = document.getElementById("d-q").value.trim();
+          let m = "";
+          if (!/^\d+([.,]\d+)?$/.test(raw) || Number(raw.replace(",", ".")) === 0)
+            m = "Vul een aantal groter dan 0 in.";
+          else if (/[.,]\d{3,}$/.test(raw)) m = "Gebruik hoogstens 2 cijfers na de komma.";
+          else if (Number(raw.replace(",", ".")) > 999.99)
+            m = "Het aantal mag hoogstens 999,99 zijn.";
+          const el = document.getElementById("d-q-err");
+          el.hidden = !m;
+          el.textContent = m;
+          bad = !!m;
+          q = Math.round(Number(raw.replace(",", ".")) * 100);
+        }
+        const r = document.getElementById("d-r").value.trim();
+        const re = document.getElementById("d-r-err");
+        re.hidden = !!r;
+        re.textContent =
+          mode === "hours"
+            ? "Geef een reden voor de correctie, bv. 'pauze niet afgetrokken'."
+            : "Geef een reden voor de correctie, bv. 'technieker telde de reserve mee'.";
+        if (!r) bad = true;
+        if (bad) return;
+        dlg.close();
+        const recalc =
+          t.proposal && t.proposal.status === "Concept"
+            ? ` Voorstel V-${t.proposal.nr} is herberekend.`
+            : "";
+        if (mode === "edit") {
+          const m = t.mats[idx];
+          m.note = `Gecorrigeerd door Sofie Peeters op do 14/01: ${qty(m.q)} → ${qty(q)} ${m.u}. Reden: ${r}`;
+          m.q = q;
+          flash = "Materiaal gecorrigeerd." + recalc;
+        } else if (mode === "remove") {
+          t.mats[idx].removed = true;
+          t.mats[idx].note = "Geschrapt door Sofie Peeters op do 14/01. Reden: " + r;
+          flash = "Materiaal geschrapt." + recalc;
+        } else if (mode === "add") {
+          const [d, u, p] = document.getElementById("d-pick").value.split("|");
+          t.mats.push({
+            d,
+            u,
+            q,
+            p: Number(p),
+            by: "door kantoor toegevoegd",
+            note: "Toegevoegd door Sofie Peeters op do 14/01. Reden: " + r,
+          });
+          flash = "Materiaal toegevoegd." + recalc;
+        } else {
+          const m = Number(hSel.value);
+          const h = Math.floor(m / 60) + "u" + String(m % 60).padStart(2, "0");
+          t.orig = t.orig || t.hours;
+          t.corr = `Gecorrigeerd door Sofie Peeters op do 14/01. Oorspronkelijk door ${t.tech} ingevuld: ${t.orig}. Reden: ${esc(r)}`;
+          t.hours = h;
+          flash = `Uren gecorrigeerd naar ${h}.` + recalc;
+        }
+        render();
+      };
+      main.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-act]");
+        if (!b || b.getAttribute("aria-disabled") === "true") return;
+        const [a, i] = b.dataset.act.split(":");
+        open(a, i === undefined ? null : Number(i));
+      });
+      render();
+    </script>
+  </body>
+</html>

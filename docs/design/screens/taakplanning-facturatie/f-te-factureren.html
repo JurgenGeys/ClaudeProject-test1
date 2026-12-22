@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Te factureren · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Backoffice · F2 Te factureren</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">standaard</a>
+        <a href="?state=leeg" class="underline">leeg</a>
+        <a href="?state=mislukt" class="underline">run mislukt</a>
+        <a href="?state=startdatum" class="underline">startdatum vervroegd</a>
+        <a href="?state=uit" class="underline">nog niet ingeschakeld</a></span
+      >
+      <span class="text-amber-800"
+        >Tip: vink V-1047 aan en keur goed; vink V-1042 aan en bevestig.</span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b-taken-facturatie.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex flex-wrap gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b-taken-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Taken</a
+          >
+          <a
+            href="b-klant-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+          <a
+            href="f-te-factureren.html"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <nav aria-label="Facturatie" class="flex gap-5 overflow-x-auto text-sm">
+          <a
+            href="f-te-factureren.html"
+            aria-current="page"
+            class="border-b-2 border-slate-900 py-2 font-medium whitespace-nowrap"
+            >Te factureren</a
+          >
+          <a
+            href="f-voorstellen.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Voorstellen</a
+          >
+          <a
+            href="f-exportbestanden.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Exportbestanden</a
+          >
+          <a
+            href="f-prijzen.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Prijzen</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <div
+        id="flash"
+        tabindex="-1"
+        hidden
+        class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+        role="status"
+      ></div>
+
+      <h1 class="text-2xl font-semibold tracking-tight">Te factureren</h1>
+
+      <!-- Nog niet ingeschakeld -->
+      <div
+        data-when="uit"
+        hidden
+        class="mt-6 rounded-lg border border-slate-200 bg-white p-6 max-w-2xl"
+      >
+        <h2 class="text-lg font-semibold">De facturatie is nog niet ingeschakeld</h2>
+        <p class="mt-2 text-slate-700">
+          Elmija stelt de startdatum in bij de ingebruikname. Tot dan factureer je zoals vroeger met
+          <a href="../taakplanning/b-export.html" class="underline underline-offset-4"
+            >Exporteren</a
+          >
+          en <strong>Markeer als gefactureerd</strong>. De
+          <a href="f-prijzen.html" class="underline underline-offset-4">prijzen</a> kan je al
+          invullen.
+        </p>
+      </div>
+
+      <div data-unless="uit">
+        <p class="mt-1 text-sm text-slate-600">
+          Facturatie vanaf ma 04/01/2027 ·
+          <span data-unless="mislukt">laatste run wo 13/01 om 20:03: 3 nieuwe voorstellen</span
+          ><span data-when="mislukt" hidden>laatste geslaagde run di 12/01 om 20:02</span>
+        </p>
+
+        <!-- Startdatum vervroegd (O-8): geen knop Opnieuw starten -->
+        <div
+          data-when="startdatum"
+          hidden
+          class="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          role="alert"
+        >
+          <p class="font-medium">
+            De startdatum van de facturatie is vervroegd. Elmija moet dit nakijken.
+          </p>
+          <p class="mt-1">
+            Tot dan worden er geen nieuwe voorstellen gemaakt. De voorstellen hieronder kan je
+            gewoon verder afhandelen.
+          </p>
+        </div>
+
+        <!-- Run mislukt -->
+        <div
+          data-when="mislukt"
+          hidden
+          class="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          role="alert"
+        >
+          <p class="font-medium">De dagelijkse facturatie van wo 13/01 is niet gelukt.</p>
+          <p class="mt-1">Er zijn geen nieuwe voorstellen gemaakt.</p>
+          <button
+            type="button"
+            id="restart"
+            class="mt-3 h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          >
+            Opnieuw starten
+          </button>
+        </div>
+
+        <!-- Leeg -->
+        <div
+          data-when="leeg"
+          hidden
+          class="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center"
+        >
+          <p class="font-medium">Er staan geen voorstellen klaar.</p>
+          <p class="mt-1 text-sm text-slate-600">
+            Elke avond zet de toepassing de afgewerkte taken van die dag klaar als voorstel.
+          </p>
+        </div>
+
+        <div data-unless="leeg">
+          <!-- Tellers -->
+          <div class="mt-6 grid gap-4 sm:grid-cols-3">
+            <a
+              href="#na-te-kijken"
+              class="rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-300"
+            >
+              <p class="text-3xl font-semibold tabular-nums" data-unless="mislukt">3</p>
+              <p class="text-3xl font-semibold tabular-nums" data-when="mislukt" hidden>0</p>
+              <p class="mt-1 font-medium">na te kijken</p>
+              <p class="text-sm text-orange-900" data-unless="mislukt">
+                waarvan 2 met een probleem
+              </p>
+            </a>
+            <div class="rounded-lg border border-slate-200 bg-white p-4">
+              <a href="#klaar" class="block hover:underline underline-offset-4">
+                <span class="text-3xl font-semibold tabular-nums">3</span>
+                <span class="mt-1 block font-medium">goedgekeurd, klaar om aan te leveren</span>
+              </a>
+              <a
+                href="f-exportbestanden.html"
+                class="mt-3 inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+                >Exportbestand maken</a
+              >
+            </div>
+            <a
+              href="#wacht"
+              class="rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-300"
+            >
+              <p class="text-3xl font-semibold tabular-nums" id="count-wacht">1</p>
+              <p class="mt-1 font-medium">aangeleverd, wacht op bevestiging</p>
+              <p class="text-sm text-slate-600">Bevestig zodra het in het pakket gefactureerd is</p>
+            </a>
+          </div>
+
+          <!-- Na te kijken -->
+          <section id="na-te-kijken" class="mt-8" aria-labelledby="h-nakijken">
+            <h2 id="h-nakijken" class="text-lg font-semibold">Na te kijken</h2>
+            <p class="text-sm text-slate-600">
+              Conceptvoorstellen, oudste werk eerst. Een voorstel met een probleem los je eerst op.
+            </p>
+            <p
+              data-when="mislukt"
+              hidden
+              class="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600"
+            >
+              Niets na te kijken.
+            </p>
+            <div
+              data-unless="mislukt"
+              class="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white"
+            >
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 text-left text-slate-600">
+                  <tr>
+                    <th class="w-12 px-3 py-2"><span class="sr-only">Selecteer</span></th>
+                    <th class="px-3 py-2 font-medium">Voorstel</th>
+                    <th class="px-3 py-2 font-medium">Klant</th>
+                    <th class="px-3 py-2 font-medium">Taak</th>
+                    <th class="px-3 py-2 font-medium text-right">Excl. btw</th>
+                    <th class="px-3 py-2 font-medium text-right">Incl. btw</th>
+                    <th class="px-3 py-2 font-medium">Probleem</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100" id="tb-concept">
+                  <tr data-nr="1047">
+                    <td class="px-3 py-2">
+                      <label class="flex h-11 w-11 items-center justify-center"
+                        ><input
+                          type="checkbox"
+                          class="sel-concept h-4 w-4"
+                          aria-label="Selecteer voorstel V-1047, Bakkerij Voorbeeld"
+                      /></label>
+                    </td>
+                    <td class="px-3 py-2">
+                      <a
+                        href="f-voorstel.html?nr=1047"
+                        class="font-medium underline underline-offset-4"
+                        >V-1047</a
+                      >
+                    </td>
+                    <td class="px-3 py-2">
+                      Bakkerij Voorbeeld<br /><span class="text-slate-600">Turnhout</span>
+                    </td>
+                    <td class="px-3 py-2">
+                      #1068 · wo 13/01<br /><span class="text-slate-600">Onderhoud</span>
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums">€ 115,00</td>
+                    <td class="px-3 py-2 text-right tabular-nums">€ 139,15</td>
+                    <td class="px-3 py-2 text-slate-600">Geen</td>
+                  </tr>
+                  <tr data-nr="1048">
+                    <td class="px-3 py-2">
+                      <label class="flex h-11 w-11 items-center justify-center"
+                        ><input
+                          type="checkbox"
+                          aria-disabled="true"
+                          aria-describedby="p-1048"
+                          class="h-4 w-4 opacity-40"
+                          aria-label="Selecteer voorstel V-1048, Fam. Testmans"
+                          onclick="return false;"
+                      /></label>
+                    </td>
+                    <td class="px-3 py-2">
+                      <a
+                        href="f-voorstel.html?nr=1048"
+                        class="font-medium underline underline-offset-4"
+                        >V-1048</a
+                      >
+                    </td>
+                    <td class="px-3 py-2">
+                      Fam. Testmans<br /><span class="text-slate-600">Geel</span>
+                    </td>
+                    <td class="px-3 py-2">
+                      #1069 · wo 13/01<br /><span class="text-slate-600">Herstelling</span>
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums">
+                      € 63,50<br /><span class="text-xs text-orange-900">nog onvolledig</span>
+                    </td>
+                    <td class="px-3 py-2 text-right text-xs text-orange-900">nog onvolledig</td>
+                    <td class="px-3 py-2" id="p-1048">
+                      <span
+                        class="rounded-full bg-orange-100 text-orange-900 px-2 py-0.5 text-xs font-medium"
+                        >! Probleem</span
+                      ><br />Prijs ontbreekt: koperen bocht 1/4
+                    </td>
+                  </tr>
+                  <tr data-nr="1049">
+                    <td class="px-3 py-2">
+                      <label class="flex h-11 w-11 items-center justify-center"
+                        ><input
+                          type="checkbox"
+                          aria-disabled="true"
+                          aria-describedby="p-1049"
+                          class="h-4 w-4 opacity-40"
+                          aria-label="Selecteer voorstel V-1049, Kapsalon Voorbeeld"
+                          onclick="return false;"
+                      /></label>
+                    </td>
+                    <td class="px-3 py-2">
+                      <a
+                        href="f-voorstel.html?nr=1049"
+                        class="font-medium underline underline-offset-4"
+                        >V-1049</a
+                      >
+                    </td>
+                    <td class="px-3 py-2">
+                      Kapsalon Voorbeeld<br /><span class="text-slate-600">Herentals</span>
+                    </td>
+                    <td class="px-3 py-2">
+                      #1070 · wo 13/01<br /><span class="text-slate-600">Nazicht</span>
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums">€ 69,75</td>
+                    <td class="px-3 py-2 text-right tabular-nums">€ 84,40</td>
+                    <td class="px-3 py-2" id="p-1049">
+                      <span
+                        class="rounded-full bg-orange-100 text-orange-900 px-2 py-0.5 text-xs font-medium"
+                        >! Probleem</span
+                      ><br />Ondernemingsnummer van de klant ontbreekt
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div
+              id="bar-concept"
+              hidden
+              class="sticky bottom-0 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg"
+            >
+              <span id="bar-concept-text" class="text-sm font-medium" aria-live="polite"></span>
+              <button
+                type="button"
+                onclick="document.getElementById('dlg-approve').showModal()"
+                class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+              >
+                Goedkeuren
+              </button>
+            </div>
+          </section>
+
+          <!-- Klaar om aan te leveren -->
+          <section id="klaar" class="mt-8" aria-labelledby="h-klaar">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 id="h-klaar" class="text-lg font-semibold">Klaar om aan te leveren</h2>
+                <p class="text-sm text-slate-600">
+                  Goedgekeurd. Ze gaan mee in het volgende exportbestand.
+                </p>
+              </div>
+              <a
+                href="f-exportbestanden.html"
+                class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+                >Exportbestand maken</a
+              >
+            </div>
+            <ul
+              class="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm"
+              id="list-klaar"
+            >
+              <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <span
+                  ><a
+                    href="f-voorstel.html?nr=1043"
+                    class="font-medium underline underline-offset-4"
+                    >V-1043-2</a
+                  >
+                  · Fam. Proefmans, Beerse · #1062</span
+                >
+                <span class="text-slate-600"
+                  >€ 102,85 incl. btw · goedgekeurd vr 08/01 door Sofie Peeters</span
+                >
+              </li>
+              <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <span
+                  ><a
+                    href="f-voorstel.html?nr=1045"
+                    class="font-medium underline underline-offset-4"
+                    >V-1045</a
+                  >
+                  · Fam. Fictief, Kasterlee · #1065</span
+                >
+                <span class="text-slate-600"
+                  >€ 121,00 incl. btw · goedgekeurd ma 11/01 door Sofie Peeters</span
+                >
+              </li>
+              <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <span
+                  ><a
+                    href="f-voorstel.html?nr=1046"
+                    class="font-medium underline underline-offset-4"
+                    >V-1046</a
+                  >
+                  · Kantoor Voorbeeld, Mol · #1066</span
+                >
+                <span class="text-slate-600"
+                  >€ 205,70 incl. btw · goedgekeurd ma 11/01 door Sofie Peeters</span
+                >
+              </li>
+            </ul>
+          </section>
+
+          <!-- Wacht op bevestiging -->
+          <section id="wacht" class="mt-8" aria-labelledby="h-wacht">
+            <h2 id="h-wacht" class="text-lg font-semibold">Wacht op bevestiging</h2>
+            <p class="text-sm text-slate-600">
+              Aangeleverd aan het boekhoudpakket. Is de factuur daar gemaakt? Vink aan en bevestig.
+              Lukte het inlezen niet? Open het voorstel en zet het terug naar concept.
+            </p>
+            <div
+              class="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white"
+              id="wacht-tabel"
+            >
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 text-left text-slate-600">
+                  <tr>
+                    <th class="w-12 px-3 py-2"><span class="sr-only">Selecteer</span></th>
+                    <th class="px-3 py-2 font-medium">Voorstel</th>
+                    <th class="px-3 py-2 font-medium">Klant</th>
+                    <th class="px-3 py-2 font-medium text-right">Incl. btw</th>
+                    <th class="px-3 py-2 font-medium">Aangeleverd in</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr id="row-1042">
+                    <td class="px-3 py-2">
+                      <label class="flex h-11 w-11 items-center justify-center"
+                        ><input
+                          type="checkbox"
+                          id="sel-1042"
+                          class="h-4 w-4"
+                          aria-label="Selecteer voorstel V-1042, Brasserie Voorbeeld"
+                      /></label>
+                    </td>
+                    <td class="px-3 py-2">
+                      <a
+                        href="f-voorstel.html?nr=1042"
+                        class="font-medium underline underline-offset-4"
+                        >V-1042-1</a
+                      >
+                    </td>
+                    <td class="px-3 py-2">
+                      Brasserie Voorbeeld<br /><span class="text-slate-600">Retie</span>
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums">€ 240,55</td>
+                    <td class="px-3 py-2">
+                      <a
+                        href="f-exportbestanden.html?state=opnieuw"
+                        class="underline underline-offset-4"
+                        >Exportbestand 2</a
+                      >
+                      · wo 06/01<br /><span
+                        class="rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 text-xs font-medium"
+                        >Wacht op bevestiging · 8 dagen</span
+                      >
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p
+              id="wacht-leeg"
+              hidden
+              class="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600"
+            >
+              Niets dat op bevestiging wacht.
+            </p>
+            <div
+              id="bar-wacht"
+              hidden
+              class="sticky bottom-0 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg"
+            >
+              <span class="text-sm font-medium" aria-live="polite">1 voorstel geselecteerd</span>
+              <button
+                type="button"
+                onclick="openConfirm()"
+                class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+              >
+                Gefactureerd in het pakket
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <dialog
+      id="dlg-approve"
+      aria-labelledby="ap-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form method="dialog" class="p-6">
+        <h2 id="ap-t" class="text-lg font-semibold">
+          <span id="ap-n">1 voorstel</span> goedkeuren?
+        </h2>
+        <p class="mt-2 text-sm text-slate-700">
+          Prijzen en klantgegevens worden vastgezet. Daarna kan je het nog terug naar concept zetten
+          zolang het niet aangeleverd is.
+        </p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            value="cancel"
+            autofocus
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            value="ok"
+            id="ap-ok"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Goedkeuren
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      id="dlg-confirm"
+      aria-labelledby="cf-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form id="cf-form" class="p-6" novalidate>
+        <h2 id="cf-t" class="text-lg font-semibold">Gefactureerd in het pakket?</h2>
+        <p class="mt-2 text-sm text-slate-700">
+          Bevestig enkel als de factuur in het boekhoudpakket gemaakt is. De taken krijgen dan de
+          status Gefactureerd.
+        </p>
+        <div class="mt-4">
+          <label for="cf-nr" class="block text-sm font-medium"
+            >V-1042 · Brasserie Voorbeeld · € 240,55</label
+          >
+          <span class="block text-xs text-slate-600" id="cf-hulp"
+            >Factuurnummer in het pakket (niet verplicht)</span
+          >
+          <input
+            id="cf-nr"
+            aria-describedby="cf-hulp"
+            maxlength="50"
+            placeholder="Bv. 2027/0012"
+            class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          />
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            onclick="document.getElementById('dlg-confirm').close()"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Bevestigen
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const state = new URLSearchParams(location.search).get("state") || "standaard";
+      document
+        .querySelectorAll("[data-when]")
+        .forEach((el) => (el.hidden = !el.dataset.when.split(" ").includes(state)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (el.dataset.unless.split(" ").includes(state)) el.hidden = true;
+      });
+      const flash = document.getElementById("flash");
+      function showFlash(text) {
+        flash.textContent = text;
+        flash.hidden = false;
+        flash.focus();
+      }
+      const sels = [...document.querySelectorAll(".sel-concept")];
+      function updateConceptBar() {
+        const n = sels.filter((s) => s.checked).length;
+        document.getElementById("bar-concept").hidden = n === 0;
+        document.getElementById("bar-concept-text").textContent =
+          n === 1 ? "1 voorstel geselecteerd" : n + " voorstellen geselecteerd";
+        document.getElementById("ap-n").textContent = n === 1 ? "1 voorstel" : n + " voorstellen";
+      }
+      sels.forEach((s) => s.addEventListener("change", updateConceptBar));
+      document.getElementById("dlg-approve").addEventListener("close", (e) => {
+        if (e.target.returnValue !== "ok") return;
+        sels.filter((s) => s.checked).forEach((s) => s.closest("tr").remove());
+        updateConceptBar();
+        showFlash("1 voorstel goedgekeurd. Je vindt het onder 'Klaar om aan te leveren'.");
+        const li = document.createElement("li");
+        li.className = "flex flex-wrap items-center justify-between gap-2 px-4 py-3";
+        li.innerHTML =
+          '<span><a href="f-voorstel.html?nr=1047" class="font-medium underline underline-offset-4">V-1047</a> · Bakkerij Voorbeeld, Turnhout · #1068</span><span class="text-slate-600">€ 139,15 incl. btw · goedgekeurd do 14/01 door Sofie Peeters</span>';
+        document.getElementById("list-klaar").appendChild(li);
+      });
+      const sel1042 = document.getElementById("sel-1042");
+      sel1042.addEventListener(
+        "change",
+        () => (document.getElementById("bar-wacht").hidden = !sel1042.checked),
+      );
+      function openConfirm() {
+        document.getElementById("dlg-confirm").showModal();
+      }
+      document.getElementById("cf-form").onsubmit = (e) => {
+        e.preventDefault();
+        document.getElementById("dlg-confirm").close();
+        document.getElementById("wacht-tabel").hidden = true;
+        document.getElementById("bar-wacht").hidden = true;
+        document.getElementById("wacht-leeg").hidden = false;
+        document.getElementById("count-wacht").textContent = "0";
+        showFlash("1 voorstel bevestigd als gefactureerd. De taak staat op Gefactureerd.");
+      };
+      const restart = document.getElementById("restart");
+      if (restart)
+        restart.onclick = () => {
+          restart.disabled = true;
+          restart.textContent = "Bezig met de facturatie…";
+          setTimeout(() => (location.href = "?"), 1200);
+        };
+    </script>
+  </body>
+</html>

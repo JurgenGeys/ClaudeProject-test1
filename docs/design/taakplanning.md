@@ -1,5 +1,19 @@
 # Ontwerp: Taakplanning
 
+**Epics**
+
+| Epic                                              | Wijziging                    | Ontwerp                                                  | Mockups                                                                        | Bouwen                                                               |
+| ------------------------------------------------- | ---------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Dagelijkse factuurvoorstellen met prijsberekening | Wijziging 3 (facturatie 3.7) | [taakplanning-facturatie.md](taakplanning-facturatie.md) | [screens/taakplanning-facturatie/](screens/taakplanning-facturatie/index.html) | [#251](https://github.com/JurgenGeys/ClaudeProject-test1/issues/251) |
+
+Wat een epic aan de bestaande schermen verandert, staat hieronder bij het scherm, gemarkeerd als **Gepland** met het issue.
+
+### Wijzigingslog
+
+| Versie         | Datum      | Issue | Wat                                                                                                                                                                                                                                                             |
+| -------------- | ---------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| facturatie 3.7 | 22/12/2026 | #251  | Epic facturatie: nieuw ontwerpbestand `taakplanning-facturatie.md`. Hier bijgewerkt (Gepland #251): menubalk (Facturatie), T2, T3 (materialen), B1 (melding, markeren), B3 (materialen, voorstel, vergrendeling), B4 (tekst), B6 (facturatiegegevens), rechten. |
+
 |                  |                                                                                                                                                                                                                                                                                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Onderwerp**    | taakplanning                                                                                                                                                                                                                                                                                                                    |
@@ -108,6 +122,8 @@ flowchart TD
 - **Technieker**: één hoofdscherm (Mijn taken). Bovenaan enkel de naam en "Uitloggen".
   Geen menu nodig.
 - **Backoffice**: vaste menubalk bovenaan met **Taken**, **Klanten**, **Techniekers**, en rechts de naam en "Uitloggen".
+  _Facturatie (Gepland #251)_: een vierde item **Facturatie** (schermen F1 tot F5, zie `taakplanning-facturatie.md`). Een
+  technieker krijgt op die adressen de algemene pagina "niet gevonden", niet "niet voor jou bedoeld".
 - Na aanmelden gaat elke gebruiker automatisch naar het startscherm van zijn rol.
   Een technieker die een backoffice-adres opent, krijgt "Deze pagina is niet voor jou bedoeld" met een knop naar Mijn taken (en omgekeerd).
 
@@ -207,6 +223,10 @@ De link in de mail bepaalt welke tekst getoond wordt.
 
 ### T3 Afmelden (technieker, gsm)
 
+- **Facturatie (Gepland #251)**: onder de uren komt het blok **Materialen** (niet verplicht) met **Materiaal toevoegen**
+  (zoeken in de materiaallijst, aantal met grote knoppen, "Ander materiaal"); uren, notities en materialen gaan in één
+  verzoek naar de server. Nergens een prijs (US-05 AC-7, US-60). Details en mockup `t-afmelden-materialen.html`:
+  `taakplanning-facturatie.md`, hoofdstuk 3. Bij T2 (afgewerkt) staan de materialen enkel lezen onder de afmelding.
 - **Inhoud**: taaknummer, klantnaam en datum ter herkenning; **Gewerkte uren** met grote knoppen **−** en **+** per kwartier, de waarde groot in het midden (`1u30`) en snelkeuzes `0u30`, `1u00`, `1u30`, `2u00`. Hulptekst: "Enkel de tijd bij de klant. De verplaatsing telt niet mee." **Notities** (niet verplicht), groot tekstvak met voorbeeldtekst "Bv. filter vervangen, toestel lekt licht aan binnenunit". Knop **Taak afmelden**, link **Annuleren**.
 - Start op 0u00; de knop − is uitgeschakeld op 0u00; maximum 16u00.
 - **Foutmeldingen**: "Vul de gewerkte uren in. Dat moet minstens 0u15 zijn." / Notitie te lang (> 2000 tekens): "Je notitie is te lang. Houd het korter dan 2000 tekens."
@@ -218,6 +238,10 @@ De link in de mail bepaalt welke tekst getoond wordt.
 
 ### B1 Takenoverzicht (backoffice, laptop)
 
+- **Facturatie (Gepland #251)**: (1) bovenaan een melding zodra er voorstellen na te kijken zijn, op bevestiging wachten of de
+  dagelijkse run mislukte, met een link naar **Te factureren** (US-66 AC-4, AC-6); (2) op de tab **Afgewerkt** is een taak die in
+  een voorstel met Concept, Goedgekeurd, Aangeleverd of Niet factureren zit niet aan te vinken, met de tekst van US-14 AC-7;
+  `markInvoiced` weigert ze ook op de server. Mockup `b-taken-facturatie.html` in de map van de epic.
 - **Inhoud**:
   - Titel "Taken", knoppen rechts: **Nieuwe taak** (hoofdactie) en **Exporteren**.
   - Statusfilter als tabs met aantallen: **Actief** (Open + Toegewezen + Opgepikt + Afgewerkt, standaard), Open, Toegewezen, Opgepikt, Afgewerkt, Gefactureerd, **Geannuleerd**, Alle. Geannuleerde taken staan dus nooit in "Actief".
@@ -271,6 +295,13 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 
 ### B3 Taak (backoffice)
 
+- **Facturatie (Gepland #251)**: bij een afgewerkte taak (1) een blok **Materialen** met prijs en bedrag en correcties met reden
+  (US-61); (2) een blok **Factuurvoorstel** met een link naar het voorstel; (3) **Uren corrigeren** en de materiaalknoppen zijn
+  vergrendeld zolang de taak in een goedgekeurd, aangeleverd of gefactureerd voorstel zit, met de uitleg van US-12 AC-5, en een
+  correctie in een concept herberekent het voorstel (US-12 AC-4); (4) **Markeer als gefactureerd** verdwijnt zodra de taak in
+  een voorstel zit (US-14 AC-7); (5) een taak die via een voorstel gefactureerd is, toont het factuurnummer en een link, zonder
+  **Markering ongedaan maken** (US-14 AC-4, AC-5). De tabel "Acties per status" hieronder geldt voor taken die in geen
+  voorstel zitten. Mockup `b-taak-materialen.html` in de map van de epic.
 - **Inhoud**: `Taak #1043` en statuslabel, titel = klantnaam, daaronder **soort werk**, geplande datum en startuur, technieker. Blokken **Klant**, **Locatie**, **Instructies**, en een **Tijdlijn**: Aangemaakt (wie, wanneer), Toegewezen aan, Opgepikt om, Afgemeld om, Uren gecorrigeerd, Gefactureerd (wie, wanneer), **Geannuleerd** (wie, wanneer, reden).
 - Blok **Afmelding** (vanaf Afgewerkt): **Gewerkte uren** groot (de geldende uren), notities van de technieker, afgemeld door en om. Bij een correctie: "Oorspronkelijk door Kevin Wouters ingevuld: 2u00. Gecorrigeerd naar 1u30 door Sofie Peeters op 23/11 om 14:05. Reden: …"
 - Blok **Geannuleerd** (enkel bij die status): grijze balk bovenaan "Deze taak is geannuleerd op ma 23/11 om 11:20 door Sofie Peeters. Reden: klant heeft zelf afgezegd." De rest van de taak blijft leesbaar.
@@ -312,6 +343,9 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 
 ### B4 Exporteren (backoffice)
 
+- **Facturatie (Gepland #251)**: de export blijft ongewijzigd (US-13, nu Should; A75). Enkel de uitleg krijgt een zin: "Taken
+  die vanaf <startdatum> afgemeld zijn, worden via factuurvoorstellen gefactureerd (menu Facturatie). Deze export blijft
+  bestaan als overzicht." Het exportbestand voor het boekhoudpakket is een ander bestand (F5 in `taakplanning-facturatie.md`).
 - **Inhoud**: uitleg "Download de afgewerkte taken van een periode. Het bestand opent in Excel." Velden **Van** * en **Tot en met** * (standaard: de vorige maand), keuze **Welke taken**: "Enkel nog te factureren (Afgewerkt)" (standaard) of "Afgewerkt en gefactureerd". Voorbeeld van de kolommen. Knop **Download**.
 - **Formaat** (K3, beslist): CSV dat rechtstreeks in Excel opent, zie hoofdstuk 6.
 - **Periode** = de datum waarop de technieker de taak afmeldde, hoogstens 1 jaar (366 dagen; beslist door Jurgen, 27/11/2026): "De periode is te lang. Kies hoogstens 1 jaar (366 dagen)."
@@ -339,6 +373,9 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 
 ### B6 Klant aanmaken / bewerken (backoffice)
 
+- **Facturatie (Gepland #251)**: een blok **Facturatie** met soort klant (particulier of onderneming), ondernemingsnummer,
+  een apart facturatieadres en het klantnummer in het boekhoudpakket (US-65), en onder de taken de **factuurvoorstellen** van
+  de klant (US-72 AC-3). Mockup `b-klant-facturatie.html` in de map van de epic.
 - **Inhoud**: Naam *, Straat en nummer, Postcode, Gemeente, Telefoon, E-mail, Opmerkingen (bv. "Sleutel bij de buren op nr. 14"). Bij bewerken eronder: lijst van de taken van deze klant (taaknummer, datum, soort werk, technieker, status, ook geannuleerde), klik → B3. Knop **Nieuwe taak voor deze klant** → B2 met de klant ingevuld.
 - **Knoppen**: **Klant bewaren**, Annuleren.
 - **Foutmeldingen**: "Vul de naam van de klant in." / "Dit e-mailadres is niet geldig. Controleer het of laat het leeg." / "Vul een geldige postcode in (4 cijfers)."
@@ -449,11 +486,12 @@ Gevolg (bekende grens): staat het netwerk van het kantoor of de gsm van een tech
 
 ### Rechten samengevat
 
-| Scherm     | Technieker            | Backoffice / zaakvoerder   |
-| ---------- | --------------------- | -------------------------- |
-| G1, G2, G3 | Ja                    | Ja                         |
-| T1, T2, T3 | Ja, enkel eigen taken | Nee (zie hoofdstuk 10, P7) |
-| B1 tot B7  | Nee                   | Ja                         |
+| Scherm                               | Technieker                     | Backoffice / zaakvoerder   |
+| ------------------------------------ | ------------------------------ | -------------------------- |
+| G1, G2, G3                           | Ja                             | Ja                         |
+| T1, T2, T3                           | Ja, enkel eigen taken          | Nee (zie hoofdstuk 10, P7) |
+| B1 tot B7                            | Nee                            | Ja                         |
+| F1 tot F5 (facturatie, Gepland #251) | Nee: de pagina "niet gevonden" | Ja                         |
 
 ---
 
@@ -872,6 +910,10 @@ gebouwd worden, zolang hun afhankelijkheden klaar zijn.
 | US-14 Markeren als gefactureerd       | Should     | B1 (tab Afgewerkt), B3                          | BT-17               |
 
 Alle Must-stories (US-01, 02, 03, 05, 06, 08, 11, 12, 13) zijn gedekt.
+
+_Facturatie (Gepland #251)_: US-13 is sinds de analyse facturatie 3.0 een Should-story. De nieuwe en gewijzigde criteria van
+US-05 (AC-7), US-12 (AC-4 tot AC-6) en US-14 (AC-4 tot AC-8) zijn getraceerd naar schermen en bouwtaken BT-F01 tot BT-F17 in
+`taakplanning-facturatie.md`, hoofdstuk 8.
 
 ### Goedgekeurde voorstellen (K7, 24/11/2026)
 

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voorstellen · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Backoffice · F3 Voorstellen</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">alle</a>
+        <a href="?status=delivered" class="underline">Aangeleverd</a>
+        <a href="?status=replaced" class="underline">Vervangen</a>
+        <a href="?customer=xyz" class="underline">filter zonder resultaat</a>
+        <a href="?from=2027-01-14&amp;to=2027-01-04" class="underline"
+          >einddatum vóór begindatum</a
+        ></span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b-taken-facturatie.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex flex-wrap gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b-taken-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Taken</a
+          >
+          <a
+            href="b-klant-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+          <a
+            href="f-te-factureren.html"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <nav aria-label="Facturatie" class="flex gap-5 overflow-x-auto text-sm">
+          <a
+            href="f-te-factureren.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Te factureren</a
+          >
+          <a
+            href="f-voorstellen.html"
+            aria-current="page"
+            class="border-b-2 border-slate-900 py-2 font-medium whitespace-nowrap"
+            >Voorstellen</a
+          >
+          <a
+            href="f-exportbestanden.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Exportbestanden</a
+          >
+          <a
+            href="f-prijzen.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Prijzen</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <h1 class="text-2xl font-semibold tracking-tight">Voorstellen</h1>
+      <p class="mt-1 text-sm text-slate-600">
+        Alle factuurvoorstellen. De periode is de dag waarop de taak afgemeld is.
+      </p>
+
+      <form
+        id="f"
+        method="get"
+        class="mt-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[auto_auto_1fr_auto_auto] lg:items-end"
+      >
+        <div>
+          <label for="from" class="block text-sm font-medium">Van</label>
+          <input
+            type="date"
+            id="from"
+            name="from"
+            class="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+          />
+        </div>
+        <div>
+          <label for="to" class="block text-sm font-medium">Tot en met</label>
+          <input
+            type="date"
+            id="to"
+            name="to"
+            aria-describedby="to-err"
+            class="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+          />
+          <p id="to-err" hidden class="mt-1 text-sm font-medium text-red-700">
+            De einddatum ligt vóór de begindatum.
+          </p>
+        </div>
+        <div>
+          <label for="customer" class="block text-sm font-medium">Klant</label>
+          <input
+            id="customer"
+            name="customer"
+            placeholder="Typ een deel van de naam"
+            class="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-500"
+          />
+        </div>
+        <div>
+          <label for="status" class="block text-sm font-medium">Status</label>
+          <select
+            id="status"
+            name="status"
+            class="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+          >
+            <option value="">Alle</option>
+            <option value="concept">Concept</option>
+            <option value="approved">Goedgekeurd</option>
+            <option value="delivered">Aangeleverd</option>
+            <option value="invoiced">Gefactureerd</option>
+            <option value="credited">Gecrediteerd</option>
+            <option value="not_invoiced">Niet factureren</option>
+            <option value="replaced">Vervangen</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Filteren
+          </button>
+          <a
+            href="?"
+            class="inline-flex h-10 items-center rounded-md px-3 text-sm underline underline-offset-4"
+            >Filters wissen</a
+          >
+        </div>
+      </form>
+
+      <div
+        id="leeg"
+        hidden
+        class="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center"
+      >
+        <p class="font-medium">Geen voorstellen gevonden voor deze filter.</p>
+        <a
+          href="?"
+          class="mt-3 inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >Filters wissen</a
+        >
+      </div>
+
+      <div
+        id="tabel"
+        class="mt-6 hidden md:block overflow-x-auto rounded-lg border border-slate-200 bg-white"
+      >
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-left text-slate-600">
+            <tr>
+              <th class="px-3 py-2 font-medium">Voorstel</th>
+              <th class="px-3 py-2 font-medium">Dag van het werk</th>
+              <th class="px-3 py-2 font-medium">Klant</th>
+              <th class="px-3 py-2 font-medium">Taak</th>
+              <th class="px-3 py-2 font-medium text-right">Incl. btw</th>
+              <th class="px-3 py-2 font-medium">Status</th>
+              <th class="px-3 py-2 font-medium">Factuurnummer</th>
+            </tr>
+          </thead>
+          <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <ul id="cards" class="mt-6 space-y-3 md:hidden"></ul>
+      <p id="count" class="mt-3 text-sm text-slate-600"></p>
+    </main>
+
+    <script>
+      const B = {
+        concept: ["Concept", "bg-slate-100 text-slate-800"],
+        approved: ["Goedgekeurd", "bg-blue-100 text-blue-800"],
+        delivered: ["Aangeleverd", "bg-amber-100 text-amber-900"],
+        invoiced: ["Gefactureerd", "bg-violet-100 text-violet-800"],
+        credited: ["Gecrediteerd", "bg-red-100 text-red-800"],
+        not_invoiced: ["Niet factureren", "border border-slate-400 bg-white text-slate-700"],
+        replaced: ["Vervangen", "border border-slate-400 bg-white text-slate-700"],
+      };
+      const D = [
+        [
+          1049,
+          1,
+          "2027-01-13",
+          "wo 13/01/2027",
+          "Kapsalon Voorbeeld",
+          1070,
+          "€ 84,40",
+          "concept",
+          "",
+        ],
+        [
+          1048,
+          1,
+          "2027-01-13",
+          "wo 13/01/2027",
+          "Fam. Testmans",
+          1069,
+          "nog onvolledig",
+          "concept",
+          "",
+        ],
+        [
+          1047,
+          1,
+          "2027-01-13",
+          "wo 13/01/2027",
+          "Bakkerij Voorbeeld",
+          1068,
+          "€ 139,15",
+          "concept",
+          "",
+        ],
+        [
+          1046,
+          1,
+          "2027-01-08",
+          "vr 08/01/2027",
+          "Kantoor Voorbeeld",
+          1066,
+          "€ 205,70",
+          "approved",
+          "",
+        ],
+        [1045, 1, "2027-01-08", "vr 08/01/2027", "Fam. Fictief", 1065, "€ 121,00", "approved", ""],
+        [
+          1044,
+          1,
+          "2027-01-05",
+          "di 05/01/2027",
+          "Garage Voorbeeld",
+          1063,
+          "€ 66,25",
+          "invoiced",
+          "2027/0007",
+        ],
+        [
+          1043,
+          2,
+          "2027-01-05",
+          "di 05/01/2027",
+          "Fam. Proefmans",
+          1062,
+          "€ 102,85",
+          "approved",
+          "",
+        ],
+        [
+          1042,
+          1,
+          "2027-01-05",
+          "di 05/01/2027",
+          "Brasserie Voorbeeld",
+          1061,
+          "€ 240,55",
+          "delivered",
+          "",
+        ],
+        [1041, 1, "2027-01-04", "ma 04/01/2027", "Fam. Demo", 1060, "€ 72,60", "not_invoiced", ""],
+        [
+          1040,
+          1,
+          "2027-01-04",
+          "ma 04/01/2027",
+          "Slagerij Voorbeeld",
+          1058,
+          "€ 154,28",
+          "credited",
+          "2027/0004",
+        ],
+        [1039, 1, "2027-01-04", "ma 04/01/2027", "Fam. Testers", 1059, "€ 72,60", "replaced", ""],
+      ];
+      const q = new URLSearchParams(location.search);
+      const from = q.get("from") || "",
+        to = q.get("to") || "",
+        cust = (q.get("customer") || "").toLowerCase(),
+        st = q.get("status") || "";
+      document.getElementById("from").value = from;
+      document.getElementById("to").value = to;
+      document.getElementById("customer").value = q.get("customer") || "";
+      document.getElementById("status").value = st;
+      const reversed = from && to && to < from;
+      if (reversed) {
+        document.getElementById("to-err").hidden = false;
+        document.getElementById("to").setAttribute("aria-invalid", "true");
+      }
+      const rows = D.filter(
+        ([, , day, , name, , , status]) =>
+          (!st || status === st) &&
+          (!cust || name.toLowerCase().includes(cust)) &&
+          (reversed || ((!from || day >= from) && (!to || day <= to))),
+      );
+      const badge = (s) =>
+        `<span class="rounded-full ${B[s][1]} px-2.5 py-0.5 text-xs font-medium">${B[s][0]}</span>`;
+      document.getElementById("rows").innerHTML = rows
+        .map(
+          ([nr, v, , dayL, name, task, tot, s, inv]) =>
+            `<tr><td class="px-3 py-2"><a href="f-voorstel.html?nr=${nr}" class="font-medium underline underline-offset-4">V-${nr}-${v}</a></td><td class="px-3 py-2">${dayL}</td><td class="px-3 py-2">${name}</td><td class="px-3 py-2">#${task}</td><td class="px-3 py-2 text-right tabular-nums">${tot}</td><td class="px-3 py-2">${badge(s)}</td><td class="px-3 py-2">${inv || '<span class="text-slate-500">—</span>'}</td></tr>`,
+        )
+        .join("");
+      document.getElementById("cards").innerHTML = rows
+        .map(
+          ([nr, v, , dayL, name, task, tot, s, inv]) =>
+            `<li><a href="f-voorstel.html?nr=${nr}" class="block rounded-lg border border-slate-200 bg-white p-4"><div class="flex items-center justify-between gap-2"><span class="font-medium">V-${nr}-${v}</span>${badge(s)}</div><p class="mt-1">${name}</p><p class="text-sm text-slate-600">#${task} · ${dayL} · ${tot}${inv ? " · " + inv : ""}</p></a></li>`,
+        )
+        .join("");
+      document.getElementById("leeg").hidden = rows.length > 0;
+      document.getElementById("tabel").classList.toggle("md:block", rows.length > 0);
+      document.getElementById("count").textContent = rows.length
+        ? `${rows.length} voorstellen, nieuwste eerst.`
+        : "";
+    </script>
+  </body>
+</html>
