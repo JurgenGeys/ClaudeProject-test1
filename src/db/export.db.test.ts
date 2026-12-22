@@ -152,6 +152,18 @@ describe("queryExportRows", () => {
     });
   });
 
+  it("reads at most limit + 1 rows, in the order of the file", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const ctx = await setUp(tx);
+      const numbers: number[] = [];
+      for (let i = 0; i < 5; i += 1) numbers.push(await seed(tx, ctx, {}));
+      const rows = await queryExportRows(tx, { ...PERIOD, scope: "completed" }, 3);
+      expect(rows.map((row) => row.number)).toEqual(numbers.slice(0, 4));
+      const all = await queryExportRows(tx, { ...PERIOD, scope: "completed" });
+      expect(all).toHaveLength(5);
+    });
+  });
+
   it("uses the corrected hours when there are any, otherwise the technician's hours", async () => {
     await inRolledBackTransaction(async (tx) => {
       const ctx = await setUp(tx);

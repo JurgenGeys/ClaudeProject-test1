@@ -112,11 +112,11 @@ describe("GET /tasks/export/download", () => {
 
   it("passes the validated period and scope to the query", async () => {
     await call("?from=2026-11-01&to=2026-11-30&scope=all");
-    expect(queryExportRows).toHaveBeenCalledWith(expect.anything(), {
-      from: "2026-11-01",
-      to: "2026-11-30",
-      scope: "all",
-    });
+    expect(queryExportRows).toHaveBeenCalledWith(
+      expect.anything(),
+      { from: "2026-11-01", to: "2026-11-30", scope: "all" },
+      20_000,
+    );
   });
 
   it("goes back to the export page with 'empty' when there is nothing to export", async () => {
@@ -126,6 +126,30 @@ describe("GET /tasks/export/download", () => {
     expect(response.headers.get("location")).toBe(
       "http://localhost:3000/tasks/export?from=2026-11-01&to=2026-11-30&scope=completed&problem=empty",
     );
+  });
+
+  it("passes the limit to the query, which reads one row more than that to tell 'too many' from 'exactly the limit'", async () => {
+    await call(GOOD);
+    expect(queryExportRows).toHaveBeenCalledWith(expect.anything(), expect.anything(), 20_000);
+  });
+
+  it("gives no file and notes no export when there are more rows than the limit", async () => {
+    queryExportRows.mockResolvedValue(Array.from({ length: 20_001 }, () => row));
+    const response = await call(GOOD);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/tasks/export?from=2026-11-01&to=2026-11-30&scope=completed&problem=toomany",
+    );
+    expect(response.headers.get("content-disposition")).toBeNull();
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(audit.tryRecord).not.toHaveBeenCalled();
+  });
+
+  it("still hands out the file for exactly the limit", async () => {
+    queryExportRows.mockResolvedValue(Array.from({ length: 20_000 }, () => row));
+    const response = await call(GOOD);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Export-Count")).toBe("20000");
   });
 
   it.each([

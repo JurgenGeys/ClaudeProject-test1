@@ -22,6 +22,7 @@ import { requireRole } from "@/lib/auth/session";
 import {
   activeStatuses,
   isPeriodReversed,
+  limitOverview,
   PAGE_SIZE,
   parseTaskOverviewParams,
   type TaskOverviewFilters,
@@ -73,6 +74,8 @@ export type TaskOverview = {
   /** The page that is shown (from 1) and the number of pages of the current tab. */
   page: number;
   pageCount: number;
+  /** The list holds more tasks than the overview shows (`MAX_OVERVIEW_ROWS`): the rest is cut off, and the page says so. */
+  truncated: boolean;
   /** The period ends before it begins: it was not applied, and the form shows a message. */
   periodReversed: boolean;
   /** Whether there is any task at all, whatever the filters. Tells "no tasks yet" from "no match". */
@@ -311,7 +314,7 @@ export async function queryTaskOverview(
   const counts = countsPerTab(perStatusMap);
 
   // A page that is too high (a bookmark, or tasks that were removed from the tab) shows the last one.
-  const pageCount = Math.max(1, Math.ceil(counts[filters.tab] / PAGE_SIZE));
+  const { pageCount, truncated } = limitOverview(counts[filters.tab]);
   const page = Math.min(Math.max(1, requested.page), pageCount);
 
   const rows = await db
@@ -351,6 +354,7 @@ export async function queryTaskOverview(
     rows: rows.map((row) => ({ ...row, corrected: row.corrected === true })),
     page,
     pageCount,
+    truncated,
     periodReversed: isPeriodReversed(filters),
     hasAnyTask: anyTask.length > 0,
   };

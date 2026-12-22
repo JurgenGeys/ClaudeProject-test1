@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   hasExtraFilters,
   isPeriodReversed,
+  limitOverview,
+  MAX_OVERVIEW_ROWS,
   PAGE_SIZE,
   overviewTabs,
   parseTaskOverviewParams,
@@ -193,5 +195,21 @@ describe("isPeriodReversed", () => {
     [{ from: null, to: null }, false],
   ])("%j is %s", (period, expected) => {
     expect(isPeriodReversed(period)).toBe(expected);
+  });
+});
+
+describe("limitOverview", () => {
+  it("caps the reachable pages at the limit", () => {
+    expect(MAX_OVERVIEW_ROWS).toBe(2000);
+    expect(limitOverview(235_003)).toEqual({ pageCount: 40, truncated: true });
+  });
+
+  it("does not cut off exactly the limit", () => {
+    expect(limitOverview(2000)).toEqual({ pageCount: 40, truncated: false });
+    expect(limitOverview(2001)).toEqual({ pageCount: 40, truncated: true });
+  });
+
+  it("keeps one page for an empty list", () => {
+    expect(limitOverview(0)).toEqual({ pageCount: 1, truncated: false });
   });
 });

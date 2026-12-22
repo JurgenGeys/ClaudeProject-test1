@@ -38,13 +38,13 @@ export default async function ExportPage({ searchParams }: PageProps<"/tasks/exp
     to: firstVisit ? fallback.to : (given.to ?? ""),
     scope: given.scope,
   };
-  // `?problem=empty` counts only when the parameters are valid; the other problems are found again here.
+  // `?problem=empty` and `?problem=toomany` count only when the parameters are valid; the other problems are found again here.
   const requested = parseExportProblem(raw.problem);
   const problem = firstVisit
     ? null
     : parsed.ok
-      ? requested === "empty"
-        ? "empty"
+      ? requested === "empty" || requested === "toomany"
+        ? requested
         : null
       : parsed.problem;
 

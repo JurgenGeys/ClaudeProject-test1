@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { daysInPeriod, exportPageHref, parseExportParams, parseExportProblem } from "./export";
+import {
+  daysInPeriod,
+  exportPageHref,
+  MAX_EXPORT_ROWS,
+  parseExportParams,
+  parseExportProblem,
+} from "./export";
 
 describe("parseExportParams", () => {
   it("accepts a period and a scope", () => {
@@ -92,5 +98,16 @@ describe("daysInPeriod", () => {
     expect(daysInPeriod("2026-11-05", "2026-11-05")).toBe(1);
     expect(daysInPeriod("2033-03-26", "2033-03-28")).toBe(3);
     expect(daysInPeriod("2033-10-29", "2033-10-31")).toBe(3);
+  });
+});
+
+describe("the export limit", () => {
+  it("is 20 000 rows", () => {
+    expect(MAX_EXPORT_ROWS).toBe(20_000);
+  });
+
+  it("knows 'toomany' as a problem of the page, never as a problem of the parameters", () => {
+    expect(parseExportProblem("toomany")).toBe("toomany");
+    expect(parseExportParams({ from: "2026-01-01", to: "2026-12-31" }).ok).toBe(true);
   });
 });

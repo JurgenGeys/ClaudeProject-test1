@@ -69,6 +69,14 @@ describe("ExportForm", () => {
     expect(screen.getByText("Kies een andere periode.")).toBeInTheDocument();
   });
 
+  it("tells that the period holds too many tasks, without marking a field invalid", () => {
+    render(<ExportForm initial={initial} problem="toomany" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Er zijn meer dan 20 000 taken in deze periode. Kies een kortere periode of enkel de nog te factureren taken.",
+    );
+    expect(screen.getByLabelText("Tot en met")).not.toHaveAttribute("aria-invalid");
+  });
+
   it("downloads the file and shows the count and the link to the tab Afgewerkt with the same period", async () => {
     const fetchMock = vi.fn().mockResolvedValue(csvResponse(14));
     vi.stubGlobal("fetch", fetchMock);

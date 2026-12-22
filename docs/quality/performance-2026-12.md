@@ -121,7 +121,7 @@ Niet veranderd, wel gemeten (lokaal / CI): taakdetail 3 / 2,5 ms; klanten zoeken
 **De migratie voegt enkel een index toe** (`drizzle/0011_audit_events_action_index.sql`); ze raakt Row Level Security,
 de rechten en de append-only triggers niet. Dit wijkt licht af van ADR-0007 ("drie indexen, meer niet"); de aanvulling in die
 ADR legt het uit. Het effect is klein (6 tot 13 ms op 68 000 rijen) en het logboek is begrensd tot 12 maanden: de index
-maakt vooral dat het niet groeit met het logboek. Jurgen keurt dit goed met de merge.
+maakt vooral dat het niet groeit met het logboek. Beslissing: #247.
 
 ### 4.2 Pagina's in een echte browser (CI, productiebouwsel, 250 000 taken)
 
@@ -177,9 +177,23 @@ Volledige tabel met elke query: log van de run, stap "Volume test of the queries
    is een ontwerpbeslissing. Opvolgpunt: [#232](https://github.com/JurgenGeys/ClaudeProject-test1/issues/232).
 3. **Klanten zoeken op "bevat"** leest alle klanten. Bij 3 000 klanten 5 ms, bij 12 000 klanten 20 ms; boven ± 10 000 klanten faalt de
    volumetest (scan van 10 000 rijen) en is `pg_trgm` (een extensie, dus een beslissing) het antwoord ([#233](https://github.com/JurgenGeys/ClaudeProject-test1/issues/233)).
-4. **Tellingen per tab lezen elke taak.** Op 250 000 taken 15 tot 50 ms per paginaweergave; lineair met het aantal taken (sectie 6).
-5. **Takenoverzicht zonder bovengrens en export zonder bovengrens.** In PR 2 begrensd (2 000 rijen in de lijst, 20 000 in de export).
-   De export van een heel jaar op deze data heeft 21 193 rijen: boven die grens (zie PR 2).
+4. **Tellingen per tab lezen elke taak.** Op 250 000 taken 30 tot 40 ms per paginaweergave; lineair met het aantal taken (sectie 6).
+5. **Takenoverzicht en export hadden geen bovengrens.** Nu begrensd (voorstel; de sortering bij de grens is #244, de exportgrens een eigen issue na de streaming-pull request #255): het overzicht
+   toont hoogstens de eerste 2 000 taken (40 pagina's) met de melding "Er zijn meer dan 2 000 taken in deze periode. Kies een
+   kortere periode of een filter."; een export met meer dan 20 000 rijen geeft geen bestand maar dezelfde soort melding. Een
+   volledige jaarexport op deze data heeft 21 193 rijen en valt dus **boven de grens**: Jurgen beslist of 20 000 de juiste
+   waarde is (bij een kleiner bedrijf is een jaar ruim onder de grens). Pull request [#240](https://github.com/JurgenGeys/ClaudeProject-test1/pull/240); ontwerp: `docs/design/taakplanning.md`, B1 en B4.
+
+6. **Grootte van het antwoord van de export.** De route bouwt het hele bestand in het geheugen en stuurt het in één antwoord. Gemeten
+   met `buildCsv` voor 20 000 rijen (het maximum van de grens): **4,3 MiB** met korte teksten zoals in de seed (60 tekens omschrijving, 40 tekens
+   notitie), **12,0 MiB** met realistische teksten (300 en 200 tekens) en **31 MiB** met lange teksten (1 000 en 500 tekens; een notitie mag
+   2 000 tekens zijn). Per rij is dat 224, 628 en 1 628 bytes. Voor Vercel Functions geeft een **niet-gestreamd** antwoord boven 4,5 MB een
+   HTTP-fout 500 met de code `FUNCTION_RESPONSE_PAYLOAD_TOO_LARGE`; een gestreamd antwoord heeft die grens niet. Bron:
+   <https://vercel.com/docs/errors/FUNCTION_RESPONSE_PAYLOAD_TOO_LARGE> (aangeleverd door de opdrachtgever; ik kon vercel.com
+   zelf niet openen). De export is nu niet gestreamd; dat staat in #254 en pull request #255. Zonder streaming past
+   20 000 rijen enkel met zeer korte teksten: bij 628 bytes per rij zijn het ± 7 000 rijen (een maand van een druk bedrijf is 1 700 tot 2 100 rijen,
+   dus een maand past, een jaar niet), bij 1 628 bytes ± 2 700. Met streaming (#255) vervalt die grens van het antwoord; wat blijft is de vraag welke grens op het aantal rijen past
+   (database en geheugen), zie het beslissingsissue over de exportgrens. Ik heb aan het gedrag niets veranderd.
 
 ## 6. De grens van de huidige opzet
 
@@ -216,7 +230,9 @@ dan voordien, maar een derde van wat een gewone join zou kosten.)
 - Het geheugen is geen probleem: de hele database is 196 MB bij 250 000 taken (739 MB bij 1 000 000), de warme index-delen enkele tientallen MB;
   dat past in de cache van de kleinste compute van Supabase (te controleren in het dashboard van het echte project).
 - **Verbindingen** zijn het eerste echte aandachtspunt van een serverless opstelling, niet de rekenkracht: elke instantie van Vercel
-  opent een eigen verbindingspool (zie de tweede pull request). Een grotere Supabase-compute is nodig als de CPU van de database
+  opent een eigen verbindingspool. Die is nu begrensd op 5 verbindingen per instantie, met een inactiviteitstime-out van 20 seconden
+  (`DATABASE_POOL_OPTIONS` in `src/db/client.ts`, `docs/tech-stack.md`); 20 gelijktijdige instanties gebruiken dan hoogstens 100 verbindingen, en dat
+  moet onder de limiet van de transaction pooler van het Supabase-abonnement blijven (te controleren in het dashboard). Een grotere Supabase-compute is nodig als de CPU van de database
   aanhoudend boven 70 % zit, of als het aantal gelijktijdige verbindingen de limiet van het abonnement raakt; het eerste staat in het
   dashboard van Supabase (Reports), het tweede in `pg_stat_activity`.
 - Een bedrijf met 5 techniekers komt in 10 jaar op ± 60 000 taken: 4 maal onder wat hier gemeten is.

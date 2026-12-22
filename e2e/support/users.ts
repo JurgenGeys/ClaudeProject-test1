@@ -1172,3 +1172,51 @@ export async function readAuditEventsSince(since: Date): Promise<AuditRow[]> {
     return [...rows];
   });
 }
+
+/**
+ * Many tasks of one technician in one statement (for the upper limits of the overview and the
+ * export). `completed` tasks get a completion on `completedDay`; `assigned` tasks get none. Far
+ * faster than `createTasksWithStatus`, which inserts one task at a time.
+ */
+export async function createBulkTasks(
+  technicianEmail: string,
+  createdByEmail: string,
+  customerId: string,
+  count: number,
+  spec: { status: "assigned" | "completed"; scheduledDate: string; completedDay?: string },
+): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb(async (db) => {
+    const [technician] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.email, technicianEmail.toLowerCase()));
+    const [office] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.email, createdByEmail.toLowerCase()));
+    if (!technician || !office) {
+      throw new Error("createBulkTasks: technician or backoffice user not found");
+    }
+    const completed = spec.status === "completed";
+    await db.execute(sql`
+      with new_tasks as (
+        insert into tasks (
+          customer_id, location_street, location_postal_code, location_city, work_type,
+          instructions, scheduled_date, start_time, assignee_id, status, picked_up_at,
+          created_by, updated_by
+        )
+        select ${customerId}, 'Teststraat 1', '9000', 'Gent', 'inspection', 'E2E-bulktaak',
+               ${spec.scheduledDate}::date, '09:00', ${technician.id}, ${spec.status},
+               ${completed ? sql`timestamptz '2026-11-23T06:48:00Z'` : sql`null`},
+               ${office.id}, ${office.id}
+        from generate_series(1, ${count}::int)
+        returning id
+      )
+      insert into task_completions (task_id, worked_minutes, completed_by, completed_at)
+      select id, 60, ${technician.id}, ${(spec.completedDay ?? "2026-11-23") + "T10:00:00Z"}::timestamptz
+      from new_tasks
+      where ${completed}
+    `);
+  });
+}

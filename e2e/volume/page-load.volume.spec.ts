@@ -75,6 +75,25 @@ test.describe("backoffice on a laptop", () => {
     );
   });
 
+  test("task overview, Gefactureerd: the notice of the upper limit and a page far beyond it", async ({
+    page,
+  }) => {
+    expectFast(
+      await measurePage(
+        page,
+        "Takenoverzicht, Gefactureerd, pagina 4000",
+        "/tasks?status=invoiced&page=4000",
+        firstTask(page),
+      ),
+    );
+    await expect(page.getByRole("status").filter({ hasText: "Er zijn meer dan" })).toContainText(
+      "Er zijn meer dan 2 000 taken in dit overzicht. Kies een kortere periode of een filter.",
+    );
+    await expect(page.getByRole("navigation", { name: "Paginering" })).toContainText(
+      "van de eerste 2 000 (pagina 40 van 40)",
+    );
+  });
+
   test("task overview, Gefactureerd for one month", async ({ page }) => {
     const { from, to } = subjects.month;
     expectFast(

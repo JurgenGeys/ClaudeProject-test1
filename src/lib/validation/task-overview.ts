@@ -61,6 +61,24 @@ export type TaskOverviewFilters = {
 /** Tasks per page (decided by Jurgen, 25/11/2026). */
 export const PAGE_SIZE = 50;
 
+/**
+ * The most rows of one list that the overview shows: 40 pages of 50 (design B1, "Bovengrens").
+ * A list with more tasks (the tab Gefactureerd grows by some 25 000 a year) shows the first 2 000
+ * and says so. Without a limit the last page costs an offset of hundreds of thousands of rows, and
+ * nobody pages through that: the answer is a shorter period or a filter. Proposed by Claude after the
+ * volume test (docs/quality/performance-2026-12.md); a proposal, the decision is in issue #244.
+ */
+export const MAX_OVERVIEW_ROWS = 2000;
+
+/** What a list of `total` tasks shows: the pages that can be reached, and whether the rest is cut off. */
+export function limitOverview(total: number): { pageCount: number; truncated: boolean } {
+  const reachable = Math.min(total, MAX_OVERVIEW_ROWS);
+  return {
+    pageCount: Math.max(1, Math.ceil(reachable / PAGE_SIZE)),
+    truncated: total > MAX_OVERVIEW_ROWS,
+  };
+}
+
 type RawParams = Record<string, string | string[] | undefined>;
 
 /** The value of one parameter, or `undefined` when invalid, empty or given more than once. */

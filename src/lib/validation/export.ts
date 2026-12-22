@@ -16,11 +16,25 @@ export type ExportScope = (typeof exportScopes)[number];
 export const DEFAULT_EXPORT_SCOPE: ExportScope = "completed";
 
 /** What is wrong with the request: used as `?problem=` on the export page. */
-export const exportProblems = ["missing", "reversed", "toolong", "scope", "empty"] as const;
+export const exportProblems = [
+  "missing",
+  "reversed",
+  "toolong",
+  "scope",
+  "empty",
+  "toomany",
+] as const;
 export type ExportProblem = (typeof exportProblems)[number];
 
 /** The longest period of one export: one year (decided by Jurgen, 27/11/2026), both days included. */
 export const MAX_EXPORT_DAYS = 366;
+
+/**
+ * The most rows one export holds. A longer result is not cut off (a file with a silent hole in it
+ * would be invoiced wrongly): there is no file and the page asks for a shorter period. Proposed
+ * limit (a proposal, see the decision issue about the export limit); the year at the stated maximum load is about 21 000.
+ */
+export const MAX_EXPORT_ROWS = 20_000;
 
 /** Number of days from `from` to `to`, both included. Both are valid `YYYY-MM-DD` days. */
 export function daysInPeriod(from: string, to: string): number {
@@ -34,7 +48,7 @@ export type ExportParamsResult =
   | { ok: true; params: ExportParams }
   | {
       ok: false;
-      problem: Exclude<ExportProblem, "empty">;
+      problem: Exclude<ExportProblem, "empty" | "toomany">;
       /** The valid values that were given, to fill the form again. */
       from: string | null;
       to: string | null;
