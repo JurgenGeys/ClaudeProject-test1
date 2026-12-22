@@ -1,17 +1,5 @@
 # Ontwerp: Taakplanning
 
-**Epics**
-
-| Epic                                                                          | Wijziging                  | Analyse                                                          | Mockups                                                                              | Bouwen                                                               |
-| ----------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| [Kalenderplanning, slepen en automatische planning](taakplanning-kalender.md) | Wijziging 1 (kalender 3.5) | [taakplanning-kalender.md](../analysis/taakplanning-kalender.md) | [screens/taakplanning-kalender/index.html](screens/taakplanning-kalender/index.html) | [#249](https://github.com/JurgenGeys/ClaudeProject-test1/issues/249) |
-
-**Wijzigingslog**
-
-| Versie       | Datum      | Issue | Samenvatting                                                                                                                                                                                                                                                                                        |
-| ------------ | ---------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| kalender 3.5 | 22/12/2026 | #249  | Epic kalenderplanning ontworpen in [taakplanning-kalender.md](taakplanning-kalender.md). Hier bijgewerkt, gemarkeerd als Gepland (#249): B1 (Lijst/Kalender), B2 (duur verplicht, standaard 0u45), B3 (adres niet gevonden, vastzetten), datamodel `estimated_minutes`, rechten en traceerbaarheid. |
-
 |                  |                                                                                                                                                                                                                                                                                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Onderwerp**    | taakplanning                                                                                                                                                                                                                                                                                                                    |
@@ -20,6 +8,26 @@
 | **Stack**        | `docs/tech-stack.md`, ADR-0001 (TypeScript + Next.js), ADR-0002 (Supabase + Drizzle)                                                                                                                                                                                                                                            |
 | **Mockups**      | `docs/design/screens/taakplanning/index.html`                                                                                                                                                                                                                                                                                   |
 | **Datum**        | 25/11/2026 (versie 2: 24/11/2026; versie 1: 23/11/2026)                                                                                                                                                                                                                                                                         |
+
+**Epics**
+
+| Epic                                                                            | Wijziging                         | Analyse                                                              | Mockups                                                                        | Bouwen                                                               |
+| ------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| [Offline raadplegen, oppikken en afmelden](taakplanning-offline.md)             | Wijziging 2 (ontwerp offline 3.6) | [taakplanning-offline.md](../analysis/taakplanning-offline.md)       | [screens/taakplanning-offline](screens/taakplanning-offline/index.html)        | [#250](https://github.com/JurgenGeys/ClaudeProject-test1/issues/250) |
+| [Kalenderplanning, slepen en automatische planning](taakplanning-kalender.md)   | Wijziging 1 (kalender 3.5)        | [taakplanning-kalender.md](../analysis/taakplanning-kalender.md)     | [screens/taakplanning-kalender/](screens/taakplanning-kalender/index.html)     | [#249](https://github.com/JurgenGeys/ClaudeProject-test1/issues/249) |
+| [Dagelijkse factuurvoorstellen met prijsberekening](taakplanning-facturatie.md) | Wijziging 3 (facturatie 3.7)      | [taakplanning-facturatie.md](../analysis/taakplanning-facturatie.md) | [screens/taakplanning-facturatie/](screens/taakplanning-facturatie/index.html) | [#251](https://github.com/JurgenGeys/ClaudeProject-test1/issues/251) |
+
+## Wijzigingslog
+
+Dit basisontwerp beschrijft de gebouwde toepassing (versie 2 en de bouwtaken BT-01 tot BT-22). Een epic heeft een eigen
+ontwerpbestand met een eigen wijzigingslog; hier staat enkel wat aan de bestaande schermen verandert, bij het scherm
+gemarkeerd als **Gepland** met het issue.
+
+| Versie         | Datum      | Issue | Samenvatting                                                                                                                                                                                                                                                                                        |
+| -------------- | ---------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offline 3.6    | 21/12/2026 | #250  | Ontwerp van de offline-epic in [taakplanning-offline.md](taakplanning-offline.md). Hier enkel verwijzingen (Gepland #250) bij T1, T2, T3, G1, B1, B3, B4, het datamodel en V17. De bestaande mockups zijn niet aangepast.                                                                           |
+| facturatie 3.7 | 22/12/2026 | #251  | Epic facturatie: nieuw ontwerpbestand `taakplanning-facturatie.md`. Hier bijgewerkt (Gepland #251): menubalk (Facturatie), T2, T3 (materialen), B1 (melding, markeren), B3 (materialen, voorstel, vergrendeling), B4 (tekst), B6 (facturatiegegevens), rechten.                                     |
+| kalender 3.5   | 22/12/2026 | #249  | Epic kalenderplanning ontworpen in [taakplanning-kalender.md](taakplanning-kalender.md). Hier bijgewerkt, gemarkeerd als Gepland (#249): B1 (Lijst/Kalender), B2 (duur verplicht, standaard 0u45), B3 (adres niet gevonden, vastzetten), datamodel `estimated_minutes`, rechten en traceerbaarheid. |
 
 > **Kort.** Twee kleine toepassingen in één: een **gsm-scherm voor de technieker** (mijn taken,
 > oppikken, afmelden) en een **laptopscherm voor de backoffice** (taken inplannen en opvolgen,
@@ -120,6 +128,8 @@ flowchart TD
 - **Technieker**: één hoofdscherm (Mijn taken). Bovenaan enkel de naam en "Uitloggen".
   Geen menu nodig.
 - **Backoffice**: vaste menubalk bovenaan met **Taken**, **Klanten**, **Techniekers**, en rechts de naam en "Uitloggen".
+  _Facturatie (Gepland #251)_: een vierde item **Facturatie** (schermen F1 tot F5, zie `taakplanning-facturatie.md`). Een
+  technieker krijgt op die adressen de algemene pagina "niet gevonden", niet "niet voor jou bedoeld".
 - Na aanmelden gaat elke gebruiker automatisch naar het startscherm van zijn rol.
   Een technieker die een backoffice-adres opent, krijgt "Deze pagina is niet voor jou bedoeld" met een knop naar Mijn taken (en omgekeerd).
 
@@ -158,6 +168,7 @@ Algemene regels voor alle schermen:
   - Te veel pogingen (eigen teller volgens ADR-0005 of rate limit van Supabase Auth): "Te veel pogingen. Probeer het over enkele minuten opnieuw." Voor elk e-mailadres dezelfde tekst, plaats en stijl, ook voor een onbestaand adres. Zie "Aanmeldpogingen beperken (ADR-0005)" hieronder.
 - **Lege toestand**: n.v.t.
 - **Rechten**: iedereen; aangemelde gebruikers worden doorgestuurd naar hun startscherm.
+- **Offline-epic (Gepland #250)**: nieuwe melding na uitloggen ("Je bent uitgelogd. Er staan geen taken of klantgegevens meer op deze gsm.") een toestand zonder verbinding in de app op het beginscherm, en een opruimstap die bij `reason=expired`, `reason=disabled` en zonder sessie eerst de niet-doorgestuurde handelingen toont (T5) en daarna de gsm wist. Zie [taakplanning-offline.md](taakplanning-offline.md), 5.9.
 
 ### G2 Wachtwoord instellen
 
@@ -199,6 +210,7 @@ De link in de mail bepaalt welke tekst getoond wordt.
 - **Acties**: tik op een taak → T2. Uitloggen.
 - **Lege toestand**: "Je hebt geen taken. Nieuwe taken verschijnen hier zodra kantoor ze aan jou toewijst." / tab Afgewerkt: "Je hebt de laatste 30 dagen nog geen taken afgemeld."
 - **Rechten**: enkel taken met `assignee_id` = de aangemelde technieker. Geen taken van collega's (V7).
+- **Offline-epic (Gepland #250)**: verbindingsbalk, offline-toestand (enkel de taken van vandaag en de opgepikte), teller en labels "nog niet doorgestuurd" en "niet aanvaard", banner of tip voor het beginscherm, en **Uitloggen** wist de gsm (met een dialoog als er nog iets niet doorgestuurd is). Online blijft T1 zoals hierboven. Zie [taakplanning-offline.md](taakplanning-offline.md), 5.1, 5.2, 5.7 en 5.8.
 
 ### T2 Taak (technieker, gsm)
 
@@ -212,6 +224,7 @@ De link in de mail bepaalt welke tekst getoond wordt.
   - Taak intussen teruggezet of aan een collega gegeven: "Deze taak is niet meer aan jou toegewezen. Bel kantoor als dit niet klopt." en terug naar T1.
   - Taak intussen geannuleerd (P2): "Deze taak is geannuleerd door kantoor. Je hoeft niets meer te doen." met een knop "Terug naar mijn taken". Ook als hij op dat moment op Oppikken tikt.
 - **Rechten**: enkel eigen taken; andere id → "Deze taak bestaat niet of is niet aan jou toegewezen." (geen verschil tonen tussen beide, zodat niets uitlekt).
+- **Offline-epic (Gepland #250)**: offline toont T2 de bewaarde kopie; **Oppikken** werkt dan ook en komt in de wachtrij; nieuwe blokken "nog niet doorgestuurd" en "niet aanvaard" (met de uren). Staat er voor een taak iets in de wachtrij, dan gaat ook de volgende handeling voor die taak via de wachtrij. Zie [taakplanning-offline.md](taakplanning-offline.md), 5.3 en 8.6.
 
 - **Zoals gebouwd (BT-11)**: T1 staat op `/my-tasks` (`?tab=done`), T2 op `/my-tasks/<taaknummer>` (beslist door Jurgen). Een taak van een collega, een niet-toegewezen taak en een onbestaand nummer geven dezelfde pagina "Deze taak bestaat niet of is niet aan jou toegewezen." De tab Afgewerkt toont de laatste 30 kalenderdagen (vandaag inbegrepen) op de dag van afmelden, met de uren die de technieker zelf invulde. **Kantoornummer (beslist door Jurgen, 26/11/2026)**: instelling per klant in de server-only variabele `COMPANY_PHONE` (gevalideerd met Zod). Ingevuld: "Bel kantoor op 014 00 00 00" als `tel:`-link in T2 (opgepikt en afgewerkt). Leeg of ongeldig: die zinnen verschijnen niet.
 - **Oppikken, zoals gebouwd (BT-12)**: de grote knop **Oppikken** (48 px, vast onderaan) staat enkel bij een Toegewezen taak en opent de bevestiging met de tekst van het ontwerp en twee knoppen van 48 px (**Ja, ik vertrek**, **Annuleren**; geen kruisje in de hoek). De focus start op **Annuleren** (veilige keuze), blijft in de dialoog, Escape sluit en geeft de focus terug aan Oppikken. `pickUpTask` (`my-tasks/actions.ts`, `requireRole("technician")` eerst) leest enkel het **taaknummer en de versie** (`updated_at` waarmee de pagina geopend werd) uit het formulier; de technieker is de gebruiker van de sessie. Eén transactie (`pickUpTaskInTransaction`, `src/lib/tasks/pick-up.ts`): taak `FOR UPDATE`, eigen profiel `FOR SHARE` (uitgeschakeld = geweigerd), `checkTransition`, versiecontrole, dan een voorwaardelijke update (`status = 'assigned'`, eigen `assignee_id`, versie) die `picked_up_at` met de databaseklok (`clock_timestamp()`) en `updated_by` zet; `updated_at` komt van de trigger (ADR-0003). **Versiecontrole (keuze van de developer)**: kantoor kan een toegewezen taak bewerken (ook de klant of het adres) terwijl de technieker de bevestiging leest; dan bevestigde hij iets anders dan wat de taak nu is. Een gewijzigde versie geeft daarom "Deze taak is intussen gewijzigd. Bekijk de taak opnieuw." met de knop **Pagina herladen**. Meldingen: niet meer aan hem toegewezen (teruggezet naar Open, aan een collega gegeven, onbestaand of van een collega, allemaal dezelfde melding) geeft bovenaan "Deze taak is niet meer aan jou toegewezen." met "Bel kantoor als dit niet klopt: <nummer>." (zonder `COMPANY_PHONE` enkel "Bel kantoor als dit niet klopt.") en de knop **Terug naar mijn taken**; geannuleerd (enkel voor wie de taak had) toont de pagina "Deze taak is geannuleerd door kantoor."; een taak die de technieker zelf al opgepikt heeft (tweede tik, tweede toestel) is een **stille bevestiging**: er wordt niets bijgewerkt (ook `picked_up_at` en `updated_at` blijven), de pagina wordt ververst en toont het oorspronkelijke "Opgepikt om"; een afgewerkte taak geeft "intussen gewijzigd". De melding bovenaan krijgt de focus en is geen `role="alert"` (anders wordt ze dubbel voorgelezen). Tijdens het versturen staat op de knop "Bezig met oppikken…". Een technisch probleem of een intussen uitgeschakelde technieker blijft als melding in de dialoog staan. Na het oppikken toont de pagina "Opgepikt om 08:12" en krijgt die melding de focus. Een tweede taak oppikken terwijl er al een opgepikt is, mag (K5). Afmelden: zie hieronder (BT-13).
@@ -219,17 +232,26 @@ De link in de mail bepaalt welke tekst getoond wordt.
 
 ### T3 Afmelden (technieker, gsm)
 
+- **Facturatie (Gepland #251)**: onder de uren komt het blok **Materialen** (niet verplicht) met **Materiaal toevoegen**
+  (zoeken in de materiaallijst, aantal met grote knoppen, "Ander materiaal"); uren, notities en materialen gaan in één
+  verzoek naar de server. Nergens een prijs (US-05 AC-7, US-60). Details en mockup `t-afmelden-materialen.html`:
+  `taakplanning-facturatie.md`, hoofdstuk 3. Bij T2 (afgewerkt) staan de materialen enkel lezen onder de afmelding.
 - **Inhoud**: taaknummer, klantnaam en datum ter herkenning; **Gewerkte uren** met grote knoppen **−** en **+** per kwartier, de waarde groot in het midden (`1u30`) en snelkeuzes `0u30`, `1u00`, `1u30`, `2u00`. Hulptekst: "Enkel de tijd bij de klant. De verplaatsing telt niet mee." **Notities** (niet verplicht), groot tekstvak met voorbeeldtekst "Bv. filter vervangen, toestel lekt licht aan binnenunit". Knop **Taak afmelden**, link **Annuleren**.
 - Start op 0u00; de knop − is uitgeschakeld op 0u00; maximum 16u00.
 - **Foutmeldingen**: "Vul de gewerkte uren in. Dat moet minstens 0u15 zijn." / Notitie te lang (> 2000 tekens): "Je notitie is te lang. Houd het korter dan 2000 tekens."
 - **Na bevestigen**: terug naar T1 met "Taak afgemeld. Bedankt!".
 - **Rechten**: enkel eigen taak met status Opgepikt.
+- **Offline-epic (Gepland #250)**: zonder verbinding wordt de afmelding op de gsm bewaard en later doorgestuurd (zelfde formulier en regels, plus een uitleg bovenaan); de server beslist dan volgens A46. Zie [taakplanning-offline.md](taakplanning-offline.md), 5.4 en 6.
 - **Zoals gebouwd (BT-13)**: T3 staat op `/my-tasks/<taaknummer>/complete`. Op T2 is **Afmelden** (Opgepikt) een grote link van 48 px, vast onderaan, met "Tik hierop als het werk klaar is."; de melding "Opgepikt om" zegt nu ook "Meld af als je klaar bent." en de kaart "Bezig" op T1 "Opgepikt om 07:48 · tik om af te melden". Een taak die niet Opgepikt is (nog niet opgepikt, afgewerkt, geannuleerd) stuurt T3 door naar T2; een taak van een collega geeft de gewone "bestaat niet of is niet aan jou toegewezen". De stepper (knoppen van 56 px, snelkeuzes van 44 px) zet de uren per kwartier van 0u00 tot 16u00; de knoppen zijn bij de grens `aria-disabled` (de focus blijft), en schermlezers krijgen de waarde uitgesproken via `formatHoursSpoken` ("1 uur 30 minuten"; bij 0u00 "nog geen uren") in een `aria-live`-zone. Het notitieveld heeft bewust geen `maxlength`, zodat de melding "Je notitie is te lang…" kan verschijnen in plaats van stil afgekapte tekst. `completeTask` (`my-tasks/actions.ts`, `requireRole("technician")` eerst) leest enkel taaknummer, versie, uren (minuten) en notities uit het formulier (Zod: `completionSchema`; limieten uit `src/lib/tasks/limits.ts`). Eén transactie (`completeTaskInTransaction`, `src/lib/tasks/complete.ts`): taak `FOR UPDATE`, eigen profiel `FOR SHARE`, `checkTransition`, versiecontrole, voorwaardelijke update naar Afgewerkt (`updated_by`; `updated_at` via de trigger, ADR-0003) en een rij in `task_completions` met `completed_at` van de databaseklok (`clock_timestamp()`). Succes gaat naar `/my-tasks?completed=1` met "Taak afgemeld. Bedankt!" (`FlashNotice`, hetzelfde component als de bevestigingen bij kantoor; de parameter verdwijnt na tonen).
   - **Dubbel afmelden (keuze van de developer)**: is de taak al door hem afgemeld (Afgewerkt of Gefactureerd), dan is **dezelfde uren en notities** een stille bevestiging (geen tweede rij, niets bijgewerkt, ook niet bij een oude versie). **Andere uren of notities** geven "Deze taak is intussen gewijzigd. Bekijk de taak opnieuw.": een stil "bedankt" zou verbergen dat wat hij tikte weggegooid werd; na herladen toont T2 "Jouw afmelding" met wat bewaard is. De unieke `task_id` is het laatste vangnet.
   - **Versiecontrole**: zoals bij oppikken. Bewerkt kantoor de taak terwijl T3 openstaat, dan volgt "intussen gewijzigd"; **Pagina herladen** behoudt de ingevulde uren en notities. Teruggezet door kantoor geeft dezelfde melding (daarna toont T2 de knop Oppikken); aan een collega gegeven: "Deze taak is niet meer aan jou toegewezen." met kantoornummer en **Terug naar mijn taken** (zonder formulier); geannuleerd: doorsturen naar T2. Geen internet of een technisch probleem: de melding van hoofdstuk 3, de ingevulde gegevens blijven staan.
 
 ### B1 Takenoverzicht (backoffice, laptop)
 
+- **Facturatie (Gepland #251)**: (1) bovenaan een melding zodra er voorstellen na te kijken zijn, op bevestiging wachten of de
+  dagelijkse run mislukte, met een link naar **Te factureren** (US-66 AC-4, AC-6); (2) op de tab **Afgewerkt** is een taak die in
+  een voorstel met Concept, Goedgekeurd, Aangeleverd of Niet factureren zit niet aan te vinken, met de tekst van US-14 AC-7;
+  `markInvoiced` weigert ze ook op de server. Mockup `b-taken-facturatie.html` in de map van de epic.
 - **Inhoud**:
   - Titel "Taken", knoppen rechts: **Nieuwe taak** (hoofdactie) en **Exporteren**.
   - Statusfilter als tabs met aantallen: **Actief** (Open + Toegewezen + Opgepikt + Afgewerkt, standaard), Open, Toegewezen, Opgepikt, Afgewerkt, Gefactureerd, **Geannuleerd**, Alle. Geannuleerde taken staan dus nooit in "Actief".
@@ -254,6 +276,7 @@ De link in de mail bepaalt welke tekst getoond wordt.
   - **B3**: een Afgewerkte taak heeft de knop **Markeer als gefactureerd** (dialoog "Markeren als gefactureerd?"), een Gefactureerde taak **Markering ongedaan maken** (dialoog met de tekst van het ontwerp). Beide sturen taaknummer en versie; na succes volgt een redirect naar `/tasks/<nummer>?invoiced=marked` of `?invoiced=unmarked` met "Taak gemarkeerd als gefactureerd." of "Markering ongedaan gemaakt. De taak staat weer op Afgewerkt." (de pagina leest de parameter op de server en toont de melding met `FlashNotice`, dat de parameter uit de URL haalt). Is de taak intussen al gefactureerd of gewijzigd, dan staat de melding in de dialoog met de knop **Pagina herladen**; de taakpagina wordt bij zo'n fout niet ververst (dat zou de dialoog laten verdwijnen). Bij Gefactureerd toont het blok Afmelding "gefactureerde uren · vergrendeld" met de uitleg uit de mockup. `unmarkInvoicedInTransaction` zet de taak terug op Afgewerkt en wist `invoiced_at` en `invoiced_by`; een taak die niet (meer) Gefactureerd is, geeft "intussen gewijzigd" in plaats van een stil succes.
   - **Tab Afgewerkt zoals de mockup (beslist door Jurgen, 26/11/2026)**: de kolom **Afgemeld** (dag van afmelden, Belgische tijd, `ma 23/11`) vervangt "Gepland", er is geen kolom Status (alles is Afgewerkt), en onder de tabs staat "Afgewerkte taken die nog niet gefactureerd zijn, nieuwste eerst. Gefactureerd? Vink ze aan en markeer ze." Ook op de gsm-kaarten (`#1036 · ma 23/11`, zonder statuslabel). De andere tabs blijven ongewijzigd.
   - **Open punten**: `correctHours` (BT-15) moet de taakrij aanraken (`updated_by`), zodat de versie verspringt en markeren een correctie na het openen van de lijst opmerkt.
+- **Offline-epic (Gepland #250)**: een balk bovenaan "2 offline afmeldingen wachten op je beslissing" met links naar de taken, en het label "Afmelding te verwerken" in de rij. Zie [taakplanning-offline.md](taakplanning-offline.md), 5.10.
 - **Rechten**: enkel backoffice.
 
 ### B2 Taak aanmaken / bewerken (backoffice)
@@ -285,6 +308,13 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 
 ### B3 Taak (backoffice)
 
+- **Facturatie (Gepland #251)**: bij een afgewerkte taak (1) een blok **Materialen** met prijs en bedrag en correcties met reden
+  (US-61); (2) een blok **Factuurvoorstel** met een link naar het voorstel; (3) **Uren corrigeren** en de materiaalknoppen zijn
+  vergrendeld zolang de taak in een goedgekeurd, aangeleverd of gefactureerd voorstel zit, met de uitleg van US-12 AC-5, en een
+  correctie in een concept herberekent het voorstel (US-12 AC-4); (4) **Markeer als gefactureerd** verdwijnt zodra de taak in
+  een voorstel zit (US-14 AC-7); (5) een taak die via een voorstel gefactureerd is, toont het factuurnummer en een link, zonder
+  **Markering ongedaan maken** (US-14 AC-4, AC-5). De tabel "Acties per status" hieronder geldt voor taken die in geen
+  voorstel zitten. Mockup `b-taak-materialen.html` in de map van de epic.
 - **Inhoud**: `Taak #1043` en statuslabel, titel = klantnaam, daaronder **soort werk**, geplande datum en startuur, technieker. Blokken **Klant**, **Locatie**, **Instructies**, en een **Tijdlijn**: Aangemaakt (wie, wanneer), Toegewezen aan, Opgepikt om, Afgemeld om, Uren gecorrigeerd, Gefactureerd (wie, wanneer), **Geannuleerd** (wie, wanneer, reden).
 - Blok **Afmelding** (vanaf Afgewerkt): **Gewerkte uren** groot (de geldende uren), notities van de technieker, afgemeld door en om. Bij een correctie: "Oorspronkelijk door Kevin Wouters ingevuld: 2u00. Gecorrigeerd naar 1u30 door Sofie Peeters op 23/11 om 14:05. Reden: …"
 - Blok **Geannuleerd** (enkel bij die status): grijze balk bovenaan "Deze taak is geannuleerd op ma 23/11 om 11:20 door Sofie Peeters. Reden: klant heeft zelf afgezegd." De rest van de taak blijft leesbaar.
@@ -309,6 +339,7 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 - **Gepland (#249)**, details in [taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 3.6:
   - **Adres niet gevonden (US-01 AC-4)**: na bewaren, onder "Taak #1051 bewaard.", een gele melding "We vinden het adres … niet op de kaart. De reistijd naar deze taak kan niet berekend worden. Kijk het adres na en pas het aan via Bewerken." De taak is wel bewaard; antwoordt de routedienst niet, dan geen melding (A35).
   - **Vastzetten (Could, US-26)**: bij Open en Toegewezen de knop **Vastzetten**; daarna het label "vast" met slotje, de uitleg "Deze taak staat vast: automatisch plannen laat ze op haar plaats." en de knop **Losmaken**.
+- **Offline-epic (Gepland #250)**: de tijdlijn toont bij een offline oppikking of afmelding het tijdstip op de gsm en het tijdstip van ontvangst; een nieuw blok "Offline afmelding niet aanvaard" met **Uren overnemen** en **Afwijzen** (nieuwe statusovergangen naar Afgewerkt, keuze K-O1). Zie [taakplanning-offline.md](taakplanning-offline.md), 5.11 en 7.2.
 - **Zoals gebouwd (BT-10)**: `/tasks/<taaknummer>` (B3, enkel lezen) en `/tasks/<taaknummer>/edit` (B2 in bewerkmodus).
   - **Nummer in de URL**: strikt gevalideerd met Zod (`parseTaskNumber`: enkel cijfers, geen voorloopnul, geen teken, hoogstens 9 cijfers). Een ongeldig en een onbestaand nummer geven dezelfde pagina "Deze taak bestaat niet (meer)." met een link naar B1. De rolcontrole gebeurt eerst: een technieker ziet voor elk nummer "Deze pagina is niet voor jou bedoeld", dus er lekt niet of een taak bestaat. De bevestiging "Taak #1043 bewaard." komt van `?saved=1` (alleen die waarde; het nummer komt uit de pagina zelf). `/tasks?saved=` bestaat niet meer.
   - **Wat B3 toont**: info, de blokken Instructies, Locatie, Klant (telefoon als bel-link, opmerking), Technieker en Tijdlijn, vanaf Afgewerkt het blok Afmelding (geldende uren groot, bij een correctie het origineel, wie, wanneer en waarom; notities; afgemeld door) en bij Geannuleerd de grijze balk met wie, wanneer en reden. De tijdlijn is een pure functie van de velden (`buildTimeline`), zonder statusgeschiedenis. **Datums zonder jaartal (beslist door Jurgen, 25/11/2026)**: op B3 (planning, tijdlijn, afmelding en annuleringsbalk) staat `ma 23/11 om 11:20`; valt de datum niet in het huidige jaar (Belgische tijd), dan met jaartal (`ma 23/11/2025`). Dat is de optie `omitCurrentYear` van `formatDate` in `src/lib/time/format.ts`; alle andere schermen houden de volledige datum.
@@ -329,6 +360,9 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 
 ### B4 Exporteren (backoffice)
 
+- **Facturatie (Gepland #251)**: de export blijft ongewijzigd (US-13, nu Should; A75). Enkel de uitleg krijgt een zin: "Taken
+  die vanaf <startdatum> afgemeld zijn, worden via factuurvoorstellen gefactureerd (menu Facturatie). Deze export blijft
+  bestaan als overzicht." Het exportbestand voor het boekhoudpakket is een ander bestand (F5 in `taakplanning-facturatie.md`).
 - **Inhoud**: uitleg "Download de afgewerkte taken van een periode. Het bestand opent in Excel." Velden **Van** * en **Tot en met** * (standaard: de vorige maand), keuze **Welke taken**: "Enkel nog te factureren (Afgewerkt)" (standaard) of "Afgewerkt en gefactureerd". Voorbeeld van de kolommen. Knop **Download**.
 - **Formaat** (K3, beslist): CSV dat rechtstreeks in Excel opent, zie hoofdstuk 6.
 - **Periode** = de datum waarop de technieker de taak afmeldde, hoogstens 1 jaar (366 dagen; beslist door Jurgen, 27/11/2026): "De periode is te lang. Kies hoogstens 1 jaar (366 dagen)."
@@ -336,6 +370,7 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 - **Na de download**: melding "Het bestand met 12 taken is gedownload. Markeer de taken als gefactureerd zodra je ze gefactureerd hebt." met link naar B1, tab Afgewerkt, met dezelfde periode.
 - **Foutmeldingen**: "Er zijn geen afgewerkte taken tussen 01/11/2026 en 30/11/2026. Er is niets te exporteren." / "De einddatum ligt vóór de begindatum." (dezelfde tekst als de periodefilter van B1) / "Kies een begin- en einddatum."
 - **Rechten**: enkel backoffice.
+- **Offline-epic (Gepland #250)**: een elfde kolom **Ontvangen** (enkel bij een offline afmelding); de kolom Datum en de periode volgen bij een offline afmelding de dag op de gsm (A50, V53). Zie [taakplanning-offline.md](taakplanning-offline.md), 5.12.
 
 - **Zoals gebouwd (BT-16)**: B4 staat op `/tasks/export`, het bestand komt van `GET /tasks/export/download?from=…&to=…&scope=completed|all` (`route.ts`, `requireRole("backoffice")` eerst; geen sessie of andere rol geeft 401/403/503 en nooit een bestand). De parameters worden met Zod gecontroleerd (`src/lib/validation/export.ts`, dezelfde datumregels als B1); een fout of een lege periode stuurt met een 303 terug naar `/tasks/export` (vast pad, enkel gecontroleerde waarden in de query: geen open redirect) met `?problem=missing|reversed|scope|empty`, en de pagina toont de meldingen van het ontwerp. De pagina start met de vorige maand (Belgische tijd). Het formulier is een gewoon GET-formulier (werkt ook zonder script: het bestand wordt dan gedownload, zonder melding); met script wordt het bestand opgehaald, bewaard en verschijnt "Het bestand met 12 taken is gedownload (…)" met de link naar `/tasks?status=completed&from=…&to=…`.
   - **Bestand**: puntkomma, UTF-8 met BOM, regels met CRLF, decimale komma (`1,25`; niet afgerond: de uren staan per kwartier opgeslagen), taaknummer als gewoon getal, `Content-Disposition: attachment; filename="taken-<van>-tot-<tot>.csv"` (enkel uit gecontroleerde datums), `Cache-Control: no-store`. **Formule-injectie**: tekstcellen die met `=`, `+`, `-`, `@`, een tab of een regelterugloop (CR) beginnen krijgen een `'` (het ontwerp noemt enkel de eerste vier; tab en CR zijn de aanvulling van OWASP). Cellen met `;`, `"` of een regeleinde staan tussen aanhalingstekens. Het bestand bevat enkel de tien kolommen van het ontwerp: geen telefoon, e-mail of id's van de klant. De server logt bij een fout enkel de soort fout.
@@ -356,6 +391,9 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 
 ### B6 Klant aanmaken / bewerken (backoffice)
 
+- **Facturatie (Gepland #251)**: een blok **Facturatie** met soort klant (particulier of onderneming), ondernemingsnummer,
+  een apart facturatieadres en het klantnummer in het boekhoudpakket (US-65), en onder de taken de **factuurvoorstellen** van
+  de klant (US-72 AC-3). Mockup `b-klant-facturatie.html` in de map van de epic.
 - **Inhoud**: Naam *, Straat en nummer, Postcode, Gemeente, Telefoon, E-mail, Opmerkingen (bv. "Sleutel bij de buren op nr. 14"). Bij bewerken eronder: lijst van de taken van deze klant (taaknummer, datum, soort werk, technieker, status, ook geannuleerde), klik → B3. Knop **Nieuwe taak voor deze klant** → B2 met de klant ingevuld.
 - **Knoppen**: **Klant bewaren**, Annuleren.
 - **Foutmeldingen**: "Vul de naam van de klant in." / "Dit e-mailadres is niet geldig. Controleer het of laat het leeg." / "Vul een geldige postcode in (4 cijfers)."
@@ -466,12 +504,13 @@ Gevolg (bekende grens): staat het netwerk van het kantoor of de gsm van een tech
 
 ### Rechten samengevat
 
-| Scherm                                                                          | Technieker            | Backoffice / zaakvoerder   |
-| ------------------------------------------------------------------------------- | --------------------- | -------------------------- |
-| G1, G2, G3                                                                      | Ja                    | Ja                         |
-| T1, T2, T3                                                                      | Ja, enkel eigen taken | Nee (zie hoofdstuk 10, P7) |
-| B1 tot B7                                                                       | Nee                   | Ja                         |
-| B8 tot B11 (Gepland #249, [taakplanning-kalender.md](taakplanning-kalender.md)) | Nee                   | Ja                         |
+| Scherm                                                                          | Technieker                     | Backoffice / zaakvoerder   |
+| ------------------------------------------------------------------------------- | ------------------------------ | -------------------------- |
+| G1, G2, G3                                                                      | Ja                             | Ja                         |
+| T1, T2, T3                                                                      | Ja, enkel eigen taken          | Nee (zie hoofdstuk 10, P7) |
+| B1 tot B7                                                                       | Nee                            | Ja                         |
+| B8 tot B11 (Gepland #249, [taakplanning-kalender.md](taakplanning-kalender.md)) | Nee                            | Ja                         |
+| F1 tot F5 (facturatie, Gepland #251)                                            | Nee: de pagina "niet gevonden" | Ja                         |
 
 ---
 
@@ -618,6 +657,7 @@ erDiagram
     }
 ```
 
+- **Offline-epic (Gepland #250)**: nieuwe tabellen `offline_actions` en `rejected_completions`, en nieuwe kolommen `tasks.picked_up_offline`, `tasks.picked_up_received_at`, `task_completions.is_offline`, `task_completions.received_at` en `task_completions.rejected_completion_id` (enkel toevoegingen). Zie [taakplanning-offline.md](taakplanning-offline.md), hoofdstuk 7.
 - **`auth_attempts`** (ADR-0005): tijdelijke teller, geen auditlogboek. Bewust **geen** koppeling met `profiles`, zodat bestaande en onbestaande adressen precies gelijk behandeld worden. RLS aan zonder policies, in dezelfde migratie. Enkel de teller-module leest en schrijft; B7 krijgt per profiel enkel "geblokkeerd tot" te zien.
 
 ### Enums
@@ -895,6 +935,10 @@ Alle Must-stories (US-01, 02, 03, 05, 06, 08, 11, 12, 13) zijn gedekt.
 [taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 8.1: US-01 AC-3 en AC-6 (BT-K01), US-01 AC-4 (BT-K08),
 US-04 AC-4 (BT-K06), US-06 AC-5 (BT-K04). US-01 AC-5 is vervallen (21/12/2026).
 
+_Facturatie (Gepland #251)_: US-13 is sinds de analyse facturatie 3.0 een Should-story. De nieuwe en gewijzigde criteria van
+US-05 (AC-7), US-12 (AC-4 tot AC-6) en US-14 (AC-4 tot AC-8) zijn getraceerd naar schermen en bouwtaken BT-F01 tot BT-F17 in
+`taakplanning-facturatie.md`, hoofdstuk 8.
+
 ### Goedgekeurde voorstellen (K7, 24/11/2026)
 
 | Voorstel                                      | Scherm(en)                                                                               | Bouwtaak(en)                                           |
@@ -965,7 +1009,7 @@ Jurgen besliste op 24/11/2026 dat deze voorstellen niet in deze versie komen. Ze
 
 - **V7** (techniekers zien elkaars taken?): nu nee. Ja → extra tab "Alle taken" in T1.
 - **V10** (backoffice meldt af namens technieker?): nu nee. Ja → afmeldformulier ook in B3.
-- **V17** (smartphone en bereik in kelders?): de toepassing werkt enkel met internet. Bij slecht bereik blijven ingevulde gegevens staan en kan opnieuw geprobeerd worden; offline werken zit niet in scope.
+- **V17** (smartphone en bereik in kelders?): de toepassing werkt enkel met internet. Bij slecht bereik blijven ingevulde gegevens staan en kan opnieuw geprobeerd worden; offline werken zit niet in scope. _Achterhaald door de offline-epic (Gepland #250): de technieker kan offline raadplegen, oppikken en afmelden; zie [taakplanning-offline.md](taakplanning-offline.md)._
 - **V20** (factureren per kwartier/half uur/uur): bepaalt enkel de stapgrootte van de urenstepper (nu 15 min).
 - **Soort werk** (P6): zijn Nazicht, Onderhoud en Herstelling de juiste drie soorten, en is het goed dat het veld verplicht is? Een andere lijst is een kleine aanpassing vóór BT-05; daarna een kleine migratie.
 - **Annuleren** (P2): volstaat een vrije reden die niet verplicht is, of wil de klant een vaste lijst redenen? Nu: vrije tekst, niet verplicht.
