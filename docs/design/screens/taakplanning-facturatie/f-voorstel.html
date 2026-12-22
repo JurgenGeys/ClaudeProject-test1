@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Factuurvoorstel · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Backoffice · F4 Voorstel</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Status:
+        <a href="?nr=1047" class="underline">Concept</a>
+        <a href="?nr=1048" class="underline">prijs ontbreekt</a>
+        <a href="?nr=1049" class="underline">klantgegeven ontbreekt</a>
+        <a href="?nr=1046" class="underline">Goedgekeurd</a>
+        <a href="?nr=1043" class="underline">versie 2</a>
+        <a href="?nr=1042" class="underline">Aangeleverd</a>
+        <a href="?nr=1044" class="underline">Gefactureerd</a>
+        <a href="?nr=1040" class="underline">Gecrediteerd</a>
+        <a href="?nr=1041" class="underline">Niet factureren</a>
+        <a href="?nr=1039" class="underline">Vervangen</a>
+        <a href="?nr=1050" class="underline">onbestaand</a></span
+      >
+      <span class="text-amber-800"
+        >Bedragen rekent in de echte toepassing enkel de server uit.</span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b-taken-facturatie.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex flex-wrap gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b-taken-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Taken</a
+          >
+          <a
+            href="b-klant-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+          <a
+            href="f-te-factureren.html"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <nav aria-label="Facturatie" class="flex gap-5 overflow-x-auto text-sm">
+          <a
+            href="f-te-factureren.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Te factureren</a
+          >
+          <a
+            href="f-voorstellen.html"
+            aria-current="page"
+            class="border-b-2 border-slate-900 py-2 font-medium whitespace-nowrap"
+            >Voorstellen</a
+          >
+          <a
+            href="f-exportbestanden.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Exportbestanden</a
+          >
+          <a
+            href="f-prijzen.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Prijzen</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="max-w-6xl mx-auto px-4 sm:px-6 py-6"></main>
+
+    <!-- Algemene dialoog met reden of nummer -->
+    <dialog
+      id="dlg"
+      aria-labelledby="dlg-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form id="dlg-form" class="p-6" novalidate>
+        <h2 id="dlg-t" class="text-lg font-semibold"></h2>
+        <div id="dlg-body" class="mt-2 space-y-2 text-sm text-slate-700"></div>
+        <div id="dlg-reason-wrap" class="mt-4">
+          <label for="dlg-reason" class="block text-sm font-medium"
+            >Reden <span class="text-red-700" aria-hidden="true">*</span></label
+          >
+          <textarea
+            id="dlg-reason"
+            rows="3"
+            maxlength="500"
+            aria-describedby="dlg-reason-err"
+            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          ></textarea>
+          <p id="dlg-reason-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+        </div>
+        <div id="dlg-extra-wrap" class="mt-4">
+          <label for="dlg-extra" id="dlg-extra-l" class="block text-sm font-medium"></label>
+          <input
+            id="dlg-extra"
+            maxlength="50"
+            class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          />
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            id="dlg-cancel"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            id="dlg-ok"
+            class="h-10 rounded-md px-4 text-sm font-medium text-white"
+          ></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Lijn toevoegen of wijzigen -->
+    <dialog
+      id="dlg-line"
+      aria-labelledby="ln-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form id="ln-form" class="p-6" novalidate>
+        <h2 id="ln-t" class="text-lg font-semibold">Lijn toevoegen</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          Bv. een verplaatsing of vergeten werk. Het bedrag rekent de toepassing zelf uit.
+        </p>
+        <div class="mt-4 space-y-4">
+          <div>
+            <label for="ln-desc" class="block text-sm font-medium"
+              >Omschrijving <span class="text-red-700" aria-hidden="true">*</span></label
+            >
+            <input
+              id="ln-desc"
+              aria-describedby="ln-desc-err"
+              class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+            />
+            <p id="ln-desc-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="ln-q" class="block text-sm font-medium"
+                >Aantal <span class="text-red-700" aria-hidden="true">*</span></label
+              >
+              <input
+                id="ln-q"
+                inputmode="decimal"
+                aria-describedby="ln-q-err"
+                class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+              />
+              <p id="ln-q-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+            </div>
+            <div>
+              <label for="ln-unit" class="block text-sm font-medium"
+                >Eenheid <span class="text-red-700" aria-hidden="true">*</span></label
+              >
+              <select
+                id="ln-unit"
+                class="mt-1 block w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+              >
+                <option>stuk</option>
+                <option>uur</option>
+                <option>meter</option>
+                <option>kg</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="ln-p" class="block text-sm font-medium"
+              >Eenheidsprijs excl. btw <span class="text-red-700" aria-hidden="true">*</span></label
+            >
+            <div class="mt-1 flex items-center gap-2">
+              <span aria-hidden="true">€</span
+              ><input
+                id="ln-p"
+                inputmode="decimal"
+                aria-describedby="ln-p-err"
+                class="block w-40 h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+              />
+            </div>
+            <p id="ln-p-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            onclick="document.getElementById('dlg-line').close()"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Lijn bewaren
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Prijs aanpassen of invullen -->
+    <dialog
+      id="dlg-price"
+      aria-labelledby="pr-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form id="pr-form" class="p-6" novalidate>
+        <h2 id="pr-t" class="text-lg font-semibold">Prijs aanpassen</h2>
+        <p id="pr-help" class="mt-1 text-sm text-slate-600"></p>
+        <div class="mt-4">
+          <label for="pr-p" class="block text-sm font-medium"
+            >Eenheidsprijs excl. btw <span class="text-red-700" aria-hidden="true">*</span></label
+          >
+          <div class="mt-1 flex items-center gap-2">
+            <span aria-hidden="true">€</span
+            ><input
+              id="pr-p"
+              inputmode="decimal"
+              aria-describedby="pr-p-err"
+              class="block w-40 h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+            />
+          </div>
+          <p id="pr-p-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+        </div>
+        <button
+          type="button"
+          id="pr-reset"
+          hidden
+          class="mt-3 text-sm underline underline-offset-4"
+        >
+          Terug naar de prijs uit de prijslijst
+        </button>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            onclick="document.getElementById('dlg-price').close()"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Prijs bewaren
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      // ---------- Rekenregels (zoals de server: gehele centen en honderdsten, half-up) ----------
+      const VAT_BP = 2100;
+      const lineAmount = (q, p) => (p === null ? null : Math.floor((q * p + 50) / 100));
+      const eur = (c) => {
+        const s = (c / 100).toFixed(2).split(".");
+        return "€\u00a0" + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + "," + s[1];
+      };
+      const qty = (q) =>
+        (q / 100)
+          .toFixed(2)
+          .replace(/\.?0+$/, "")
+          .replace(".", ",");
+      function totals(lines) {
+        const live = lines.filter((l) => !l.removed);
+        const incomplete = live.some((l) => l.p === null);
+        const sub = live.reduce((s, l) => s + (lineAmount(l.q, l.p) || 0), 0);
+        const vat = Math.floor((sub * VAT_BP + 5000) / 10000);
+        return { sub, vat, total: sub + vat, incomplete };
+      }
+      // Invoer zoals de server ze controleert (A85)
+      function parseMoney(raw) {
+        const v = raw.replace(/€|\s/g, "");
+        if (v === "") return { err: "Vul een prijs in." };
+        if (/^-/.test(v)) return { err: "Een prijs kan niet negatief zijn." };
+        if (!/^\d+([.,]\d+)?$/.test(v)) return { err: "Vul een bedrag in, bv. 12,50." };
+        if (/[.,]\d{3,}$/.test(v)) return { err: "Gebruik hoogstens 2 cijfers na de komma." };
+        const [a, b = ""] = v.split(/[.,]/);
+        const c = Number(a) * 100 + Number((b + "00").slice(0, 2));
+        if (c > 1000000) return { err: "De prijs mag hoogstens € 10 000,00 zijn." };
+        return { c };
+      }
+      function parseQty(raw) {
+        const v = raw.replace(/\s/g, "");
+        if (v === "" || /^-/.test(v) || !/^\d+([.,]\d+)?$/.test(v))
+          return { err: "Vul een aantal groter dan 0 in." };
+        if (/[.,]\d{3,}$/.test(v)) return { err: "Gebruik hoogstens 2 cijfers na de komma." };
+        const [a, b = ""] = v.split(/[.,]/);
+        const q = Number(a) * 100 + Number((b + "00").slice(0, 2));
+        if (q === 0) return { err: "Vul een aantal groter dan 0 in." };
+        if (q > 99999) return { err: "Het aantal mag hoogstens 999,99 zijn." };
+        return { q };
+      }
+
+      // ---------- Verzonnen gegevens ----------
+      const C = {
+        bakkerij: {
+          name: "Bakkerij De Gouden Korst",
+          kind: "Onderneming",
+          vat: "BE 0999.123.457",
+          addr: "Gasthuisstraat 23, 2300 Turnhout",
+          pkg: "40187",
+        },
+        hermans: {
+          name: "Fam. Hermans",
+          kind: "Particulier",
+          vat: "",
+          addr: "Kerkstraat 8, 2440 Geel",
+          pkg: "40211",
+        },
+        noor: {
+          name: "Kapsalon Studio Noor",
+          kind: "Onderneming",
+          vat: null,
+          addr: "Grote Markt 12, 2200 Herentals",
+          pkg: "40241",
+        },
+        lambrechts: {
+          name: "Notariskantoor Lambrechts",
+          kind: "Onderneming",
+          vat: "BE 0999.234.513",
+          addr: "Statiestraat 41, 2400 Mol",
+          pkg: "40102",
+        },
+        verlinden: {
+          name: "Fam. Verlinden",
+          kind: "Particulier",
+          vat: "",
+          addr: "Lichtaartsebaan 5, 2460 Kasterlee",
+          pkg: "40220",
+        },
+        hoekske: {
+          name: "Brasserie 't Hoekske",
+          kind: "Onderneming",
+          vat: "BE 0999.345.666",
+          addr: "Markt 3, 2470 Retie",
+          pkg: "40155",
+        },
+        jacobs: {
+          name: "Fam. Jacobs",
+          kind: "Particulier",
+          vat: "",
+          addr: "Bosstraat 17, 2340 Beerse",
+          pkg: "40213",
+        },
+        vangorp: {
+          name: "Garage Van Gorp",
+          kind: "Onderneming",
+          vat: "BE 0999.456.722",
+          addr: "Steenweg op Mol 112, 2360 Oud-Turnhout",
+          pkg: "40098",
+        },
+        vandyck: {
+          name: "Slagerij Van Dyck",
+          kind: "Onderneming",
+          vat: "BE 0999.567.875",
+          addr: "Kerkplein 2, 2350 Vosselaar",
+          pkg: "40166",
+        },
+        vermeulen: {
+          name: "Fam. Vermeulen",
+          kind: "Particulier",
+          vat: "",
+          addr: "Turnhoutseweg 40, 2370 Arendonk",
+          pkg: "40228",
+        },
+        mertens: {
+          name: "Fam. Mertens",
+          kind: "Particulier",
+          vat: "",
+          addr: "Molsebaan 9, 2480 Dessel",
+          pkg: "40230",
+        },
+      };
+      const L = (kind, desc, q, unit, p, src = "list") => ({
+        kind,
+        desc,
+        q,
+        unit,
+        p,
+        src,
+        removed: false,
+      });
+      const RUN = "Dagelijkse facturatie";
+      const SP = "Sofie Peeters";
+      const P = {
+        1039: {
+          status: "replaced",
+          c: C.mertens,
+          task: [1059, "Herstelling", "ma 04/01/2027", "Bram Claes"],
+          lines: [L("Arbeid", "Herstelling (taak #1059)", 100, "uur", 6000)],
+          closed:
+            "Vervangen op do 14/01 om 09:40 door Sofie Peeters. Reden: Geen garantie: lek door beschadiging van de buitenunit, afgesproken met de klant. De taak komt vanavond in een nieuw voorstel.",
+          history: [
+            [
+              "do 14/01 09:40",
+              SP,
+              "Toch factureren: dit voorstel is vervangen",
+              "Geen garantie: lek door beschadiging van de buitenunit, afgesproken met de klant.",
+            ],
+            [
+              "di 05/01 09:20",
+              SP,
+              "Niet factureren",
+              "Garantie: toestel geplaatst in oktober 2026.",
+            ],
+            ["ma 04/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1040: {
+          status: "credited",
+          c: C.vandyck,
+          task: [1058, "Onderhoud", "ma 04/01/2027", "Tom Hendrickx"],
+          lines: [
+            L("Arbeid", "Onderhoud (taak #1058)", 150, "uur", 6000),
+            L("Materiaal", "Filter binnenunit", 300, "stuk", 1250),
+          ],
+          invoiceNr: "2027/0004",
+          closed:
+            "Gecrediteerd in het pakket op do 14/01 om 08:55 door Sofie Peeters. Creditnota 2027/C001. Reden: Factuur op het verkeerde adres gestuurd; volledig gecrediteerd, nieuwe factuur volgt. Taak #1058 komt vanavond in een nieuw voorstel.",
+          history: [
+            [
+              "do 14/01 08:55",
+              SP,
+              "Gecrediteerd in het pakket (creditnota 2027/C001)",
+              "Factuur op het verkeerde adres gestuurd; volledig gecrediteerd, nieuwe factuur volgt.",
+            ],
+            ["wo 06/01 16:05", SP, "Gefactureerd in het pakket (factuurnummer 2027/0004)"],
+            ["di 05/01 09:12", SP, "Aangeleverd in exportbestand 1"],
+            ["di 05/01 09:10", SP, "Goedgekeurd"],
+            ["ma 04/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1041: {
+          status: "not_invoiced",
+          c: C.vermeulen,
+          task: [1060, "Herstelling", "ma 04/01/2027", "Kevin Wouters"],
+          lines: [
+            L("Arbeid", "Herstelling (taak #1060)", 100, "uur", 6000),
+            L("Materiaal", "Wandbeugel buitenunit", 100, "stuk", 0, "manual"),
+          ],
+          closed:
+            "Niet factureren, sinds di 05/01 om 09:18 (Sofie Peeters). Reden: Garantie: lek binnen 3 maanden na plaatsing. De taak komt niet meer in een voorstel, tenzij je 'Toch factureren' kiest.",
+          history: [
+            [
+              "di 05/01 09:18",
+              SP,
+              "Niet factureren",
+              "Garantie: lek binnen 3 maanden na plaatsing.",
+            ],
+            ["di 05/01 09:15", SP, "Prijs van 'Wandbeugel buitenunit' aangepast naar € 0,00"],
+            ["ma 04/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1042: {
+          status: "delivered",
+          c: C.hoekske,
+          task: [1061, "Herstelling", "di 05/01/2027", "Jens Maes"],
+          lines: [
+            L("Arbeid", "Herstelling (taak #1061)", 175, "uur", 6000),
+            L("Materiaal", "Condensafvoerpomp", 100, "stuk", 8900),
+            L("Materiaal", "Condensafvoerslang 16 mm", 200, "meter", 240),
+          ],
+          info: "Aangeleverd in exportbestand 2 op wo 06/01 om 10:02 door Sofie Peeters, 8 dagen geleden. Bevestig zodra het in het pakket gefactureerd is.",
+          wait: true,
+          history: [
+            ["wo 06/01 10:02", SP, "Aangeleverd in exportbestand 2"],
+            ["wo 06/01 09:15", SP, "Goedgekeurd"],
+            ["di 05/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1043: {
+          status: "approved",
+          version: 2,
+          c: C.jacobs,
+          task: [1062, "Onderhoud", "di 05/01/2027", "Kevin Wouters"],
+          lines: [
+            L("Arbeid", "Onderhoud (taak #1062)", 100, "uur", 6000),
+            L("Materiaal", "Filter binnenunit", 200, "stuk", 1250),
+          ],
+          info: "Goedgekeurd op vr 08/01 om 14:10 door Sofie Peeters. Prijzen en klantgegevens liggen vast. Gaat mee in het volgende exportbestand.",
+          older: [
+            {
+              v: 1,
+              note: "Aangeleverd in exportbestand 2 op wo 06/01. Teruggezet op do 07/01 door Sofie Peeters. Reden: Pakket weigerde de import: klantnummer onbekend.",
+              pkg: "(leeg)",
+            },
+          ],
+          history: [
+            ["vr 08/01 14:10", SP, "Goedgekeurd, versie 2"],
+            [
+              "do 07/01 10:30",
+              SP,
+              "Terug naar concept na aanleveren: versie 2",
+              "Pakket weigerde de import: klantnummer onbekend.",
+            ],
+            ["wo 06/01 10:02", SP, "Aangeleverd in exportbestand 2 (versie 1)"],
+            ["wo 06/01 09:15", SP, "Goedgekeurd, versie 1"],
+            ["di 05/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1044: {
+          status: "invoiced",
+          c: C.vangorp,
+          task: [1063, "Nazicht", "di 05/01/2027", "Tom Hendrickx"],
+          lines: [
+            L("Arbeid", "Nazicht (taak #1063)", 75, "uur", 6000),
+            L("Materiaal", "Reinigingsspray verdamper", 100, "stuk", 975),
+          ],
+          invoiceNr: "2027/0007",
+          info: "Gefactureerd in het pakket, factuurnummer 2027/0007. Bevestigd op vr 08/01 om 11:30 door Sofie Peeters. Taak #1063 staat op Gefactureerd.",
+          history: [
+            ["vr 08/01 11:30", SP, "Gefactureerd in het pakket (factuurnummer 2027/0007)"],
+            ["wo 06/01 10:02", SP, "Aangeleverd in exportbestand 2"],
+            ["wo 06/01 09:15", SP, "Goedgekeurd"],
+            ["di 05/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1045: {
+          status: "approved",
+          c: C.verlinden,
+          task: [1065, "Onderhoud", "vr 08/01/2027", "Jens Maes"],
+          lines: [
+            L("Arbeid", "Onderhoud (taak #1065)", 125, "uur", 6000),
+            L("Materiaal", "Filter binnenunit", 200, "stuk", 1250),
+          ],
+          info: "Goedgekeurd op ma 11/01 om 09:05 door Sofie Peeters. Prijzen en klantgegevens liggen vast.",
+          history: [
+            ["ma 11/01 09:05", SP, "Goedgekeurd"],
+            ["vr 08/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1046: {
+          status: "approved",
+          c: C.lambrechts,
+          task: [1066, "Onderhoud", "vr 08/01/2027", "Jens Maes"],
+          lines: [
+            L("Arbeid", "Onderhoud (taak #1066)", 200, "uur", 6000),
+            L("Materiaal", "Filter binnenunit", 400, "stuk", 1250),
+          ],
+          info: "Goedgekeurd op ma 11/01 om 09:06 door Sofie Peeters. Prijzen en klantgegevens liggen vast. Gaat mee in het volgende exportbestand.",
+          history: [
+            ["ma 11/01 09:06", SP, "Goedgekeurd"],
+            ["vr 08/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1047: {
+          status: "concept",
+          c: C.bakkerij,
+          task: [1068, "Onderhoud", "wo 13/01/2027", "Kevin Wouters"],
+          lines: [
+            L("Arbeid", "Onderhoud (taak #1068)", 150, "uur", 6000),
+            L("Materiaal", "Filter binnenunit", 200, "stuk", 1250),
+          ],
+          history: [["wo 13/01 20:03", RUN, "Gemaakt, versie 1"]],
+        },
+        1048: {
+          status: "concept",
+          c: C.hermans,
+          task: [1069, "Herstelling", "wo 13/01/2027", "Jens Maes"],
+          lines: [
+            L("Arbeid", "Herstelling (taak #1069)", 75, "uur", 6000),
+            L("Materiaal", 'Koperleiding 1/4" geïsoleerd', 150, "meter", 1233),
+            L("Materiaal", "Koperen bocht 1/4", 200, "stuk", null, "free"),
+          ],
+          notice:
+            "De uren van taak #1069 zijn gecorrigeerd op do 14/01 om 08:40 door Sofie Peeters: 1u00 → 0u45. De lijn Arbeid is opnieuw berekend.",
+          history: [
+            ["do 14/01 08:40", SP, "Herberekend: uren van taak #1069 gecorrigeerd (1u00 → 0u45)"],
+            ["wo 13/01 20:03", RUN, "Gemaakt, versie 1"],
+          ],
+        },
+        1049: {
+          status: "concept",
+          c: C.noor,
+          task: [1070, "Nazicht", "wo 13/01/2027", "Bram Claes"],
+          lines: [
+            L("Arbeid", "Nazicht (taak #1070)", 100, "uur", 6000),
+            L("Materiaal", "Reinigingsspray verdamper", 100, "stuk", 975),
+          ],
+          history: [["wo 13/01 20:03", RUN, "Gemaakt, versie 1"]],
+        },
+      };
+      const BADGE = {
+        concept: ["Concept", "bg-slate-100 text-slate-800"],
+        approved: ["Goedgekeurd", "bg-blue-100 text-blue-800"],
+        delivered: ["Aangeleverd", "bg-amber-100 text-amber-900"],
+        invoiced: ["Gefactureerd", "bg-violet-100 text-violet-800"],
+        credited: ["Gecrediteerd", "bg-red-100 text-red-800"],
+        not_invoiced: ["Niet factureren", "border border-slate-400 bg-white text-slate-700"],
+        replaced: ["Vervangen", "border border-slate-400 bg-white text-slate-700"],
+      };
+
+      const nr = Number(new URLSearchParams(location.search).get("nr") || 1047);
+      const p = P[nr];
+      let flash = "";
+      const main = document.getElementById("main");
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"]/g,
+          (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch],
+        );
+
+      function problems() {
+        if (p.status !== "concept") return [];
+        const out = [];
+        p.lines
+          .filter((l) => !l.removed && l.p === null)
+          .forEach((l, i) =>
+            out.push([
+              "Vul de prijs in voor: " + l.desc.toLowerCase(),
+              "Prijs invullen",
+              "price:" + p.lines.indexOf(l),
+            ]),
+          );
+        if (p.c.kind === "Onderneming" && !p.c.vat)
+          out.push(["Vul het ondernemingsnummer van de klant in.", "Klant aanpassen", "customer"]);
+        return out;
+      }
+      const btn = (label, act, primary, danger) =>
+        `<button type="button" data-act="${act}" class="h-10 rounded-md px-4 text-sm font-medium ${primary ? "bg-slate-900 text-white hover:bg-slate-800" : danger ? "border border-slate-300 bg-white text-red-700 hover:bg-red-50" : "border border-slate-300 bg-white hover:bg-slate-50"}">${label}</button>`;
+
+      function actions(probs) {
+        switch (p.status) {
+          case "concept":
+            return (
+              (probs.length
+                ? `<button type="button" aria-disabled="true" aria-describedby="probs" class="h-10 rounded-md bg-slate-900/40 px-4 text-sm font-medium text-white cursor-not-allowed">Goedkeuren</button>`
+                : btn("Goedkeuren", "approve", true)) +
+              btn("Niet factureren", "notInvoiced") +
+              btn("Voorstel verwijderen", "delete", false, true)
+            );
+          case "approved":
+            return btn("Terug naar concept", "revert", true);
+          case "delivered":
+            return (
+              btn("Gefactureerd in het pakket", "confirm", true) +
+              btn("Terug naar concept", "return")
+            );
+          case "invoiced":
+            return btn("Gecrediteerd in het pakket", "credit");
+          case "not_invoiced":
+            return btn("Toch factureren", "anyway");
+          default:
+            return "";
+        }
+      }
+
+      function render() {
+        if (!p) {
+          main.innerHTML = `<div class="max-w-md mx-auto py-10"><h1 class="text-2xl font-semibold tracking-tight">Deze pagina bestaat (nog) niet</h1><p class="mt-2 text-slate-600">Controleer het adres, of ga terug naar de startpagina.</p><a href="b-taken-facturatie.html" class="mt-4 inline-flex h-11 items-center rounded-md bg-slate-900 px-4 font-semibold text-white">Naar de startpagina</a><p class="mt-6 text-xs text-slate-500">(Mockup: een onbestaand voorstelnummer geeft de algemene pagina G4, zoals voor de technieker.)</p></div>`;
+          return;
+        }
+        if (p.status === "deleted") {
+          main.innerHTML = `<a href="f-te-factureren.html" class="text-sm text-slate-700 underline-offset-4 hover:underline">← Te factureren</a><h1 class="mt-3 text-2xl font-semibold tracking-tight">Voorstel V-${nr} is verwijderd</h1><p class="mt-2 text-slate-700">Verwijderd op do 14/01 door Sofie Peeters. Reden: ${esc(p.reason)}</p><p class="mt-1 text-slate-700">Taak #${p.task[0]} komt vanavond in een nieuw voorstel. Het nummer V-${nr} wordt niet opnieuw gebruikt.</p>`;
+          return;
+        }
+        const v = p.version || 1;
+        const probs = problems();
+        const t = totals(p.lines);
+        const [blabel, bclass] = BADGE[p.status];
+        const editable = p.status === "concept";
+        const rows = p.lines
+          .map((l, i) => {
+            const amt = lineAmount(l.q, l.p);
+            const tag = {
+              list: "uit de prijslijst",
+              manual: "prijs met de hand aangepast",
+              free: "ander materiaal, door de technieker getypt",
+              extra: "door kantoor toegevoegd",
+            }[l.src];
+            let acts = "";
+            if (editable && !l.removed) {
+              if (l.src === "extra")
+                acts = `<button type="button" data-act="editLine:${i}" class="underline underline-offset-4">Wijzigen</button> <button type="button" data-act="remove:${i}" class="underline underline-offset-4">Schrappen</button>`;
+              else if (l.src === "free" && l.p === null)
+                acts = `<button type="button" data-act="price:${i}" class="font-medium underline underline-offset-4">Prijs invullen</button>`;
+              else
+                acts = `<button type="button" data-act="price:${i}" class="underline underline-offset-4">Prijs aanpassen</button> <button type="button" data-act="remove:${i}" class="underline underline-offset-4">Schrappen</button> <a href="b-taak-materialen.html" class="underline underline-offset-4">Aantal wijzigen bij de taak</a>`;
+            }
+            if (editable && l.removed)
+              acts = `<button type="button" data-act="restore:${i}" class="underline underline-offset-4">Terugzetten</button>`;
+            const strike = l.removed ? " line-through text-slate-500" : "";
+            return `<tr class="align-top"><td class="px-3 py-2${strike}"><span class="font-medium">${esc(l.desc)}</span><br><span class="text-xs text-slate-600">${l.kind} · ${tag}${l.removed ? " · geschrapt" : ""}</span>${acts ? `<div class="mt-1 flex flex-wrap gap-x-3 text-xs">${acts}</div>` : ""}</td><td class="px-3 py-2 text-right tabular-nums${strike}">${qty(l.q)}</td><td class="px-3 py-2${strike}">${l.unit}</td><td class="px-3 py-2 text-right tabular-nums${strike}">${l.p === null ? '<span class="text-orange-900">nog geen prijs</span>' : eur(l.p)}</td><td class="px-3 py-2 text-right tabular-nums${strike}">${amt === null ? '<span class="text-orange-900">—</span>' : eur(amt)}</td></tr>`;
+          })
+          .join("");
+        const inc = t.incomplete
+          ? ' <span class="text-xs font-normal text-orange-900">nog onvolledig</span>'
+          : "";
+        const custVat =
+          p.c.kind === "Onderneming"
+            ? p.c.vat
+              ? esc(p.c.vat)
+              : '<span class="text-orange-900">ontbreekt</span>'
+            : "—";
+        main.innerHTML = `
+          ${flash ? `<div id="flash" tabindex="-1" role="status" class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">${flash}</div>` : ""}
+          <a href="f-te-factureren.html" class="text-sm text-slate-700 underline-offset-4 hover:underline">← Te factureren</a>
+          <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full ${bclass} px-2.5 py-0.5 text-xs font-medium">${blabel}</span>
+                ${probs.length ? '<span class="rounded-full bg-orange-100 text-orange-900 px-2.5 py-0.5 text-xs font-medium">! Probleem</span>' : ""}
+                ${p.wait && p.status === "delivered" ? '<span class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-xs font-medium">Wacht op bevestiging</span>' : ""}
+                <span class="text-sm text-slate-600">Voorstel V-${nr} · versie ${v}</span>
+              </div>
+              <h1 class="mt-2 text-2xl font-semibold tracking-tight">${esc(p.c.name)}</h1>
+              <p class="mt-1 text-slate-700"><a href="b-taak-materialen.html" class="underline underline-offset-4">Taak #${p.task[0]}</a> · ${p.task[1]} · afgemeld ${p.task[2]} door ${p.task[3]}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">${actions(probs)}</div>
+          </div>
+
+          ${probs.length ? `<div id="probs" class="mt-4 rounded-md border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-950"><p class="font-medium">Dit voorstel kan nog niet goedgekeurd worden:</p><ul class="mt-1 space-y-1">${probs.map(([txt, lab, act]) => `<li class="flex flex-wrap items-center gap-x-3">• ${esc(txt)} <button type="button" data-act="${act}" class="font-medium underline underline-offset-4">${lab}</button></li>`).join("")}</ul></div>` : ""}
+          ${p.notice && p.status === "concept" ? `<div class="mt-4 rounded-md border border-slate-200 bg-white px-4 py-3 text-sm">${p.notice}</div>` : ""}
+          ${p.info ? `<div class="mt-4 rounded-md border border-slate-200 bg-white px-4 py-3 text-sm">${p.info}</div>` : ""}
+          ${p.closed ? `<div class="mt-4 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm">${esc(p.closed)}</div>` : ""}
+
+          <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
+            <div class="space-y-6">
+              <section class="rounded-lg border border-slate-200 bg-white" aria-labelledby="h-lijnen">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+                  <h2 id="h-lijnen" class="text-sm font-semibold text-slate-500">Lijnen</h2>
+                  ${editable ? btn("Lijn toevoegen", "addLine") : ""}
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="mt-2 w-full text-sm">
+                    <thead class="text-left text-slate-600"><tr><th class="px-3 py-2 font-medium">Omschrijving</th><th class="px-3 py-2 font-medium text-right">Aantal</th><th class="px-3 py-2 font-medium">Eenheid</th><th class="px-3 py-2 font-medium text-right">Eenheidsprijs excl. btw</th><th class="px-3 py-2 font-medium text-right">Bedrag excl. btw</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">${rows}</tbody>
+                  </table>
+                </div>
+                <dl class="border-t border-slate-200 px-4 py-3 text-sm space-y-1">
+                  <div class="flex justify-between gap-4"><dt>Totaal excl. btw</dt><dd class="tabular-nums font-medium">${eur(t.sub)}${inc}</dd></div>
+                  <div class="flex justify-between gap-4"><dt>Btw 21 %</dt><dd class="tabular-nums">${t.incomplete ? '<span class="text-orange-900">nog onvolledig</span>' : eur(t.vat)}</dd></div>
+                  <div class="flex justify-between gap-4 text-base"><dt class="font-semibold">Totaal incl. btw</dt><dd class="tabular-nums font-semibold">${t.incomplete ? '<span class="text-sm text-orange-900">nog onvolledig</span>' : eur(t.total)}</dd></div>
+                </dl>
+                <p class="px-4 pb-4 text-xs text-slate-600">Ter controle. Het boekhoudpakket maakt de echte factuur en rekent de btw zelf.</p>
+              </section>
+
+              ${p.older ? `<section class="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="h-versies"><h2 id="h-versies" class="text-sm font-semibold text-slate-500">Vroegere versies</h2>${p.older.map((o) => `<details class="mt-2"><summary class="cursor-pointer font-medium">Versie ${o.v} (V-${nr}-${o.v})</summary><p class="mt-2 text-sm text-slate-700">${esc(o.note)}</p><p class="mt-1 text-sm text-slate-700">Zelfde lijnen: ${p.lines.map((l) => esc(l.desc) + " " + qty(l.q) + " " + l.unit + " × " + eur(l.p)).join("; ")}. Totaal ${eur(totals(p.lines).total)} incl. btw. Klantnummer in het pakket: ${o.pkg}.</p></details>`).join("")}</section>` : ""}
+
+              <section class="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="h-gesch">
+                <h2 id="h-gesch" class="text-sm font-semibold text-slate-500">Geschiedenis</h2>
+                <ol class="mt-3 space-y-3 border-l border-slate-200 pl-4 text-sm">
+                  ${p.history.map(([when, who, what, reason]) => `<li><p class="font-medium">${esc(what)}</p><p class="text-slate-600">${when} · ${who}</p>${reason ? `<p class="text-slate-700">Reden: ${esc(reason)}</p>` : ""}</li>`).join("")}
+                </ol>
+              </section>
+            </div>
+
+            <aside class="space-y-4">
+              <section class="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="h-klant">
+                <h2 id="h-klant" class="text-sm font-semibold text-slate-500">Klant</h2>
+                <dl class="mt-2 space-y-1 text-sm">
+                  <div><dt class="sr-only">Naam</dt><dd class="font-medium"><a href="b-klant-facturatie.html" class="underline underline-offset-4">${esc(p.c.name)}</a></dd></div>
+                  <div class="flex gap-2"><dt class="text-slate-600">Soort:</dt><dd>${p.c.kind}</dd></div>
+                  <div class="flex gap-2"><dt class="text-slate-600">Ondernemingsnr.:</dt><dd>${custVat}</dd></div>
+                  <div class="flex gap-2"><dt class="text-slate-600">Facturatieadres:</dt><dd>${esc(p.c.addr)}</dd></div>
+                  <div class="flex gap-2"><dt class="text-slate-600">Klantnr. pakket:</dt><dd>${esc(p.c.pkg)}</dd></div>
+                </dl>
+                <p class="mt-3 text-xs text-slate-600">${editable ? '<a href="b-klant-facturatie.html" class="underline underline-offset-4">Klantgegevens aanpassen</a>' : "Zoals bij het goedkeuren."}</p>
+              </section>
+              ${p.invoiceNr && p.status !== "concept" ? `<section class="rounded-lg border border-slate-200 bg-white p-4 text-sm"><h2 class="text-sm font-semibold text-slate-500">Boekhoudpakket</h2><p class="mt-2">Factuurnummer: <strong>${p.invoiceNr}</strong></p></section>` : ""}
+            </aside>
+          </div>`;
+        const f = document.getElementById("flash");
+        if (f) f.focus();
+      }
+
+      // ---------- Dialogen ----------
+      const dlg = document.getElementById("dlg");
+      let onOk = null;
+      let needReason = false;
+      function openDialog({ title, body, reason, placeholder, extra, ok, danger, then }) {
+        document.getElementById("dlg-t").textContent = title;
+        document.getElementById("dlg-body").innerHTML = body.map((b) => `<p>${b}</p>`).join("");
+        needReason = !!reason;
+        document.getElementById("dlg-reason-wrap").hidden = !reason;
+        const r = document.getElementById("dlg-reason");
+        r.value = "";
+        r.placeholder = placeholder || "";
+        r.removeAttribute("aria-invalid");
+        document.getElementById("dlg-reason-err").hidden = true;
+        document.getElementById("dlg-reason-err").textContent = reason || "";
+        document.getElementById("dlg-extra-wrap").hidden = !extra;
+        document.getElementById("dlg-extra-l").textContent = extra || "";
+        document.getElementById("dlg-extra").value = "";
+        const okb = document.getElementById("dlg-ok");
+        okb.textContent = ok;
+        okb.className =
+          "h-10 rounded-md px-4 text-sm font-medium text-white " +
+          (danger ? "bg-red-700 hover:bg-red-800" : "bg-slate-900 hover:bg-slate-800");
+        onOk = then;
+        dlg.showModal();
+        document.getElementById("dlg-cancel").focus();
+      }
+      document.getElementById("dlg-cancel").onclick = () => dlg.close();
+      document.getElementById("dlg-form").onsubmit = (e) => {
+        e.preventDefault();
+        const r = document.getElementById("dlg-reason");
+        if (needReason && !r.value.trim()) {
+          document.getElementById("dlg-reason-err").hidden = false;
+          r.setAttribute("aria-invalid", "true");
+          r.focus();
+          return;
+        }
+        dlg.close();
+        onOk(r.value.trim(), document.getElementById("dlg-extra").value.trim());
+        render();
+      };
+      const now = "do 14/01 " + new Date().toTimeString().slice(0, 5);
+      const log = (what, reason) => p.history.unshift([now, SP, what, reason]);
+
+      const ACT = {
+        approve: () =>
+          openDialog({
+            title: `Voorstel V-${nr} goedkeuren?`,
+            body: [
+              `Totaal ${eur(totals(p.lines).total)} incl. btw. Prijzen en klantgegevens worden vastgezet.`,
+            ],
+            ok: "Goedkeuren",
+            then: () => {
+              p.status = "approved";
+              p.info =
+                "Goedgekeurd op do 14/01 door Sofie Peeters. Prijzen en klantgegevens liggen vast. Gaat mee in het volgende exportbestand.";
+              log("Goedgekeurd");
+              flash = `Voorstel V-${nr} is goedgekeurd.`;
+            },
+          }),
+        notInvoiced: () =>
+          openDialog({
+            title: `V-${nr} niet factureren?`,
+            body: [
+              "Gebruik dit voor werk dat niet gefactureerd wordt, bv. garantie of een gratis nazicht. De taak komt dan niet meer in een voorstel, tenzij je later 'Toch factureren' kiest.",
+            ],
+            reason: "Geef een reden, bv. 'garantie'.",
+            placeholder: "Bv. garantie: lek binnen 3 maanden na plaatsing",
+            ok: "Niet factureren",
+            then: (r) => {
+              p.status = "not_invoiced";
+              p.closed = "Niet factureren, sinds do 14/01 (Sofie Peeters). Reden: " + r;
+              log("Niet factureren", r);
+              flash = `V-${nr} wordt niet gefactureerd.`;
+            },
+          }),
+        delete: () =>
+          openDialog({
+            title: `Voorstel V-${nr} verwijderen?`,
+            body: [
+              `Gebruik dit als het voorstel per vergissing gemaakt is. Taak #${p.task[0]} komt vanavond in een nieuw voorstel. Het nummer V-${nr} wordt niet opnieuw gebruikt.`,
+            ],
+            reason: "Geef een reden, bv. 'dubbel aangemaakt'.",
+            placeholder: "Bv. taak per vergissing afgemeld",
+            ok: "Voorstel verwijderen",
+            danger: true,
+            then: (r) => {
+              p.status = "deleted";
+              p.reason = r;
+            },
+          }),
+        revert: () =>
+          openDialog({
+            title: `V-${nr} terug naar concept?`,
+            body: [
+              "Je kan het dan weer aanpassen. Het houdt hetzelfde nummer en dezelfde versie, want het zat nog in geen exportbestand.",
+            ],
+            ok: "Terug naar concept",
+            then: () => {
+              p.status = "concept";
+              p.info = "";
+              log("Terug naar concept");
+              flash = `V-${nr} staat terug op Concept.`;
+            },
+          }),
+        return: () =>
+          openDialog({
+            title: `V-${nr} terug naar concept?`,
+            body: [
+              "Gebruik dit als het pakket het voorstel niet kon inlezen, of als het niet gefactureerd mocht worden.",
+              `Het krijgt versie ${(p.version || 1) + 1}; versie ${p.version || 1} blijft bewaard. Verwijder versie ${p.version || 1} in het pakket als het daar toch ingelezen is.`,
+            ],
+            reason: "Geef een reden, bv. 'pakket weigerde: klantnummer onbekend'.",
+            placeholder: "Bv. pakket weigerde: klantnummer onbekend",
+            ok: "Terug naar concept",
+            then: (r) => {
+              const old = p.version || 1;
+              p.older = [
+                {
+                  v: old,
+                  note:
+                    "Aangeleverd in exportbestand 2. Teruggezet op do 14/01 door Sofie Peeters. Reden: " +
+                    r,
+                  pkg: p.c.pkg,
+                },
+              ];
+              p.version = old + 1;
+              p.status = "concept";
+              p.info = "";
+              p.wait = false;
+              log(`Terug naar concept na aanleveren: versie ${p.version}`, r);
+              flash = `V-${nr} staat terug op Concept, nu versie ${p.version}.`;
+            },
+          }),
+        confirm: () =>
+          openDialog({
+            title: "Gefactureerd in het pakket?",
+            body: [
+              `Bevestig enkel als de factuur in het boekhoudpakket gemaakt is. Taak #${p.task[0]} krijgt dan de status Gefactureerd.`,
+            ],
+            extra: "Factuurnummer in het pakket (niet verplicht)",
+            ok: "Bevestigen",
+            then: (_, n) => {
+              p.status = "invoiced";
+              p.invoiceNr = n || "";
+              p.info =
+                "Gefactureerd in het pakket" +
+                (n ? ", factuurnummer " + esc(n) : "") +
+                ". Bevestigd op do 14/01 door Sofie Peeters.";
+              log("Gefactureerd in het pakket" + (n ? " (factuurnummer " + n + ")" : ""));
+              flash = `V-${nr} is bevestigd als gefactureerd.`;
+            },
+          }),
+        credit: () =>
+          openDialog({
+            title: "Gecrediteerd in het pakket?",
+            body: [
+              "Enkel als de factuur in het pakket <strong>volledig</strong> gecrediteerd is. Een gedeeltelijke creditnota of correctie doe je enkel in het pakket; dit voorstel blijft dan Gefactureerd.",
+              `Taak #${p.task[0]} staat daarna terug op Afgewerkt en komt vanavond in een nieuw voorstel.`,
+            ],
+            reason: "Geef een reden, bv. 'factuur op het verkeerde adres'.",
+            placeholder: "Bv. factuur op het verkeerde adres, volledig gecrediteerd",
+            extra: "Nummer van de creditnota (niet verplicht)",
+            ok: "Gecrediteerd",
+            then: (r, n) => {
+              p.status = "credited";
+              p.info = "";
+              p.closed =
+                "Gecrediteerd in het pakket op do 14/01 door Sofie Peeters." +
+                (n ? " Creditnota " + n + "." : "") +
+                " Reden: " +
+                r +
+                ` Taak #${p.task[0]} komt vanavond in een nieuw voorstel.`;
+              log("Gecrediteerd in het pakket" + (n ? " (creditnota " + n + ")" : ""), r);
+              flash = `V-${nr} is gecrediteerd. Taak #${p.task[0]} staat terug op Afgewerkt.`;
+            },
+          }),
+        anyway: () =>
+          openDialog({
+            title: "Toch factureren?",
+            body: [
+              `V-${nr} wordt dan Vervangen en blijft zoals het is. Taak #${p.task[0]} komt vanavond in een nieuw voorstel, met een nieuw nummer.`,
+            ],
+            reason: "Geef een reden, bv. 'geen garantie'.",
+            placeholder: "Bv. toch geen garantie, afgesproken met de klant",
+            ok: "Toch factureren",
+            then: (r) => {
+              p.status = "replaced";
+              p.closed =
+                "Vervangen op do 14/01 door Sofie Peeters. Reden: " +
+                r +
+                " De taak komt vanavond in een nieuw voorstel.";
+              log("Toch factureren: dit voorstel is vervangen", r);
+              flash = `V-${nr} is vervangen. De taak komt vanavond in een nieuw voorstel.`;
+            },
+          }),
+        customer: () => (location.href = "b-klant-facturatie.html?state=noor"),
+        addLine: () => openLine(null),
+      };
+
+      // Lijn-dialoog
+      let editIndex = null;
+      function setErr(id, msg) {
+        const el = document.getElementById(id + "-err");
+        const input = document.getElementById(id);
+        el.hidden = !msg;
+        el.textContent = msg || "";
+        if (msg) input.setAttribute("aria-invalid", "true");
+        else input.removeAttribute("aria-invalid");
+      }
+      function openLine(i) {
+        editIndex = i;
+        const l = i === null ? null : p.lines[i];
+        document.getElementById("ln-t").textContent = l ? "Lijn wijzigen" : "Lijn toevoegen";
+        document.getElementById("ln-desc").value = l ? l.desc : "";
+        document.getElementById("ln-q").value = l ? qty(l.q) : "";
+        document.getElementById("ln-unit").value = l ? l.unit : "stuk";
+        document.getElementById("ln-p").value = l ? (l.p / 100).toFixed(2).replace(".", ",") : "";
+        ["ln-desc", "ln-q", "ln-p"].forEach((id) => setErr(id, ""));
+        document.getElementById("dlg-line").showModal();
+      }
+      document.getElementById("ln-form").onsubmit = (e) => {
+        e.preventDefault();
+        const desc = document.getElementById("ln-desc").value.trim();
+        const dq = parseQty(document.getElementById("ln-q").value);
+        const dp = parseMoney(document.getElementById("ln-p").value);
+        setErr(
+          "ln-desc",
+          !desc
+            ? "Vul een omschrijving in."
+            : desc.length > 200
+              ? "De omschrijving is te lang. Houd het korter dan 200 tekens."
+              : "",
+        );
+        setErr("ln-q", dq.err);
+        setErr("ln-p", dp.err);
+        const firstErr = document.querySelector("#ln-form [aria-invalid=true]");
+        if (firstErr) return firstErr.focus();
+        const unit = document.getElementById("ln-unit").value;
+        if (editIndex === null) {
+          p.lines.push(L("Extra", desc, dq.q, unit, dp.c, "extra"));
+          log("Lijn toegevoegd: " + desc);
+          flash = "Lijn toegevoegd. Het voorstel is herberekend.";
+        } else {
+          Object.assign(p.lines[editIndex], { desc, q: dq.q, unit, p: dp.c });
+          log("Lijn gewijzigd: " + desc);
+          flash = "Lijn gewijzigd. Het voorstel is herberekend.";
+        }
+        document.getElementById("dlg-line").close();
+        render();
+      };
+
+      // Prijs-dialoog
+      let priceIndex = null;
+      function openPrice(i) {
+        priceIndex = i;
+        const l = p.lines[i];
+        const free = l.src === "free";
+        document.getElementById("pr-t").textContent =
+          (free ? "Prijs invullen: " : "Prijs aanpassen: ") + l.desc;
+        document.getElementById("pr-help").textContent = free
+          ? "Ander materiaal, door de technieker getypt. € 0,00 mag, bv. gratis bij garantie. De prijs wordt bij het materiaal van de taak bewaard."
+          : "Deze prijs blijft staan, ook als de prijslijst wijzigt.";
+        document.getElementById("pr-p").value =
+          l.p === null ? "" : (l.p / 100).toFixed(2).replace(".", ",");
+        document.getElementById("pr-reset").hidden = l.src !== "manual";
+        setErr("pr-p", "");
+        document.getElementById("dlg-price").showModal();
+      }
+      document.getElementById("pr-form").onsubmit = (e) => {
+        e.preventDefault();
+        const dp = parseMoney(document.getElementById("pr-p").value);
+        setErr("pr-p", dp.err);
+        if (dp.err) return document.getElementById("pr-p").focus();
+        const l = p.lines[priceIndex];
+        if (l.src === "list") l.listP = l.p;
+        l.p = dp.c;
+        if (l.src !== "free") l.src = "manual";
+        log(`Prijs van '${l.desc}' ${l.src === "free" ? "ingevuld" : "aangepast"}: ${eur(dp.c)}`);
+        flash = problems().length
+          ? "Prijs bewaard. Het voorstel is herberekend."
+          : "Prijs bewaard. Het voorstel is herberekend en kan nu goedgekeurd worden.";
+        document.getElementById("dlg-price").close();
+        render();
+      };
+      document.getElementById("pr-reset").onclick = () => {
+        const l = p.lines[priceIndex];
+        l.p = l.listP ?? l.p;
+        l.src = "list";
+        document.getElementById("dlg-price").close();
+        flash = "Prijs uit de prijslijst teruggezet.";
+        render();
+      };
+
+      main.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-act]");
+        if (!b) return;
+        const [a, i] = b.dataset.act.split(":");
+        if (a === "price") return openPrice(Number(i));
+        if (a === "editLine") return openLine(Number(i));
+        if (a === "remove") {
+          const l = p.lines[Number(i)];
+          return openDialog({
+            title: `Lijn '${l.desc}' schrappen?`,
+            body: [
+              "Ze telt dan niet mee in dit voorstel. Wat de technieker invulde, blijft bij de taak staan. Je kan de lijn terugzetten zolang het voorstel Concept is.",
+            ],
+            ok: "Schrappen",
+            then: () => {
+              l.removed = true;
+              log("Lijn geschrapt: " + l.desc);
+              flash = "Lijn geschrapt. Het voorstel is herberekend.";
+            },
+          });
+        }
+        if (a === "restore") {
+          p.lines[Number(i)].removed = false;
+          flash = "Lijn teruggezet. Het voorstel is herberekend.";
+          return render();
+        }
+        if (ACT[a]) ACT[a]();
+      });
+      render();
+    </script>
+  </body>
+</html>

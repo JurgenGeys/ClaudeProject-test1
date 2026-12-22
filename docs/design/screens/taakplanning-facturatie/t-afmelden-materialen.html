@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taak afmelden · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Technieker · T3 Afmelden, met materialen</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex gap-x-3"
+        >Variant: <a href="?" class="underline">leeg</a>
+        <a href="?state=ingevuld" class="underline">ingevuld</a></span
+      >
+      <span class="text-amber-800"
+        >Tip: zoek "fil" of "kop", of kies "Ander materiaal". Nergens een prijs.</span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
+        <a
+          href="../taakplanning/t-taak-opgepikt.html"
+          class="text-sm font-medium underline-offset-4 hover:underline"
+          >← Terug naar de taak</a
+        >
+        <span class="text-sm text-slate-600">Kevin Wouters</span>
+      </div>
+    </header>
+
+    <main class="max-w-md mx-auto px-4 pb-10">
+      <h1 class="mt-5 text-2xl font-semibold tracking-tight">Taak afmelden</h1>
+      <p class="mt-1 text-slate-700">Taak #1068 · Bakkerij De Gouden Korst · vandaag 08:00</p>
+
+      <form id="form" class="mt-5 space-y-6" novalidate>
+        <div
+          id="summary"
+          hidden
+          tabindex="-1"
+          class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+        >
+          Vul de gewerkte uren in om af te melden.
+        </div>
+
+        <fieldset class="rounded-lg border border-slate-200 bg-white p-4">
+          <legend class="px-1 text-base font-semibold">
+            Gewerkte uren <span class="text-red-700" aria-hidden="true">*</span>
+          </legend>
+          <p id="uren-hulp" class="text-sm text-slate-600">
+            Enkel de tijd bij de klant. De verplaatsing telt niet mee.
+          </p>
+          <div class="mt-4 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              id="min"
+              aria-label="Kwartier minder"
+              class="h-14 w-14 rounded-md border border-slate-300 bg-white text-2xl font-semibold"
+            >
+              −
+            </button>
+            <output
+              id="uren"
+              aria-live="polite"
+              aria-describedby="uren-hulp"
+              class="text-4xl font-semibold tabular-nums"
+              >0u00</output
+            >
+            <button
+              type="button"
+              id="plus"
+              aria-label="Kwartier meer"
+              class="h-14 w-14 rounded-md border border-slate-300 bg-white text-2xl font-semibold"
+            >
+              +
+            </button>
+          </div>
+          <div class="mt-4 grid grid-cols-4 gap-2" role="group" aria-label="Snelkeuze uren">
+            <button
+              type="button"
+              data-min="30"
+              class="quick h-11 rounded-md border border-slate-300 bg-white text-sm font-medium"
+            >
+              0u30
+            </button>
+            <button
+              type="button"
+              data-min="60"
+              class="quick h-11 rounded-md border border-slate-300 bg-white text-sm font-medium"
+            >
+              1u00
+            </button>
+            <button
+              type="button"
+              data-min="90"
+              class="quick h-11 rounded-md border border-slate-300 bg-white text-sm font-medium"
+            >
+              1u30
+            </button>
+            <button
+              type="button"
+              data-min="120"
+              class="quick h-11 rounded-md border border-slate-300 bg-white text-sm font-medium"
+            >
+              2u00
+            </button>
+          </div>
+          <p id="uren-fout" hidden class="mt-3 text-sm font-medium text-red-700">
+            Vul de gewerkte uren in. Dat moet minstens 0u15 zijn.
+          </p>
+        </fieldset>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="h-mat">
+          <h2 id="h-mat" class="text-base font-semibold">
+            Materialen <span class="font-normal text-slate-600">(niet verplicht)</span>
+          </h2>
+          <p class="text-sm text-slate-600">
+            Kies wat je gebruikt hebt. Geen materiaal gebruikt? Dan laat je dit leeg.
+          </p>
+          <ul id="mat-list" class="mt-3 divide-y divide-slate-100"></ul>
+          <button
+            type="button"
+            id="add"
+            class="mt-3 flex h-12 w-full items-center justify-center rounded-md border border-slate-900 bg-white text-base font-semibold hover:bg-slate-50"
+          >
+            + Materiaal toevoegen
+          </button>
+        </section>
+
+        <div class="rounded-lg border border-slate-200 bg-white p-4">
+          <label for="notities" class="text-base font-semibold"
+            >Notities <span class="font-normal text-slate-600">(niet verplicht)</span></label
+          >
+          <textarea
+            id="notities"
+            rows="4"
+            placeholder="Bv. filter vervangen, toestel lekt licht aan binnenunit"
+            class="mt-2 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base placeholder:text-slate-500"
+          ></textarea>
+          <p class="mt-1 text-xs text-slate-600">Kantoor leest dit bij het factureren.</p>
+        </div>
+
+        <div class="space-y-2">
+          <button
+            type="submit"
+            class="w-full h-12 rounded-md bg-slate-900 text-base font-semibold text-white hover:bg-slate-800"
+          >
+            Taak afmelden
+          </button>
+          <a
+            href="../taakplanning/t-taak-opgepikt.html"
+            class="flex h-12 items-center justify-center rounded-md text-base font-medium text-slate-700 underline-offset-4 hover:underline"
+            >Annuleren</a
+          >
+        </div>
+      </form>
+    </main>
+
+    <!-- Materiaal toevoegen: volle hoogte op gsm -->
+    <dialog
+      id="dlg"
+      aria-labelledby="d-t"
+      class="m-0 h-full max-h-none w-full max-w-none p-0 sm:m-auto sm:h-auto sm:max-h-[90vh] sm:max-w-md sm:rounded-lg sm:border sm:border-slate-200 sm:shadow-xl"
+    >
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between border-b border-slate-200 px-4 h-14">
+          <h2 id="d-t" class="text-lg font-semibold">Materiaal toevoegen</h2>
+          <button
+            type="button"
+            id="d-close"
+            class="h-11 px-3 text-sm font-medium underline underline-offset-4"
+          >
+            Sluiten
+          </button>
+        </div>
+
+        <!-- Stap 1: zoeken -->
+        <div id="step-search" class="flex-1 overflow-y-auto p-4">
+          <label for="q" class="block text-sm font-medium">Zoek materiaal</label>
+          <input
+            id="q"
+            type="search"
+            inputmode="search"
+            autocomplete="off"
+            placeholder="Typ enkele letters, bv. filter"
+            class="mt-1 block w-full h-12 rounded-md border border-slate-300 px-3 text-base placeholder:text-slate-500"
+          />
+          <p id="q-hint" class="mt-2 text-sm text-slate-600">Typ minstens 2 letters.</p>
+          <ul id="results" class="mt-2 divide-y divide-slate-100"></ul>
+          <button
+            type="button"
+            id="other"
+            class="mt-4 text-base font-medium underline underline-offset-4"
+          >
+            Staat het er niet bij? Ander materiaal
+          </button>
+        </div>
+
+        <!-- Stap 2: aantal -->
+        <form id="step-qty" hidden class="flex-1 overflow-y-auto p-4" novalidate>
+          <div id="free-fields" hidden class="space-y-4">
+            <div>
+              <label for="f-desc" class="block text-sm font-medium"
+                >Omschrijving <span class="text-red-700" aria-hidden="true">*</span></label
+              >
+              <input
+                id="f-desc"
+                aria-describedby="f-desc-hulp f-desc-err"
+                class="mt-1 block w-full h-12 rounded-md border border-slate-300 px-3 text-base"
+              />
+              <p id="f-desc-hulp" class="mt-1 text-xs text-slate-600">
+                Enkel het materiaal, geen namen. Kantoor vult de prijs in.
+              </p>
+              <p id="f-desc-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+            </div>
+            <fieldset>
+              <legend class="text-sm font-medium">
+                Eenheid <span class="text-red-700" aria-hidden="true">*</span>
+              </legend>
+              <div class="mt-1 grid grid-cols-3 gap-2">
+                <label
+                  class="flex h-12 items-center justify-center gap-2 rounded-md border border-slate-300"
+                  ><input type="radio" name="unit" value="stuk" /> stuk</label
+                >
+                <label
+                  class="flex h-12 items-center justify-center gap-2 rounded-md border border-slate-300"
+                  ><input type="radio" name="unit" value="meter" /> meter</label
+                >
+                <label
+                  class="flex h-12 items-center justify-center gap-2 rounded-md border border-slate-300"
+                  ><input type="radio" name="unit" value="kg" /> kg</label
+                >
+              </div>
+              <p id="f-unit-err" hidden class="mt-1 text-sm font-medium text-red-700">
+                Kies een eenheid.
+              </p>
+            </fieldset>
+          </div>
+          <p id="chosen" class="text-lg font-semibold"></p>
+          <label for="aantal" class="mt-4 block text-sm font-medium"
+            >Aantal <span id="unit-l" class="font-normal text-slate-600"></span
+          ></label>
+          <div class="mt-1 flex items-center gap-3">
+            <button
+              type="button"
+              id="q-min"
+              aria-label="Eén minder"
+              class="h-14 w-14 shrink-0 rounded-md border border-slate-300 bg-white text-2xl font-semibold"
+            >
+              −
+            </button>
+            <input
+              id="aantal"
+              inputmode="decimal"
+              value="1"
+              aria-describedby="aantal-err"
+              class="h-14 w-full rounded-md border border-slate-300 text-center text-2xl font-semibold tabular-nums"
+            />
+            <button
+              type="button"
+              id="q-plus"
+              aria-label="Eén meer"
+              class="h-14 w-14 shrink-0 rounded-md border border-slate-300 bg-white text-2xl font-semibold"
+            >
+              +
+            </button>
+          </div>
+          <div class="mt-3 grid grid-cols-4 gap-2" role="group" aria-label="Snelkeuze aantal">
+            <button
+              type="button"
+              class="qq h-11 rounded-md border border-slate-300 bg-white font-medium"
+            >
+              1
+            </button>
+            <button
+              type="button"
+              class="qq h-11 rounded-md border border-slate-300 bg-white font-medium"
+            >
+              2
+            </button>
+            <button
+              type="button"
+              class="qq h-11 rounded-md border border-slate-300 bg-white font-medium"
+            >
+              3
+            </button>
+            <button
+              type="button"
+              class="qq h-11 rounded-md border border-slate-300 bg-white font-medium"
+            >
+              5
+            </button>
+          </div>
+          <p class="mt-1 text-xs text-slate-600">Een halve meter? Typ bv. 1,5.</p>
+          <p id="aantal-err" hidden class="mt-2 text-sm font-medium text-red-700"></p>
+          <div class="mt-6 space-y-2">
+            <button
+              type="submit"
+              class="w-full h-12 rounded-md bg-slate-900 text-base font-semibold text-white"
+            >
+              Toevoegen
+            </button>
+            <button
+              type="button"
+              id="back"
+              class="w-full h-12 rounded-md text-base font-medium underline underline-offset-4"
+            >
+              Ander materiaal kiezen
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <script>
+      // Wat de gsm krijgt: enkel omschrijving en eenheid van actieve materialen. Geen prijzen.
+      const CATALOG = [
+        ["Filter binnenunit", "stuk"],
+        ['Koperleiding 1/4" geïsoleerd', "meter"],
+        ["Koelmiddel R32", "kg"],
+        ["Condensafvoerpomp", "stuk"],
+        ["Condensafvoerslang 16 mm", "meter"],
+        ["Reinigingsspray verdamper", "stuk"],
+        ["Wandbeugel buitenunit", "stuk"],
+      ];
+      const state = new URLSearchParams(location.search).get("state") || "";
+      let minutes = state === "ingevuld" ? 90 : 0;
+      const items =
+        state === "ingevuld"
+          ? [
+              { d: "Filter binnenunit", u: "stuk", q: 2 },
+              { d: "Koperen bocht 1/4", u: "stuk", q: 2, free: true },
+            ]
+          : [];
+      const fmtH = (m) => Math.floor(m / 60) + "u" + String(m % 60).padStart(2, "0");
+      const fmtQ = (q) => String(q).replace(".", ",");
+      const unitText = (u, q) => (u === "stuk" ? (q === 1 ? "stuk" : "stuks") : u);
+      function renderHours() {
+        document.getElementById("uren").textContent = fmtH(minutes);
+        document.getElementById("min").disabled = minutes === 0;
+      }
+      document.getElementById("min").onclick = () => {
+        minutes = Math.max(0, minutes - 15);
+        renderHours();
+      };
+      document.getElementById("plus").onclick = () => {
+        minutes = Math.min(960, minutes + 15);
+        renderHours();
+      };
+      document.querySelectorAll(".quick").forEach(
+        (b) =>
+          (b.onclick = () => {
+            minutes = +b.dataset.min;
+            renderHours();
+          }),
+      );
+
+      function renderItems() {
+        document.getElementById("mat-list").innerHTML = items.length
+          ? items
+              .map(
+                (it, i) =>
+                  `<li class="py-3"><p class="font-medium">${it.d}${it.free ? ' <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">Ander materiaal</span>' : ""}</p><div class="mt-2 flex items-center gap-2"><button type="button" data-i="${i}" data-d="-1" aria-label="Eén minder ${it.d}" class="h-14 w-14 rounded-md border border-slate-300 bg-white text-2xl font-semibold">−</button><span class="min-w-20 text-center text-lg font-semibold tabular-nums">${fmtQ(it.q)} ${unitText(it.u, it.q)}</span><button type="button" data-i="${i}" data-d="1" aria-label="Eén meer ${it.d}" class="h-14 w-14 rounded-md border border-slate-300 bg-white text-2xl font-semibold">+</button><button type="button" data-i="${i}" data-x="1" class="ml-auto h-11 px-2 text-sm font-medium text-red-700 underline underline-offset-4">Verwijderen</button></div></li>`,
+              )
+              .join("")
+          : '<li class="py-2 text-sm text-slate-600">Nog geen materialen.</li>';
+      }
+      document.getElementById("mat-list").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const it = items[+b.dataset.i];
+        if (b.dataset.x) items.splice(+b.dataset.i, 1);
+        else it.q = Math.max(1, Math.min(999.99, Math.round((it.q + +b.dataset.d) * 100) / 100));
+        renderItems();
+      };
+
+      const dlg = document.getElementById("dlg");
+      let pick = null;
+      function openSearch() {
+        pick = null;
+        document.getElementById("step-search").hidden = false;
+        document.getElementById("step-qty").hidden = true;
+        document.getElementById("q").value = "";
+        renderResults();
+        dlg.showModal();
+        document.getElementById("q").focus();
+      }
+      function renderResults() {
+        const v = document.getElementById("q").value.trim().toLowerCase();
+        document.getElementById("q-hint").hidden = v.length >= 2;
+        const res = v.length >= 2 ? CATALOG.filter(([d]) => d.toLowerCase().includes(v)) : [];
+        document.getElementById("results").innerHTML =
+          res
+            .map(
+              ([d, u]) =>
+                `<li><button type="button" data-d="${d.replace(/"/g, "&quot;")}" data-u="${u}" class="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left text-base"><span class="font-medium">${d}</span><span class="text-sm text-slate-600">per ${u}</span></button></li>`,
+            )
+            .join("") +
+          (v.length >= 2 && !res.length
+            ? `<li class="py-3 text-sm text-slate-600">Niets gevonden voor '${document.getElementById("q").value}'. Kies "Ander materiaal".</li>`
+            : "");
+      }
+      document.getElementById("q").oninput = renderResults;
+      document.getElementById("results").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (b) openQty({ d: b.dataset.d, u: b.dataset.u });
+      };
+      function openQty(p) {
+        pick = p;
+        document.getElementById("step-search").hidden = true;
+        document.getElementById("step-qty").hidden = false;
+        document.getElementById("free-fields").hidden = !p.free;
+        document.getElementById("chosen").hidden = !!p.free;
+        document.getElementById("chosen").textContent = p.d || "";
+        document.getElementById("unit-l").textContent = p.free ? "" : "(" + p.u + ")";
+        document.getElementById("d-t").textContent = p.free ? "Ander materiaal" : "Aantal";
+        document.getElementById("aantal").value = "1";
+        ["aantal-err", "f-desc-err", "f-unit-err"].forEach(
+          (id) => (document.getElementById(id).hidden = true),
+        );
+        document.getElementById("f-desc").value = "";
+        document.querySelectorAll("[name=unit]").forEach((r) => (r.checked = false));
+        (p.free ? document.getElementById("f-desc") : document.getElementById("aantal")).focus();
+      }
+      document.getElementById("other").onclick = () => openQty({ free: true });
+      document.getElementById("back").onclick = () => {
+        document.getElementById("d-t").textContent = "Materiaal toevoegen";
+        openSearchKeep();
+      };
+      function openSearchKeep() {
+        document.getElementById("step-search").hidden = false;
+        document.getElementById("step-qty").hidden = true;
+        document.getElementById("q").focus();
+      }
+      const aantal = document.getElementById("aantal");
+      const step = (d) => {
+        const n = Number(aantal.value.replace(",", ".")) || 0;
+        aantal.value = fmtQ(Math.max(1, Math.round((n + d) * 100) / 100));
+      };
+      document.getElementById("q-min").onclick = () => step(-1);
+      document.getElementById("q-plus").onclick = () => step(1);
+      document
+        .querySelectorAll(".qq")
+        .forEach((b) => (b.onclick = () => (aantal.value = b.textContent)));
+      function err(id, msg) {
+        const e = document.getElementById(id);
+        e.hidden = !msg;
+        e.textContent = msg || e.textContent;
+        return !!msg;
+      }
+      document.getElementById("step-qty").onsubmit = (e) => {
+        e.preventDefault();
+        const raw = aantal.value.trim();
+        let m = "";
+        if (!/^\d+([.,]\d+)?$/.test(raw) || Number(raw.replace(",", ".")) === 0)
+          m = "Vul een aantal groter dan 0 in.";
+        else if (/[.,]\d{3,}$/.test(raw)) m = "Gebruik hoogstens 2 cijfers na de komma.";
+        else if (Number(raw.replace(",", ".")) > 999.99)
+          m = "Het aantal mag hoogstens 999,99 zijn.";
+        let bad = err("aantal-err", m);
+        let d = pick.d,
+          u = pick.u;
+        if (pick.free) {
+          d = document.getElementById("f-desc").value.trim();
+          bad =
+            err(
+              "f-desc-err",
+              !d
+                ? "Beschrijf het materiaal."
+                : d.length > 200
+                  ? "De omschrijving is te lang. Houd het korter dan 200 tekens."
+                  : "",
+            ) || bad;
+          const r = document.querySelector("[name=unit]:checked");
+          bad = err("f-unit-err", r ? "" : "Kies een eenheid.") || bad;
+          u = r && r.value;
+        }
+        if (bad) return;
+        const q = Number(raw.replace(",", "."));
+        const same = !pick.free && items.find((it) => it.d === d && !it.free);
+        if (same) same.q = Math.min(999.99, Math.round((same.q + q) * 100) / 100);
+        else items.push({ d, u, q, free: !!pick.free });
+        dlg.close();
+        renderItems();
+        document.getElementById("add").focus();
+      };
+      document.getElementById("d-close").onclick = () => dlg.close();
+      document.getElementById("add").onclick = openSearch;
+
+      document.getElementById("form").onsubmit = (e) => {
+        e.preventDefault();
+        if (minutes === 0) {
+          document.getElementById("summary").hidden = false;
+          document.getElementById("uren-fout").hidden = false;
+          document.getElementById("summary").focus();
+          return;
+        }
+        // Zoals vandaag: terug naar Mijn taken met "Taak afgemeld. Bedankt!".
+        location.href = "../taakplanning/t-mijn-taken.html?state=afgemeld";
+      };
+      renderHours();
+      renderItems();
+    </script>
+  </body>
+</html>

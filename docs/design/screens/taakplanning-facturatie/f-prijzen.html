@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prijzen · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Backoffice · F1 Prijzen</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">standaard</a>
+        <a href="?state=leeg" class="underline">nog niets ingevuld</a></span
+      >
+      <span class="text-amber-800"
+        >Tip: bewaar een uurtarief van 0 voor de waarschuwing, of een prijs met 3 decimalen voor de
+        fout.</span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b-taken-facturatie.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex flex-wrap gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b-taken-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Taken</a
+          >
+          <a
+            href="b-klant-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+          <a
+            href="f-te-factureren.html"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <nav aria-label="Facturatie" class="flex gap-5 overflow-x-auto text-sm">
+          <a
+            href="f-te-factureren.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Te factureren</a
+          >
+          <a
+            href="f-voorstellen.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Voorstellen</a
+          >
+          <a
+            href="f-exportbestanden.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Exportbestanden</a
+          >
+          <a
+            href="f-prijzen.html"
+            aria-current="page"
+            class="border-b-2 border-slate-900 py-2 font-medium whitespace-nowrap"
+            >Prijzen</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <div
+        id="flash"
+        tabindex="-1"
+        hidden
+        role="status"
+        class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      ></div>
+      <h1 class="text-2xl font-semibold tracking-tight">Prijzen</h1>
+      <p class="mt-1 text-sm text-slate-600 max-w-3xl">
+        Prijzen zijn exclusief btw. Elke prijs geldt voor taken die op of na de datum "geldig vanaf"
+        afgemeld zijn. Vorige prijzen blijven bewaard. Techniekers zien geen prijzen.
+      </p>
+
+      <!-- Uurtarief -->
+      <section class="mt-6 rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-uur">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="h-uur" class="text-lg font-semibold">Uurtarief</h2>
+            <div data-unless="leeg">
+              <p class="mt-1">
+                <span class="text-2xl font-semibold tabular-nums" id="rate-now">€ 60,00</span> per
+                uur, excl. btw
+              </p>
+              <p class="text-sm text-slate-600">
+                Geldig vanaf vr 01/01/2027 · artikelcode in het pakket: ARB-01
+              </p>
+              <p class="mt-1 text-sm" id="rate-planned">
+                Gepland: <strong>€ 65,00</strong> vanaf ma 01/03/2027
+              </p>
+            </div>
+            <p data-when="leeg" hidden class="mt-1 text-sm text-orange-900">
+              Er is nog geen uurtarief. Zonder uurtarief kunnen voorstellen niet goedgekeurd worden.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-unless="leeg"
+              onclick="openHistory('Uurtarief')"
+              class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+            >
+              Prijsgeschiedenis
+            </button>
+            <button
+              type="button"
+              onclick="openRate()"
+              class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              <span data-unless="leeg">Uurtarief wijzigen</span
+              ><span data-when="leeg" hidden>Uurtarief instellen</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Materialen -->
+      <section class="mt-6" aria-labelledby="h-mat">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="h-mat" class="text-lg font-semibold">Materialen</h2>
+            <p class="text-sm text-slate-600">
+              Techniekers kiezen deze materialen bij het afmelden.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="openMaterial(null)"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Materiaal toevoegen
+          </button>
+        </div>
+
+        <div
+          data-when="leeg"
+          hidden
+          class="mt-4 rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center"
+        >
+          <p class="font-medium">Er staan nog geen materialen in de lijst.</p>
+          <p class="mt-1 text-sm text-slate-600">
+            Voeg de materialen toe die techniekers vaak gebruiken; ze kunnen dan bij het afmelden
+            kiezen.
+          </p>
+        </div>
+
+        <div data-unless="leeg">
+          <div class="mt-4 flex flex-wrap items-end gap-4">
+            <div>
+              <label for="zoek" class="block text-sm font-medium">Zoeken</label>
+              <input
+                id="zoek"
+                type="search"
+                placeholder="Omschrijving of artikelcode"
+                class="mt-1 h-10 w-72 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-500"
+              />
+            </div>
+            <div role="tablist" aria-label="Materialen" class="flex gap-1 text-sm">
+              <button
+                role="tab"
+                id="tab-a"
+                aria-selected="true"
+                class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white"
+              >
+                Actief (7)
+              </button>
+              <button
+                role="tab"
+                id="tab-u"
+                aria-selected="false"
+                class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium"
+              >
+                Uitgeschakeld (1)
+              </button>
+            </div>
+          </div>
+          <p id="geen" hidden class="mt-4 text-sm text-slate-600"></p>
+          <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 text-left text-slate-600">
+                <tr>
+                  <th class="px-3 py-2 font-medium">Omschrijving</th>
+                  <th class="px-3 py-2 font-medium">Eenheid</th>
+                  <th class="px-3 py-2 font-medium text-right">Prijs nu excl. btw</th>
+                  <th class="px-3 py-2 font-medium">Geldig vanaf</th>
+                  <th class="px-3 py-2 font-medium">Artikelcode</th>
+                  <th class="px-3 py-2"><span class="sr-only">Acties</span></th>
+                </tr>
+              </thead>
+              <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Uurtarief wijzigen -->
+    <dialog
+      id="dlg-rate"
+      aria-labelledby="rt-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form id="rt-form" class="p-6" novalidate>
+        <h2 id="rt-t" class="text-lg font-semibold">Uurtarief wijzigen</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          Het vorige tarief blijft bewaard. Voorstellen die al goedgekeurd zijn, veranderen niet.
+        </p>
+        <div class="mt-4 space-y-4">
+          <div>
+            <label for="rt-p" class="block text-sm font-medium"
+              >Nieuw uurtarief excl. btw
+              <span class="text-red-700" aria-hidden="true">*</span></label
+            >
+            <div class="mt-1 flex items-center gap-2">
+              <span aria-hidden="true">€</span
+              ><input
+                id="rt-p"
+                inputmode="decimal"
+                aria-describedby="rt-p-err"
+                class="block w-40 h-10 rounded-md border border-slate-300 px-3 text-sm"
+              />
+            </div>
+            <p id="rt-p-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+          <div>
+            <label for="rt-d" class="block text-sm font-medium"
+              >Geldig vanaf <span class="text-red-700" aria-hidden="true">*</span></label
+            >
+            <input
+              id="rt-d"
+              type="date"
+              value="2027-03-01"
+              class="mt-1 h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label for="rt-c" class="block text-sm font-medium"
+              >Artikelcode in het boekhoudpakket
+              <span class="font-normal text-slate-600">(niet verplicht)</span></label
+            >
+            <input
+              id="rt-c"
+              value="ARB-01"
+              maxlength="50"
+              class="mt-1 h-10 w-40 rounded-md border border-slate-300 px-3 text-sm"
+            />
+          </div>
+          <div
+            id="rt-warn"
+            hidden
+            role="alert"
+            class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            Een uurtarief van € 0,00 betekent dat alle arbeid gratis aangerekend wordt. Toch
+            bewaren?
+          </div>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            id="rt-back"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            id="rt-ok"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Bewaren
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Materiaal toevoegen / bewerken / prijs wijzigen -->
+    <dialog
+      id="dlg-mat"
+      aria-labelledby="mt-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form id="mt-form" class="p-6" novalidate>
+        <h2 id="mt-t" class="text-lg font-semibold">Materiaal toevoegen</h2>
+        <div class="mt-4 space-y-4">
+          <div id="mt-desc-wrap">
+            <label for="mt-desc" class="block text-sm font-medium"
+              >Omschrijving <span class="text-red-700" aria-hidden="true">*</span></label
+            >
+            <input
+              id="mt-desc"
+              aria-describedby="mt-desc-err"
+              placeholder="Bv. Filter binnenunit"
+              class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm placeholder:text-slate-500"
+            />
+            <p id="mt-desc-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+          <fieldset id="mt-unit-wrap">
+            <legend class="text-sm font-medium">
+              Eenheid <span class="text-red-700" aria-hidden="true">*</span>
+            </legend>
+            <div class="mt-1 flex gap-4 text-sm">
+              <label class="flex items-center gap-2"
+                ><input type="radio" name="unit" value="stuk" /> stuk</label
+              >
+              <label class="flex items-center gap-2"
+                ><input type="radio" name="unit" value="meter" /> meter</label
+              >
+              <label class="flex items-center gap-2"
+                ><input type="radio" name="unit" value="kilogram" /> kilogram</label
+              >
+            </div>
+            <p id="mt-unit-fixed" hidden class="mt-1 text-xs text-slate-600">
+              De eenheid kan niet wijzigen: taken gebruiken dit materiaal al. Maak een nieuw
+              materiaal en schakel dit uit.
+            </p>
+            <p id="mt-unit-err" hidden class="mt-1 text-sm font-medium text-red-700">
+              Kies een eenheid.
+            </p>
+          </fieldset>
+          <div id="mt-p-wrap">
+            <label for="mt-p" class="block text-sm font-medium"
+              >Verkoopprijs per eenheid excl. btw
+              <span class="text-red-700" aria-hidden="true">*</span></label
+            >
+            <div class="mt-1 flex items-center gap-2">
+              <span aria-hidden="true">€</span
+              ><input
+                id="mt-p"
+                inputmode="decimal"
+                aria-describedby="mt-p-err"
+                class="block w-40 h-10 rounded-md border border-slate-300 px-3 text-sm"
+              />
+            </div>
+            <p id="mt-p-err" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+          <div id="mt-d-wrap">
+            <label for="mt-d" class="block text-sm font-medium"
+              >Geldig vanaf <span class="text-red-700" aria-hidden="true">*</span></label
+            >
+            <input
+              id="mt-d"
+              type="date"
+              value="2027-01-14"
+              class="mt-1 h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+            />
+          </div>
+          <div id="mt-c-wrap">
+            <label for="mt-c" class="block text-sm font-medium"
+              >Artikelcode in het boekhoudpakket
+              <span class="font-normal text-slate-600">(niet verplicht)</span></label
+            >
+            <input
+              id="mt-c"
+              maxlength="50"
+              class="mt-1 h-10 w-40 rounded-md border border-slate-300 px-3 text-sm"
+            />
+          </div>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            onclick="document.getElementById('dlg-mat').close()"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Bewaren
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Prijsgeschiedenis -->
+    <dialog
+      id="dlg-hist"
+      aria-labelledby="hs-t"
+      class="w-[calc(100%-2rem)] max-w-lg rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <div class="p-6">
+        <h2 id="hs-t" class="text-lg font-semibold">Prijsgeschiedenis</h2>
+        <table class="mt-4 w-full text-sm">
+          <thead class="text-left text-slate-600">
+            <tr>
+              <th class="py-1 font-medium">Prijs</th>
+              <th class="py-1 font-medium">Geldig vanaf</th>
+              <th class="py-1 font-medium">Bewaard</th>
+            </tr>
+          </thead>
+          <tbody id="hs-rows" class="divide-y divide-slate-100"></tbody>
+        </table>
+        <div class="mt-6 flex justify-end">
+          <button
+            type="button"
+            autofocus
+            onclick="document.getElementById('dlg-hist').close()"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Sluiten
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Uitschakelen -->
+    <dialog
+      id="dlg-off"
+      aria-labelledby="of-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form method="dialog" class="p-6">
+        <h2 id="of-t" class="text-lg font-semibold"></h2>
+        <p class="mt-2 text-sm text-slate-700">
+          Techniekers kunnen het dan niet meer kiezen bij het afmelden. Op oude taken en voorstellen
+          blijft het staan.
+        </p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            value="cancel"
+            autofocus
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            value="ok"
+            class="h-10 rounded-md bg-red-700 px-4 text-sm font-medium text-white hover:bg-red-800"
+          >
+            Uitschakelen
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const state = new URLSearchParams(location.search).get("state") || "standaard";
+      document
+        .querySelectorAll("[data-when]")
+        .forEach((el) => (el.hidden = !el.dataset.when.split(" ").includes(state)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (el.dataset.unless.split(" ").includes(state)) el.hidden = true;
+      });
+      const M = [
+        {
+          d: "Filter binnenunit",
+          u: "stuk",
+          p: "12,50",
+          from: "vr 01/01/2027",
+          code: "F-BIN-01",
+          on: true,
+        },
+        {
+          d: 'Koperleiding 1/4" geïsoleerd',
+          u: "meter",
+          p: "12,33",
+          from: "vr 01/01/2027",
+          code: "K-14-ISO",
+          on: true,
+          planned: "vanaf ma 01/03: € 13,10",
+        },
+        {
+          d: "Koelmiddel R32",
+          u: "kilogram",
+          p: "48,00",
+          from: "vr 01/01/2027",
+          code: "R32",
+          on: true,
+        },
+        {
+          d: "Condensafvoerpomp",
+          u: "stuk",
+          p: "89,00",
+          from: "vr 01/01/2027",
+          code: "CP-01",
+          on: true,
+        },
+        {
+          d: "Condensafvoerslang 16 mm",
+          u: "meter",
+          p: "2,40",
+          from: "vr 01/01/2027",
+          code: "CS-16",
+          on: true,
+        },
+        {
+          d: "Reinigingsspray verdamper",
+          u: "stuk",
+          p: "9,75",
+          from: "vr 01/01/2027",
+          code: "RS-01",
+          on: true,
+        },
+        {
+          d: "Wandbeugel buitenunit",
+          u: "stuk",
+          p: "34,90",
+          from: "vr 01/01/2027",
+          code: "WB-01",
+          on: true,
+        },
+        {
+          d: "Koelmiddel R410A",
+          u: "kilogram",
+          p: "52,00",
+          from: "vr 01/01/2027",
+          code: "R410A",
+          on: false,
+        },
+      ];
+      let tab = true;
+      const flash = (t) => {
+        const f = document.getElementById("flash");
+        f.textContent = t;
+        f.hidden = false;
+        f.focus();
+      };
+      function renderRows() {
+        const z = document.getElementById("zoek").value.trim().toLowerCase();
+        const list = M.filter(
+          (m) =>
+            m.on === tab &&
+            (!z || m.d.toLowerCase().includes(z) || m.code.toLowerCase().includes(z)),
+        );
+        document.getElementById("geen").hidden = list.length > 0;
+        document.getElementById("geen").textContent = z
+          ? `Geen materiaal gevonden voor '${document.getElementById("zoek").value}'.`
+          : "Geen materialen.";
+        document.getElementById("rows").innerHTML = list
+          .map((m) => {
+            const i = M.indexOf(m);
+            const acts = m.on
+              ? `<button type="button" onclick="openPrice(${i})" class="underline underline-offset-4">Prijs wijzigen</button> <button type="button" onclick="openMaterial(${i})" class="underline underline-offset-4">Bewerken</button> <button type="button" onclick="openHistory(M[${i}].d)" class="underline underline-offset-4">Prijsgeschiedenis</button> <button type="button" onclick="openOff(${i})" class="underline underline-offset-4 text-red-700">Uitschakelen</button>`
+              : `<button type="button" onclick="openHistory(M[${i}].d)" class="underline underline-offset-4">Prijsgeschiedenis</button>`;
+            return `<tr class="align-top"><td class="px-3 py-2 font-medium">${m.d}</td><td class="px-3 py-2">${m.u}</td><td class="px-3 py-2 text-right tabular-nums">€ ${m.p}${m.planned ? `<br><span class="text-xs text-slate-600">${m.planned}</span>` : ""}</td><td class="px-3 py-2">${m.from}</td><td class="px-3 py-2">${m.code || '<span class="text-slate-500">—</span>'}</td><td class="px-3 py-2"><div class="flex flex-wrap gap-x-3 gap-y-1 text-xs">${acts}</div></td></tr>`;
+          })
+          .join("");
+        document.getElementById("tab-a").textContent = `Actief (${M.filter((m) => m.on).length})`;
+        document.getElementById("tab-u").textContent =
+          `Uitgeschakeld (${M.filter((m) => !m.on).length})`;
+      }
+      function setTab(active) {
+        tab = active;
+        const a = document.getElementById("tab-a"),
+          u = document.getElementById("tab-u");
+        a.setAttribute("aria-selected", active);
+        u.setAttribute("aria-selected", !active);
+        a.className =
+          "rounded-md px-3 py-2 font-medium " +
+          (active ? "bg-slate-900 text-white" : "border border-slate-300 bg-white");
+        u.className =
+          "rounded-md px-3 py-2 font-medium " +
+          (!active ? "bg-slate-900 text-white" : "border border-slate-300 bg-white");
+        renderRows();
+      }
+      document.getElementById("tab-a").onclick = () => setTab(true);
+      document.getElementById("tab-u").onclick = () => setTab(false);
+      document.getElementById("zoek").oninput = renderRows;
+
+      function parseMoney(raw) {
+        const v = raw.replace(/€|\s/g, "");
+        if (v === "") return { err: "Vul een prijs in." };
+        if (/^-/.test(v)) return { err: "Een prijs kan niet negatief zijn." };
+        if (!/^\d+([.,]\d+)?$/.test(v)) return { err: "Vul een bedrag in, bv. 12,50." };
+        if (/[.,]\d{3,}$/.test(v)) return { err: "Gebruik hoogstens 2 cijfers na de komma." };
+        const [a, b = ""] = v.split(/[.,]/);
+        const c = Number(a) * 100 + Number((b + "00").slice(0, 2));
+        if (c > 1000000) return { err: "De prijs mag hoogstens € 10 000,00 zijn." };
+        return { c, text: (c / 100).toFixed(2).replace(".", ",") };
+      }
+      function setErr(id, msg) {
+        const e = document.getElementById(id + "-err"),
+          i = document.getElementById(id);
+        e.hidden = !msg;
+        e.textContent = msg || "";
+        msg ? i.setAttribute("aria-invalid", "true") : i.removeAttribute("aria-invalid");
+      }
+
+      // Uurtarief
+      let warned = false;
+      function openRate() {
+        warned = false;
+        document.getElementById("rt-p").value = "";
+        document.getElementById("rt-warn").hidden = true;
+        document.getElementById("rt-ok").textContent = "Bewaren";
+        document.getElementById("rt-back").textContent = "Annuleren";
+        setErr("rt-p", "");
+        document.getElementById("dlg-rate").showModal();
+      }
+      document.getElementById("rt-back").onclick = () => {
+        if (warned) {
+          warned = false;
+          document.getElementById("rt-warn").hidden = true;
+          document.getElementById("rt-ok").textContent = "Bewaren";
+          document.getElementById("rt-back").textContent = "Annuleren";
+          document.getElementById("rt-p").focus();
+        } else document.getElementById("dlg-rate").close();
+      };
+      document.getElementById("rt-form").onsubmit = (e) => {
+        e.preventDefault();
+        const r = parseMoney(document.getElementById("rt-p").value);
+        setErr("rt-p", r.err);
+        if (r.err) return document.getElementById("rt-p").focus();
+        if (r.c === 0 && !warned) {
+          warned = true;
+          document.getElementById("rt-warn").hidden = false;
+          document.getElementById("rt-ok").textContent = "Toch bewaren";
+          document.getElementById("rt-back").textContent = "Terug";
+          document.getElementById("rt-back").focus();
+          return;
+        }
+        document.getElementById("dlg-rate").close();
+        document.getElementById("rate-planned").innerHTML =
+          `Gepland: <strong>€ ${r.text}</strong> vanaf ma 01/03/2027`;
+        flash(
+          `Uurtarief bewaard: € ${r.text} vanaf ma 01/03/2027. Geen conceptvoorstellen herberekend: er zijn nog geen taken van op of na die dag.`,
+        );
+      };
+
+      // Materiaal
+      let mode = "new",
+        idx = null;
+      function show(id, on) {
+        document.getElementById(id).hidden = !on;
+      }
+      function openMaterial(i) {
+        idx = i;
+        mode = i === null ? "new" : "edit";
+        const m = i === null ? null : M[i];
+        document.getElementById("mt-t").textContent = m
+          ? "Materiaal bewerken"
+          : "Materiaal toevoegen";
+        show("mt-desc-wrap", true);
+        show("mt-unit-wrap", true);
+        show("mt-p-wrap", !m);
+        show("mt-d-wrap", !m);
+        show("mt-c-wrap", true);
+        document.getElementById("mt-desc").value = m ? m.d : "";
+        document.getElementById("mt-c").value = m ? m.code : "";
+        document.getElementById("mt-p").value = "";
+        document.querySelectorAll("[name=unit]").forEach((r) => {
+          r.checked = m ? r.value === m.u : false;
+          r.disabled = !!m;
+        });
+        show("mt-unit-fixed", !!m);
+        show("mt-unit-err", false);
+        setErr("mt-desc", "");
+        setErr("mt-p", "");
+        document.getElementById("dlg-mat").showModal();
+      }
+      function openPrice(i) {
+        idx = i;
+        mode = "price";
+        document.getElementById("mt-t").textContent = "Prijs wijzigen: " + M[i].d;
+        show("mt-desc-wrap", false);
+        show("mt-unit-wrap", false);
+        show("mt-p-wrap", true);
+        show("mt-d-wrap", true);
+        show("mt-c-wrap", false);
+        document.getElementById("mt-p").value = "";
+        setErr("mt-p", "");
+        document.getElementById("dlg-mat").showModal();
+      }
+      document.getElementById("mt-form").onsubmit = (e) => {
+        e.preventDefault();
+        let bad = false;
+        if (mode !== "price") {
+          const d = document.getElementById("mt-desc").value.trim();
+          setErr(
+            "mt-desc",
+            !d
+              ? "Vul een omschrijving in."
+              : d.length > 200
+                ? "De omschrijving is te lang. Houd het korter dan 200 tekens."
+                : "",
+          );
+          bad = bad || !d || d.length > 200;
+        }
+        if (mode === "new") {
+          const u = document.querySelector("[name=unit]:checked");
+          show("mt-unit-err", !u);
+          bad = bad || !u;
+        }
+        let r = null;
+        if (mode !== "edit") {
+          r = parseMoney(document.getElementById("mt-p").value);
+          setErr("mt-p", r.err);
+          bad = bad || !!r.err;
+        }
+        if (bad)
+          return document
+            .querySelector("#mt-form [aria-invalid=true], #mt-form input[name=unit]")
+            ?.focus();
+        document.getElementById("dlg-mat").close();
+        if (mode === "new") {
+          M.push({
+            d: document.getElementById("mt-desc").value.trim(),
+            u: document.querySelector("[name=unit]:checked").value,
+            p: r.text,
+            from: "do 14/01/2027",
+            code: document.getElementById("mt-c").value.trim(),
+            on: true,
+          });
+          flash("Materiaal toegevoegd. Techniekers kunnen het vanaf nu kiezen.");
+        } else if (mode === "edit") {
+          M[idx].d = document.getElementById("mt-desc").value.trim();
+          M[idx].code = document.getElementById("mt-c").value.trim();
+          flash("Materiaal bewaard.");
+        } else {
+          M[idx].p = r.text;
+          M[idx].from = "do 14/01/2027";
+          flash(
+            `Prijs bewaard: € ${r.text} vanaf do 14/01/2027. 1 conceptvoorstel is herberekend.`,
+          );
+        }
+        renderRows();
+      };
+
+      function openHistory(name) {
+        document.getElementById("hs-t").textContent = "Prijsgeschiedenis: " + name;
+        const rows =
+          name === "Uurtarief"
+            ? [
+                ["€ 65,00", "ma 01/03/2027", "ma 11/01/2027 om 16:20 door Sofie Peeters"],
+                ["€ 60,00", "vr 01/01/2027", "ma 21/12/2026 om 10:05 door Sofie Peeters"],
+              ]
+            : [
+                [
+                  "€ " + M.find((m) => m.d === name).p,
+                  "vr 01/01/2027",
+                  "ma 21/12/2026 om 10:12 door Sofie Peeters",
+                ],
+              ];
+        document.getElementById("hs-rows").innerHTML = rows
+          .map(
+            (r) =>
+              `<tr><td class="py-2 tabular-nums">${r[0]}</td><td class="py-2">${r[1]}</td><td class="py-2 text-slate-600">${r[2]}</td></tr>`,
+          )
+          .join("");
+        document.getElementById("dlg-hist").showModal();
+      }
+      function openOff(i) {
+        idx = i;
+        document.getElementById("of-t").textContent = M[i].d + " uitschakelen?";
+        document.getElementById("dlg-off").showModal();
+      }
+      document.getElementById("dlg-off").addEventListener("close", (e) => {
+        if (e.target.returnValue !== "ok") return;
+        M[idx].on = false;
+        renderRows();
+        flash(M[idx].d + " is uitgeschakeld.");
+      });
+      if (state !== "leeg") renderRows();
+    </script>
+  </body>
+</html>

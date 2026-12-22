@@ -1,0 +1,7 @@
+﻿Kenmerk;Voorstelnummer;Versie;Lijn;Taaknummer;Datum werk;Klantnummer pakket;Soort klant;Klant;Ondernemingsnummer;Straat en nummer;Postcode;Gemeente;Soort lijn;Artikelcode;Omschrijving;Aantal;Eenheid;Eenheidsprijs excl. btw;Bedrag excl. btw;Btw-percentage
+V-1043-2;1043;2;1;1062;05/01/2027;40213;Particulier;Fam. Jacobs;;Bosstraat 17;2340;Beerse;Arbeid;ARB-01;Onderhoud (taak #1062);1;uur;60,00;60,00;21
+V-1043-2;1043;2;2;1062;05/01/2027;40213;Particulier;Fam. Jacobs;;Bosstraat 17;2340;Beerse;Materiaal;F-BIN-01;Filter binnenunit;2;stuk;12,50;25,00;21
+V-1045-1;1045;1;1;1065;08/01/2027;40220;Particulier;Fam. Verlinden;;Lichtaartsebaan 5;2460;Kasterlee;Arbeid;ARB-01;Onderhoud (taak #1065);1,25;uur;60,00;75,00;21
+V-1045-1;1045;1;2;1065;08/01/2027;40220;Particulier;Fam. Verlinden;;Lichtaartsebaan 5;2460;Kasterlee;Materiaal;F-BIN-01;Filter binnenunit;2;stuk;12,50;25,00;21
+V-1046-1;1046;1;1;1066;08/01/2027;40102;Onderneming;Notariskantoor Lambrechts;BE0999234513;Statiestraat 41;2400;Mol;Arbeid;ARB-01;Onderhoud (taak #1066);2;uur;60,00;120,00;21
+V-1046-1;1046;1;2;1066;08/01/2027;40102;Onderneming;Notariskantoor Lambrechts;BE0999234513;Statiestraat 41;2400;Mol;Materiaal;F-BIN-01;Filter binnenunit;4;stuk;12,50;50,00;21

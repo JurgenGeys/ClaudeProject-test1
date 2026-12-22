@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Klant · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Backoffice · B6 Klant, met facturatiegegevens</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">Bakkerij De Gouden Korst</a>
+        <a href="?state=noor" class="underline">Kapsalon Studio Noor (nummer ontbreekt)</a></span
+      >
+      <span class="text-amber-800"
+        >Tip: vul "BE 0999.123.456" in voor de foutmelding; "BE 0999.678.931" klopt.</span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b-taken-facturatie.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex flex-wrap gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b-taken-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Taken</a
+          >
+          <a
+            href="b-klant-facturatie.html"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+          <a
+            href="f-te-factureren.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-6">
+      <div
+        id="ok"
+        hidden
+        role="status"
+        tabindex="-1"
+        class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      ></div>
+      <a
+        href="../taakplanning/b-klanten.html"
+        class="text-sm text-slate-700 underline-offset-4 hover:underline"
+        >← Klanten</a
+      >
+      <h1 id="title" class="mt-2 text-2xl font-semibold tracking-tight"></h1>
+
+      <form id="form" class="mt-5 space-y-6" novalidate>
+        <div
+          id="sum"
+          hidden
+          tabindex="-1"
+          class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+        >
+          De klant is niet bewaard. Vul het gemarkeerde veld in.
+        </div>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-geg">
+          <h2 id="h-geg" class="text-base font-semibold">Gegevens</h2>
+          <p class="mt-1 text-sm text-slate-600">
+            Zoals vandaag: naam, adres, telefoon, e-mail en opmerkingen.
+          </p>
+          <dl id="basis" class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2"></dl>
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-fact">
+          <h2 id="h-fact" class="text-base font-semibold">Facturatie</h2>
+          <p class="mt-1 text-sm text-slate-600">
+            Wat het boekhoudpakket nodig heeft om te factureren.
+          </p>
+          <fieldset class="mt-4">
+            <legend class="text-sm font-medium">Soort klant</legend>
+            <div class="mt-2 flex gap-3">
+              <label class="flex h-11 items-center gap-2 rounded-md border border-slate-300 px-4"
+                ><input type="radio" name="kind" value="private" /> Particulier</label
+              >
+              <label class="flex h-11 items-center gap-2 rounded-md border border-slate-300 px-4"
+                ><input type="radio" name="kind" value="business" /> Onderneming</label
+              >
+            </div>
+          </fieldset>
+          <div id="vat-wrap" class="mt-4">
+            <label for="vat" class="block text-sm font-medium"
+              >Ondernemingsnummer (btw-nummer)</label
+            >
+            <input
+              id="vat"
+              aria-describedby="vat-hulp vat-err"
+              placeholder="BE 0123.456.789"
+              class="mt-1 block w-60 h-10 rounded-md border border-slate-300 px-3 text-sm placeholder:text-slate-500"
+            />
+            <p id="vat-hulp" class="mt-1 text-xs text-slate-600">
+              Nodig om een voorstel voor een onderneming goed te keuren.
+            </p>
+            <p id="vat-err" hidden class="mt-1 text-sm font-medium text-red-700">
+              Dit ondernemingsnummer klopt niet. Vul het in zoals BE 0123.456.789.
+            </p>
+          </div>
+          <div class="mt-4">
+            <label class="flex items-center gap-2 text-sm"
+              ><input type="checkbox" id="diff" /> Het facturatieadres verschilt van het
+              klantadres</label
+            >
+            <div id="addr" hidden class="mt-3 grid gap-3 sm:grid-cols-[1fr_7rem_1fr]">
+              <div>
+                <label for="b-st" class="block text-sm font-medium">Straat en nummer</label
+                ><input
+                  id="b-st"
+                  class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label for="b-pc" class="block text-sm font-medium">Postcode</label
+                ><input
+                  id="b-pc"
+                  inputmode="numeric"
+                  class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label for="b-ci" class="block text-sm font-medium">Gemeente</label
+                ><input
+                  id="b-ci"
+                  class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm"
+                />
+              </div>
+              <p class="sm:col-span-3 text-xs text-slate-600">
+                Bv. de eigenaar of het hoofdkantoor. Het werkadres blijft bij de taak.
+              </p>
+            </div>
+          </div>
+          <div class="mt-4">
+            <label for="pkg" class="block text-sm font-medium"
+              >Klantnummer in het boekhoudpakket
+              <span class="font-normal text-slate-600">(niet verplicht)</span></label
+            >
+            <input
+              id="pkg"
+              maxlength="50"
+              class="mt-1 block w-40 h-10 rounded-md border border-slate-300 px-3 text-sm"
+            />
+            <p class="mt-1 text-xs text-slate-600">
+              Zo komt het voorstel bij de juiste klant in het pakket terecht.
+            </p>
+          </div>
+        </section>
+
+        <div class="flex gap-2">
+          <button
+            type="submit"
+            class="h-11 rounded-md bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            Klant bewaren
+          </button>
+          <a
+            href="../taakplanning/b-klanten.html"
+            class="inline-flex h-11 items-center rounded-md px-4 text-sm font-medium underline underline-offset-4"
+            >Annuleren</a
+          >
+        </div>
+      </form>
+
+      <section class="mt-8" aria-labelledby="h-vs">
+        <h2 id="h-vs" class="text-lg font-semibold">Factuurvoorstellen</h2>
+        <div id="vs" class="mt-3"></div>
+      </section>
+    </main>
+
+    <script>
+      const K = {
+        standaard: {
+          name: "Bakkerij De Gouden Korst",
+          addr: "Gasthuisstraat 23, 2300 Turnhout",
+          tel: "014 41 22 87",
+          mail: "info@goudenkorst.example",
+          notes: "Leveringen achteraan, bel aan bij het atelier.",
+          kind: "business",
+          vat: "BE 0999.123.457",
+          pkg: "40187",
+          vs: [["1047", "wo 13/01/2027", "€ 139,15", "Concept", "bg-slate-100 text-slate-800"]],
+        },
+        noor: {
+          name: "Kapsalon Studio Noor",
+          addr: "Grote Markt 12, 2200 Herentals",
+          tel: "014 21 55 03",
+          mail: "",
+          notes: "",
+          kind: "business",
+          vat: "",
+          pkg: "40241",
+          vs: [
+            [
+              "1049",
+              "wo 13/01/2027",
+              "€ 84,40",
+              "Concept · ! Probleem",
+              "bg-orange-100 text-orange-900",
+            ],
+          ],
+        },
+      };
+      const state = new URLSearchParams(location.search).get("state") || "standaard";
+      const k = K[state] || K.standaard;
+      document.getElementById("title").textContent = k.name;
+      document.getElementById("basis").innerHTML = [
+        ["Naam", k.name],
+        ["Adres", k.addr],
+        ["Telefoon", k.tel],
+        ["E-mail", k.mail || "—"],
+        ["Opmerkingen", k.notes || "—"],
+      ]
+        .map(([a, b]) => `<div><dt class="text-slate-600">${a}</dt><dd>${b}</dd></div>`)
+        .join("");
+      document.querySelector(`[name=kind][value=${k.kind}]`).checked = true;
+      document.getElementById("vat").value = k.vat;
+      document.getElementById("pkg").value = k.pkg;
+      const vatWrap = document.getElementById("vat-wrap");
+      const syncKind = () =>
+        (vatWrap.hidden = document.querySelector("[name=kind]:checked")?.value !== "business");
+      document.querySelectorAll("[name=kind]").forEach((r) => (r.onchange = syncKind));
+      syncKind();
+      document.getElementById("diff").onchange = (e) =>
+        (document.getElementById("addr").hidden = !e.target.checked);
+      document.getElementById("vs").innerHTML = k.vs.length
+        ? `<ul class="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">${k.vs.map(([nr, d, t, s, c]) => `<li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3"><span><a href="f-voorstel.html?nr=${nr}" class="font-medium underline underline-offset-4">V-${nr}</a> · ${d}</span><span class="flex items-center gap-3"><span class="tabular-nums">${t}</span><span class="rounded-full ${c} px-2.5 py-0.5 text-xs font-medium">${s}</span></span></li>`).join("")}</ul>`
+        : '<p class="text-sm text-slate-600">Nog geen factuurvoorstellen voor deze klant.</p>';
+      // Controle zoals de server: 10 cijfers, begint met 0 of 1, controlegetal modulo 97
+      function validVat(raw) {
+        const d = raw.replace(/^BE/i, "").replace(/[\s.]/g, "");
+        if (!/^[01]\d{9}$/.test(d)) return false;
+        return 97 - (Number(d.slice(0, 8)) % 97) === Number(d.slice(8));
+      }
+      document.getElementById("form").onsubmit = (e) => {
+        e.preventDefault();
+        const business = document.querySelector("[name=kind]:checked")?.value === "business";
+        const v = document.getElementById("vat").value.trim();
+        const bad = business && v !== "" && !validVat(v);
+        document.getElementById("vat-err").hidden = !bad;
+        document.getElementById("sum").hidden = !bad;
+        if (bad) {
+          document.getElementById("vat").setAttribute("aria-invalid", "true");
+          return document.getElementById("sum").focus();
+        }
+        document.getElementById("vat").removeAttribute("aria-invalid");
+        const ok = document.getElementById("ok");
+        ok.textContent =
+          business && !v
+            ? "Klant bewaard. Zonder ondernemingsnummer kan een voorstel voor deze klant niet goedgekeurd worden."
+            : "Klant bewaard. Conceptvoorstellen van deze klant gebruiken de nieuwe gegevens.";
+        ok.hidden = false;
+        ok.focus();
+        if (state === "noor" && validVat(v)) {
+          document.getElementById("vs").querySelector("span.rounded-full").textContent = "Concept";
+          document.getElementById("vs").querySelector("span.rounded-full").className =
+            "rounded-full bg-slate-100 text-slate-800 px-2.5 py-0.5 text-xs font-medium";
+        }
+      };
+    </script>
+  </body>
+</html>

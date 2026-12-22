@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exportbestanden · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Backoffice · F5 Exportbestanden</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">nieuw bestand maken</a>
+        <a href="?state=gemaakt" class="underline">na het maken (bestand 3)</a>
+        <a href="?state=opnieuw" class="underline">bestand 2 opnieuw downloaden</a>
+        <a href="?state=niets" class="underline">bestand 1: niets meer over</a>
+        <a href="?state=leeg" class="underline">niets aan te leveren</a></span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b-taken-facturatie.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex flex-wrap gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b-taken-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Taken</a
+          >
+          <a
+            href="b-klant-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+          <a
+            href="f-te-factureren.html"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <nav aria-label="Facturatie" class="flex gap-5 overflow-x-auto text-sm">
+          <a
+            href="f-te-factureren.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Te factureren</a
+          >
+          <a
+            href="f-voorstellen.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Voorstellen</a
+          >
+          <a
+            href="f-exportbestanden.html"
+            aria-current="page"
+            class="border-b-2 border-slate-900 py-2 font-medium whitespace-nowrap"
+            >Exportbestanden</a
+          >
+          <a
+            href="f-prijzen.html"
+            class="border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >Prijzen</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 py-6">
+      <!-- Overzicht -->
+      <div data-when="standaard leeg">
+        <h1 class="text-2xl font-semibold tracking-tight">Exportbestanden</h1>
+        <p class="mt-1 text-sm text-slate-600">
+          Een exportbestand bevat de goedgekeurde voorstellen. Je leest het in je boekhoudpakket in;
+          het pakket maakt de facturen.
+        </p>
+
+        <section
+          class="mt-6 rounded-lg border border-slate-200 bg-white p-5"
+          aria-labelledby="h-nieuw"
+        >
+          <h2 id="h-nieuw" class="text-lg font-semibold">Nieuw exportbestand</h2>
+          <div data-when="standaard">
+            <p class="mt-2 text-slate-700">
+              3 goedgekeurde voorstellen zijn klaar om aan te leveren:
+              <a href="f-voorstel.html?nr=1043" class="underline underline-offset-4">V-1043-2</a>,
+              <a href="f-voorstel.html?nr=1045" class="underline underline-offset-4">V-1045-1</a>,
+              <a href="f-voorstel.html?nr=1046" class="underline underline-offset-4">V-1046-1</a>.
+            </p>
+            <button
+              type="button"
+              onclick="document.getElementById('dlg-make').showModal()"
+              class="mt-4 h-11 rounded-md bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800"
+            >
+              Exportbestand maken
+            </button>
+          </div>
+          <p data-when="leeg" class="mt-2 text-slate-700">
+            Er zijn geen goedgekeurde voorstellen die nog niet aangeleverd zijn. Er is niets aan te
+            leveren.
+            <a href="f-te-factureren.html" class="underline underline-offset-4"
+              >Naar Te factureren</a
+            >
+          </p>
+        </section>
+
+        <section class="mt-6" aria-labelledby="h-eerder">
+          <h2 id="h-eerder" class="text-lg font-semibold">Eerdere exportbestanden</h2>
+          <div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 text-left text-slate-600">
+                <tr>
+                  <th class="px-3 py-2 font-medium">Nr.</th>
+                  <th class="px-3 py-2 font-medium">Gemaakt op</th>
+                  <th class="px-3 py-2 font-medium">Door</th>
+                  <th class="px-3 py-2 font-medium text-right">Voorstellen</th>
+                  <th class="px-3 py-2 font-medium text-right">Nog aangeleverd</th>
+                  <th class="px-3 py-2"><span class="sr-only">Actie</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr>
+                  <td class="px-3 py-2 font-medium">2</td>
+                  <td class="px-3 py-2">wo 06/01/2027 om 10:02</td>
+                  <td class="px-3 py-2">Sofie Peeters</td>
+                  <td class="px-3 py-2 text-right">3</td>
+                  <td class="px-3 py-2 text-right">1</td>
+                  <td class="px-3 py-2 text-right">
+                    <a href="?state=opnieuw" class="underline underline-offset-4"
+                      >Opnieuw downloaden</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-3 py-2 font-medium">1</td>
+                  <td class="px-3 py-2">di 05/01/2027 om 09:12</td>
+                  <td class="px-3 py-2">Sofie Peeters</td>
+                  <td class="px-3 py-2 text-right">1</td>
+                  <td class="px-3 py-2 text-right">0</td>
+                  <td class="px-3 py-2 text-right">
+                    <a href="?state=niets" class="underline underline-offset-4"
+                      >Opnieuw downloaden</a
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Na het maken -->
+      <div data-when="gemaakt">
+        <a href="?" class="text-sm text-slate-700 underline-offset-4 hover:underline"
+          >← Exportbestanden</a
+        >
+        <div
+          role="status"
+          tabindex="-1"
+          id="made"
+          class="mt-3 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+        >
+          Exportbestand 3 is gemaakt met 3 voorstellen. Het downloaden start vanzelf. Lukt dat niet:
+          <a
+            href="voorbeeld-factuurvoorstellen.csv"
+            download
+            class="font-medium underline underline-offset-4"
+            >Download het bestand</a
+          >.
+        </div>
+        <h1 class="mt-4 text-2xl font-semibold tracking-tight">Exportbestand 3</h1>
+        <p class="mt-1 text-sm text-slate-600">
+          Gemaakt op do 14/01/2027 door Sofie Peeters · V-1043-2, V-1045-1, V-1046-1 · status
+          Aangeleverd
+        </p>
+        <ol class="mt-5 space-y-3">
+          <li class="flex gap-3 rounded-lg border border-slate-200 bg-white p-4">
+            <span
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white"
+              >1</span
+            ><span>Lees het bestand in je boekhoudpakket in.</span>
+          </li>
+          <li class="flex gap-3 rounded-lg border border-slate-200 bg-white p-4">
+            <span
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white"
+              >2</span
+            ><span
+              >Bevestig daarna per voorstel "Gefactureerd in het pakket" in
+              <a href="f-te-factureren.html#wacht" class="underline underline-offset-4"
+                >Te factureren</a
+              >. Lukte het inlezen niet? Open het voorstel en zet het terug naar concept.</span
+            >
+          </li>
+          <li class="flex gap-3 rounded-lg border border-slate-200 bg-white p-4">
+            <span
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white"
+              >3</span
+            ><span
+              >Verwijder het bestand van je computer na het inlezen: het bevat gegevens van
+              klanten.</span
+            >
+          </li>
+        </ol>
+      </div>
+
+      <!-- Opnieuw downloaden -->
+      <div data-when="opnieuw">
+        <a href="?" class="text-sm text-slate-700 underline-offset-4 hover:underline"
+          >← Exportbestanden</a
+        >
+        <h1 class="mt-3 text-2xl font-semibold tracking-tight">Exportbestand 2</h1>
+        <p class="mt-1 text-sm text-slate-600">
+          Gemaakt op wo 06/01/2027 om 10:02 door Sofie Peeters, met V-1042-1, V-1043-1 en V-1044-1.
+        </p>
+        <div
+          class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          role="note"
+        >
+          <p class="font-medium">
+            2 voorstellen zijn weggelaten omdat ze intussen teruggezet of afgesloten zijn of een
+            nieuwere versie hebben: V-1043-1 (nu versie 2), V-1044-1 (gefactureerd).
+          </p>
+          <p class="mt-1">
+            Het bestand bevat nu 1 voorstel: V-1042-1. Zo kan je niets twee keer factureren.
+          </p>
+        </div>
+        <a
+          href="voorbeeld-factuurvoorstellen.csv"
+          download
+          class="mt-4 inline-flex h-11 items-center rounded-md bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800"
+          >Opnieuw downloaden</a
+        >
+        <p class="mt-2 text-xs text-slate-600">
+          (Mockup: het voorbeeldbestand bevat de voorstellen van exportbestand 3.)
+        </p>
+      </div>
+
+      <!-- Niets meer over -->
+      <div data-when="niets">
+        <a href="?" class="text-sm text-slate-700 underline-offset-4 hover:underline"
+          >← Exportbestanden</a
+        >
+        <h1 class="mt-3 text-2xl font-semibold tracking-tight">Exportbestand 1</h1>
+        <p class="mt-1 text-sm text-slate-600">
+          Gemaakt op di 05/01/2027 om 09:12 door Sofie Peeters, met V-1040-1.
+        </p>
+        <div class="mt-4 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm">
+          Er zit niets meer in dit bestand: alle voorstellen zijn intussen teruggezet, bevestigd of
+          afgesloten. V-1040-1 is gecrediteerd.
+        </div>
+      </div>
+    </main>
+
+    <dialog
+      id="dlg-make"
+      aria-labelledby="mk-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl m-auto"
+    >
+      <form method="dialog" class="p-6">
+        <h2 id="mk-t" class="text-lg font-semibold">3 voorstellen aanleveren?</h2>
+        <p class="mt-2 text-sm text-slate-700">
+          Ze komen in exportbestand 3 en krijgen de status Aangeleverd. Daarna kan je ze enkel nog
+          bevestigen als gefactureerd of terug naar concept zetten.
+        </p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            value="cancel"
+            autofocus
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            value="ok"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Maken en downloaden
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const state = new URLSearchParams(location.search).get("state") || "standaard";
+      document
+        .querySelectorAll("[data-when]")
+        .forEach((el) => (el.hidden = !el.dataset.when.split(" ").includes(state)));
+      document.getElementById("dlg-make").addEventListener("close", (e) => {
+        if (e.target.returnValue === "ok") location.search = "?state=gemaakt";
+      });
+      if (state === "gemaakt") document.getElementById("made").focus();
+    </script>
+  </body>
+</html>

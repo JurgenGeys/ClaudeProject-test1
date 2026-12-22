@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taken · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Backoffice · B1 Takenoverzicht, met facturatie</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">melding na aanmelden</a>
+        <a href="?state=mislukt" class="underline">run mislukt</a>
+        <a href="?state=afgewerkt" class="underline">tab Afgewerkt (markeren)</a></span
+      >
+      <span class="text-amber-800"
+        >Enkel de melding en de tab Afgewerkt veranderen; de rest van B1 blijft zoals in het
+        basisontwerp.</span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b-taken-facturatie.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex flex-wrap gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b-taken-facturatie.html"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Taken</a
+          >
+          <a
+            href="b-klant-facturatie.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+          <a
+            href="f-te-factureren.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <!-- Melding facturatie (US-66 AC-4) -->
+      <div
+        data-unless="mislukt afgewerkt"
+        class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-4 py-3 text-sm"
+      >
+        <p>
+          <span class="font-medium">Facturatie:</span> 3 voorstellen na te kijken (2 met een
+          probleem) · 1 wacht op bevestiging.
+        </p>
+        <a
+          href="f-te-factureren.html"
+          class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 font-medium text-white hover:bg-slate-800"
+          >Naar Te factureren</a
+        >
+      </div>
+      <div
+        data-when="mislukt"
+        hidden
+        role="alert"
+        class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+      >
+        <p>
+          <span class="font-medium">De dagelijkse facturatie van wo 13/01 is niet gelukt.</span> Er
+          zijn geen nieuwe voorstellen gemaakt.
+        </p>
+        <a
+          href="f-te-factureren.html?state=mislukt"
+          class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 font-medium text-white hover:bg-slate-800"
+          >Bekijken en opnieuw starten</a
+        >
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold tracking-tight">Taken</h1>
+        <div class="flex gap-2">
+          <a
+            href="../taakplanning/b-export.html"
+            class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+            >Exporteren</a
+          >
+          <a
+            href="../taakplanning/b-taak-nieuw.html"
+            class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+            >Nieuwe taak</a
+          >
+        </div>
+      </div>
+      <nav class="mt-4 flex flex-wrap gap-1 text-sm" aria-label="Status">
+        <a href="?" class="rounded-md px-3 py-2 font-medium" id="t-actief">Actief (14)</a>
+        <a href="?state=afgewerkt" class="rounded-md px-3 py-2 font-medium" id="t-afg"
+          >Afgewerkt (4)</a
+        >
+        <a href="../taakplanning/b-taken.html" class="rounded-md px-3 py-2 text-slate-600"
+          >Andere tabs…</a
+        >
+      </nav>
+
+      <!-- Actief (ingekort) -->
+      <div
+        data-unless="afgewerkt"
+        class="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600"
+      >
+        De lijst van de actieve taken is ongewijzigd (zie
+        <a href="../taakplanning/b-taken.html" class="underline underline-offset-4"
+          >B1 in de mockups van de taakplanning</a
+        >).
+      </div>
+
+      <!-- Afgewerkt: US-14 AC-7, AC-8 -->
+      <div data-when="afgewerkt" hidden>
+        <p class="mt-3 text-sm text-slate-600">
+          Afgewerkte taken die nog niet gefactureerd zijn, nieuwste eerst. Taken in een
+          factuurvoorstel worden via dat voorstel gefactureerd en zijn hier niet aan te vinken.
+        </p>
+        <div
+          id="ok"
+          hidden
+          role="status"
+          tabindex="-1"
+          class="mt-3 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+        ></div>
+        <div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-600">
+              <tr>
+                <th class="w-12 px-3 py-2"><span class="sr-only">Selecteer</span></th>
+                <th class="px-3 py-2 font-medium">Nr.</th>
+                <th class="px-3 py-2 font-medium">Afgemeld</th>
+                <th class="px-3 py-2 font-medium">Klant</th>
+                <th class="px-3 py-2 font-medium">Soort</th>
+                <th class="px-3 py-2 font-medium">Technieker</th>
+                <th class="px-3 py-2 font-medium">Uren</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="px-3 py-2">
+                  <label class="flex h-11 w-11 items-center justify-center"
+                    ><input
+                      type="checkbox"
+                      class="sel h-4 w-4"
+                      aria-label="Selecteer taak #1071, Fam. Smets"
+                  /></label>
+                </td>
+                <td class="px-3 py-2">
+                  <a href="b-taak-materialen.html?state=vrij" class="underline underline-offset-4"
+                    >#1071</a
+                  >
+                </td>
+                <td class="px-3 py-2">do 14/01</td>
+                <td class="px-3 py-2">Fam. Smets<br /><span class="text-slate-600">Lille</span></td>
+                <td class="px-3 py-2">Onderhoud</td>
+                <td class="px-3 py-2">Kevin Wouters</td>
+                <td class="px-3 py-2">1u00</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2">
+                  <label class="flex h-11 w-11 items-center justify-center"
+                    ><input
+                      type="checkbox"
+                      aria-disabled="true"
+                      aria-describedby="r-1069"
+                      onclick="return false;"
+                      class="h-4 w-4 opacity-40"
+                      aria-label="Selecteer taak #1069, Fam. Hermans"
+                  /></label>
+                </td>
+                <td class="px-3 py-2">
+                  <a href="b-taak-materialen.html" class="underline underline-offset-4">#1069</a>
+                </td>
+                <td class="px-3 py-2">wo 13/01</td>
+                <td class="px-3 py-2">
+                  Fam. Hermans<br /><span class="text-slate-600">Geel</span>
+                  <p id="r-1069" class="mt-1 text-xs text-slate-700">
+                    Deze taak zit in factuurvoorstel
+                    <a href="f-voorstel.html?nr=1048" class="underline underline-offset-4"
+                      >V-1048</a
+                    >
+                    en wordt via dat voorstel gefactureerd.
+                  </p>
+                </td>
+                <td class="px-3 py-2">Herstelling</td>
+                <td class="px-3 py-2">Jens Maes</td>
+                <td class="px-3 py-2">
+                  0u45 <span class="rounded bg-slate-100 px-1.5 py-0.5 text-xs">gecorrigeerd</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2">
+                  <label class="flex h-11 w-11 items-center justify-center"
+                    ><input
+                      type="checkbox"
+                      aria-disabled="true"
+                      aria-describedby="r-1060"
+                      onclick="return false;"
+                      class="h-4 w-4 opacity-40"
+                      aria-label="Selecteer taak #1060, Fam. Vermeulen"
+                  /></label>
+                </td>
+                <td class="px-3 py-2">#1060</td>
+                <td class="px-3 py-2">ma 04/01</td>
+                <td class="px-3 py-2">
+                  Fam. Vermeulen<br /><span class="text-slate-600">Arendonk</span>
+                  <p id="r-1060" class="mt-1 text-xs text-slate-700">
+                    Deze taak is aangeduid als 'Niet factureren' in voorstel
+                    <a href="f-voorstel.html?nr=1041" class="underline underline-offset-4">V-1041</a
+                    >.
+                  </p>
+                </td>
+                <td class="px-3 py-2">Herstelling</td>
+                <td class="px-3 py-2">Kevin Wouters</td>
+                <td class="px-3 py-2">1u00</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2">
+                  <label class="flex h-11 w-11 items-center justify-center"
+                    ><input
+                      type="checkbox"
+                      class="sel h-4 w-4"
+                      aria-label="Selecteer taak #1052, Frituur De Kempen"
+                  /></label>
+                </td>
+                <td class="px-3 py-2">#1052</td>
+                <td class="px-3 py-2">di 22/12/2026</td>
+                <td class="px-3 py-2">
+                  Frituur De Kempen<br /><span class="text-slate-600">Kasterlee</span>
+                  <p class="mt-1 text-xs text-slate-700">
+                    Afgemeld vóór de startdatum van de facturatie: factureer zoals vroeger.
+                  </p>
+                </td>
+                <td class="px-3 py-2">Nazicht</td>
+                <td class="px-3 py-2">Tom Hendrickx</td>
+                <td class="px-3 py-2">0u30</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div
+          id="bar"
+          hidden
+          class="sticky bottom-0 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg"
+        >
+          <span id="bar-t" class="text-sm font-medium" aria-live="polite"></span>
+          <button
+            type="button"
+            id="mark"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Markeer als gefactureerd
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const state = new URLSearchParams(location.search).get("state") || "standaard";
+      document
+        .querySelectorAll("[data-when]")
+        .forEach((el) => (el.hidden = !el.dataset.when.split(" ").includes(state)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (el.dataset.unless.split(" ").includes(state)) el.hidden = true;
+      });
+      const on = "rounded-md px-3 py-2 font-medium bg-slate-900 text-white";
+      const off = "rounded-md px-3 py-2 font-medium border border-slate-300 bg-white";
+      document.getElementById("t-actief").className = state === "afgewerkt" ? off : on;
+      document.getElementById("t-afg").className = state === "afgewerkt" ? on : off;
+      document
+        .getElementById(state === "afgewerkt" ? "t-afg" : "t-actief")
+        .setAttribute("aria-current", "page");
+      const sels = [...document.querySelectorAll(".sel")];
+      sels.forEach((s) =>
+        s.addEventListener("change", () => {
+          const n = sels.filter((x) => x.checked).length;
+          document.getElementById("bar").hidden = n === 0;
+          document.getElementById("bar-t").textContent =
+            n === 1 ? "1 taak geselecteerd" : n + " taken geselecteerd";
+        }),
+      );
+      document.getElementById("mark").onclick = () => {
+        const n = sels.filter((x) => x.checked).length;
+        sels.filter((x) => x.checked).forEach((x) => x.closest("tr").remove());
+        document.getElementById("bar").hidden = true;
+        const ok = document.getElementById("ok");
+        ok.textContent =
+          (n === 1 ? "1 taak" : n + " taken") +
+          ' gemarkeerd als gefactureerd. Je vindt ze terug onder "Gefactureerd".';
+        ok.hidden = false;
+        ok.focus();
+      };
+    </script>
+  </body>
+</html>
