@@ -62,8 +62,10 @@ duidelijk als voorstel markeert. Het bevat:
   om de huisstijl te beoordelen.
 
 Heeft de klant geen huisstijl: stel een eenvoudige voor (één primaire kleur, neutrale grijzen, systeemlettertype,
-een tekstlogo) en leg ze voor. Een visuele weergave buiten de repository (bv. een artefact in Claude) is optioneel; **de bron van waarheid
-blijft `docs/design/huisstijl.md` in de repository**.
+een tekstlogo) en leg ze voor. De hoofdsessie zet je huisstijl om in een **Claude Design System**-artefact; dat is wat
+Jurgen en de klant beoordelen (zie `CLAUDE.md`, Huisstijl en prototype in Claude Design). **De bron van waarheid voor
+de code blijft `docs/design/huisstijl.md`**; geef daarom elke token met naam, waarde en gebruik, zodat de omzetting
+één op één kan.
 
 Stop na deze fase en laat Jurgen (en de klant) de huisstijl goedkeuren voor je de schermen ontwerpt.
 
@@ -103,8 +105,10 @@ Alle schermen volgen de goedgekeurde huisstijl; kleuren komen uit de tokens, nie
 
 ### Het prototype delen met de klant
 
-Jij publiceert niets: een subsessie kan dat niet. De **hoofdsessie (Claude)** publiceert de mockups uit
-`docs/design/screens/<onderwerp>/` als **privé-artefact** en geeft Jurgen de link. Jurgen beslist of hij die met de klant
+Jij publiceert niets: een subsessie kan dat niet. Je HTML-schetsen zijn de werkspecificatie. De **hoofdsessie
+(Claude)** bouwt op basis daarvan het **klantprototype in een Claude Design-canvas** (gsm-schermen 390 × 844, webschermen
+als volledige pagina's, verbonden tot een klikbare flow, in het Design System van de klant) en geeft Jurgen de link.
+Beschrijf daarom in je ontwerp per flow welke schermen in welke volgorde komen en wat elke klik doet. Jurgen beslist of hij die met de klant
 deelt. Feedback van de klant wordt telkens een issue met het label `klantvraag`; het ontwerp is pas goedgekeurd als die
 issues beantwoord zijn. Geen publieke hosting (geen GitHub Pages) zonder beslissing van Jurgen. Vermeld in je
 eindrapport welke mockups de hoofdsessie moet publiceren, en welke vragen je aan de klant zou willen stellen.

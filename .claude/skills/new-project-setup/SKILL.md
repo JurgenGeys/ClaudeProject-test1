@@ -35,6 +35,9 @@ README en meld je het verschil.
 De designer maakt na de goedgekeurde analyse een klein designsysteem (`docs/design/huisstijl.md`, volgens
 `docs/quality/templates/huisstijl.md`). Het sjabloon start met de **Elmija-basisstijl** zodra die bestaat;
 tot dan is het huidige standaard shadcn-thema (zwart en grijs) het vertrekpunt. De klant past dat aan met zijn eigen huisstijl.
+De hoofdsessie zet de huisstijl om in een Claude Design System-artefact "Huisstijl <klant>"; Jurgen en de klant keuren ze
+daarin goed. Elk schermontwerp komt daarna als klikbaar prototype in een Claude Design-canvas in dat Design System
+(zie `CLAUDE.md`, Huisstijl en prototype in Claude Design).
 
 - [ ] **Aan te leveren door Jurgen en de klant** (issue met label `actie: Jurgen`, en `klantvraag` voor wat
       de klant moet leveren): logo in vectorformaat (SVG), kleuren (kleurcodes), lettertype (en of de
