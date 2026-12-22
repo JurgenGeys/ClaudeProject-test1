@@ -87,18 +87,18 @@ export const SET_PASSWORD_INVITE_PATH = `${SET_PASSWORD_PATH}?mode=${SET_PASSWOR
 export const SET_PASSWORD_RESET_PATH = `${SET_PASSWORD_PATH}?mode=${SET_PASSWORD_MODE_RESET}`;
 
 /**
+ * The offline shell (ADR-0013). Public: it is static, holds no data, and the service worker has to
+ * be able to show it after signing out.
+ */
+export const OFFLINE_PATH = "/offline";
+
+/**
  * Pages that work without a session. `/auth/clear-session` must be reachable without one:
  * it is where stale session cookies are removed. `/auth/confirm` is where the link in the
  * invitation mail arrives (the visitor has no session yet) and `/set-password` shows the
  * "link is no longer valid" message to visitors without one; the page decides for itself
  * what a visitor may see. `/forgot-password` is where somebody who cannot sign in asks for a link.
  */
-/**
- * The offline shell (ADR-0013). Public: it is static, holds no data, and the service worker has to
- * be able to show it after signing out.
- */
-export const OFFLINE_PATH = "/offline";
-
 const PUBLIC_PATHS = [
   LOGIN_PATH,
   FORGOT_PASSWORD_PATH,
