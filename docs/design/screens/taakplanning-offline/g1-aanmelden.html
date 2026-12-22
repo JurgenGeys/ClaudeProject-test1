@@ -24,7 +24,8 @@
         <a href="?state=verlopen" class="underline">sessie verlopen</a>
         <a href="?state=uitgeschakeld" class="underline">account uitgeschakeld</a>
         <a href="?state=offline" class="underline">geen verbinding (app op beginscherm)</a>
-        <a href="?state=afronden" class="underline">uitloggen afronden</a>
+        <a href="?state=afronden" class="underline">opruimstap bezig</a>
+        <a href="t5-niet-doorgestuurd.html" class="underline">opruimstap met wachtrij (T5)</a>
       </span>
     </div>
 
@@ -35,15 +36,17 @@
           Aanmelden
         </h1>
 
-        <!-- Uitloggen afronden (/auth/finish-sign-out): kort zichtbaar na offline uitloggen, bij de eerste verbinding -->
+        <!-- Opruimstap (LocalDataGuard): kort zichtbaar terwijl G1 nagaat of er nog gegevens van een vorig account staan.
+             Het afronden van een offline uitloggen (/auth/finish-sign-out) is een route handler zonder scherm. -->
         <div
           data-when="afronden"
           hidden
+          role="status"
           class="mt-6 rounded-lg border border-slate-200 bg-white p-6 text-center"
         >
-          <h1 class="text-xl font-semibold">Uitloggen afronden…</h1>
+          <p class="text-base font-semibold">Even geduld…</p>
           <p class="mt-2 text-sm text-slate-600">
-            Je logde uit zonder verbinding. We beëindigen nu ook je aanmelding bij de server.
+            We kijken of er nog gegevens van een vorige aanmelding op deze gsm staan.
           </p>
           <a href="?" class="mt-4 inline-block text-sm underline underline-offset-4"
             >(mockup: verder naar aanmelden)</a

@@ -1,5 +1,14 @@
 # Ontwerp: Taakplanning
 
+|                  |                                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Onderwerp**    | taakplanning                                                                                                                                                                                                                                                                                                                    |
+| **Status**       | Versie 2: beslissingen van Jurgen van 24/11/2026 (K2–K5, K7) verwerkt; ter goedkeuring door Jurgen. BT-06b: keuzes bij de herstelsessie toegevoegd (hoofdstuk 5 en 6). BT-08: B2 en `createTask` zoals gebouwd (hoofdstuk 3 en 6). **Uitbreiding 14/12/2026: aanmeldpogingen beperken (ADR-0005, issue #106), ter goedkeuring** |
+| **Gebaseerd op** | `docs/analysis/taakplanning.md` versie 2, met aannames A12 tot A22                                                                                                                                                                                                                                                              |
+| **Stack**        | `docs/tech-stack.md`, ADR-0001 (TypeScript + Next.js), ADR-0002 (Supabase + Drizzle)                                                                                                                                                                                                                                            |
+| **Mockups**      | `docs/design/screens/taakplanning/index.html`                                                                                                                                                                                                                                                                                   |
+| **Datum**        | 25/11/2026 (versie 2: 24/11/2026; versie 1: 23/11/2026)                                                                                                                                                                                                                                                                         |
+
 **Epics**
 
 | Epic                                                                | Wijziging                         | Analyse                                                        | Mockups                                                                 | Bouwen                                                               |
@@ -13,16 +22,7 @@ ontwerpbestand met een eigen wijzigingslog; hier staat enkel wat aan de bestaand
 
 | Versie      | Datum      | Issue | Samenvatting                                                                                                                                                                                                              |
 | ----------- | ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| offline 3.6 | 22/12/2026 | #250  | Ontwerp van de offline-epic in [taakplanning-offline.md](taakplanning-offline.md). Hier enkel verwijzingen (Gepland #250) bij T1, T2, T3, G1, B1, B3, B4, het datamodel en V17. De bestaande mockups zijn niet aangepast. |
-
-|                  |                                                                                                                                                                                                                                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Onderwerp**    | taakplanning                                                                                                                                                                                                                                                                                                                    |
-| **Status**       | Versie 2: beslissingen van Jurgen van 24/11/2026 (K2–K5, K7) verwerkt; ter goedkeuring door Jurgen. BT-06b: keuzes bij de herstelsessie toegevoegd (hoofdstuk 5 en 6). BT-08: B2 en `createTask` zoals gebouwd (hoofdstuk 3 en 6). **Uitbreiding 14/12/2026: aanmeldpogingen beperken (ADR-0005, issue #106), ter goedkeuring** |
-| **Gebaseerd op** | `docs/analysis/taakplanning.md` versie 2, met aannames A12 tot A22                                                                                                                                                                                                                                                              |
-| **Stack**        | `docs/tech-stack.md`, ADR-0001 (TypeScript + Next.js), ADR-0002 (Supabase + Drizzle)                                                                                                                                                                                                                                            |
-| **Mockups**      | `docs/design/screens/taakplanning/index.html`                                                                                                                                                                                                                                                                                   |
-| **Datum**        | 25/11/2026 (versie 2: 24/11/2026; versie 1: 23/11/2026)                                                                                                                                                                                                                                                                         |
+| offline 3.6 | 21/12/2026 | #250  | Ontwerp van de offline-epic in [taakplanning-offline.md](taakplanning-offline.md). Hier enkel verwijzingen (Gepland #250) bij T1, T2, T3, G1, B1, B3, B4, het datamodel en V17. De bestaande mockups zijn niet aangepast. |
 
 > **Kort.** Twee kleine toepassingen in één: een **gsm-scherm voor de technieker** (mijn taken,
 > oppikken, afmelden) en een **laptopscherm voor de backoffice** (taken inplannen en opvolgen,
@@ -161,7 +161,7 @@ Algemene regels voor alle schermen:
   - Te veel pogingen (eigen teller volgens ADR-0005 of rate limit van Supabase Auth): "Te veel pogingen. Probeer het over enkele minuten opnieuw." Voor elk e-mailadres dezelfde tekst, plaats en stijl, ook voor een onbestaand adres. Zie "Aanmeldpogingen beperken (ADR-0005)" hieronder.
 - **Lege toestand**: n.v.t.
 - **Rechten**: iedereen; aangemelde gebruikers worden doorgestuurd naar hun startscherm.
-- **Offline-epic (Gepland #250)**: nieuwe melding na uitloggen ("Je bent uitgelogd. Er staan geen taken of klantgegevens meer op deze gsm.") en een toestand zonder verbinding in de app op het beginscherm. Zie [taakplanning-offline.md](taakplanning-offline.md), 5.9.
+- **Offline-epic (Gepland #250)**: nieuwe melding na uitloggen ("Je bent uitgelogd. Er staan geen taken of klantgegevens meer op deze gsm.") een toestand zonder verbinding in de app op het beginscherm, en een opruimstap die bij `reason=expired`, `reason=disabled` en zonder sessie eerst de niet-doorgestuurde handelingen toont (T5) en daarna de gsm wist. Zie [taakplanning-offline.md](taakplanning-offline.md), 5.9.
 
 ### G2 Wachtwoord instellen
 

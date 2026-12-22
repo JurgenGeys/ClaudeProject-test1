@@ -6,9 +6,8 @@
 - **Issues**: #250 (epic offline, bouwen), #238 (klantvragen offline); raakt ADR-0002, ADR-0007, ADR-0008, ADR-0009
 - **Ontwerp**: [`docs/design/taakplanning-offline.md`](../design/taakplanning-offline.md), hoofdstuk 8
 - **Vooronderzoek**: [`docs/research/2026-12-21-offline-onderzoek.md`](../research/2026-12-21-offline-onderzoek.md)
-- **Nummer**: 0013. Gecontroleerd op 22/12/2026: op deze branch bestaan 0001 tot 0011; 0012 is niet aanwezig en wordt
-  vermoedelijk door een andere lopende wijziging gebruikt. Botst 0013 bij het samenvoegen, dan mag dit document hernummerd
-  worden (enkel de titel en de verwijzingen).
+- **Nummer**: 0013. ADR-0012 is voorbehouden voor de kalender-epic (bevestigd door de coördinator in de review van PR #258);
+  dit nummer blijft.
 
 ## Samenvatting voor Jurgen
 
@@ -64,6 +63,10 @@ een sync-engine (PowerSync, ElectricSQL en dergelijke zijn te zwaar en breken `c
 6. **CSP C2**: `worker-src 'self'` en `manifest-src 'self'` expliciet in de pagina-CSP; `sw.js` krijgt een eigen CSP
    `default-src 'self'; script-src 'self'; connect-src 'self'` en `Cache-Control: no-cache`.
 7. **Uitzonderingen**, telkens afgebakend (zie "Uitzonderingen op eerdere beslissingen").
+8. **Typecheck van `sw.js`** met een aparte `tsconfig.sw.json` (`checkJs`, `lib: webworker`); `pnpm typecheck` draait beide
+   configuraties. Geen `sw.ts` met een eigen buildstap.
+9. **Uitloggen** met een markeercookie dat de proxy controleert, zodat het uitloggen ook zonder service worker en zonder verbinding
+   op het moment zelf afgerond wordt (zie de uitzondering op ADR-0008).
 
 ## Opties
 
@@ -141,6 +144,15 @@ soort, wel in tijd (de gegevens staan er ook na het sluiten). Mitigaties blijven
   `src/lib/auth/session-age.ts` en in de snapshot meegegeven; de gsm kent de duur niet en kan ze niet verlengen. Elke handeling en
   elke snapshot gaan bij de server nog altijd door `getAuthState`. De gsm-controle kan enkel strenger zijn, nooit soepeler.
 - **Restrisico**: wie de klok van zijn gsm terugzet, kan offline langer lezen (KO-3); de server aanvaardt zulke handelingen nooit.
+- **Uitloggen zonder verbinding** (review #258). Het sessiekoekje is HttpOnly; de app kan het offline niet wissen. De app zet
+  daarom **vóór elk wissen** een niet-HttpOnly markeercookie `__Host-sign_out_pending=1` (`Secure`, `Path=/`, `SameSite=Strict`).
+  `src/proxy.ts` controleert dat cookie bij elk verzoek en stuurt dan door naar de route handler `/auth/finish-sign-out`, die
+  de sessie beëindigt zoals `/auth/session-expired` (`endLocalSession`) en de koekjes wist. De proxy roept daarbij Auth niet aan
+  en leest de database niet: hij stuurt enkel door, zoals ADR-0008 vraagt. Dat werkt ook zonder service worker. De route doet
+  niets zonder markeercookie, en een andere site kan dat cookie niet zetten (`__Host-`), dus geen logout-CSRF.
+- **Verlopen of uitgeschakeld**: `/auth/session-expired` en `/auth/inactive` sturen naar `/login?reason=…`. Op G1 draait een
+  opruimstap (Client Component) die eerst de wachtrij toont (T5) en daarna alles wist. Er komt geen `Clear-Site-Data`, omdat dat
+  de wachtrij zou wissen vóór de technieker ze zag (KO-7).
 
 ### Op ADR-0007 (auditlogboek, "de app levert geen tijdstip aan")
 
@@ -177,7 +189,15 @@ soort, wel in tijd (de gegevens staan er ook na het sluiten). Mitigaties blijven
     privacydocumentatie (#88) en de risicoanalyse van de klant.
   - Uitschakelen en wissen werken pas bij het volgende contact; een gsm die nooit meer verbinding maakt, wordt niet gewist (enkel
     de 7 dagen en de versleuteling beperken dat).
-  - Offline uitloggen beëindigt de sessie bij de server pas bij de eerste verbinding ("uitloggen afronden").
+  - Offline uitloggen beëindigt de sessie bij de server pas bij het eerste verzoek met verbinding. Tot dan staat het HttpOnly
+    sessiekoekje nog op de gsm. De server toont niets van het vorige account zolang het markeercookie `__Host-sign_out_pending`
+    staat, ook als de service worker uitgeschreven of gewist is: de proxy stuurt elk verzoek eerst naar `/auth/finish-sign-out`.
+    **Restrisico**: wie het toestel in handen heeft en het markeercookie met de hand verwijdert (ontwikkelaarstools; in een app op
+    het beginscherm nauwelijks mogelijk), kan bij de eerste verbinding verder met de oude sessie, hoogstens tot de 7 dagen van
+    ADR-0008 om zijn. Dat vraagt opzet en is niet erger dan vergeten uit te loggen (A51, aanvaard restrisico). Laat de browser het
+    cookie niet toe, dan bewaart hij ook het sessiekoekje niet.
+  - T5 kan "mogelijk niet doorgestuurd" tonen voor een handeling die wel verwerkt is (het antwoord ging verloren en daarna verliep
+    de sessie); de technieker krijgt de raad het bij kantoor na te vragen.
   - iPhone: enkel vanaf het beginscherm, en enkel doorsturen terwijl de app open is; niet automatisch te testen (manuele checklist).
   - Twee extra tabellen, twee routes, nieuwe statusovergangen voor "uren overnemen" (ontwerp K-O1).
 - **Wat agents hierdoor wel en niet mogen doen** (na aanvaarding):
