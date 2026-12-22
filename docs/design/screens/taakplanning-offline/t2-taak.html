@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taak, offline · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Technieker · T2 Taak (offline)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant:
+        <a href="?" class="underline">toegewezen (oppikken offline)</a>
+        <a href="?state=opgepikt-wacht" class="underline">opgepikt, nog niet doorgestuurd</a>
+        <a href="?state=afgemeld-wacht" class="underline">afgemeld, nog niet doorgestuurd</a>
+        <a href="?state=niet-aanvaard" class="underline">afmelding niet aanvaard</a>
+        <a href="?state=oppikking-geweigerd" class="underline">oppikking niet aanvaard</a>
+        <a href="?state=niet-bewaard" class="underline">taak niet bewaard</a>
+      </span>
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
+        <a
+          href="t1-mijn-taken.html?state=wachtrij"
+          class="text-sm font-medium underline-offset-4 hover:underline"
+          >← Mijn taken</a
+        >
+        <span class="text-sm text-slate-600">Kevin Wouters</span>
+      </div>
+    </header>
+
+    <div role="status" aria-live="polite" class="max-w-md mx-auto px-4">
+      <div
+        class="mt-3 flex items-start gap-3 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+      >
+        <span
+          aria-hidden="true"
+          class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-slate-500"
+        ></span>
+        <p><span class="font-semibold">Offline</span> · bijgewerkt vandaag om 07:45</p>
+      </div>
+      <a
+        href="t4-doorsturen.html"
+        data-when="opgepikt-wacht afgemeld-wacht"
+        hidden
+        class="mt-2 flex items-center justify-between gap-3 rounded-md border border-amber-300 bg-white px-4 py-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+      >
+        <span class="font-semibold text-amber-900">2 nog niet doorgestuurd</span>
+        <span class="shrink-0 font-medium underline underline-offset-4">Bekijk</span>
+      </a>
+    </div>
+
+    <!-- Taak niet bewaard (US-40 AC-4) -->
+    <main data-when="niet-bewaard" hidden class="max-w-md mx-auto px-4 pb-10">
+      <div
+        class="mt-8 rounded-lg border border-slate-300 bg-white px-6 py-8 text-center"
+        tabindex="-1"
+      >
+        <h1 class="text-lg font-semibold">Deze taak is niet beschikbaar zonder verbinding.</h1>
+        <p class="mt-2 text-sm text-slate-600">
+          Op deze gsm staan enkel je taken van vandaag en je opgepikte taken. Probeer opnieuw als je
+          weer bereik hebt.
+        </p>
+        <a
+          href="t1-mijn-taken.html"
+          class="mt-5 inline-flex h-11 items-center rounded-md bg-slate-900 px-5 text-sm font-semibold text-white"
+          >Terug naar mijn taken</a
+        >
+      </div>
+    </main>
+
+    <main data-unless="niet-bewaard" class="max-w-md mx-auto px-4 pb-36">
+      <!-- Afmelding niet aanvaard (US-44 AC-4, US-46 AC-6) -->
+      <div
+        data-when="niet-aanvaard"
+        hidden
+        tabindex="-1"
+        class="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950"
+      >
+        <p class="font-semibold">Je afmelding is niet aanvaard.</p>
+        <p class="mt-1">
+          Deze taak is niet meer aan jou toegewezen. Kantoor ziet je uren en notities en beslist.
+          Bel kantoor:
+          <a href="tel:+3214000000" class="font-medium underline">014 00 00 00</a>.
+        </p>
+        <div class="mt-3 rounded border border-red-200 bg-white px-3 py-2 text-slate-900">
+          <p class="font-medium">Jouw afmelding</p>
+          <p>1u15 · ma 23/11 om 11:47 op deze gsm</p>
+          <p class="text-slate-700">
+            Notitie: Ventilator verdamper vervangen, koelcel weer op 3 °C.
+          </p>
+        </div>
+      </div>
+
+      <!-- Oppikking niet aanvaard (US-45 AC-4, US-46 AC-5) -->
+      <div
+        data-when="oppikking-geweigerd"
+        hidden
+        tabindex="-1"
+        class="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950"
+      >
+        <p class="font-semibold">Je oppikking is niet aanvaard.</p>
+        <p class="mt-1">Deze taak is geannuleerd door kantoor. Je hoeft niets meer te doen.</p>
+        <p class="mt-1">
+          Bel kantoor als dit niet klopt:
+          <a href="tel:+3214000000" class="font-medium underline">014 00 00 00</a>.
+        </p>
+      </div>
+
+      <div
+        data-when="opgepikt-wacht"
+        hidden
+        class="mt-4 rounded-md border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+      >
+        <p class="font-semibold">Opgepikt om 08:12 op deze gsm · nog niet doorgestuurd</p>
+        <p>Kantoor ziet dit pas als je weer verbinding hebt. Meld af als je klaar bent.</p>
+      </div>
+
+      <div
+        data-when="afgemeld-wacht"
+        hidden
+        class="mt-4 rounded-md border-2 border-green-500 bg-white px-4 py-3 text-sm"
+      >
+        <p class="font-semibold text-green-900">
+          Afgemeld om 11:47 op deze gsm · nog niet doorgestuurd
+        </p>
+        <p class="mt-1">1u15 gewerkt</p>
+        <p class="text-slate-700">Notitie: Ventilator verdamper vervangen, koelcel weer op 3 °C.</p>
+        <p class="mt-1 text-slate-600">
+          Wijzigen kan niet meer. Kantoor krijgt dit zodra je verbinding hebt.
+        </p>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center gap-2">
+        <span
+          data-when="standaard oppikking-geweigerd"
+          hidden
+          class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
+          >Toegewezen</span
+        >
+        <span
+          data-when="opgepikt-wacht afgemeld-wacht"
+          hidden
+          class="rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 text-xs font-medium"
+          >Opgepikt</span
+        >
+        <span
+          data-when="niet-aanvaard"
+          hidden
+          class="rounded-full bg-red-100 text-red-800 px-2.5 py-0.5 text-xs font-medium"
+          >Niet aanvaard</span
+        >
+        <span class="text-sm text-slate-600" data-when="standaard oppikking-geweigerd" hidden
+          >Taak #1043</span
+        >
+        <span class="text-sm text-slate-600" data-unless="standaard oppikking-geweigerd"
+          >Taak #1048</span
+        >
+      </div>
+      <h1
+        class="mt-2 text-2xl font-semibold tracking-tight"
+        data-when="standaard oppikking-geweigerd"
+        hidden
+      >
+        Fam. Van Dyck
+      </h1>
+      <h1
+        class="mt-2 text-2xl font-semibold tracking-tight"
+        data-unless="standaard oppikking-geweigerd"
+      >
+        Brasserie De Kroon
+      </h1>
+      <p
+        class="mt-1 text-base font-medium text-slate-800"
+        data-when="standaard oppikking-geweigerd"
+        hidden
+      >
+        Nazicht
+      </p>
+      <p
+        class="mt-1 text-base font-medium text-slate-800"
+        data-unless="standaard oppikking-geweigerd"
+      >
+        Herstelling
+      </p>
+      <p class="mt-1 text-lg">
+        Vandaag, ma 23/11 om
+        <strong data-when="standaard oppikking-geweigerd" hidden>13:30</strong
+        ><strong data-unless="standaard oppikking-geweigerd">10:30</strong>
+      </p>
+      <p class="text-sm text-slate-600">Geschatte duur: 1u00</p>
+
+      <section class="mt-5 rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="h-loc">
+        <h2 id="h-loc" class="text-sm font-semibold text-slate-500">Locatie</h2>
+        <a
+          href="https://www.google.com/maps/search/?api=1&amp;query=Markt+7%2C+2460+Kasterlee"
+          class="mt-1 flex items-center justify-between gap-3 rounded-md py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+        >
+          <span class="text-base" data-when="standaard oppikking-geweigerd" hidden
+            >Lierseweg 112<br />2200 Herentals</span
+          >
+          <span class="text-base" data-unless="standaard oppikking-geweigerd"
+            >Markt 7<br />2460 Kasterlee</span
+          >
+          <span
+            class="shrink-0 inline-flex h-10 items-center rounded-md border border-slate-300 px-3 text-sm font-medium"
+            >Open in kaarten</span
+          >
+        </a>
+        <p class="mt-1 text-xs text-slate-600">
+          Of de kaarten-app zonder internet werkt, hangt af van die app.
+        </p>
+      </section>
+
+      <section
+        class="mt-3 rounded-lg border border-slate-200 bg-white p-4"
+        aria-labelledby="h-klant"
+      >
+        <h2 id="h-klant" class="text-sm font-semibold text-slate-500">Klant</h2>
+        <a
+          href="tel:+3214556677"
+          class="mt-2 flex items-center justify-between gap-3 rounded-md py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+        >
+          <span>014 55 66 77</span>
+          <span
+            class="shrink-0 inline-flex h-10 items-center rounded-md border border-slate-300 px-3 text-sm font-medium"
+            >Bellen</span
+          >
+        </a>
+        <p class="mt-2 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+          <span class="font-medium">Opmerking:</span> Sleutel bij de buren op nr. 114 als niemand
+          thuis is.
+        </p>
+      </section>
+
+      <section
+        class="mt-3 rounded-lg border border-slate-200 bg-white p-4"
+        aria-labelledby="h-instr"
+      >
+        <h2 id="h-instr" class="text-sm font-semibold text-slate-500">Instructies</h2>
+        <p class="mt-1 text-base leading-relaxed" data-when="standaard oppikking-geweigerd" hidden>
+          Nazicht airco slaapkamer: maakt lawaai bij opstarten. Ventilator binnenunit nakijken.
+        </p>
+        <p class="mt-1 text-base leading-relaxed" data-unless="standaard oppikking-geweigerd">
+          Koelcel keuken bereikt temperatuur niet. Verdamper en ventilator nakijken, koelmiddel
+          meten.
+        </p>
+      </section>
+    </main>
+
+    <!-- Vaste knop onderaan -->
+    <div
+      data-when="standaard opgepikt-wacht"
+      hidden
+      class="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 backdrop-blur"
+    >
+      <div class="max-w-md mx-auto px-4 py-3">
+        <button
+          type="button"
+          data-when="standaard"
+          hidden
+          onclick="document.getElementById('dlg').showModal()"
+          class="flex w-full h-12 items-center justify-center rounded-md bg-slate-900 text-base font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
+        >
+          Oppikken
+        </button>
+        <a
+          href="t3-afmelden.html"
+          data-when="opgepikt-wacht"
+          hidden
+          class="flex w-full h-12 items-center justify-center rounded-md bg-slate-900 text-base font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
+          >Afmelden</a
+        >
+        <p class="mt-1 text-center text-xs text-slate-600">Werkt ook zonder verbinding.</p>
+      </div>
+    </div>
+
+    <dialog
+      id="dlg"
+      aria-labelledby="dlg-title"
+      class="w-[calc(100%-2rem)] max-w-sm rounded-lg border border-slate-200 p-0 shadow-xl"
+    >
+      <div class="p-5">
+        <h2 id="dlg-title" class="text-lg font-semibold">Taak oppikken?</h2>
+        <p class="mt-2 text-sm text-slate-700">
+          Je hebt geen verbinding. Je oppikking wordt op deze gsm bewaard en doorgestuurd zodra er
+          verbinding is. Tot dan ziet kantoor de taak nog als Toegewezen.
+        </p>
+        <p class="mt-2 text-sm text-slate-700">Je kan dit niet zelf ongedaan maken.</p>
+        <div class="mt-5 grid gap-2">
+          <a
+            href="?state=opgepikt-wacht"
+            class="flex h-12 items-center justify-center rounded-md bg-slate-900 text-base font-semibold text-white"
+            >Ja, ik vertrek</a
+          >
+          <button
+            type="button"
+            autofocus
+            onclick="document.getElementById('dlg').close()"
+            class="h-12 rounded-md border border-slate-300 bg-white text-base font-medium"
+          >
+            Annuleren
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <script>
+      const raw = new URLSearchParams(location.search).get("state") || "standaard";
+      const states = raw.split(/[ +]/).filter(Boolean);
+      const has = (list) => list.split(" ").some((s) => states.includes(s));
+      document.querySelectorAll("[data-when]").forEach((el) => (el.hidden = !has(el.dataset.when)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (has(el.dataset.unless)) el.hidden = true;
+      });
+    </script>
+  </body>
+</html>

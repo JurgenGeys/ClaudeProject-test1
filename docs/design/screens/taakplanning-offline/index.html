@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Schermontwerpen Offline werken · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <main class="max-w-5xl mx-auto px-4 py-10">
+      <p
+        class="text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 inline-block"
+      >
+        Mockups: klikbaar ontwerp, geen werkende toepassing. Gegevens zijn verzonnen.
+      </p>
+      <h1 class="mt-4 text-3xl font-semibold tracking-tight">
+        Offline raadplegen, oppikken en afmelden
+      </h1>
+      <p class="mt-2 text-slate-600 max-w-2xl">
+        Wijziging 2 van de taakplanning voor FrisAir Koeltechniek. De technieker kan zijn taken van
+        vandaag bekijken, oppikken en afmelden zonder verbinding (bv. in een betonnen gebouw). De
+        gsm stuurt alles door zodra er weer verbinding is; de server beslist, en kantoor ziet wat
+        niet aanvaard werd.
+      </p>
+
+      <section class="mt-8 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 class="text-lg font-semibold">Zo klik je door de hoofdstroom</h2>
+        <ol class="mt-3 list-decimal pl-5 space-y-1 text-slate-700 text-sm">
+          <li>
+            Technieker zonder verbinding:
+            <a class="underline underline-offset-4" href="t1-mijn-taken.html">Mijn taken offline</a>
+            → <a class="underline underline-offset-4" href="t2-taak.html">Fam. Van Dyck</a> →
+            Oppikken →
+            <a class="underline underline-offset-4" href="t3-afmelden.html">Afmelden</a> →
+            <a class="underline underline-offset-4" href="t1-mijn-taken.html?state=wachtrij"
+              >2 nog niet doorgestuurd</a
+            >.
+          </li>
+          <li>
+            Verbinding terug:
+            <a class="underline underline-offset-4" href="t4-doorsturen.html?state=online"
+              >Doorsturen</a
+            >
+            →
+            <a class="underline underline-offset-4" href="t4-doorsturen.html?state=resultaat"
+              >doorgestuurd en niet aanvaard</a
+            >.
+          </li>
+          <li>
+            Kantoor:
+            <a class="underline underline-offset-4" href="b1-taken.html"
+              >Takenoverzicht met de balk</a
+            >
+            → <a class="underline underline-offset-4" href="b3-taak.html">geweigerde afmelding</a> →
+            Uren overnemen of Afwijzen.
+          </li>
+        </ol>
+        <p class="mt-3 text-sm text-slate-600">
+          Bovenaan elk scherm staat een gele mockupbalk. Daarmee schakel je tussen varianten
+          (offline, oude gegevens, wachtrij, niet aanvaard, iPhone, …). Online zien de schermen
+          eruit zoals in de
+          <a class="underline underline-offset-4" href="../taakplanning/index.html"
+            >bestaande mockups</a
+          >.
+        </p>
+      </section>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-2">
+        <section class="rounded-lg border border-slate-200 bg-white p-5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-lg font-semibold">Technieker</h2>
+            <span class="rounded-full bg-blue-100 text-blue-800 px-2 py-0.5 text-xs font-medium"
+              >Gsm</span
+            >
+          </div>
+          <p class="mt-1 text-sm text-slate-600">Bekijk deze schermen best op gsm-breedte.</p>
+          <ul class="mt-4 space-y-3 text-sm">
+            <li>
+              <a class="font-medium underline underline-offset-4" href="t1-mijn-taken.html"
+                >T1 Mijn taken: offline</a
+              ><br />
+              <span class="text-slate-600"
+                >Ook:
+                <a class="underline" href="t1-mijn-taken.html?state=oud">gegevens van gisteren</a>,
+                <a class="underline" href="t1-mijn-taken.html?state=wachtrij">wachtrij</a>,
+                <a class="underline" href="t1-mijn-taken.html?state=niet-aanvaard">niet aanvaard</a
+                >,
+                <a class="underline" href="t1-mijn-taken.html?state=verloopt">aanmelding verloopt</a
+                >,
+                <a class="underline" href="t1-mijn-taken.html?state=alles">alles doorgestuurd</a>,
+                <a class="underline" href="t1-mijn-taken.html?state=leeg"
+                  >nog niets bewaard</a
+                ></span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="t2-taak.html"
+                >T2 Taak: offline oppikken</a
+              ><br />
+              <span class="text-slate-600"
+                >Ook:
+                <a class="underline" href="t2-taak.html?state=niet-aanvaard"
+                  >afmelding niet aanvaard</a
+                >,
+                <a class="underline" href="t2-taak.html?state=oppikking-geweigerd"
+                  >oppikking niet aanvaard</a
+                >,
+                <a class="underline" href="t2-taak.html?state=niet-bewaard">niet bewaard</a></span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="t3-afmelden.html"
+                >T3 Afmelden: offline</a
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="t4-doorsturen.html"
+                >T4 Doorsturen</a
+              >
+              <span
+                class="ml-1 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-medium"
+                >nieuw</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="t5-niet-doorgestuurd.html"
+                >T5 Niet doorgestuurd</a
+              >
+              <span
+                class="ml-1 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-medium"
+                >nieuw</span
+              ><br />
+              <span class="text-slate-600"
+                >Na een verlopen aanmelding of een uitgeschakeld account</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="t6-beginscherm.html"
+                >T6 Op het beginscherm zetten</a
+              >
+              <span
+                class="ml-1 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-medium"
+                >nieuw</span
+              ><br />
+              <span class="text-slate-600"
+                >iPhone (verplicht) en
+                <a class="underline" href="t6-beginscherm.html?state=android">Android</a>
+                (aanbevolen); banner in
+                <a class="underline" href="t1-mijn-taken.html?state=iphone">Safari</a></span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="t-uitloggen.html"
+                >Uitloggen met niet-doorgestuurde handelingen</a
+              >
+              <span
+                class="ml-1 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-medium"
+                >nieuw</span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="g1-aanmelden.html"
+                >G1 Aanmelden: na uitloggen</a
+              ><br />
+              <span class="text-slate-600"
+                >Ook: <a class="underline" href="g1-aanmelden.html?state=verlopen">verlopen</a>,
+                <a class="underline" href="g1-aanmelden.html?state=uitgeschakeld">uitgeschakeld</a>,
+                <a class="underline" href="g1-aanmelden.html?state=offline"
+                  >geen verbinding</a
+                ></span
+              >
+            </li>
+          </ul>
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-lg font-semibold">Kantoor</h2>
+            <span class="rounded-full bg-violet-100 text-violet-800 px-2 py-0.5 text-xs font-medium"
+              >Laptop</span
+            >
+          </div>
+          <p class="mt-1 text-sm text-slate-600">Kantoor werkt altijd met verbinding.</p>
+          <ul class="mt-4 space-y-3 text-sm">
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b1-taken.html"
+                >B1 Takenoverzicht: geweigerde afmeldingen</a
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b3-taak.html"
+                >B3 Taak: offline afmelding niet aanvaard</a
+              ><br />
+              <span class="text-slate-600"
+                >Ook:
+                <a class="underline" href="b3-taak.html?state=geannuleerd">geannuleerde taak</a>,
+                <a class="underline" href="b3-taak.html?state=opgepikt-collega"
+                  >overnemen niet mogelijk</a
+                >, <a class="underline" href="b3-taak.html?state=overgenomen">na overnemen</a>,
+                <a class="underline" href="b3-taak.html?state=afgewezen">na afwijzen</a>,
+                <a class="underline" href="b3-taak.html?state=offline-aanvaard"
+                  >offline afgemeld en aanvaard</a
+                ></span
+              >
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="mt-8 rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-700">
+        <h2 class="text-lg font-semibold text-slate-900">Ter goedkeuring</h2>
+        <p class="mt-2">
+          Het volledige ontwerp staat in
+          <code class="rounded bg-slate-100 px-1">docs/design/taakplanning-offline.md</code>; de
+          technische keuzes in
+          <code class="rounded bg-slate-100 px-1"
+            >docs/adr/0013-offline-opslag-en-synchronisatie.md</code
+          >. Huisstijl: het standaardthema, tot de huisstijl (#227) goedgekeurd is.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

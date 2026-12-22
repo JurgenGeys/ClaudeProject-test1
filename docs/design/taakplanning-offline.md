@@ -1,0 +1,1075 @@
+# Ontwerp epic: Offline raadplegen, oppikken en afmelden (wijziging 2)
+
+|                      |                                                                                                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Onderwerp**        | taakplanning, wijziging 2: offline raadplegen, oppikken en afmelden door de technieker                                                                                                                                                                                                     |
+| **Status**           | Ontwerp offline 3.6, ter goedkeuring door Jurgen (eventueel samen met de klant). Niets is gebouwd; alle stories staan op Gepland (issue #250).                                                                                                                                             |
+| **Gebaseerd op**     | [`docs/analysis/taakplanning-offline.md`](../analysis/taakplanning-offline.md) offline 3.6 (goedgekeurd met de merge van PR #239), met de beslissingen van 21/12/2026 19:39 (V48, V50, V57, V58a); de gewijzigde criteria in [`taakplanning.md`](../analysis/taakplanning.md) (US-08 AC-4) |
+| **Basisontwerp**     | [`docs/design/taakplanning.md`](taakplanning.md): schermen G1 tot B7, datamodel, bouwtaken BT-01 tot BT-22. Wat daar verandert, staat in hoofdstuk 11.                                                                                                                                     |
+| **Vooronderzoek**    | [`docs/research/2026-12-21-offline-onderzoek.md`](../research/2026-12-21-offline-onderzoek.md) (ter info; geen beslissing)                                                                                                                                                                 |
+| **Voorgestelde ADR** | [ADR-0013 Offline opslag en synchronisatie](../adr/0013-offline-opslag-en-synchronisatie.md) (status Voorgesteld; Jurgen kiest)                                                                                                                                                            |
+| **Issues**           | Epic en bouwen: #250. Klantvragen: #238. Huisstijl: #227 (nog niet goedgekeurd: standaard shadcn-thema).                                                                                                                                                                                   |
+| **Mockups**          | [`docs/design/screens/taakplanning-offline/index.html`](screens/taakplanning-offline/index.html)                                                                                                                                                                                           |
+| **Datum**            | 22/12/2026                                                                                                                                                                                                                                                                                 |
+
+## Leeswijzer
+
+**In gewone taal.** De technieker ziet op zijn gsm een kleine balk bovenaan zodra hij geen verbinding heeft: "Offline ·
+bijgewerkt vandaag om 07:45". Hij kan zijn taken van vandaag gewoon openen, bellen, het adres openen, een taak oppikken en
+afmelden. Wat hij offline doet, staat in zijn lijst als "nog niet doorgestuurd", met een teller bovenaan. Zodra er weer
+verbinding is (en de app open is), stuurt de gsm alles in de juiste volgorde door en ziet hij per handeling "Doorgestuurd"
+of "Niet aanvaard", met de reden en de raad om kantoor te bellen. Kantoor ziet een geweigerde afmelding bovenaan het
+takenoverzicht en in de taak, met de uren en notities, en kiest **Uren overnemen** of **Afwijzen**. Uitloggen wist alles van
+de gsm; staat er nog iets klaar zonder verbinding, dan vraagt de app eerst of hij echt wil uitloggen. Op een iPhone werkt
+offline enkel vanuit de app op het beginscherm; in Safari legt de app uit hoe je ze daar zet.
+
+**Wat er nieuw is aan schermen.** Geen nieuwe hoofdschermen voor kantoor; de technieker krijgt drie kleine schermen
+erbij (T4 Doorsturen, T5 Niet doorgestuurd, T6 Op het beginscherm zetten) en een dialoog bij het uitloggen. De bestaande
+schermen T1, T2, T3, G1, B1, B3 en B4 krijgen een offline-toestand of een extra blok (hoofdstuk 11).
+
+**Voorstel om in twee fases op te leveren** (analyse, hoofdstuk 14 punt 13; Jurgen beslist): **fase 1 raadplegen**
+(US-40 tot US-43, US-48, US-08 AC-4; bouwtaken BT-O01 tot BT-O08) en **fase 2 handelen** (US-44 tot US-47, US-49; BT-O09 tot
+BT-O17). Fase 1 is op zichzelf bruikbaar en heeft geen conflictrisico. Zie hoofdstuk 9.
+
+**Wat Jurgen moet beslissen** staat in hoofdstuk 12 (keuzes K-O1 tot K-O6, met advies) en in ADR-0013.
+
+| Hoofdstuk | Inhoud                                       |
+| --------- | -------------------------------------------- |
+| 1         | Wijzigingslog                                |
+| 2         | Schermoverzicht                              |
+| 3         | Navigatie                                    |
+| 4         | Toestanden op de gsm                         |
+| 5         | Schermen in detail                           |
+| 6         | Rechten en serverregels                      |
+| 7         | Datamodel                                    |
+| 8         | Technische aanpak                            |
+| 9         | Bouwtaken (BT-O01 tot BT-O17), in twee fases |
+| 10        | Traceerbaarheid                              |
+| 11        | Wijzigingen aan bestaande schermen           |
+| 12        | Open vragen en keuzes voor Jurgen            |
+| 13        | Voorstellen buiten de analyse                |
+
+---
+
+## 1. Wijzigingslog
+
+| Versie      | Datum      | Issue | Wat veranderde                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------- | ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offline 3.6 | 22/12/2026 | #250  | Eerste ontwerp van de epic, op basis van analyse offline 3.6. Nieuw: schermen T4, T5, T6, de dialoog Uitloggen met niet-doorgestuurde handelingen, offline-toestanden van T1, T2, T3 en G1, het blok "Offline afmelding niet aanvaard" in B1 en B3, tabellen `offline_actions` en `rejected_completions`, bouwtaken BT-O01 tot BT-O17, voorstel ADR-0013. Basisontwerp aangevuld (lijst Epics, verwijzingen bij T1, T2, T3, G1, B1, B3, B4, V17). |
+
+---
+
+## 2. Schermoverzicht
+
+Codes zoals in het basisontwerp (G = gemeenschappelijk, T = technieker, B = backoffice). Een **toestand** is een
+variant van een bestaand scherm; die staat in de mockups als `?state=`.
+
+### Technieker (gsm)
+
+| Code | Scherm of toestand                      | Doel                                                                                                                          | User stories                                                              | Mockup                      |
+| ---- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------- |
+| —    | **Verbindingsbalk** (onderdeel)         | Bovenaan T1 tot T4: offline, ouderdom, teller van wat nog niet doorgestuurd is, waarschuwingen                                | US-42, US-49 AC-1, AC-3, AC-5, US-44 AC-8                                 | in `t1-mijn-taken.html`     |
+| T1   | Mijn taken: online, offline en wachtrij | Taken van vandaag zonder verbinding; labels "nog niet doorgestuurd" en "niet aanvaard"; lege en "niet beschikbaar"-toestanden | US-40, US-41, US-42, US-44 AC-1, US-45 AC-1, US-49 AC-1, AC-3, US-48 AC-3 | `t1-mijn-taken.html`        |
+| T2   | Taak: offline                           | Taakdetail uit de bewaarde kopie; offline oppikken; nog niet doorgestuurd; niet aanvaard met uren                             | US-40 AC-2, AC-4, AC-6, US-44 AC-4, US-45, US-46                          | `t2-taak.html`              |
+| T3   | Afmelden: offline                       | Zelfde formulier, met de uitleg dat de afmelding bewaard en later doorgestuurd wordt                                          | US-44 AC-1, AC-3                                                          | `t3-afmelden.html`          |
+| T4   | **Doorsturen** (nieuw)                  | Per handeling: taak, soort, uren, tijdstip, stand (wacht, doorgestuurd, niet aanvaard met reden); "Nu doorsturen"             | US-49, US-44 AC-2, AC-4, US-45 AC-3, AC-4                                 | `t4-doorsturen.html`        |
+| T5   | **Niet doorgestuurd** (nieuw)           | Eenmalige lijst na een verlopen aanmelding of een uitgeschakeld account, daarna wissen                                        | US-43 AC-2, AC-3, US-46 AC-3, AC-8                                        | `t5-niet-doorgestuurd.html` |
+| T6   | **Op het beginscherm zetten** (nieuw)   | Uitleg voor iPhone (verplicht om offline te werken) en Android (aanbevolen)                                                   | US-48                                                                     | `t6-beginscherm.html`       |
+| —    | Dialoog **Uitloggen** (nieuw)           | Uitloggen met nog niet doorgestuurde handelingen, in twee stappen                                                             | US-44 AC-5, US-43 AC-1, AC-7                                              | `t-uitloggen.html`          |
+| G1   | Aanmelden: na uitloggen en offline      | Bevestiging dat de gsm gewist is; offline uitgelogd; verlopen; uitgeschakeld                                                  | US-43 AC-1, AC-2, AC-3, AC-6, AC-7, US-08 AC-4                            | `g1-aanmelden.html`         |
+
+### Kantoor (laptop)
+
+| Code | Scherm of toestand                      | Doel                                                                                                          | User stories           | Mockup                |
+| ---- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------- |
+| B1   | Takenoverzicht: geweigerde afmeldingen  | Balk bovenaan met de offline afmeldingen die wachten op een beslissing; label in de rij                       | US-47 AC-4             | `b1-taken.html`       |
+| B3   | Taak: offline afgemeld en niet aanvaard | Tijdlijn met beide tijdstippen; blok "Offline afmelding niet aanvaard" met **Uren overnemen** en **Afwijzen** | US-47 AC-1, AC-3, AC-4 | `b3-taak.html`        |
+| B4   | Exporteren                              | Geen nieuw scherm; het bestand krijgt een kolom "Ontvangen" (hoofdstuk 5, B4)                                 | US-47 AC-2             | geen (tekstwijziging) |
+
+Totaal: 3 nieuwe schermen (T4, T5, T6), 1 nieuwe dialoog, en toestanden op 7 bestaande schermen. 10 mockupbestanden plus
+`index.html`.
+
+**Waarom de offline-toestanden in een eigen map staan** en de bestaande mockups in `docs/design/screens/taakplanning/`
+niet aangepast zijn: online verandert er voor de gebruiker (bijna) niets aan T1, T2 en T3 (de balk en de labels verschijnen
+enkel offline of met een wachtrij). Tegelijk past de facturatie-epic T3 aan (materialen, US-05 AC-7). Eigen bestanden
+vermijden dat twee ontwerpen hetzelfde mockupbestand wijzigen; de hoofdsessie kan ze later samenvoegen.
+
+---
+
+## 3. Navigatie
+
+```mermaid
+flowchart TD
+    G1[G1 Aanmelden] -->|technieker| T1[T1 Mijn taken]
+    T1 -->|tik op taak| T2[T2 Taak]
+    T2 -->|Oppikken, ook offline| T2
+    T2 -->|Afmelden| T3[T3 Afmelden]
+    T3 -->|Taak afmelden: online doorgestuurd, offline bewaard| T1
+    T1 -->|tik op teller 'nog niet doorgestuurd'| T4[T4 Doorsturen]
+    T4 -->|tik op handeling| T2
+    T4 -->|Nu doorsturen| T4
+    T1 -->|Uitloggen| UIT{Nog iets niet doorgestuurd?}
+    UIT -->|nee| WIS[Gsm wissen] --> G1
+    UIT -->|ja, verbinding| SEND[Eerst doorsturen] --> WIS
+    UIT -->|ja, geen verbinding| DLG[Dialoog Uitloggen]
+    DLG -->|Aangemeld blijven| T1
+    DLG -->|Toch uitloggen + bevestigen| WIS
+    T1 -.->|aanmelding verlopen of account uitgeschakeld, met wachtrij| T5[T5 Niet doorgestuurd]
+    T5 -->|Ik heb het doorgegeven of genoteerd| WIS
+    T1 -.->|iPhone in Safari: banner| T6[T6 Op het beginscherm zetten]
+    T6 -->|Terug| T1
+
+    B1[B1 Takenoverzicht] -->|balk: offline afmelding wacht| B3[B3 Taak]
+    B3 -->|Uren overnemen| B3
+    B3 -->|Afwijzen met reden| B3
+```
+
+- Offline navigeert de technieker binnen de **offline-schil** (hoofdstuk 8.3): dezelfde schermen, uit de bewaarde kopie.
+  Het adres in de adresbalk is dan `/offline#…`; in een app op het beginscherm ziet hij dat niet.
+- Wat offline niet bewaard is (tab Afgewerkt, taken voor morgen of later, een taak die niet bewaard is), opent de melding
+  "Niet beschikbaar zonder verbinding" (US-40 AC-4), nooit een foutpagina van de browser.
+- Kantoor werkt altijd online (A44); er verandert niets aan de navigatie van kantoor, behalve de balk in B1.
+
+---
+
+## 4. Toestanden op de gsm
+
+### 4.1 Verbinding en bewaarde gegevens
+
+```mermaid
+stateDiagram-v2
+    [*] --> Leeg: eerste keer, of na wissen
+    Leeg --> Actueel: Mijn taken geopend met verbinding (snapshot gelukt)
+    Actueel --> Offline: geen verbinding
+    Offline --> Actueel: verbinding terug en bijwerken gelukt
+    Actueel --> BijwerkenMislukt: bijwerken mislukt (zwak bereik)
+    BijwerkenMislukt --> Actueel: volgende poging lukt
+    Offline --> Verouderd: laatste bijwerking niet van vandaag
+    Verouderd --> Actueel: verbinding terug en bijwerken gelukt
+    Actueel --> Gewist: uitloggen, aanmelding verlopen, account uitgeschakeld
+    Offline --> Gewist: uitloggen (bevestigd) of aanmelding verlopen (klok van de gsm)
+    Verouderd --> Gewist: idem
+    Gewist --> [*]
+```
+
+| Toestand          | Wat de technieker ziet (verbindingsbalk)                                                                                                        | Bron         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Actueel (online)  | Geen balk (US-42 AC-4). De pagina's zijn de gewone online pagina's; de server gaat voor (US-41 AC-4).                                           | US-41, US-42 |
+| Bijwerken mislukt | Grijze balk: "Bijwerken lukt nu niet · bijgewerkt om 07:45. We proberen het opnieuw." Het tijdstip verandert niet (US-41 AC-5).                 | US-41 AC-5   |
+| Offline           | Grijze balk: "**Offline** · bijgewerkt vandaag om 07:45" en "Wijzigingen van kantoor zie je pas als je weer verbinding hebt."                   | US-42 AC-1   |
+| Verouderd         | Amber balk: "**Offline** · Deze gegevens zijn van gisteren 21:10. Ze kloppen mogelijk niet meer. Maak verbinding of bel kantoor: 014 00 00 00." | US-42 AC-2   |
+| Leeg (offline)    | Geen lijst, wel: "Er staan nog geen taken op deze gsm. Open de app een keer met verbinding…"                                                    | US-40 AC-5   |
+| Verbinding terug  | De balk verdwijnt; een verborgen `role="status"`-zone zegt "Je bent weer online. Je taken zijn bijgewerkt." (geen focuswissel)                  | US-42 AC-3   |
+
+"Niet van vandaag" = de laatste geslaagde bijwerking was vóór 00:00 van de huidige kalenderdag (Belgische tijd, klok van
+de gsm), zoals US-42 AC-2. "Vandaag" in de lijst is de dag van de laatste bijwerking (A40).
+
+### 4.2 Een handeling in de wachtrij (fase 2)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Wacht: oppikken of afmelden zonder verbinding
+    Wacht --> Bezig: verbinding en app open
+    Bezig --> Doorgestuurd: server aanvaardt (of had ze al aanvaard)
+    Bezig --> NietAanvaard: server weigert volgens A46 (kantoor ziet een afmelding)
+    Bezig --> Wacht: netwerkfout of server tijdelijk onbereikbaar
+    Bezig --> NietDoorgestuurd: aanmelding verlopen, vorige aanmelding, ouder dan 7 dagen, account uitgeschakeld
+    Doorgestuurd --> [*]: na de volgende bijwerking
+    NietAanvaard --> [*]: kantoor verwerkte ze, of 7 dagen na de handeling
+    NietDoorgestuurd --> [*]: technieker bevestigt op T5, daarna gewist
+```
+
+| Stand van een handeling | Tekst in T1, T2 en T4                                                                                   | Wie ziet wat                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Wacht                   | "Opgepikt, nog niet doorgestuurd" / "Afgemeld, nog niet doorgestuurd"; in T4 "Wacht op verbinding"      | Enkel de technieker; kantoor ziet nog de oude stand (US-45 AC-2)      |
+| Bezig                   | "Bezig met doorsturen…" (enkel in T4 en op de knop)                                                     | Technieker                                                            |
+| Doorgestuurd            | "Doorgestuurd" (groen vinkje met tekst); daarna verdwijnt het label                                     | Technieker; kantoor ziet de taak Opgepikt of Afgewerkt                |
+| Niet aanvaard           | "Niet aanvaard" met de reden en "Bel kantoor"; bij een afmelding ook "Kantoor ziet je uren en beslist." | Technieker (lezen); kantoor ziet de geweigerde afmelding (US-47 AC-4) |
+| Niet doorgestuurd       | Enkel op T5, eenmalig                                                                                   | Technieker; kantoor ziet niets (US-46 AC-3, AC-8)                     |
+
+Een handeling verdwijnt nooit stil (KO-7): "Doorgestuurd" blijft zichtbaar tot de volgende geslaagde bijwerking, "Niet
+aanvaard" tot kantoor ze verwerkte (hoogstens 7 dagen, US-49 AC-6), "Niet doorgestuurd" tot de technieker het bevestigt.
+
+---
+
+## 5. Schermen in detail
+
+Algemene regels uit het basisontwerp blijven gelden (datums `ma 23/11`, uren `1u30`, statuslabels altijd met tekst,
+tikdoelen minstens 44 px, foutmelding onder het veld). Aanvullend voor deze epic:
+
+- **De verbindingsbalk** staat direct onder de kopbalk, op T1, T2, T3 en T4. Ze is een `role="status"`-zone met
+  `aria-live="polite"`; een wijziging wordt voorgelezen zonder dat de focus verspringt (US-42 AC-3, US-49 AC-3, KO-8). De
+  stand staat altijd in tekst; kleur en icoon zijn extra.
+- **Een knop die offline niet werkt** (tab Afgewerkt) blijft zichtbaar, is `aria-disabled` en zegt waarom: "Afgewerkt (niet
+  zonder verbinding)". Tikken toont de melding "Niet beschikbaar zonder verbinding" (KO-8, US-40 AC-4).
+- **De bestaande tekst** "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw." blijft voor kantoor en
+  voor een technieker zonder offline-ondersteuning (iPhone in Safari). Op een gsm met offline-ondersteuning komt bij
+  oppikken en afmelden zonder verbinding niet langer die fout, maar de bewaring in de wachtrij (analyse hoofdstuk 14 punt 10).
+- **Meldteksten van de server** (redenen) staan op één plaats in de code (`src/lib/offline/messages.ts`), zodat T1, T2, T4 en
+  T5 hetzelfde zeggen.
+
+### 5.1 Verbindingsbalk (onderdeel van T1 tot T4)
+
+Volgorde als er meerdere dingen tegelijk gelden (één balk, hoogstens drie regels, het belangrijkste eerst):
+
+1. **Aanmelding verloopt binnen 24 uur en er staat iets klaar** (US-44 AC-8, A55), amber: "Je aanmelding verloopt morgen om
+   08:12. Maak vóór dan verbinding, anders worden 2 handelingen niet doorgestuurd."
+2. **Offline / verouderd / bijwerken mislukt** (4.1).
+3. **Teller** (US-49 AC-1), als knop naar T4: "**2 nog niet doorgestuurd** · Bekijk". Daaronder: "Wordt doorgestuurd zodra
+   je verbinding hebt." Op een iPhone (app op het beginscherm): "Wordt enkel doorgestuurd terwijl de app open is. Open de
+   app als je weer bereik hebt." (US-49 AC-5).
+   Is er iets niet aanvaard, dan een rode regel: "**1 handeling niet aanvaard** · Bekijk" (naar T4).
+4. **Alles doorgestuurd** (US-49 AC-3), groen, eenmalig na de laatste aanvaarde handeling: "Alles is doorgestuurd naar
+   kantoor." Verdwijnt bij de volgende navigatie.
+
+Met verbinding, actuele gegevens en een lege wachtrij is er geen balk.
+
+### 5.2 T1 Mijn taken (offline-toestanden)
+
+- **Online** (ongewijzigd, BT-11): Server Component zoals nu. Nieuw is enkel: (a) heeft de wachtrij iets, dan toont een kleine
+  Client Component de teller en de labels bij de betrokken taken (US-49 AC-1 "met of zonder verbinding"); (b) op een iPhone
+  in Safari de banner van US-48 AC-3 (zie T6).
+- **Offline**:
+  - Kop zoals nu (naam, **Uitloggen**), daaronder de verbindingsbalk.
+  - Tabs **Te doen** en **Afgewerkt (niet zonder verbinding)**, die laatste uitgeschakeld (zie boven).
+  - Groepen: **Bezig** (opgepikte taken, ook van een vorige dag, A40) en **Vandaag · ma 23/11** (Toegewezen en Opgepikt,
+    gesorteerd op startuur zoals online, US-40 AC-1). Geen "Te laat", "Morgen" of latere dagen, want die staan niet op de gsm.
+    Onder de lijst: "Taken voor morgen en later zie je als je weer verbinding hebt."
+  - Kaarten zoals online, met daarbij het label van de wachtrij: "Opgepikt, nog niet doorgestuurd" (amber omlijning en
+    tekst) of "Afgemeld, nog niet doorgestuurd" (groene omlijning en tekst), of "Niet aanvaard · bel kantoor" (rood).
+    Een offline afgemelde taak blijft in de lijst staan tot de volgende bijwerking na het aanvaarden (dan staat ze in de tab
+    Afgewerkt, zoals online).
+- **Lege toestanden**:
+  - Nog niets bewaard (US-40 AC-5): "Er staan nog geen taken op deze gsm. Open de app een keer met verbinding, dan kan je je
+    taken van vandaag ook zonder bereik bekijken."
+  - Bewaard, maar geen taken vandaag: "Je hebt vandaag geen taken. Nieuwe taken zie je als je weer verbinding hebt."
+- **Na offline afmelden**: groene melding bovenaan: "Afmelding bewaard. Ze wordt doorgestuurd zodra er verbinding is."
+- **Rechten**: enkel wat op de gsm van dit account bewaard is (US-43 AC-6). De bewaarde kopie bevat enkel eigen taken (de
+  server selecteert, hoofdstuk 6).
+
+### 5.3 T2 Taak (offline)
+
+- **Inhoud**: dezelfde blokken als online (statuslabel, `Taak #1042`, klantnaam, soort werk, datum en startuur, geschatte
+  duur, locatie met **Open in kaarten**, klant met **Bellen** en opmerking, instructies), uit de bewaarde kopie (US-40 AC-2).
+  De links naar kaarten en bellen werken zoals online (US-40 AC-6); of de kaarten-app offline werkt, valt erbuiten.
+- **Toegewezen, offline**: grote knop **Oppikken**. De bevestiging zegt: "Taak oppikken? Je hebt geen verbinding. Je oppikking
+  wordt op deze gsm bewaard en doorgestuurd zodra er verbinding is. Tot dan ziet kantoor de taak nog als Toegewezen." Knoppen
+  **Ja, ik vertrek** en **Annuleren** (focus op Annuleren, zoals BT-12). Na bevestigen: label "Opgepikt, nog niet
+  doorgestuurd" en de knop **Afmelden** (US-45 AC-1).
+- **Opgepikt, nog niet doorgestuurd**: amber blok "Opgepikt om 08:12 op deze gsm · nog niet doorgestuurd. Kantoor ziet dit
+  pas als je weer verbinding hebt." en knop **Afmelden**.
+- **Afgemeld, nog niet doorgestuurd**: groen omlijnd blok "Afgemeld om 11:47 op deze gsm · nog niet doorgestuurd" met de
+  uren en notities (lezen). Geen knop: wijzigen kan niet (zoals online, US-05 AC-5).
+- **Niet aanvaard** (US-44 AC-4, US-45 AC-4, US-46): rood blok bovenaan, met de focus na het openen:
+  - Afmelding: "**Je afmelding is niet aanvaard.** Deze taak is niet meer aan jou toegewezen. Kantoor ziet je uren en notities
+    en beslist. Bel kantoor: 014 00 00 00." en daaronder "Jouw afmelding: 1u30 · ma 23/11 om 15:10 · Notitie: …". De uren
+    blijven zichtbaar tot kantoor beslist (hoogstens 7 dagen, US-49 AC-6). Geen knop om opnieuw in te dienen.
+  - Oppikking: "**Je oppikking is niet aanvaard.** Deze taak is geannuleerd door kantoor. Je hoeft niets meer te doen." Na de
+    volgende bijwerking verdwijnt de taak (US-46 AC-5, US-41 AC-2).
+  - De redenen (één bron, `messages.ts`):
+
+    | Reden (code)           | Tekst voor de technieker                                                          | Wanneer (A46, US-46)                                                 |
+    | ---------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+    | `not_assigned`         | "Deze taak is niet meer aan jou toegewezen."                                      | Aan een collega gegeven, teruggezet naar Open, onbekend (AC-5, AC-6) |
+    | `reset`                | "Kantoor heeft deze taak intussen teruggezet, bv. omdat de klant niet thuis was." | Teruggezet van Opgepikt naar Toegewezen (AC-6)                       |
+    | `cancelled`            | "Deze taak is geannuleerd door kantoor."                                          | Geannuleerd (AC-5, AC-7)                                             |
+    | `clock`                | "Het tijdstip van je gsm klopt niet. Zet de klok van je gsm juist."               | Klokcontrole (AC-10)                                                 |
+    | `pickup_refused_clock` | "Je oppikking werd niet aanvaard omdat het tijdstip van je gsm niet klopte."      | AC-11                                                                |
+    | `already_completed`    | "Deze taak was al afgemeld, met andere uren."                                     | Afgemeld op een tweede toestel                                       |
+
+    Bij een **afmelding** komt er altijd achter: "Kantoor ziet je uren en beslist. Bel kantoor: <nummer>." Bij een
+    **oppikking**: "Bel kantoor als dit niet klopt: <nummer>." (zonder `COMPANY_PHONE` zonder nummer, zoals nu).
+- **Taak niet bewaard** (een oud adres, een taak van morgen): "Deze taak is niet beschikbaar zonder verbinding." met de knop
+  **Terug naar mijn taken** (US-40 AC-4).
+- **Rechten**: enkel taken uit de bewaarde kopie van dit account. Een ander nummer geeft dezelfde melding als een taak die
+  niet bewaard is.
+
+### 5.4 T3 Afmelden (offline)
+
+- Zelfde formulier als online (uren per kwartier met de stepper, 0u15 tot 16u00, notitie tot 2000 tekens; US-44 AC-3), met
+  dezelfde foutmeldingen, gecontroleerd met hetzelfde Zod-schema (`completionSchema`) in de browser.
+- Boven het formulier een grijs blok: "Je hebt geen verbinding. Je afmelding wordt op deze gsm bewaard en doorgestuurd zodra
+  er verbinding is."
+- Knop **Taak afmelden** → T1 met "Afmelding bewaard. Ze wordt doorgestuurd zodra er verbinding is." (US-44 AC-1).
+- De afmelding blijft bewaard als de app sluit of de gsm herstart (IndexedDB, hoofdstuk 8.4).
+- **Materialen** (facturatie-epic, US-05 AC-7): zie open vraag K-O3. Dit ontwerp toont offline enkel uren en notities.
+- **Online met iets in de wachtrij voor deze taak** (bv. de oppikking wacht nog): de afmelding gaat ook via de wachtrij,
+  achter de oppikking (hoofdstuk 8.6, regel "één weg per taak").
+
+### 5.5 T4 Doorsturen (nieuw)
+
+- **Doel**: zien wat nog niet bij kantoor is, en of het aanvaard werd (US-49 AC-2).
+- **Bereikbaar**: via de teller in de verbindingsbalk (T1 tot T3). Pad `/my-tasks/outbox` online, `/offline#/doorsturen` offline.
+- **Inhoud**: titel "Nog niet doorgestuurd", korte uitleg ("Wat je zonder verbinding deed, staat hier tot kantoor het heeft."),
+  daarna per handeling een kaart, oudste eerst (dat is ook de volgorde van doorsturen, US-45 AC-3):
+  - taak: `#1042 · Bakkerij De Gouden Korst · ma 23/11`;
+  - soort: **Oppikken** of **Afmelden**, bij afmelden de uren (`1u30`) en het begin van de notitie;
+  - tijdstip op de gsm: "gedaan om 08:12";
+  - stand: "Wacht op verbinding", "Bezig met doorsturen…", "Doorgestuurd" of "Niet aanvaard" met de reden (tabel 5.3);
+  - bij een handeling die bijna 7 dagen oud is of als de aanmelding binnen 24 uur verloopt: "Kan nog doorgestuurd worden tot
+    di 24/11 om 08:12." (US-49 AC-7).
+- **Actie**: knop **Nu doorsturen** (US-49 AC-4), enkel als er iets wacht. Zonder verbinding is ze `aria-disabled` met de tekst
+  "Nu doorsturen (geen verbinding)". Tijdens het versturen: "Bezig met doorsturen…". Mislukt het, dan: "Doorsturen lukte niet.
+  We proberen het straks opnieuw." en de handelingen blijven "Wacht op verbinding".
+- **Op een iPhone**: onder de titel "Op een iPhone wordt enkel doorgestuurd terwijl de app open is." (US-49 AC-5).
+- **Lege toestand**: "Alles is doorgestuurd. Er staat niets meer op deze gsm dat kantoor nog niet heeft." met **Terug naar mijn
+  taken**.
+- **Tik op een handeling** → T2 van die taak.
+- **Rechten**: enkel de eigen handelingen van dit account (US-43 AC-7, KO-4).
+
+### 5.6 T5 Niet doorgestuurd (nieuw)
+
+- **Wanneer**: eenmalig, als de server een handeling niet meer kan aanvaarden en er niets van bewaart: aanmelding ouder dan 7
+  dagen (US-43 AC-2, ook offline volgens de klok van de gsm), handeling van een vorige aanmelding of ouder dan 7 dagen (US-46
+  AC-8), of account uitgeschakeld (US-43 AC-3, US-46 AC-3). Zonder handelingen in de wachtrij wordt er meteen gewist en komt
+  G1, zonder T5.
+- **Inhoud**: bij het openen worden de taak- en klantgegevens al gewist; enkel de lijst van niet doorgestuurde handelingen
+  blijft (met het korte label dat bij het bewaren werd vastgelegd: taaknummer, klantnaam, datum).
+  - Titel bij verlopen: "**Je aanmelding is verlopen**". Tekst: "Je meldde je meer dan 7 dagen geleden aan. Deze handelingen
+    zijn daarom niet doorgestuurd naar kantoor. Geef ze door aan kantoor of noteer ze, voor je verdergaat."
+  - Titel bij uitgeschakeld: "**Je account is uitgeschakeld**". Tekst: "Kantoor heeft je account uitgeschakeld. Deze handelingen
+    zijn niet doorgestuurd. Geef ze door aan kantoor of noteer ze."
+  - Per handeling: taak, soort, uren, notitie (volledig), tijdstip op de gsm.
+  - Knop **Bel kantoor** (`tel:`, als `COMPANY_PHONE` ingesteld is; offline uit de bewaarde instellingen).
+  - Hoofdknop **Ik heb dit doorgegeven of genoteerd**. Daarna wordt alles gewist en komt G1 met de melding van het geval.
+- **Toegankelijkheid**: titel krijgt de focus; de lijst is een gewone lijst (`<ul>`), geen tabel.
+- **Rechten**: enkel op de gsm, enkel van het account dat de handelingen deed. Er gaat niets naar de server.
+
+### 5.7 T6 Op het beginscherm zetten (nieuw)
+
+- **Banner op T1 (iPhone, in Safari, niet vanaf het beginscherm)** (US-48 AC-3): "**Werk je soms zonder bereik?** Zet de app
+  op je beginscherm. Enkel daar werkt ze zonder verbinding. **Hoe?**" → T6. Niet weg te klikken (het is op een iPhone
+  verplicht om offline te werken), wel compact (twee regels).
+- **Tip op T1 (Android, in de browser)**: "Tip: zet de app op je beginscherm, dan open je ze sneller, ook zonder verbinding.
+  **Hoe?**" met **Niet nu** (verbergt de tip 30 dagen; een vlag zonder persoonsgegevens). Op Android is het aanbevolen, niet
+  verplicht (A52).
+- **T6, iPhone**:
+  1. "Tik onderaan in Safari op **Deel** (het vierkantje met de pijl omhoog)."
+  2. "Kies **Zet op beginscherm**." (eventueel eerst naar beneden scrollen)
+  3. "Tik op **Voeg toe**."
+  4. "Open de app via het nieuwe icoon **FrisAir Planning** en **meld je daar opnieuw aan**. De app op het beginscherm is apart
+     van Safari." (US-48 AC-3, V58a)
+  - Daaronder: "In Safari werkt de planning gewoon met verbinding, maar niet zonder." (US-48 AC-4)
+- **T6, Android (Chrome)**: "Tik rechtsboven op **⋮** (drie puntjes) → **Toevoegen aan startscherm** of **App installeren** →
+  **Installeren**." Andere browsers (V58b): "Zoek in het menu van je browser naar 'Toevoegen aan startscherm'."
+- **Op een laptop of in de app op het beginscherm**: geen banner, geen tip. T6 blijft bereikbaar via de link "Werken zonder
+  verbinding" onderaan T1 (US-48 AC-4: de uitleg blijft bereikbaar).
+- **Naam en icoon** op het beginscherm: "<bedrijfsnaam> Planning" (uit `NEXT_PUBLIC_COMPANY_NAME`, anders "Planning"), en een
+  tijdelijk icoon in de huidige stijl tot de huisstijl (#227) goedgekeurd is (K-O6).
+- **Rechten**: iedereen die aangemeld is als technieker.
+
+### 5.8 Uitloggen (dialoog, nieuw) en gedeelde gsm
+
+- **Zonder handelingen in de wachtrij**: zoals nu, zonder dialoog. De app wist eerst alles op de gsm (8.5) en logt dan uit;
+  G1 toont "Je bent uitgelogd. Er staan geen taken of klantgegevens meer op deze gsm." (US-43 AC-1).
+- **Met handelingen, met verbinding**: de knop toont "Bezig met doorsturen…"; de app stuurt eerst door (US-44 AC-5). Lukt
+  alles, dan uitloggen zoals hierboven. Is iets **niet aanvaard**, dan wordt niets verzwegen: de dialoog toont dat de
+  afmelding bij kantoor ligt ("Kantoor ziet je uren en beslist.") en logt daarna uit (de geweigerde afmelding staat op de
+  server, er gaat niets verloren).
+- **Met handelingen, zonder verbinding** (of doorsturen mislukt), stap 1:
+  - Titel: "Nog 2 handelingen niet doorgestuurd"
+  - Tekst: "Je hebt geen verbinding. Log je nu uit, dan worden deze handelingen niet doorgestuurd en gewist van deze gsm."
+  - Lijst: taak, soort, uren, notitie (US-44 AC-5).
+  - Knoppen: **Aangemeld blijven** (hoofdknop, standaard, focus) en **Toch uitloggen** (outline, rode tekst).
+  - Onderaan: "Geef je deze gsm door aan een collega? Log dan uit als je weer verbinding hebt." (V57, gedeelde gsm)
+- **Stap 2** (na "Toch uitloggen"):
+  - Titel: "Zeker uitloggen?"
+  - Tekst: "Kantoor krijgt deze 2 handelingen dan niet. Je moet ze zelf aan kantoor doorgeven."
+  - Knoppen: **Terug** (focus) en **Uitloggen en wissen** (rood).
+- **Na uitloggen zonder verbinding**: alles op de gsm is gewist; het scherm toont "**Je bent uitgelogd.** Alle gegevens van
+  Kevin Wouters zijn van deze gsm gewist. Aanmelden kan zodra je weer verbinding hebt." De aanmelding bij de server wordt
+  afgerond bij de eerste verbinding, vóór iemand anders iets ziet (8.5, "uitloggen afronden").
+- **Ander account op een gedeelde gsm** (US-43 AC-6, AC-7): er is geen knop "Ander account" en geen gebruikerswissel. G1 is
+  niet bereikbaar zolang iemand aangemeld is (zoals nu: een aangemelde gebruiker gaat naar zijn startscherm). Een collega kan
+  zich dus pas aanmelden na het uitloggen, en dat wist alles. Vergeten uit te loggen is een aanvaard restrisico (A51).
+- **Toegankelijkheid**: modale dialoog zoals de bestaande (focus blijft erin, Escape = **Aangemeld blijven**, geen kruisje).
+
+### 5.9 G1 Aanmelden (nieuwe meldingen)
+
+| Geval                                         | Melding op G1 (groen of neutraal, `role="status"`)                                                                              | Bron                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Na uitloggen                                  | "Je bent uitgelogd. Er staan geen taken of klantgegevens meer op deze gsm."                                                     | US-43 AC-1                    |
+| Aanmelding verlopen (ook offline vastgesteld) | "Je sessie is verlopen. Meld je opnieuw aan." (bestaande tekst, ADR-0008)                                                       | US-43 AC-2                    |
+| Account uitgeschakeld                         | "Je account is uitgeschakeld. Neem contact op met kantoor." (bestaande tekst)                                                   | US-43 AC-3, US-08 AC-4        |
+| Offline (in de app op het beginscherm)        | Op de plaats van het formulier: "Geen verbinding. Aanmelden kan zodra je weer verbinding hebt." Het formulier is uitgeschakeld. | US-40 AC-4 (geen browserfout) |
+
+Er komt geen tekst die verraadt of een account bestaat; de bestaande regels van G1 blijven.
+
+### 5.10 B1 Takenoverzicht (balk geweigerde afmeldingen)
+
+- **Balk bovenaan** (amber, enkel als er geweigerde afmeldingen wachten): "**2 offline afmeldingen wachten op je beslissing.**
+  De server kon ze niet automatisch aanvaarden. Bekijk de uren en beslis." Daaronder per afmelding een regel (hoogstens 5,
+  daarna "en nog 3"): `#1043 Fam. Van Dyck · Kevin Wouters · 1u30 · reden: aan een collega gegeven` als link naar B3.
+- **In de tabel**: bij de taak een tweede label naast de status: "Afmelding te verwerken" (amber, met tekst).
+- **Lege toestand**: geen balk.
+- **Rechten**: enkel backoffice. De balk leest enkel `rejected_completions` met status `pending`.
+
+### 5.11 B3 Taak (offline afgemeld, niet aanvaard)
+
+- **Tijdlijn** (US-47 AC-1): een offline handeling krijgt beide tijdstippen:
+  - "Opgepikt om 08:12 (offline op de gsm; ontvangen om 09:40)";
+  - "Afgemeld op ma 30/11 om 16:40 (offline op de gsm; ontvangen di 01/12 om 08:05)".
+  - Online handelingen blijven zoals nu (één tijdstip).
+- **Blok "Offline afmelding niet aanvaard"** (US-47 AC-4), boven de andere blokken, amber:
+  - "Kevin Wouters meldde deze taak offline af, maar de taak was intussen aan Sarah Janssens gegeven. Beslis wat er met zijn uren gebeurt."
+  - Velden: **Gewerkte uren** `1u30`; **Notities**; **Afgemeld op de gsm** `ma 23/11 om 15:10`; **Ontvangen** `ma 23/11 om 17:42`;
+    **Reden** (in kantoortaal: "aan een collega gegeven", "teruggezet naar Open", "teruggezet (klant niet thuis)", "geannuleerd",
+    "tijdstip van de gsm onbetrouwbaar", "oppikking niet aanvaard (tijdstip van de gsm onbetrouwbaar)", "al afgemeld met andere uren").
+  - Knoppen: **Uren overnemen** (hoofdactie) en **Afwijzen** (outline).
+  - Meerdere geweigerde afmeldingen voor dezelfde taak (bv. van twee techniekers): elk een eigen blok.
+- **Dialoog Uren overnemen** (voorstel, zie K-O1):
+  - Titel: "Uren van Kevin Wouters overnemen?"
+  - Tekst: "De taak krijgt status Afgewerkt, met 1u30 van Kevin Wouters, afgemeld op ma 23/11 om 15:10. Ze is daarna klaar om te
+    factureren." Bij een taak die aan een collega gegeven was: "De toewijzing aan Sarah Janssens vervalt." Bij een geannuleerde
+    taak: "De annulering wordt opgeheven."
+  - Knoppen: **Annuleren** (focus) en **Uren overnemen**.
+  - Resultaat: "De uren van Kevin Wouters zijn overgenomen. De taak staat op Afgewerkt." Daarna gelden de gewone acties van
+    Afgewerkt (Uren corrigeren, Markeer als gefactureerd).
+  - **Niet mogelijk** als de taak intussen Opgepikt is door een collega ("Sarah Janssens heeft deze taak opgepikt. Zet de taak
+    eerst terug, of wijs de afmelding af.") of al Afgewerkt of Gefactureerd is ("Deze taak is al afgemeld. Wijs deze afmelding af;
+    moeten de uren anders, gebruik dan Uren corrigeren."). De knop is dan uitgeschakeld met die uitleg.
+- **Dialoog Afwijzen**:
+  - Titel: "Afmelding van Kevin Wouters afwijzen?"
+  - Tekst: "Zijn uren worden dan niet bij de taak gezet en niet gefactureerd. De afwijzing blijft zichtbaar in de tijdlijn."
+  - Veld **Reden** * (max. 500 tekens), voorbeeld "Bv. Sarah heeft het werk gedaan; Kevin is er niet geweest."
+  - Knoppen: **Annuleren** (focus) en **Afwijzen**.
+  - Foutmelding: "Geef een reden voor het afwijzen."
+  - Resultaat: "De afmelding van Kevin Wouters is afgewezen."
+- **Na de beslissing**: het blok wordt een regel in de tijdlijn: "Offline afmelding van Kevin Wouters (1u30) overgenomen door
+  Sofie Peeters op ma 23/11 om 17:55" of "… afgewezen door Sofie Peeters … Reden: …". De technieker ziet de geweigerde afmelding
+  op zijn gsm niet meer na zijn volgende bijwerking (US-46 AC-6, US-49 AC-6).
+- **Foutmeldingen** (in de dialoog): "Deze afmelding is intussen al verwerkt door een collega. Laad de pagina opnieuw." met
+  **Pagina herladen**; "Deze taak is intussen gewijzigd. Bekijk de taak opnieuw."; geen internet: de bestaande melding.
+- **Rechten**: enkel backoffice. Server Actions `takeOverRejectedCompletion` en `dismissRejectedCompletion` (hoofdstuk 6).
+
+### 5.12 B4 Exporteren
+
+- Geen nieuw scherm. Het bestand krijgt een elfde kolom **Ontvangen** (dag van ontvangst, `01/12/2026`), enkel ingevuld bij
+  een offline afmelding (US-47 AC-2). De kolom **Datum** blijft de dag van afmelden; bij een offline afmelding is dat de dag
+  op de gsm, na de controle van US-46 AC-10 (A50). De periode filtert op die dag. Beslist de klant bij V53 anders (dag van
+  ontvangst), dan verandert enkel de filter (één helper, `completion-period.ts`).
+- De uitleg op B4 krijgt één zin: "Bij een taak die zonder verbinding afgemeld werd, telt de dag op de gsm van de technieker."
+
+---
+
+## 6. Rechten en serverregels
+
+### 6.1 Wie mag wat
+
+| Actie                                                         | Technieker                                       | Backoffice / zaakvoerder                                                   | Waar afgedwongen                                       |
+| ------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Bewaarde kopie ophalen (`GET /api/offline/v1/snapshot`)       | Ja, enkel eigen taken (selectie A40, velden A41) | Nee (403)                                                                  | `requireRole("technician")` in de route                |
+| Offline handeling doorsturen (`POST /api/offline/v1/actions`) | Ja, enkel eigen taken, regels A46                | Nee (403)                                                                  | `requireRole("technician")` + beslisregels in de route |
+| Geweigerde afmelding zien                                     | Enkel de eigen, lezen, via de snapshot           | Ja, alle                                                                   | Snapshot-selectie; B1/B3 `requireRole("backoffice")`   |
+| Uren overnemen / afwijzen                                     | Nee                                              | Ja                                                                         | Server Actions met `requireRole("backoffice")`         |
+| Offline werken                                                | Ja (iPhone: enkel vanaf het beginscherm)         | Nee (A44): de service worker wordt enkel voor een technieker geregistreerd | Client; server weigert backoffice in beide routes      |
+
+Een onbekende taak en een taak van een collega geven hetzelfde antwoord (`not_assigned`), zoals online (BT-12). De reden
+`cancelled` krijgt enkel wie de taak had (het `assignee_id` blijft op een geannuleerde taak staan, P2).
+
+### 6.2 Serverregels voor een doorgestuurde handeling (route `POST /api/offline/v1/actions`)
+
+Eén handeling per verzoek, in de volgorde van de wachtrij. Controle in deze volgorde; de eerste die faalt, beslist.
+
+| #   | Controle                                                                                                                                                                                                                                                                                                                         | Antwoord als het faalt                                                                                              | Bewaard?                                                                                                        | Bron                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| 1   | **Herkomst**: `Origin` gelijk aan `SITE_URL`, `Content-Type: application/json`, lichaam hoogstens 8 kB (CSRF: een route handler heeft niet de ingebouwde controle van een Server Action)                                                                                                                                         | 403 `forbidden`                                                                                                     | Nee                                                                                                             | OWASP, KO-5            |
+| 2   | **Sessie** via `getAuthState` (dezelfde functie als elke pagina en actie): niet aangemeld → 401 `signed_out`; **ouder dan 7 dagen** → 401 `session_expired` (en de bestaande afhandeling van ADR-0008: intrekken, `session_expired` in het logboek); **uitgeschakeld** → 403 `account_inactive`; Auth onbereikbaar → 503 `retry` | zie links                                                                                                           | Nee (US-46 AC-3)                                                                                                | ADR-0008, V50          |
+| 3   | **Rol**: `requireRole("technician")`                                                                                                                                                                                                                                                                                             | 403 `forbidden` (+ `access_denied` in het logboek, zoals nu)                                                        | Nee                                                                                                             | KO-5                   |
+| 4   | **Invoer**: Zod `.strict()`: `key` (uuid), `kind` (`pick_up`/`complete`), `taskNumber`, `seenVersion`, `sessionTag` (uuid), `deviceTime` (ISO), bij `complete` ook `workedMinutes` en `notes` (`completionSchema`). Geen technieker-id: **de technieker is de gebruiker van de sessie**                                          | 400 `invalid`                                                                                                       | Nee                                                                                                             | KO-5 (a), KO-12        |
+| 5   | **Al verwerkt?** Opzoeken in `offline_actions` op (profiel, `key`). Gevonden met dezelfde inhoud (hash) → **hetzelfde antwoord als de eerste keer**, niets uitvoeren. Gevonden met andere inhoud → 409 `key_reuse`                                                                                                               | het bewaarde antwoord                                                                                               | (bestond al)                                                                                                    | US-46 AC-9, US-44 AC-6 |
+| 6   | **Zelfde aanmelding**: `sessionTag` = `session_id` van de huidige sessie                                                                                                                                                                                                                                                         | 200 `refused` / `previous_session`                                                                                  | Nee                                                                                                             | US-46 AC-8, A49 (2)    |
+| 7   | **Leeftijd**: `deviceTime` niet ouder dan 7 dagen vóór ontvangst                                                                                                                                                                                                                                                                 | 200 `refused` / `too_old`                                                                                           | Nee                                                                                                             | US-46 AC-8, A49 (3)    |
+| 8   | **Klok** (marge 5 minuten, A56): `deviceTime` ≤ ontvangst + 5 min, ≥ aanmelding − 5 min, en bij afmelden ≥ `picked_up_at` − 5 min                                                                                                                                                                                                | oppikken: `refused` / `clock` (bewaard in `offline_actions`); afmelden: `rejected` / `clock` (geweigerde afmelding) | zie links                                                                                                       | US-46 AC-10, A50       |
+| 9   | **Beslisregel A46** in één transactie (taak `FOR UPDATE`, profiel `FOR SHARE`), zie 6.3                                                                                                                                                                                                                                          | `accepted`, `refused` (oppikken) of `rejected` (afmelden)                                                           | Ja: `offline_actions` + eventueel `rejected_completions` + domeinwijziging + auditregel, in dezelfde transactie | US-46, KO-5 (e), KO-6  |
+
+- `refused` = niet aanvaard en (bij 6, 7) niets bewaard: de gsm toont het eenmalig op T5 (US-46 AC-8). Bij een oppikking
+  (8, 9) wordt het antwoord wel bewaard in `offline_actions`, zodat een herhaling hetzelfde antwoord krijgt en US-46 AC-11 het
+  kan terugvinden.
+- `rejected` = enkel bij een afmelding: bewaard als geweigerde afmelding, kantoor beslist (US-46 AC-6, AC-7, AC-10, AC-11).
+- 401, 403 en 503 zijn geen beslissing over de handeling: de gsm houdt de handeling vast. Bij `session_expired` en
+  `account_inactive` gaat de gsm naar T5 (US-43 AC-2, AC-3); bij 503 en netwerkfouten probeert hij later opnieuw (US-49 AC-4).
+- **De klok van de gsm** wordt nergens als waarheid gebruikt: ontvangst, logboek en volgorde van verwerking gebruiken de klok
+  van de database (ADR-0007). Het tijdstip van de gsm wordt enkel bewaard als **gecontroleerde** waarde (`completed_at` en
+  `picked_up_at`, zie 7.2) en als losse, niet vertrouwde waarde in het logboek.
+- **De versie** die de technieker zag (`seenVersion`) wordt bewaard in `offline_actions` (voor onderzoek achteraf) maar beslist
+  niets: A46 (1) aanvaardt een handeling ook als kantoor intussen datum, uur, adres, instructies of klantgegevens wijzigde.
+
+### 6.3 Beslisregel (A46, beslist) als pure functie `decideOfflineAction`
+
+**Oppikken** (`pick_up`):
+
+| Stand van de taak op de server                           | Beslissing                                                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Toegewezen aan deze technieker                           | `accepted`: Opgepikt, `picked_up_at` = tijdstip van de gsm, `picked_up_offline`, `picked_up_received_at` = nu |
+| Opgepikt, Afgewerkt of Gefactureerd door deze technieker | `accepted`, niets gewijzigd (stille bevestiging, zoals BT-12)                                                 |
+| Aan een collega, Open, onbekend nummer                   | `refused` / `not_assigned` (US-46 AC-5)                                                                       |
+| Geannuleerd, laatste technieker = deze technieker        | `refused` / `cancelled` (US-46 AC-5)                                                                          |
+| Geannuleerd, andere technieker                           | `refused` / `not_assigned`                                                                                    |
+
+**Afmelden** (`complete`):
+
+| Stand van de taak op de server                                                                               | Beslissing                                                                                                | Reden voor kantoor                 |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Opgepikt door deze technieker (ook door zijn offline oppikking die net aanvaard werd)                        | `accepted`: Afgewerkt, rij in `task_completions` (`completed_at` = gsm, `received_at` = nu, `is_offline`) | —                                  |
+| Afgewerkt of Gefactureerd door deze technieker, **zelfde** uren en notities                                  | `accepted`, niets gewijzigd (stille bevestiging, BT-13)                                                   | —                                  |
+| Afgewerkt of Gefactureerd, **andere** uren of notities, of door iemand anders                                | `rejected` / `already_completed`                                                                          | al afgemeld met andere uren        |
+| Toegewezen aan deze technieker, en zijn oppikking van deze taak in deze aanmelding werd geweigerd om de klok | `rejected` / `pickup_refused_clock` (US-46 AC-11)                                                         | oppikking niet aanvaard (tijdstip) |
+| Toegewezen aan deze technieker (teruggezet)                                                                  | `rejected` / `reset` (US-46 AC-6)                                                                         | teruggezet                         |
+| Aan een collega                                                                                              | `rejected` / `not_assigned` (US-46 AC-6)                                                                  | aan een collega gegeven            |
+| Open                                                                                                         | `rejected` / `not_assigned`                                                                               | teruggezet naar Open               |
+| Geannuleerd (laatste technieker = deze)                                                                      | `rejected` / `cancelled` (US-46 AC-7)                                                                     | geannuleerd                        |
+| Onbekend nummer, of geannuleerd met een andere technieker                                                    | `refused` / `not_assigned`, niets bewaard (er is geen taak van hem om bij te bewaren)                     | —                                  |
+
+Een afmelding wordt nooit automatisch samengevoegd of overschreven; een conflict wordt altijd een geweigerde afmelding.
+Kantoor ziet de precieze reden; de technieker krijgt `not_assigned` voor "collega" en "Open" samen, zodat niets over taken van
+collega's uitlekt.
+
+### 6.4 De bewaarde kopie (`GET /api/offline/v1/snapshot`)
+
+- `requireRole("technician")`; uitgeschakeld → 403 `account_inactive` (de gsm wist, US-08 AC-4); verlopen → 401
+  `session_expired` (de gsm wist, US-43 AC-2).
+- `Cache-Control: no-store`; nooit door de service worker of Vercel bewaard.
+- Inhoud (enkel wat T1, T2 en T3 nodig hebben, US-43 AC-5, KO-1):
+  - `account`: profiel-id en naam;
+  - `session`: `tag` (het `session_id`, geen geheim, nooit in een URL of log), `startedAt` en `expiresAt` (berekend met
+    `SESSION_MAX_AGE_MS` uit `src/lib/auth/session-age.ts`, ADR-0008);
+  - `serverTime`, `today` (Belgische datum van de server);
+  - `companyPhone` (uit `COMPANY_PHONE`, zoals T2);
+  - `tasks`: eigen taken met geplande datum vandaag (Toegewezen, Opgepikt) plus alle eigen opgepikte taken (A40), met de
+    velden van A41 (nummer, status, klantnaam, soort werk, datum, startuur, geschatte duur, locatie, telefoon, opmerkingen,
+    instructies, versie, `picked_up_at`);
+  - `rejected`: eigen geweigerde afmeldingen met status `pending` (nummer, uren, notitie, tijdstip gsm, reden), zodat de gsm
+    ze blijft tonen tot kantoor beslist (US-49 AC-6).
+- Geen klantenlijst, geen taken van collega's, geen tab Afgewerkt, geen historiek, geen e-mailadres van de klant.
+- **Niet gelogd** in het auditlogboek (lezen van eigen gegevens, zoals het openen van Mijn taken); uitzondering met motivatie
+  in de guardtest (K-O5).
+
+### 6.5 Wat nooit in een URL, melding of log komt
+
+- In een URL: geen klantgegevens, geen uren, geen `sessionTag`, geen idempotentiesleutel. Offline routes zijn `/offline#/taak/1042`
+  (enkel het taaknummer, zoals nu online).
+- In meldingen aan de technieker: geen naam van een collega, geen reden die een taak van een collega bevestigt.
+- In het auditlogboek: geen notities, geen klantgegevens, geen `sessionTag`, geen sleutel (ADR-0007). Wel `offline: true` en het
+  tijdstip van de gsm als aparte, niet vertrouwde waarde (KO-6, ADR-0013).
+- In de serverlog: enkel soort fout en id's.
+
+### 6.6 Row Level Security
+
+`offline_actions` en `rejected_completions` krijgen RLS aan zonder policies in de migratie die ze aanmaakt, en `revoke all`
+voor `anon`, `authenticated` en `service_role` (zoals `audit_events`). Alle toegang loopt via Drizzle vanuit de routes en
+Server Actions. De bestaande test `src/db/rls.db.test.ts` dekt ze automatisch.
+
+---
+
+## 7. Datamodel
+
+### 7.1 Diagram (nieuw en gewijzigd)
+
+```mermaid
+erDiagram
+    PROFILES ||--o{ OFFLINE_ACTIONS : "deed (technieker van de sessie)"
+    TASKS ||--o{ OFFLINE_ACTIONS : "over"
+    OFFLINE_ACTIONS ||--o| REJECTED_COMPLETIONS : "leidde tot"
+    TASKS ||--o{ REJECTED_COMPLETIONS : "heeft"
+    PROFILES ||--o{ REJECTED_COMPLETIONS : "van technieker"
+    PROFILES ||--o{ REJECTED_COMPLETIONS : "verwerkt door"
+    REJECTED_COMPLETIONS ||--o| TASK_COMPLETIONS : "overgenomen als"
+    TASKS ||--o| TASK_COMPLETIONS : "afmelding"
+
+    OFFLINE_ACTIONS {
+        uuid id PK
+        uuid profile_id FK "verplicht, profiles.id: de gebruiker van de sessie"
+        uuid idempotency_key "verplicht; uniek samen met profile_id"
+        text kind "verplicht: pick_up of complete"
+        uuid task_id FK "optioneel: leeg bij een onbekend nummer"
+        uuid session_id "verplicht: de aanmelding waarin de handeling doorgestuurd werd"
+        timestamptz device_time "verplicht: tijdstip volgens de gsm (niet vertrouwd)"
+        timestamptz received_at "verplicht, standaard now(): klok van de database"
+        text seen_version "optioneel: versie die de technieker zag (enkel ter info)"
+        text payload_hash "verplicht: sha-256 van de inhoud, om hergebruik van de sleutel te herkennen"
+        text outcome "verplicht: accepted, rejected of refused"
+        text reason "optioneel: vaste code (check)"
+    }
+    REJECTED_COMPLETIONS {
+        uuid id PK
+        uuid task_id FK "verplicht"
+        uuid technician_id FK "verplicht, profiles.id"
+        uuid offline_action_id FK "verplicht, uniek"
+        integer worked_minutes "verplicht, groter dan 0, veelvoud van 15"
+        text notes "optioneel, max 2000 tekens"
+        timestamptz device_completed_at "verplicht: tijdstip op de gsm"
+        timestamptz received_at "verplicht, standaard now()"
+        text reason "verplicht: reassigned, unassigned, reset, cancelled, clock, pickup_refused_clock, already_completed"
+        text status "verplicht, standaard pending: pending, taken_over of dismissed"
+        uuid decided_by FK "optioneel, profiles.id"
+        timestamptz decided_at "optioneel, klok van de database"
+        text decision_reason "optioneel, max 500 tekens; verplicht bij dismissed"
+        timestamptz updated_at "verplicht: versie voor gelijktijdig verwerken (trigger zoals ADR-0003)"
+    }
+    TASK_COMPLETIONS {
+        timestamptz completed_at "bestaand: bij offline het gecontroleerde tijdstip van de gsm"
+        boolean is_offline "nieuw, verplicht, standaard false"
+        timestamptz received_at "nieuw, verplicht: klok van de database; bij online gelijk aan completed_at"
+        uuid rejected_completion_id FK "nieuw, optioneel, uniek: gevuld als kantoor de uren overnam"
+    }
+    TASKS {
+        timestamptz picked_up_at "bestaand: bij offline het gecontroleerde tijdstip van de gsm"
+        boolean picked_up_offline "nieuw, verplicht, standaard false"
+        timestamptz picked_up_received_at "nieuw, optioneel: klok van de database"
+    }
+```
+
+### 7.2 Keuzes in het model
+
+- **`completed_at` en `picked_up_at` krijgen bij een offline handeling het tijdstip van de gsm**, na de controle van US-46
+  AC-10. Daardoor volgen alle bestaande schermen, de periode van B1 en de export vanzelf A50 ("de dag waarop het werk gebeurde"),
+  zonder dat elke query moet kiezen tussen twee kolommen. Het tijdstip van ontvangst staat ernaast (`received_at`,
+  `picked_up_received_at`), altijd van de klok van de database (US-44 AC-7, US-47 AC-1). Beslist de klant bij V53 voor de dag van
+  ontvangst, dan verandert enkel `completion-period.ts`.
+- **Migratie zonder verlies**: alle nieuwe kolommen zijn toevoegingen. `task_completions.received_at` wordt voor bestaande rijen
+  gevuld met `completed_at` (een update, geen wissen of hernoemen). Geen goedkeuring voor dataverlies nodig.
+- **Check constraints**: `picked_up_received_at` gevuld ⇔ `picked_up_offline`; beide leeg als `picked_up_at` leeg is (Terugzetten
+  wist ze mee). `rejected_completions`: `decided_by` en `decided_at` gevuld ⇔ `status <> 'pending'`; `decision_reason` niet leeg
+  bij `dismissed`; `worked_minutes > 0 and % 15 = 0`; `notes` ≤ 2000 tekens. `offline_actions`: `outcome` en `reason` uit vaste
+  lijsten; `reason` leeg ⇔ `accepted`.
+- **Indexen**: `offline_actions (profile_id, idempotency_key)` uniek; `offline_actions (received_at)` voor de opschoning;
+  `offline_actions (profile_id, task_id, session_id)` voor US-46 AC-11; `rejected_completions (status) where status = 'pending'`
+  voor de balk in B1; `rejected_completions (task_id)` voor B3; `rejected_completions (technician_id, status)` voor de snapshot.
+- **Bewaartermijn `offline_actions`**: een handeling kan hoogstens 7 dagen na het doen aankomen (sessie van 7 dagen), dus de
+  replaybescherming heeft de rijen hoogstens 7 dagen nodig. Voorstel: rijen ouder dan **30 dagen** worden opgeruimd (zoals het
+  auditlogboek: na het antwoord, hoogstens eenmaal per uur per serverproces), behalve rijen waar een geweigerde afmelding aan hangt.
+  De tabel bevat geen uren, notities of klantgegevens. De termijn staat op één plaats en komt in de privacydocumentatie (#88).
+- **`rejected_completions` worden niet gewist**: ze zijn uren die voor de facturatie kunnen tellen (zoals `task_completions`,
+  "niets wordt verwijderd").
+- **Statusovergangen** (`src/lib/tasks/transitions.ts`): nieuwe actie `takeOverRejectedCompletion` met de overgangen Open →
+  Afgewerkt, Toegewezen → Afgewerkt en (voorstel K-O1) Geannuleerd → Afgewerkt, enkel voor de backoffice en enkel met een
+  geweigerde afmelding in `pending`. Bij overnemen wordt `assignee_id` de technieker van de geweigerde afmelding,
+  `cancelled_at/by/reason` gewist, `picked_up_at` gezet op het tijdstip van de gsm van de afmelding (de check constraints vragen
+  een oppiktijdstip bij Afgewerkt; de tijdlijn toont "niet opgepikt (uren overgenomen)"). De offline afmelding zelf is een gewone
+  `completeTask`-overgang (Opgepikt → Afgewerkt), de offline oppikking een gewone `pickUpTask`-overgang.
+
+### 7.3 Op de gsm (IndexedDB, geen databasetabellen)
+
+| Store      | Inhoud                                                                                                                                   | Gewist wanneer                                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `meta`     | eigenaar (profiel-id, naam), `sessionTag`, `startedAt`, `expiresAt`, laatste geslaagde bijwerking, `today`, `companyPhone`               | uitloggen, verlopen, uitgeschakeld, andere eigenaar                                                                             |
+| `tasks`    | de taken uit de snapshot (velden A41)                                                                                                    | bij elke bijwerking volledig vervangen; zie `meta`                                                                              |
+| `outbox`   | handelingen: `key`, soort, taaknummer, versie, uren, notitie, tijdstip gsm, `sessionTag`, label (nummer, klantnaam, datum), stand, reden | aanvaard: na de volgende bijwerking; niet aanvaard: als kantoor besliste of na 7 dagen; niet doorgestuurd: na bevestiging op T5 |
+| `rejected` | eigen geweigerde afmeldingen uit de snapshot                                                                                             | bij elke bijwerking vervangen                                                                                                   |
+| `keys`     | één niet-exporteerbare AES-GCM-sleutel (enkel bij optie E2 van ADR-0013)                                                                 | samen met alles (wist de sleutel eerst)                                                                                         |
+
+Een aparte, kleine database `planning-control` bevat enkel vlaggen zonder persoonsgegevens: "uitloggen afronden" en "tip
+beginscherm verborgen tot".
+
+---
+
+## 8. Technische aanpak
+
+Binnen de stack (Next.js 16 App Router, TypeScript strict, Zod, Drizzle, Supabase Auth, Vercel `fra1`). De keuzes die
+structureel zijn (service worker, opslag, versleuteling, CSP, uitzonderingen op ADR-0007 en ADR-0008), staan als opties in
+**ADR-0013**; dit hoofdstuk beschrijft het ontwerp met het advies van die ADR (optie A, E2, C2). Geen nieuwe dependency.
+
+### 8.1 Overzicht
+
+```mermaid
+flowchart LR
+    subgraph Gsm
+      UI[Online pagina's T1-T3<br/>Server Components zoals nu]
+      SH[Offline-schil /offline<br/>Client Component, statisch]
+      SYNC[Sync-module<br/>snapshot + wachtrij]
+      IDB[(IndexedDB<br/>versleuteld)]
+      SW[Service worker /sw.js<br/>enkel schil en vaste bestanden]
+    end
+    subgraph Server [Vercel fra1]
+      SNAP[GET /api/offline/v1/snapshot]
+      ACT[POST /api/offline/v1/actions]
+      SA[Server Actions<br/>pickUpTask, completeTask,<br/>takeOver/dismissRejectedCompletion]
+    end
+    DB[(Postgres Supabase<br/>Drizzle, RLS)]
+    UI --> SA
+    UI --> SYNC
+    SH --> SYNC
+    SYNC --> IDB
+    SH --> IDB
+    SYNC --> SNAP
+    SYNC --> ACT
+    SW -.->|navigatie mislukt| SH
+    SNAP --> DB
+    ACT --> DB
+    SA --> DB
+```
+
+Online blijft alles zoals het is: Server Components en Server Actions. Offline neemt een aparte, statische schil het over.
+De gsm praat enkel met de eigen toepassing (`connect-src 'self'` blijft).
+
+### 8.2 Manifest en beginscherm
+
+- `src/app/manifest.ts` (ingebouwd in Next.js): `name` en `short_name` "<bedrijfsnaam> Planning", `start_url: "/my-tasks"`,
+  `scope: "/"`, `display: "standalone"`, kleuren van het huidige thema, iconen 192 en 512 px en een `apple-touch-icon`
+  (tijdelijk, K-O6). Bestanden in `public/` worden expliciet uitgesloten in de matcher van `src/proxy.ts` (zoals het commentaar daar vraagt).
+- Detectie (één helper, `src/lib/offline/platform.ts`, client): `isStandalone` = `matchMedia('(display-mode: standalone)')` of
+  `navigator.standalone`; `isIOS` = de eigenschap `navigator.standalone` bestaat. **Offline toegelaten** = `isStandalone || !isIOS`.
+  In Safari op een iPhone (niet vanaf het beginscherm) wordt dus **niets** bewaard en geen service worker geregistreerd (A52,
+  US-48 AC-4: geen tweede kopie met klantgegevens).
+
+### 8.3 Service worker (`public/sw.js`)
+
+- **Klein en handgeschreven** (optie A van ADR-0013), in JavaScript met `// @ts-check` en JSDoc-types, zodat `pnpm typecheck` het
+  bestand mee controleert. Geregistreerd door een Client Component in de layout van `(technician)`, enkel als offline toegelaten is.
+- **Wat hij bewaart** (Cache Storage, één cache per versie):
+  - de offline-schil `/offline` en de bestanden die ze laadt (bij installatie: de HTML ophalen en de `/_next/static/`-adressen
+    eruit lezen, daarna die bestanden ophalen);
+  - de vaste bestanden onder `/_next/static/` bij gebruik (cache-first; ze hebben een hash in hun naam en veranderen nooit);
+  - de iconen en het manifest.
+- **Wat hij nooit bewaart**: HTML of RSC van aangemelde pagina's, antwoorden van `/api/*`, Server Actions (POST), `/auth/*`.
+  Die gaan ongemoeid door (research D.5).
+- **Navigatie** (`mode: navigate`, GET): netwerk eerst, met een time-out van 5 seconden (constante). Mislukt het of duurt het te
+  lang, dan antwoordt hij met een redirect naar `/offline#<route>` (bv. `/my-tasks/1042` → `/offline#/taak/1042`). Zo toont een
+  zwakke verbinding de bewaarde kopie met de offline-balk, en nooit een foutpagina van de browser (US-40 AC-4).
+- **Bijwerken van de schil**: bij elke online opening van T1 vraagt de pagina de service worker om de schil opnieuw op te halen
+  (`postMessage`). Hij bouwt een nieuwe cache en wisselt pas als alles binnen is; zo past de schil altijd bij een release en
+  staat hij nooit half. `sw.js` zelf krijgt `Cache-Control: no-cache`, zodat een nieuwe versie (of een "kill switch" die zichzelf
+  uitschrijft) snel aankomt.
+- **Eigen headers voor `sw.js`** (in `next.config.ts`; `sw.js` uitgesloten in de proxy-matcher, zodat de pagina-CSP er niet over
+  schrijft): `Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self'` en `Cache-Control: no-cache`.
+- **Uitloggen afronden**: staat de vlag "uitloggen afronden" (8.5), dan stuurt hij elke navigatie met verbinding eerst naar
+  `/auth/finish-sign-out` (een pagina die zonder gegevens enkel `signOut` uitvoert), zodat niemand met de oude sessie verder werkt.
+
+### 8.4 Lokale opslag (`src/lib/offline/store/`, client)
+
+- IndexedDB rechtstreeks, zonder bibliotheek (ADR-0013). Een kleine interface (`OfflineStore`) met een echte implementatie
+  (IndexedDB) en een in-memory implementatie voor unit tests; geen `fake-indexeddb`.
+- **Versleuteling (optie E2)**: elke record wordt met AES-GCM (Web Crypto, standaardbibliotheek) versleuteld met een
+  niet-exporteerbare sleutel die enkel in IndexedDB staat. Wissen begint met de sleutel: ook als het wissen van de gegevens zou
+  falen, zijn ze onleesbaar ("crypto-shredding"). Eerlijk: dit beschermt **niet** tegen iemand met een ontgrendelde gsm of tegen
+  ingespoten script (ADR-0009); de echte bescherming is weinig bewaren, kort bewaren en de vergrendeling van de gsm (KO-2).
+- **Eigenaar**: elke opening vergelijkt `meta.owner` met het account van de snapshot. Verschillen ze (zou niet mogen gebeuren:
+  aanmelden kan enkel na uitloggen), dan wordt alles gewist **zonder** iets te tonen (de gegevens van A worden nooit aan B
+  getoond, US-43 AC-7).
+- **Vervaldatum offline**: bij elke opening, bij terugkeer naar de app en elke minuut zolang ze open is, vergelijkt de gsm
+  `meta.expiresAt` met zijn eigen klok. Voorbij = verlopen (US-43 AC-2): taken wissen, en T5 of G1. De duur zelf komt van de
+  server (`expiresAt`, berekend met `SESSION_MAX_AGE_MS`); de gsm kent de regel niet zelf (ADR-0013, uitzondering op ADR-0008).
+- **Blijvende opslag**: na de eerste geslaagde snapshot vraagt de app `navigator.storage.persist()` (geen vraag aan de gebruiker
+  in Chrome en Safari); het antwoord verandert niets aan de werking.
+
+### 8.5 Wissen
+
+| Wanneer                               | Wat de gsm doet                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Uitloggen, met verbinding             | (1) wachtrij doorsturen (8.6); (2) sleutel, IndexedDB en Cache Storage wissen, service worker uitschrijven; (3) `signOut` (bestaand); (4) G1. Daarna stuurt de server bij `/login?signed-out=1` als extra `Clear-Site-Data: "cache", "storage"` mee, enkel als er geen sessie meer is en het verzoek van de eigen site komt (`Sec-Fetch-Site: same-origin`), zodat een andere site dit niet kan uitlokken om een wachtrij te wissen. |
+| Uitloggen, zonder verbinding          | Stap (2), dan de vlag "uitloggen afronden" in `planning-control`, dan het scherm "Je bent uitgelogd" (5.8). Bij de eerste verbinding: `/auth/finish-sign-out` (8.3).                                                                                                                                                                                                                                                                 |
+| Aanmelding verlopen (gsm-klok of 401) | Taken en klantgegevens meteen wissen; wachtrij → T5; na bevestiging alles wissen; G1 "Je sessie is verlopen".                                                                                                                                                                                                                                                                                                                        |
+| Account uitgeschakeld (403)           | Idem, met de tekst van het uitgeschakelde account (US-08 AC-4, US-43 AC-3).                                                                                                                                                                                                                                                                                                                                                          |
+| Taak niet meer van hem / geannuleerd  | Bij de volgende bijwerking verdwijnt ze uit `tasks` (volledig vervangen), tenzij er nog iets in de wachtrij staat voor die taak (US-41 AC-2, US-43 AC-4).                                                                                                                                                                                                                                                                            |
+| Handeling ouder dan 7 dagen           | Wordt bij openen "niet doorgestuurd" (T5), ook zonder verbinding (A49 (1)).                                                                                                                                                                                                                                                                                                                                                          |
+
+Restrisico's (eerlijk, ook in ADR-0013): een gsm die nooit meer verbinding maakt, krijgt het wissen na uitschakelen nooit door;
+wie de klok van zijn gsm terugzet, kan offline langer lezen (KO-3); zonder verbinding uitgelogd betekent dat de sessie bij de
+server pas bij de eerste verbinding eindigt.
+
+### 8.6 Synchroniseren (`src/lib/offline/sync/`)
+
+- **Wanneer**: bij het openen van T1 tot T4, bij terugkeer naar de app (`visibilitychange`), bij het `online`-signaal, na een
+  online oppikking of afmelding, en elke 5 minuten zolang de app open is. Geen Background Sync (Safari kent het niet; één weg
+  voor alle toestellen).
+- **Volgorde**: eerst de wachtrij doorsturen, daarna de snapshot ophalen. Zo is de nieuwe stand na het doorsturen meteen zichtbaar,
+  en verdwijnt een taak pas als er niets meer voor door te sturen is (US-41 AC-2).
+- **Wachtrij**: één handeling per verzoek, oudste eerst. Bij `accepted`, `rejected` of `refused` gaat hij door met de volgende (elke
+  handeling wordt apart beoordeeld; een geweigerde oppikking maakt van de afmelding die volgt een geweigerde afmelding, US-46 AC-11).
+  Bij een netwerkfout, 503 of time-out stopt hij en probeert later opnieuw (oplopende wachttijd tot 5 minuten). Bij 401
+  `session_expired` of 403 `account_inactive`: T5. Twee tabbladen tegelijk worden met `navigator.locks` na elkaar gezet; een
+  dubbele verzending vangt de idempotentiesleutel sowieso op.
+- **Snapshot**: vervangt `tasks` en `rejected` volledig (geen "enkel de wijzigingen"; enkele tientallen taken). Mislukt ze, dan
+  blijft alles zoals het was, ook het tijdstip (US-41 AC-5).
+- **Eén weg per taak**: staat er voor een taak iets in de wachtrij, dan gaat elke volgende handeling voor die taak ook via de
+  wachtrij, ook met verbinding (dan meteen doorgestuurd). Anders zou een online afmelding aankomen vóór de oppikking die nog wacht.
+  Zonder wachtrij voor die taak gebruikt de gsm online de bestaande Server Actions (`pickUpTask`, `completeTask`) zoals nu.
+- **Offline of online?** De app beslist niet op `navigator.onLine` alleen (dat zegt "online" in een kelder met één streepje):
+  een handeling gaat in de wachtrij als de Server Action of de route niet bereikbaar is, en de balk zegt "Offline" na een mislukte
+  poging of als `navigator.onLine` false is.
+
+### 8.7 Pagina's, routes en Server Actions
+
+```text
+public/
+  sw.js                                    # service worker (8.3), // @ts-check
+  icons/…                                  # tijdelijke iconen (K-O6)
+src/
+  proxy.ts                                 # matcher: sw.js en public/icons uitsluiten
+  app/
+    manifest.ts                            # 8.2
+    offline/page.tsx                       # statische schil (Client Component), buiten de route groups, noindex
+    auth/finish-sign-out/page.tsx          # rondt uitloggen af na offline uitloggen (8.3, 8.5)
+    api/offline/v1/snapshot/route.ts       # GET (6.4)
+    api/offline/v1/actions/route.ts        # POST (6.2)
+    (technician)/
+      offline-provider.tsx                 # Client Component: registratie SW, sync, balk, teller
+      my-tasks/outbox/page.tsx             # T4 online
+      my-tasks/beginscherm/page.tsx        # T6
+    (backoffice)/tasks/rejected-completion-actions.ts   # takeOverRejectedCompletion, dismissRejectedCompletion
+  lib/
+    offline/decide.ts                      # decideOfflineAction (puur, unit tests)
+    offline/clock.ts                       # klokcontrole met marge (puur)
+    offline/schemas.ts                     # Zod voor snapshot en handeling (gedeeld door gsm en server)
+    offline/messages.ts                    # redenen → Nederlandse teksten (één bron)
+    offline/store/                         # IndexedDB + versleuteling + in-memory voor tests (client)
+    offline/sync/                          # wachtrij en snapshot (client)
+    offline/platform.ts                    # standalone, iOS (client)
+    tasks/offline-actions.ts               # transactie: handeling verwerken (server-only)
+    tasks/rejected-completions.ts          # overnemen en afwijzen in een transactie (server-only)
+```
+
+- De afhankelijkheden gaan in één richting (tech-stack, Onderhoudbaarheid): componenten → routes/Server Actions → `src/lib` →
+  database. De pure modules (`decide.ts`, `clock.ts`, `schemas.ts`, `messages.ts`) worden door gsm en server gedeeld; ze importeren
+  niets uit `src/app`.
+- **Client Components**: de offline-schil, de provider en de dialoog Uitloggen zijn Client Components; dat is onvermijdelijk voor
+  offline (uitzondering op "Server Components standaard", ADR-0013). De online pagina's blijven Server Components.
+- **De offline-schil** hergebruikt de presentatiecomponenten van T1, T2 en T3 (kaart, taakdetail, urenstepper) door ze los te
+  maken van de gegevensbron (props in plaats van eigen queries), zodat er geen kopie van meer dan 10 regels ontstaat.
+- **`takeOverRejectedCompletion` / `dismissRejectedCompletion`**: `requireRole("backoffice")` eerst; Zod: id van de geweigerde
+  afmelding, haar versie (`updated_at`), de versie van de taak, bij afwijzen de reden. Eén transactie: geweigerde afmelding en taak
+  `FOR UPDATE`, status `pending` controleren, technieker `FOR SHARE` (bij overnemen; een intussen uitgeschakelde technieker mag
+  overgenomen worden, het gaat om gedaan werk), `checkTransition`, wijzigen, auditregel. Melding bij "al verwerkt" of "gewijzigd"
+  zoals 5.11.
+
+### 8.8 Content-Security-Policy (optie C2, goedkeuring nodig: ADR-0009)
+
+- Pagina-CSP: `worker-src 'self'` en `manifest-src 'self'` **expliciet** toevoegen in `contentSecurityPolicy()`. Functioneel
+  verandert er niets: zonder die regels valt de browser terug op `default-src 'self'` (en voor workers op `script-src`), wat al
+  hetzelfde toelaat. De expliciete regels maken het zichtbaar en testbaar, en voorkomen dat een latere wijziging aan `default-src`
+  of `script-src` de service worker stil mee verandert. `connect-src 'self'` blijft ongewijzigd.
+- `sw.js` krijgt een eigen, strengere CSP (8.3); dat is een nieuwe header op een nieuw bestand.
+- `src/lib/security-headers.test.ts` legt beide vast; `.zap/rules.tsv` wordt nagekeken voor de nieuwe bestanden (`sw.js`,
+  `manifest.webmanifest`, `/offline`).
+
+### 8.9 Auditlogboek (aanvulling op ADR-0007, via ADR-0013)
+
+| Gebeurtenis                              | Waar                             | Actor      | Object       | Resultaat | Details (vast schema, `.strict()`)                     |
+| ---------------------------------------- | -------------------------------- | ---------- | ------------ | --------- | ------------------------------------------------------ |
+| `task_picked_up` (nieuw)                 | route actions (offline oppikken) | technieker | taak         | success   | `offline: true`, `device_time`                         |
+| `task_completed` (bestaand)              | route actions (offline afmelden) | technieker | taak         | success   | `worked_minutes`, `offline: true`, `device_time`       |
+| `offline_action_refused` (nieuw)         | route actions                    | technieker | taak of leeg | refused   | `kind`, `reason`, `device_time`                        |
+| `completion_rejected` (nieuw)            | route actions                    | technieker | taak         | refused   | `reason`, `worked_minutes`, `device_time`              |
+| `rejected_completion_taken_over` (nieuw) | `takeOverRejectedCompletion`     | backoffice | taak         | success   | `worked_minutes`, `from_status`                        |
+| `rejected_completion_dismissed` (nieuw)  | `dismissRejectedCompletion`      | backoffice | taak         | success   | leeg (de reden staat in de tabel, niet in het logboek) |
+
+- `occurred_at` blijft de klok van de database; `device_time` is een aparte, niet vertrouwde waarde (KO-6).
+- Ook een handeling die niet aanvaard en niet bewaard wordt (`previous_session`, `too_old`, `invalid`) is een geweigerde
+  handeling (KO-6) en krijgt een regel `offline_action_refused`, hoogstens één per sleutel. Dat is het logboek, niet de handeling:
+  uren en notities staan er niet in. Bij `session_expired` en `account_inactive` gelden de bestaande gebeurtenissen
+  (`session_expired`; voor een uitgeschakeld account geen nieuwe gebeurtenis, zoals nu bij elk verzoek van een uitgeschakelde gebruiker).
+- Online `pickUpTask` staat nu op de uitzonderingenlijst; zie K-O5 (advies: ook online `task_picked_up` loggen).
+- De snapshot-route komt op de uitzonderingenlijst van de guardtest (lezen van eigen gegevens), met motivatie.
+
+### 8.10 Testen en bewijs
+
+| Wat                                              | Hoe                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Beslisregel, klokcontrole, schema's, meldteksten | Unit (Vitest): elke rij van 6.3, grenzen van de marge (4:59 en 5:01), 7 dagen precies                                                                                                                                                                                      |
+| Route actions                                    | Unit (route-tests zoals de bestaande actietests) en database (`*.db.test.ts`): replay geeft hetzelfde antwoord, twee gelijktijdige verzoeken met dezelfde sleutel geven één effect, `FOR UPDATE` tegen gelijktijdig terugzetten, niets bewaard bij 6 en 7, Origin-controle |
+| Route snapshot                                   | Unit + database: enkel eigen taken van vandaag plus opgepikte, geen velden buiten A41, 401/403, `no-store`                                                                                                                                                                 |
+| Autorisatie                                      | Bestaande guardtests `route-authorization.test.ts`, `server-actions-matrix.test.ts`, audit-guard (nieuwe routes en acties)                                                                                                                                                 |
+| Lokale opslag en wachtrij (logica)               | Unit met de in-memory `OfflineStore`: volgorde, eigenaarwissel wist, vervaldatum, 7 dagen, toestanden van 4.2                                                                                                                                                              |
+| Offline in de browser                            | End-to-end (Playwright, Chromium, gsm-project, productiebuild): service worker actief, `context.setOffline(true)`, T1/T2 uit de schil, oppikken en afmelden offline, weer online → doorgestuurd, IndexedDB leeg na uitloggen                                               |
+| Toegankelijkheid                                 | axe in de e2e-tests op T1 offline, T2 niet aanvaard, T4, T5, T6, dialoog Uitloggen, B3 met blok en dialogen                                                                                                                                                                |
+| iPhone en Android                                | **Manuele checklist** (Jurgen): beginscherm, aanmelden in de app, vliegtuigmodus, herstart, verlopen sessie, Safari zonder beginscherm bewaart niets                                                                                                                       |
+| Headers                                          | `security-headers.test.ts` (CSP, `sw.js`), ZAP passief op de nieuwe bestanden                                                                                                                                                                                              |
+
+Playwright ondersteunt service workers enkel in Chromium; de WebKit-engine van Playwright is geen Safari op een iPhone. Daarom
+de manuele checklist (KO-9). Criteria die enkel op een echt toestel te bewijzen zijn (US-48 AC-1), krijgen een automatische test
+van de voorwaarde (manifest, `display: standalone`, naam en iconen) met het id in de naam, plus de manuele check.
+
+---
+
+## 9. Bouwtaken (BT-O01 tot BT-O17)
+
+Elke bouwtaak = één branch en één pull request, met tests, en de zes verplichte controles groen. De nummers zijn nieuw
+(`BT-O…`), zodat ze niet botsen met BT-01 tot BT-22 of met de bouwtaken van de andere epics. Een developer verwijdert de
+markering "Gepland" van een criterium in de PR die het volledig afdekt (hoofdstuk 10).
+
+### Fase 1: raadplegen (US-40 tot US-43, US-48, US-08 AC-4)
+
+| #      | Bouwtaak                                               | Inhoud                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Stories en criteria                                                                | Bewijs                                                                    | Hangt af van      |
+| ------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------- |
+| BT-O01 | Manifest, service worker en CSP                        | `manifest.ts`, tijdelijke iconen, `public/sw.js` (schil en vaste bestanden, navigatie met time-out en terugval, nooit persoonsgegevens), registratie enkel voor techniekers met offline toegelaten, headers van `sw.js`, proxy-matcher, CSP C2 (na goedkeuring), lege statische `/offline`. **Eerst een korte proef** van de onzekere punten (redirect naar `/offline#…` bij navigatie, `setOffline` met service worker in Playwright, bijwerken van de schil). | US-48 AC-1 (voorwaarde), US-40 AC-4 (geen browserfout)                             | unit (headers), e2e (SW actief, offline navigatie), ZAP                   | ADR-0013 aanvaard |
+| BT-O02 | Snapshot-route                                         | `GET /api/offline/v1/snapshot`: selectie A40, velden A41, `rejected` (leeg tot fase 2), `session` met `expiresAt`, `no-store`, 401/403. Zod-schema gedeeld. Guard-uitzondering voor het logboek (K-O5).                                                                                                                                                                                                                                                         | US-40 AC-1, AC-2 (gegevens), US-43 AC-5, US-08 AC-4 (403), US-41 AC-4              | unit, database                                                            | BT-O01            |
+| BT-O03 | Lokale opslag                                          | `OfflineStore` (IndexedDB + in-memory), versleuteling E2 (na goedkeuring), eigenaarcontrole, wissen (sleutel eerst), vervaldatum met `expiresAt`, `persist()`.                                                                                                                                                                                                                                                                                                  | US-43 AC-1 (wissen), AC-6, AC-8, US-08 AC-4 (wissen)                               | unit, e2e (IndexedDB leeg)                                                | BT-O01            |
+| BT-O04 | Synchroniseren op de gsm                               | Provider in `(technician)`: wanneer ophalen (8.6), volledig vervangen, mislukken zonder verlies, verdwijnen van taken die niet meer van hem zijn.                                                                                                                                                                                                                                                                                                               | US-41 AC-1, AC-2, AC-3, AC-5, US-43 AC-4                                           | unit, e2e                                                                 | BT-O02, BT-O03    |
+| BT-O05 | Offline-schil T1 en T2 en de verbindingsbalk           | `/offline` met hash-routes (`#/`, `#/taak/<nr>`), hergebruik van de presentatiecomponenten, balk (offline, verouderd, bijwerken mislukt, terug online), tab Afgewerkt uitgeschakeld, "niet beschikbaar", lege toestanden, bel- en kaartlinks.                                                                                                                                                                                                                   | US-40 AC-1, AC-2, AC-4, AC-5, AC-6, AC-7, US-42 AC-1 tot AC-4                      | unit (componenten), e2e, axe                                              | BT-O04            |
+| BT-O06 | Uitloggen, verlopen en uitgeschakeld (zonder wachtrij) | Wissen bij uitloggen online en offline, "uitloggen afronden" (`/auth/finish-sign-out`, vlag, service worker), `Clear-Site-Data` met de voorwaarden van 8.5, verlopen volgens `expiresAt` (ook offline), 401/403 van de snapshot → wissen en G1 met de juiste melding; G1-meldingen van 5.9.                                                                                                                                                                     | US-43 AC-1, AC-2 (zonder wachtrij), AC-3 (zonder wachtrij), AC-6, AC-7, US-08 AC-4 | unit, e2e, axe                                                            | BT-O05            |
+| BT-O07 | Beginscherm                                            | Banner iPhone-Safari en tip Android op T1, T6 met beide uitlegversies, link "Werken zonder verbinding", geen opslag of service worker in Safari op een iPhone.                                                                                                                                                                                                                                                                                                  | US-48 AC-2, AC-3, AC-4                                                             | unit (platform), e2e met nagebootste `navigator.standalone`, axe, manueel | BT-O05            |
+| BT-O08 | Afronding fase 1                                       | E2E-stroom raadplegen (online openen → offline → lijst en detail → terug online → bijgewerkt → uitloggen → leeg), manuele toestelchecklist in `docs/quality/` (iPhone en Android), aanvulling privacydocumentatie (#88: wat, hoe lang, hoe gewist), ZAP-regels.                                                                                                                                                                                                 | KO-9, KO-10; alle criteria van fase 1 als stroom                                   | e2e, manueel                                                              | BT-O01 tot BT-O07 |
+
+### Fase 2: handelen (US-44 tot US-47, US-49)
+
+| #      | Bouwtaak                                          | Inhoud                                                                                                                                                                                                                                                                              | Stories en criteria                                                         | Bewijs                                             | Hangt af van      |
+| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------- | ----------------- |
+| BT-O09 | Datamodel fase 2                                  | Migratie `offline_actions`, `rejected_completions` (RLS, revoke, checks, indexen, trigger `updated_at`), nieuwe kolommen op `tasks` en `task_completions` (aanvulling van `received_at`), `transitions.ts` (`takeOverRejectedCompletion`), opschoning `offline_actions` (30 dagen). | basis voor US-44 tot US-47                                                  | database (RLS, checks), unit (overgangen)          | BT-O08            |
+| BT-O10 | Beslisregels                                      | `decideOfflineAction` en `clock.ts`: alle rijen van 6.3, marge van 5 minuten, 7 dagen, vorige aanmelding.                                                                                                                                                                           | US-46 AC-1, AC-2, AC-4, AC-5, AC-6, AC-7, AC-10, AC-11, US-44 AC-3 (server) | unit                                               | BT-O09            |
+| BT-O11 | Route voor handelingen                            | `POST /api/offline/v1/actions` volgens 6.2: herkomst, sessie, rol, Zod, idempotentie, transactie, `offline_actions`, `rejected_completions`, domeinwijziging, auditregels (8.9).                                                                                                    | US-46 AC-3, AC-8, AC-9, US-44 AC-6, AC-7, US-45 AC-2, US-47 AC-3            | unit, database (replay, gelijktijdig), audit-guard | BT-O10            |
+| BT-O12 | Wachtrij op de gsm                                | Offline oppikken (T2-dialoog) en afmelden (T3), labels in T1 en T2, volgorde, doorsturen (8.6), "één weg per taak", `navigator.locks`, overleeft herstart.                                                                                                                          | US-44 AC-1, AC-2, US-45 AC-1, AC-3, US-49 AC-1, AC-4                        | unit (in-memory), e2e offline → online             | BT-O11            |
+| BT-O13 | T4 en resultaten                                  | T4 (`/my-tasks/outbox` en `#/doorsturen`), standen, redenen (`messages.ts`), "Nu doorsturen", "alles doorgestuurd", iPhone-tekst, waarschuwing 24 uur en "tot wanneer", niet aanvaard in T2 met uren tot kantoor beslist.                                                           | US-44 AC-4, AC-8, US-45 AC-4, US-49 AC-2, AC-3, AC-5, AC-6, AC-7            | unit, e2e, axe                                     | BT-O12            |
+| BT-O14 | Uitloggen, verlopen en uitgeschakeld met wachtrij | Dialoog Uitloggen in twee stappen (eerst proberen door te sturen), T5 bij verlopen, vorige aanmelding, te oud en uitgeschakeld; daarna wissen.                                                                                                                                      | US-44 AC-5, US-43 AC-2, AC-3 (met wachtrij), US-46 AC-3 (gsm), AC-8 (gsm)   | unit, e2e, axe                                     | BT-O13            |
+| BT-O15 | Kantoor: geweigerde afmeldingen                   | Balk en label in B1, blok in B3, dialogen Uren overnemen en Afwijzen, Server Actions, tijdlijn met beide tijdstippen, auditregels. **Overnemen bij een geannuleerde taak pas na K-O1.**                                                                                             | US-47 AC-1, AC-3, AC-4                                                      | unit, database, e2e, axe                           | BT-O11            |
+| BT-O16 | Export en periode                                 | Kolom "Ontvangen" in de CSV, uitleg op B4, periode volgens `completed_at` (gsm-dag na controle); afstemmen met de facturatie-epic (export verandert daar ook).                                                                                                                      | US-47 AC-2                                                                  | unit (`csv.ts`, periode)                           | BT-O11            |
+| BT-O17 | Afronding fase 2                                  | E2E-stromen: offline oppikken en afmelden → aanvaard; conflict (kantoor geeft taak aan collega) → geweigerd → kantoor neemt over; replay; verlopen met wachtrij. Manuele toestelchecklist uitgebreid. Aanvraag beveiligingsaudit (KO-11).                                           | Alle criteria van fase 2 als stroom, KO-11                                  | e2e, manueel                                       | BT-O12 tot BT-O16 |
+
+Totaal: **17 bouwtaken**, 8 in fase 1 en 9 in fase 2. Fase 1 kan zonder fase 2 in productie: er is dan niets om door te
+sturen, en offline werkt enkel raadplegen. In fase 1 blijven oppikken en afmelden zonder verbinding de bestaande melding
+geven ("Dat is niet gelukt. Controleer je internetverbinding…"); dat moet dan in de offline-schil als uitgeschakelde knop met
+uitleg ("Oppikken kan zodra je weer verbinding hebt"), zodat niets stil mislukt (KO-8).
+
+---
+
+## 10. Traceerbaarheid
+
+Elk criterium van de epic, met de bouwtaak die het **volledig** afdekt (en dus de markering Gepland weghaalt) en het bewijs.
+Alle stories zijn Must.
+
+| Criterium   | Kort                                                                | Scherm(en)      | Bouwtaak (volledig)                    | Bewijs                                                          |
+| ----------- | ------------------------------------------------------------------- | --------------- | -------------------------------------- | --------------------------------------------------------------- |
+| US-08 AC-4  | Uitschakelen wist de gsm bij het volgende contact                   | G1, T5          | BT-O06                                 | unit (route 403), e2e                                           |
+| US-40 AC-1  | Offline Mijn taken van vandaag, zelfde volgorde                     | T1              | BT-O05                                 | e2e                                                             |
+| US-40 AC-2  | Offline zelfde taakdetail                                           | T2              | BT-O05                                 | e2e, unit (velden snapshot)                                     |
+| US-40 AC-3  | (Vervallen 21/12/2026)                                              | —               | —                                      | —                                                               |
+| US-40 AC-4  | Niet bewaard: melding, geen browserfout                             | T1, T2          | BT-O05                                 | e2e                                                             |
+| US-40 AC-5  | Nog niets bewaard                                                   | T1              | BT-O05                                 | e2e                                                             |
+| US-40 AC-6  | Bellen en kaarten offline                                           | T2              | BT-O05                                 | unit (links), e2e                                               |
+| US-40 AC-7  | Leesbaar op gsm zonder inzoomen                                     | T1, T2          | BT-O05                                 | e2e (gsm-project), axe                                          |
+| US-41 AC-1  | Automatisch bijwerken bij verbinding                                | T1              | BT-O04                                 | e2e                                                             |
+| US-41 AC-2  | Taak aan collega, Open of geannuleerd verdwijnt                     | T1              | BT-O04                                 | unit, e2e                                                       |
+| US-41 AC-3  | Gewijzigde gegevens zichtbaar                                       | T1, T2          | BT-O04                                 | e2e                                                             |
+| US-41 AC-4  | Met verbinding gaat de server voor                                  | T1, T2          | BT-O04                                 | e2e                                                             |
+| US-41 AC-5  | Mislukte bijwerking: oude kopie blijft, tijdstip blijft             | balk            | BT-O04                                 | unit                                                            |
+| US-42 AC-1  | Offline-melding met tijdstip, in tekst                              | balk            | BT-O05                                 | e2e, axe                                                        |
+| US-42 AC-2  | Waarschuwing "niet van vandaag"                                     | balk            | BT-O05                                 | unit (grens 00:00), e2e                                         |
+| US-42 AC-3  | Melding verdwijnt, voorgelezen zonder focuswissel                   | balk            | BT-O05                                 | e2e (live-zone), axe                                            |
+| US-42 AC-4  | Online geen offline-melding                                         | balk            | BT-O05                                 | e2e                                                             |
+| US-42 AC-5  | (Vervallen 21/12/2026)                                              | —               | —                                      | —                                                               |
+| US-43 AC-1  | Uitloggen wist alles                                                | dialoog, G1     | BT-O06 (zonder wachtrij), BT-O14 (met) | e2e (IndexedDB en caches leeg)                                  |
+| US-43 AC-2  | Aanmelding ouder dan 7 dagen: wissen, lijst eenmalig                | T5, G1          | BT-O14                                 | unit (klok), e2e                                                |
+| US-43 AC-3  | Uitgeschakeld: niets aanvaard, lijst, wissen                        | T5, G1          | BT-O14                                 | unit, e2e                                                       |
+| US-43 AC-4  | Taak niet meer van mij: klantgegevens weg                           | T1              | BT-O04                                 | unit                                                            |
+| US-43 AC-5  | Enkel wat T1 en T2 tonen staat op de gsm                            | —               | BT-O02                                 | unit (schema `.strict()`), e2e (inhoud IndexedDB)               |
+| US-43 AC-6  | B ziet niets van A                                                  | G1, T1          | BT-O06                                 | e2e (twee accounts na elkaar)                                   |
+| US-43 AC-7  | Ander account enkel na uitloggen; nooit onder B doorgestuurd        | G1, dialoog     | BT-O06 (fase 1), BT-O14                | e2e, unit (eigenaarwissel)                                      |
+| US-43 AC-8  | Privégsm: niets extra, geen toestemmingen                           | —               | BT-O03                                 | unit (geen permissies gevraagd; Permissions-Policy ongewijzigd) |
+| US-44 AC-1  | Offline afmelden, blijft na herstart                                | T3, T1          | BT-O12                                 | e2e (herladen offline)                                          |
+| US-44 AC-2  | Automatisch doorgestuurd, Afgewerkt                                 | T1, T4          | BT-O12                                 | e2e                                                             |
+| US-44 AC-3  | Zelfde regels, server controleert opnieuw                           | T3              | BT-O12 (gsm), BT-O10 (server)          | unit                                                            |
+| US-44 AC-4  | Geweigerd: reden, uren zichtbaar, bel kantoor                       | T2, T4          | BT-O13                                 | e2e, axe                                                        |
+| US-44 AC-5  | Uitloggen met wachtrij: eerst doorsturen, dan keuze in twee stappen | dialoog         | BT-O14                                 | e2e, axe                                                        |
+| US-44 AC-6  | Twee keer doorgestuurd = één afmelding                              | —               | BT-O11                                 | database                                                        |
+| US-44 AC-7  | Beide tijdstippen bewaard                                           | B3              | BT-O11                                 | database                                                        |
+| US-44 AC-8  | Waarschuwing 24 uur voor het verlopen                               | balk            | BT-O13                                 | unit (grens), e2e                                               |
+| US-45 AC-1  | Offline oppikken                                                    | T2, T1          | BT-O12                                 | e2e                                                             |
+| US-45 AC-2  | Kantoor ziet nog Toegewezen                                         | B3              | BT-O11                                 | database                                                        |
+| US-45 AC-3  | Volgorde oppikken, dan afmelden                                     | T4              | BT-O12                                 | unit, e2e                                                       |
+| US-45 AC-4  | Oppikking geweigerd: reden, afmelding niet stil                     | T2, T4          | BT-O13                                 | e2e                                                             |
+| US-46 AC-1  | Server beslist volgens A46, niets stil verloren                     | —               | BT-O10                                 | unit                                                            |
+| US-46 AC-2  | Enkel gegevens gewijzigd: aanvaard                                  | —               | BT-O10                                 | unit, database                                                  |
+| US-46 AC-3  | Uitgeschakeld of sessie te oud: niets bewaard, gsm toont            | T5              | BT-O14 (gsm; server in BT-O11)         | database, e2e                                                   |
+| US-46 AC-4  | Zelfde controles als online                                         | —               | BT-O10                                 | unit                                                            |
+| US-46 AC-5  | Oppikking geweigerd (collega, Open, geannuleerd)                    | T2              | BT-O10                                 | unit                                                            |
+| US-46 AC-6  | Afmelding na terugzetten of aan collega: geweigerde afmelding       | T2, B3          | BT-O10                                 | unit, database                                                  |
+| US-46 AC-7  | Geannuleerd: geweigerde afmelding                                   | T2, B3          | BT-O10                                 | unit, database                                                  |
+| US-46 AC-8  | Te oud of vorige aanmelding: niets bewaard                          | T5              | BT-O14 (gsm; server in BT-O11)         | unit, database                                                  |
+| US-46 AC-9  | Replay: zelfde antwoord, geen tweede effect                         | —               | BT-O11                                 | database                                                        |
+| US-46 AC-10 | Klokcontrole met marge van 5 minuten                                | —               | BT-O10                                 | unit (4:59, 5:01)                                               |
+| US-46 AC-11 | Afmelding na geweigerde oppikking (klok)                            | B3, T2          | BT-O10                                 | unit, database                                                  |
+| US-47 AC-1  | Tijdlijn met tijdstip gsm en ontvangst                              | B3              | BT-O15                                 | unit (`buildTimeline`), e2e                                     |
+| US-47 AC-2  | Export volgens V53/A50, met datum van ontvangst                     | B4              | BT-O16                                 | unit (`csv.ts`, periode)                                        |
+| US-47 AC-3  | Auditlogboek met offline-aanduiding                                 | —               | BT-O11                                 | unit (schema), database                                         |
+| US-47 AC-4  | Kantoor ziet en verwerkt geweigerde afmelding                       | B1, B3          | BT-O15                                 | unit, database, e2e, axe                                        |
+| US-48 AC-1  | Icoon op beginscherm, zonder adresbalk                              | T6              | BT-O01                                 | e2e (manifest), manueel                                         |
+| US-48 AC-2  | Vanaf beginscherm offline werken                                    | T1 tot T4       | BT-O17                                 | manueel (+ e2e in Chromium standalone niet mogelijk: zie 8.10)  |
+| US-48 AC-3  | iPhone in Safari: uitleg en opnieuw aanmelden                       | T1 (banner), T6 | BT-O07                                 | e2e (nagebootst), axe                                           |
+| US-48 AC-4  | iPhone in Safari: geen offline-belofte, uitleg bereikbaar           | T1, T6          | BT-O07                                 | unit (platform), e2e                                            |
+| US-49 AC-1  | Teller en label per taak                                            | balk, T1        | BT-O12                                 | e2e                                                             |
+| US-49 AC-2  | Overzicht per handeling                                             | T4              | BT-O13                                 | e2e, axe                                                        |
+| US-49 AC-3  | Teller weg, eenmalig "alles doorgestuurd", voorgelezen              | balk            | BT-O13                                 | e2e                                                             |
+| US-49 AC-4  | Mislukt: blijft wachten, opnieuw, "Nu doorsturen"                   | T4              | BT-O12                                 | unit, e2e                                                       |
+| US-49 AC-5  | iPhone: enkel als de app open is                                    | balk, T4        | BT-O13                                 | unit (platform), e2e (nagebootst)                               |
+| US-49 AC-6  | Niet aanvaard blijft tot verwerkt, hoogstens 7 dagen                | T2, T4          | BT-O13                                 | unit                                                            |
+| US-49 AC-7  | "Tot wanneer" bij bijna 7 dagen of aanmelding binnen 24 uur         | T4              | BT-O13                                 | unit                                                            |
+
+**US-48 AC-2** vraagt een app op het beginscherm; dat kan Playwright niet nabootsen. De bouw-PR bewijst het met een e2e-test
+die de offline-werking in Chromium test met het id in de naam (de functie is dezelfde), en de manuele checklist bewijst het op
+een iPhone. Komt de reviewer tot een ander oordeel, dan wordt het een baseline-regel met issue en goedkeuring van Jurgen.
+
+**Bestaande stories** (US-03, US-05, US-11): de tekst van hun criteria verandert niet. Online blijven hun tests gelden; offline
+worden ze gedekt door US-40 (raadplegen), US-44 (afmelden) en US-45 (oppikken).
+
+---
+
+## 11. Wijzigingen aan bestaande schermen
+
+Bijgewerkt in [`docs/design/taakplanning.md`](taakplanning.md) met een korte verwijzing naar dit document; de mockups van de
+basis zijn niet aangepast (zie hoofdstuk 2).
+
+| Scherm         | Wat verandert                                                                                                                                                                                            | Waar beschreven |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| T1             | Verbindingsbalk, teller en labels van de wachtrij; offline-toestand; banner/tip beginscherm; link "Werken zonder verbinding"                                                                             | 5.1, 5.2, 5.7   |
+| T2             | Offline-toestand; offline oppikken; blokken "nog niet doorgestuurd" en "niet aanvaard"                                                                                                                   | 5.3             |
+| T3             | Offline afmelden via de wachtrij; "één weg per taak"                                                                                                                                                     | 5.4             |
+| Kop technieker | **Uitloggen** wist de gsm en kan de dialoog openen                                                                                                                                                       | 5.8             |
+| G1             | Nieuwe melding na uitloggen; offline-toestand in de app op het beginscherm                                                                                                                               | 5.9             |
+| B1             | Balk "offline afmeldingen wachten op je beslissing" en label in de rij                                                                                                                                   | 5.10            |
+| B3             | Tijdlijn met beide tijdstippen; blok en dialogen voor een geweigerde afmelding                                                                                                                           | 5.11            |
+| B4             | Kolom "Ontvangen" in het bestand; één zin uitleg                                                                                                                                                         | 5.12            |
+| Algemeen       | De melding "Dat is niet gelukt. Controleer je internetverbinding…" geldt op een gsm met offline-ondersteuning niet meer voor oppikken en afmelden; V17 "offline werken zit niet in scope" is achterhaald | 5 (inleiding)   |
+
+Geen enkel bestaand scherm vervalt.
+
+---
+
+## 12. Open vragen en keuzes voor Jurgen
+
+De analyse heeft geen blokkerende open vragen meer. Hieronder wat dit ontwerp nog nodig heeft, telkens met advies.
+
+### 12.1 Keuzes (Jurgen)
+
+| #        | Keuze                                                                                                                                                                                                                                                                                  | Advies                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Nodig vóór                 |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| K-O1     | **"Uren overnemen" bij een geweigerde afmelding**: de taak wordt Afgewerkt met de uren van de technieker. Dat vraagt nieuwe statusovergangen Open → Afgewerkt, Toegewezen → Afgewerkt, en, bij een geannuleerde taak, Geannuleerd → Afgewerkt (vandaag is Geannuleerd een eindstatus). | Toelaten vanuit Open, Toegewezen en Geannuleerd, enkel via deze actie en enkel voor de backoffice; niet vanuit Opgepikt (eerst terugzetten), Afgewerkt of Gefactureerd (dan enkel afwijzen, en eventueel Uren corrigeren). Reden: US-46 AC-7 zegt dat er bij een geannuleerde taak werk gedaan kan zijn dat gefactureerd moet worden. Alternatief: bij Geannuleerd enkel afwijzen, en kantoor maakt een nieuwe taak (meer werk, uren manueel overtikken). | BT-O15                     |
+| K-O2     | **Twee fases** (raadplegen, dan handelen) of alles in één reeks.                                                                                                                                                                                                                       | Twee fases: fase 1 levert de belangrijkste waarde zonder conflictrisico en laat de service worker op echte toestellen bewijzen vóór er uren via de gsm lopen.                                                                                                                                                                                                                                                                                             | BT-O01                     |
+| K-O3     | **Materialen offline** (facturatie-epic, US-05 AC-7, US-60): de facturatie-analyse zegt nog "de toepassing werkt niet offline (V17)". Mag een offline afmelding ook materialen bevatten?                                                                                               | Ja: materialen horen bij dezelfde afmelding (één handeling, één sleutel), met dezelfde regels; een geweigerde afmelding bewaart ze dan ook. Anders moet de technieker ze onthouden tot hij verbinding heeft, wat KO-7 en de bedoeling van US-44 ondermijnt. Te beslissen samen met het ontwerp van de facturatie; tot dan toont dit ontwerp offline enkel uren en notities.                                                                               | BT-O12, ontwerp facturatie |
+| K-O4     | **V52: "Aangemeld blijven"** als standaard bij uitloggen met een wachtrij zonder verbinding (de analyse vraagt Jurgen dit te bevestigen; het stelt het wissen van V45 uit tot de handelingen doorgestuurd zijn).                                                                       | Bevestigen. Het alternatief (meteen wissen na de waarschuwing) verliest bij een misklik uren; uitloggen verbieden zet een gedeelde gsm vast.                                                                                                                                                                                                                                                                                                              | BT-O14                     |
+| K-O5     | **Auditlogboek** (ADR-0007): (a) ook de online `pickUpTask` loggen als `task_picked_up` (de uitzondering vervalt), en (b) de snapshot-route op de uitzonderingenlijst (lezen).                                                                                                         | (a) ja: één gebeurtenis voor oppikken, online en offline, is eenvoudiger te lezen en kost één regel; (b) ja, met motivatie "lezen van eigen gegevens, zoals Mijn taken".                                                                                                                                                                                                                                                                                  | BT-O02, BT-O11             |
+| K-O6     | **Naam en icoon op het beginscherm** zolang de huisstijl (#227) niet goedgekeurd is.                                                                                                                                                                                                   | Tijdelijk: "<bedrijfsnaam> Planning" en een eenvoudig icoon met de beginletter op de primaire kleur van het huidige thema; vervangen zodra #227 klaar is.                                                                                                                                                                                                                                                                                                 | BT-O01                     |
+| ADR-0013 | **Service worker, opslag, versleuteling, CSP en de uitzonderingen op ADR-0007, ADR-0008 en "Server Components standaard"**.                                                                                                                                                            | Zie de ADR: optie A (zelfgeschreven), IndexedDB zonder bibliotheek, E2 (lokale sleutel), C2 (expliciete CSP-regels), geen nieuwe dependency.                                                                                                                                                                                                                                                                                                              | BT-O01                     |
+
+### 12.2 Vragen aan de klant (niet blokkerend; uit de analyse, met de impact op dit ontwerp)
+
+| #    | Vraag                                                                           | Aanname in dit ontwerp                          | Impact als het antwoord anders is                                     |
+| ---- | ------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------- |
+| V40  | Hoe vaak zonder verbinding? Werkt kantoor ooit offline?                         | Af en toe; kantoor nooit (A44)                  | Kantoor offline zou een tweede, veel groter ontwerp zijn              |
+| V47  | Tonen wát kantoor veranderde?                                                   | Nee; enkel tijdstip en waarschuwing             | Een label "startuur gewijzigd" vraagt de vorige versie in de snapshot |
+| V53  | Welke datum telt voor de facturatie?                                            | Dag op de gsm (A50)                             | Enkel `completion-period.ts` verandert                                |
+| V54  | Moet kantoor zien wanneer een gsm laatst bijgewerkt werd?                       | Nee                                             | Een kolom "laatst gezien" in B7, en een rij per snapshot op de server |
+| V55  | Belt kantoor de technieker bij een herplanning terwijl hij offline is?          | Geen aanname; het scherm verandert er niet door | Eventueel een tekst in B2 ("Kevin is misschien offline")              |
+| V56  | Opgepikte taak van gisteren offline? "Vandaag" = dag van de laatste bijwerking? | Ja op beide (A40)                               | Selectie in de snapshot                                               |
+| V58b | Welke Android-browser?                                                          | Chrome                                          | Testtoestellen en de uitleg op T6                                     |
+
+### 12.3 Nieuw uit het ontwerp (vragen voor Jurgen, niet blokkerend)
+
+- **N-1 Ziet de technieker de beslissing van kantoor** over zijn geweigerde afmelding? De analyse zegt enkel dat ze zichtbaar
+  blijft tot kantoor beslist (US-49 AC-6); daarna verdwijnt ze. Advies: zo laten (niets toevoegen); kantoor belt bij een afwijzing.
+- **N-2 Kolom "Ontvangen" in de export** (US-47 AC-2) verandert het bestand dat de klant in Excel opent. Advies: als laatste
+  kolom toevoegen, zodat bestaande formules op kolomletters blijven werken; afstemmen met de facturatie-epic, die de export ook
+  wijzigt.
+- **N-3 Time-out van 5 seconden** voor een navigatie voor de gsm de bewaarde kopie toont. Advies: 5 seconden; een kortere
+  time-out toont vaker "Offline" bij zwak bereik, een langere laat de technieker wachten.
+
+---
+
+## 13. Voorstellen buiten de analyse
+
+Niet in de schermen, het datamodel of de bouwtaken; Jurgen beslist of ze er later bij komen.
+
+| #    | Voorstel                                                                                                  | Waarom                                                                |
+| ---- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| PO-1 | Op Android een knop **Installeren** (gebeurtenis `beforeinstallprompt`) in plaats van enkel uitleg op T6. | Eén tik in plaats van het menu zoeken; werkt enkel in Chrome en Edge. |
+| PO-2 | **Background Sync** op Android als extra, naast het doorsturen terwijl de app open is.                    | Doorsturen ook als de technieker de app sloot; niet op iPhone (A52).  |
+| PO-3 | Een limiet op het aantal handelingen per minuut per technieker in de route.                               | Beperkt misbruik door een aangemelde gebruiker; vandaag laag risico.  |

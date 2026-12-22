@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mijn taken, offline · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span><span>Technieker · T1 Mijn taken (offline)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant:
+        <a href="?" class="underline">offline</a>
+        <a href="?state=oud" class="underline">gegevens van gisteren</a>
+        <a href="?state=mislukt" class="underline">bijwerken mislukt</a>
+        <a href="?state=wachtrij" class="underline">2 nog niet doorgestuurd</a>
+        <a href="?state=niet-aanvaard" class="underline">niet aanvaard</a>
+        <a href="?state=verloopt" class="underline">aanmelding verloopt</a>
+        <a href="?state=alles" class="underline">alles doorgestuurd</a>
+        <a href="?state=bewaard" class="underline">na offline afmelden</a>
+        <a href="?state=afgewerkt" class="underline">tab Afgewerkt offline</a>
+        <a href="?state=leeg" class="underline">nog niets bewaard</a>
+        <a href="?state=online" class="underline">online</a>
+        <a href="?state=iphone" class="underline">iPhone in Safari</a>
+        <a href="?state=android" class="underline">Android-tip</a>
+      </span>
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
+        <a href="t1-mijn-taken.html" class="font-semibold">FrisAir Planning</a>
+        <div class="flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Kevin Wouters</span>
+          <a
+            href="t-uitloggen.html"
+            data-when="wachtrij niet-aanvaard verloopt"
+            hidden
+            class="text-slate-900 underline underline-offset-4"
+            >Uitloggen</a
+          >
+          <a
+            href="g1-aanmelden.html"
+            data-unless="wachtrij niet-aanvaard verloopt"
+            class="text-slate-900 underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <!-- Verbindingsbalk: role=status, aria-live=polite. Volgorde: verloopt, offline/oud/mislukt, teller, alles. -->
+    <div role="status" aria-live="polite" class="max-w-md mx-auto px-4">
+      <div
+        data-when="verloopt"
+        hidden
+        class="mt-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+      >
+        <p class="font-semibold">Je aanmelding verloopt morgen om 08:12.</p>
+        <p>Maak vóór dan verbinding, anders worden 2 handelingen niet doorgestuurd.</p>
+      </div>
+
+      <div
+        data-when="standaard wachtrij niet-aanvaard verloopt bewaard afgewerkt leeg"
+        hidden
+        class="mt-3 flex items-start gap-3 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+      >
+        <span
+          aria-hidden="true"
+          class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-slate-500"
+        ></span>
+        <div>
+          <p><span class="font-semibold">Offline</span> · bijgewerkt vandaag om 07:45</p>
+          <p class="text-slate-700">
+            Wijzigingen van kantoor zie je pas als je weer verbinding hebt.
+          </p>
+        </div>
+      </div>
+
+      <div
+        data-when="oud"
+        hidden
+        class="mt-3 flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+      >
+        <span
+          aria-hidden="true"
+          class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-amber-600"
+        ></span>
+        <div>
+          <p class="font-semibold">Offline · Deze gegevens zijn van gisteren 21:10.</p>
+          <p>
+            Ze kloppen mogelijk niet meer. Maak verbinding of bel kantoor:
+            <a href="tel:+3214000000" class="font-medium underline">014 00 00 00</a>.
+          </p>
+        </div>
+      </div>
+
+      <div
+        data-when="mislukt"
+        hidden
+        class="mt-3 flex items-start gap-3 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+      >
+        <span
+          aria-hidden="true"
+          class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-slate-500"
+        ></span>
+        <p>
+          <span class="font-semibold">Bijwerken lukt nu niet</span> · bijgewerkt om 07:45. We
+          proberen het opnieuw.
+        </p>
+      </div>
+
+      <a
+        href="t4-doorsturen.html"
+        data-when="wachtrij verloopt niet-aanvaard"
+        hidden
+        class="mt-2 flex items-center justify-between gap-3 rounded-md border border-amber-300 bg-white px-4 py-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+      >
+        <span>
+          <span class="font-semibold text-amber-900">2 nog niet doorgestuurd</span><br />
+          <span class="text-slate-700">Wordt doorgestuurd zodra je verbinding hebt.</span>
+        </span>
+        <span class="shrink-0 font-medium underline underline-offset-4">Bekijk</span>
+      </a>
+
+      <a
+        href="t4-doorsturen.html?state=resultaat"
+        data-when="niet-aanvaard"
+        hidden
+        class="mt-2 flex items-center justify-between gap-3 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+      >
+        <span class="font-semibold">1 handeling niet aanvaard</span>
+        <span class="shrink-0 font-medium underline underline-offset-4">Bekijk</span>
+      </a>
+
+      <div
+        data-when="alles"
+        hidden
+        class="mt-3 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      >
+        Alles is doorgestuurd naar kantoor.
+      </div>
+    </div>
+
+    <main class="max-w-md mx-auto px-4 pb-10">
+      <!-- iPhone in Safari: verplicht beginscherm (US-48 AC-3). Niet weg te klikken. -->
+      <a
+        href="t6-beginscherm.html"
+        data-when="iphone"
+        hidden
+        class="mt-4 block rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+      >
+        <span class="font-semibold">Werk je soms zonder bereik?</span> Zet de app op je beginscherm.
+        Enkel daar werkt ze zonder verbinding.
+        <span class="font-medium underline underline-offset-4">Hoe?</span>
+      </a>
+
+      <!-- Android: aanbevolen, weg te klikken -->
+      <div
+        data-when="android"
+        hidden
+        class="mt-4 flex items-start justify-between gap-3 rounded-md border border-slate-200 bg-white px-4 py-3 text-sm"
+      >
+        <p>
+          Tip: zet de app op je beginscherm, dan open je ze sneller, ook zonder verbinding.
+          <a
+            href="t6-beginscherm.html?state=android"
+            class="font-medium underline underline-offset-4"
+            >Hoe?</a
+          >
+        </p>
+        <button
+          type="button"
+          class="shrink-0 h-9 rounded-md border border-slate-300 px-3 text-sm font-medium"
+        >
+          Niet nu
+        </button>
+      </div>
+
+      <div
+        data-when="bewaard"
+        hidden
+        class="mt-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      >
+        Afmelding bewaard. Ze wordt doorgestuurd zodra er verbinding is.
+      </div>
+
+      <h1 class="mt-5 text-2xl font-semibold tracking-tight">Mijn taken</h1>
+
+      <nav
+        class="mt-4 grid grid-cols-2 rounded-md bg-slate-100 p-1 text-sm font-medium"
+        aria-label="Tabs"
+      >
+        <a href="?" aria-current="page" class="rounded bg-white shadow-sm py-2 text-center"
+          >Te doen</a
+        >
+        <a
+          href="?state=afgewerkt"
+          data-unless="online iphone android"
+          aria-disabled="true"
+          class="rounded py-2 text-center text-slate-500"
+          >Afgewerkt <span class="text-xs">(niet zonder verbinding)</span></a
+        >
+        <a
+          href="../taakplanning/t-mijn-taken-afgewerkt.html"
+          data-when="online iphone android"
+          hidden
+          class="rounded py-2 text-center text-slate-600 hover:text-slate-900"
+          >Afgewerkt</a
+        >
+      </nav>
+
+      <!-- Tab Afgewerkt offline: melding, geen browserfout (US-40 AC-4) -->
+      <div
+        data-when="afgewerkt"
+        hidden
+        class="mt-4 rounded-md border border-slate-300 bg-white px-4 py-3 text-sm"
+        tabindex="-1"
+      >
+        <p class="font-semibold">Niet beschikbaar zonder verbinding</p>
+        <p class="mt-1 text-slate-700">
+          Zonder verbinding zie je enkel je taken van vandaag en je opgepikte taken. Probeer opnieuw
+          als je weer bereik hebt.
+        </p>
+      </div>
+
+      <!-- Nog niets bewaard (US-40 AC-5) -->
+      <div
+        data-when="leeg"
+        hidden
+        class="mt-8 rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center"
+      >
+        <p class="font-medium">Er staan nog geen taken op deze gsm.</p>
+        <p class="mt-1 text-sm text-slate-600">
+          Open de app een keer met verbinding, dan kan je je taken van vandaag ook zonder bereik
+          bekijken.
+        </p>
+      </div>
+
+      <div data-unless="leeg">
+        <section class="mt-6" aria-labelledby="h-bezig">
+          <h2 id="h-bezig" class="text-sm font-semibold uppercase tracking-wide text-amber-900">
+            Bezig
+          </h2>
+          <a
+            href="t2-taak.html?state=opgepikt-wacht"
+            class="mt-2 block rounded-lg border-2 border-amber-400 bg-amber-50 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-sm text-slate-700">Vandaag 08:00 · ca. 1u30 · #1042</p>
+                <p class="mt-0.5 text-lg font-semibold">Bakkerij De Gouden Korst</p>
+                <p class="text-sm text-slate-700">Turnhout</p>
+              </div>
+              <span
+                class="shrink-0 rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 text-xs font-medium"
+                >Opgepikt</span
+              >
+            </div>
+            <p class="mt-2 text-sm text-slate-800">
+              <span class="font-semibold">Onderhoud</span> · Jaarlijks onderhoud 2 split-units
+              (winkel en atelier)
+            </p>
+            <p
+              data-when="wachtrij verloopt niet-aanvaard"
+              hidden
+              class="mt-2 inline-flex rounded border border-amber-500 bg-white px-2 py-0.5 text-xs font-semibold text-amber-900"
+            >
+              Opgepikt, nog niet doorgestuurd
+            </p>
+            <p
+              data-unless="wachtrij verloopt niet-aanvaard"
+              class="mt-2 text-sm font-medium text-amber-900"
+            >
+              Opgepikt om 07:48 · tik om af te melden
+            </p>
+          </a>
+        </section>
+
+        <section class="mt-6" aria-labelledby="h-vandaag">
+          <h2 id="h-vandaag" class="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Vandaag · ma 23/11
+          </h2>
+          <div class="mt-2 space-y-3">
+            <a
+              href="t2-taak.html?state=afgemeld-wacht"
+              data-when="wachtrij verloopt bewaard"
+              hidden
+              class="block rounded-lg border-2 border-green-500 bg-white p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm text-slate-600">10:30 · ca. 1u00 · #1048</p>
+                  <p class="mt-0.5 text-lg font-semibold">Brasserie De Kroon</p>
+                  <p class="text-sm text-slate-600">Kasterlee</p>
+                </div>
+                <span
+                  class="shrink-0 rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 text-xs font-medium"
+                  >Opgepikt</span
+                >
+              </div>
+              <p class="mt-2 text-sm text-slate-700">
+                <span class="font-semibold text-slate-900">Herstelling</span> · Koelcel keuken
+                bereikt temperatuur niet
+              </p>
+              <p
+                class="mt-2 inline-flex rounded border border-green-600 bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-900"
+              >
+                Afgemeld, nog niet doorgestuurd · 1u15
+              </p>
+            </a>
+
+            <a
+              href="t2-taak.html?state=niet-aanvaard"
+              data-when="niet-aanvaard"
+              hidden
+              class="block rounded-lg border-2 border-red-400 bg-white p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm text-slate-600">10:30 · ca. 1u00 · #1048</p>
+                  <p class="mt-0.5 text-lg font-semibold">Brasserie De Kroon</p>
+                  <p class="text-sm text-slate-600">Kasterlee</p>
+                </div>
+                <span
+                  class="shrink-0 rounded-full bg-red-100 text-red-800 px-2.5 py-0.5 text-xs font-medium"
+                  >Niet aanvaard</span
+                >
+              </div>
+              <p class="mt-2 text-sm font-semibold text-red-800">
+                Afmelding niet aanvaard · bel kantoor
+              </p>
+            </a>
+
+            <a
+              href="t2-taak.html"
+              class="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm text-slate-600">13:30 · ca. 1u00 · #1043</p>
+                  <p class="mt-0.5 text-lg font-semibold">Fam. Van Dyck</p>
+                  <p class="text-sm text-slate-600">Herentals</p>
+                </div>
+                <span
+                  class="shrink-0 rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
+                  >Toegewezen</span
+                >
+              </div>
+              <p class="mt-2 text-sm text-slate-700">
+                <span class="font-semibold text-slate-900">Nazicht</span> · Nazicht airco
+                slaapkamer: maakt lawaai bij opstarten
+              </p>
+            </a>
+
+            <a
+              href="t2-taak.html"
+              class="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm text-slate-600">15:30 · ca. 2u00 · #1049</p>
+                  <p class="mt-0.5 text-lg font-semibold">Kinderdagverblijf Het Mierennest</p>
+                  <p class="text-sm text-slate-600">Vosselaar</p>
+                </div>
+                <span
+                  class="shrink-0 rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
+                  >Toegewezen</span
+                >
+              </div>
+              <p class="mt-2 text-sm text-slate-700">
+                <span class="font-semibold text-slate-900">Onderhoud</span> · Onderhoud 4 units,
+                filters vervangen
+              </p>
+            </a>
+          </div>
+        </section>
+
+        <p data-unless="online iphone android" class="mt-6 text-sm text-slate-600">
+          Taken voor morgen en later zie je als je weer verbinding hebt.
+        </p>
+
+        <section data-when="online iphone android" hidden class="mt-6" aria-labelledby="h-morgen">
+          <h2 id="h-morgen" class="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Morgen · di 24/11
+          </h2>
+          <div class="mt-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+            <p class="text-sm text-slate-600">09:00 · ca. 2u00 · #1044</p>
+            <p class="mt-0.5 text-lg font-semibold">Tandartspraktijk Smile</p>
+            <p class="text-sm text-slate-600">Geel</p>
+          </div>
+        </section>
+      </div>
+
+      <p class="mt-8 text-center text-sm">
+        <a href="t6-beginscherm.html" class="underline underline-offset-4 text-slate-700"
+          >Werken zonder verbinding</a
+        >
+      </p>
+    </main>
+
+    <script>
+      const raw = new URLSearchParams(location.search).get("state") || "standaard";
+      const states = raw.split(/[ +]/).filter(Boolean);
+      const has = (list) => list.split(" ").some((s) => states.includes(s));
+      document.querySelectorAll("[data-when]").forEach((el) => (el.hidden = !has(el.dataset.when)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (has(el.dataset.unless)) el.hidden = true;
+      });
+    </script>
+  </body>
+</html>

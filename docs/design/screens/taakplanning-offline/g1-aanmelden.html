@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aanmelden · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Iedereen · G1 Aanmelden (meldingen offline-epic)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant:
+        <a href="?" class="underline">na uitloggen</a>
+        <a href="?state=verlopen" class="underline">sessie verlopen</a>
+        <a href="?state=uitgeschakeld" class="underline">account uitgeschakeld</a>
+        <a href="?state=offline" class="underline">geen verbinding (app op beginscherm)</a>
+        <a href="?state=afronden" class="underline">uitloggen afronden</a>
+      </span>
+    </div>
+
+    <main class="min-h-[80vh] flex items-center justify-center px-4 py-10">
+      <div class="w-full max-w-sm">
+        <p class="text-center text-lg font-semibold">FrisAir Koeltechniek</p>
+        <h1 class="mt-1 text-center text-2xl font-semibold tracking-tight" data-unless="afronden">
+          Aanmelden
+        </h1>
+
+        <!-- Uitloggen afronden (/auth/finish-sign-out): kort zichtbaar na offline uitloggen, bij de eerste verbinding -->
+        <div
+          data-when="afronden"
+          hidden
+          class="mt-6 rounded-lg border border-slate-200 bg-white p-6 text-center"
+        >
+          <h1 class="text-xl font-semibold">Uitloggen afronden…</h1>
+          <p class="mt-2 text-sm text-slate-600">
+            Je logde uit zonder verbinding. We beëindigen nu ook je aanmelding bij de server.
+          </p>
+          <a href="?" class="mt-4 inline-block text-sm underline underline-offset-4"
+            >(mockup: verder naar aanmelden)</a
+          >
+        </div>
+
+        <div
+          data-when="standaard"
+          hidden
+          role="status"
+          class="mt-6 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+        >
+          Je bent uitgelogd. Er staan geen taken of klantgegevens meer op deze gsm.
+        </div>
+        <div
+          data-when="verlopen"
+          hidden
+          role="status"
+          class="mt-6 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+        >
+          Je sessie is verlopen. Meld je opnieuw aan.
+        </div>
+        <div
+          data-when="uitgeschakeld"
+          hidden
+          role="status"
+          class="mt-6 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+        >
+          Je account is uitgeschakeld. Neem contact op met kantoor.
+        </div>
+        <div
+          data-when="offline"
+          hidden
+          role="status"
+          class="mt-6 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
+        >
+          <span class="font-semibold">Geen verbinding.</span> Aanmelden kan zodra je weer verbinding
+          hebt.
+        </div>
+
+        <form
+          data-unless="afronden"
+          class="mt-6 space-y-4 rounded-lg border border-slate-200 bg-white p-6"
+          action="#"
+        >
+          <div>
+            <label for="email" class="text-sm font-medium">E-mailadres</label>
+            <input
+              id="email"
+              type="email"
+              autocomplete="username"
+              class="mt-1 h-11 w-full rounded-md border border-slate-300 px-3 disabled:bg-slate-100"
+            />
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <label for="pw" class="text-sm font-medium">Wachtwoord</label>
+              <a
+                href="../taakplanning/wachtwoord-vergeten.html"
+                class="text-sm underline underline-offset-4"
+                >Wachtwoord vergeten?</a
+              >
+            </div>
+            <input
+              id="pw"
+              type="password"
+              autocomplete="current-password"
+              class="mt-1 h-11 w-full rounded-md border border-slate-300 px-3 disabled:bg-slate-100"
+            />
+          </div>
+          <button
+            type="submit"
+            id="submit"
+            class="h-11 w-full rounded-md bg-slate-900 text-sm font-semibold text-white disabled:bg-slate-400"
+          >
+            Aanmelden
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      const raw = new URLSearchParams(location.search).get("state") || "standaard";
+      const states = raw.split(/[ +]/).filter(Boolean);
+      const has = (list) => list.split(" ").some((s) => states.includes(s));
+      document.querySelectorAll("[data-when]").forEach((el) => (el.hidden = !has(el.dataset.when)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (has(el.dataset.unless)) el.hidden = true;
+      });
+      if (states.includes("offline")) {
+        document.querySelectorAll("form input, form button").forEach((el) => (el.disabled = true));
+      }
+    </script>
+  </body>
+</html>
