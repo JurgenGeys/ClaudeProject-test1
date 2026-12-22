@@ -1,8 +1,8 @@
 # ADR-0013: Offline opslag en synchronisatie op de gsm van de technieker
 
-- **Status**: Voorgesteld
+- **Status**: Beslist
 - **Datum**: 2026-12-22
-- **Beslist door**: Jurgen (nog niet beslist)
+- **Beslist door**: Jurgen (22/12/2026, issue #268)
 - **Issues**: #250 (epic offline, bouwen), #238 (klantvragen offline); raakt ADR-0002, ADR-0007, ADR-0008, ADR-0009
 - **Ontwerp**: [`docs/design/taakplanning-offline.md`](../design/taakplanning-offline.md), hoofdstuk 8
 - **Vooronderzoek**: [`docs/research/2026-12-21-offline-onderzoek.md`](../research/2026-12-21-offline-onderzoek.md)
@@ -47,7 +47,7 @@ een sync-engine (PowerSync, ElectricSQL en dergelijke zijn te zwaar en breken `c
   service workers enkel in Chromium.
 - **Schaal.** Per technieker enkele tientallen taken en twee soorten handelingen. Geen samenwerking op gedeelde gegevens.
 
-## Beslissing (voorgesteld)
+## Beslissing
 
 1. **Service worker zelf schrijven** (`public/sw.js`, JavaScript met `// @ts-check`), die enkel de statische offline-schil
    `/offline` en de vaste bestanden onder `/_next/static/` bewaart, nooit HTML, RSC of API-antwoorden van aangemelde pagina's.
