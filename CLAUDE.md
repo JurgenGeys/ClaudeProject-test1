@@ -106,11 +106,14 @@ Beslist door Jurgen (22/12/2026): de klant krijgt realistische, klikbare scherme
   volgen `docs/design/huisstijl.md`.
 - **Elk scherm → Claude Design-canvas, één per epic** (bij de eerste versie: één per hoofdflow). Alle schermen, ook
   de webschermen voor kantoor: gsm-schermen voor de technieker als artboards van 390 × 844, webschermen als
-  volledige pagina's (1440 breed, schalen mee). Schermen zijn met links verbonden tot een flow die je met "Afspelen"
+  volledige pagina's van 1440 breed (de pagina groeit in hoogte mee met de inhoud). Schermen zijn met links verbonden tot een flow die je met "Afspelen"
   doorklikt. Het canvas gebruikt het Design System van de klant. Enkel verzonnen gegevens.
 - De **designer** levert de specificatie (`docs/design/<onderwerp>-<epic>.md`) en de HTML-schermschetsen in de
-  repository; die blijven de werkspecificatie voor developer en tester. Een agent in een subsessie heeft geen toegang
-  tot artefacten: de **hoofdsessie** (of een agent die ze wel heeft) bouwt het canvas en zet de link in het ontwerp en de PR.
+  repository; die blijven de werkspecificatie voor developer en tester. Het Design System en het canvas maakt en
+  bijwerkt **altijd de hoofdsessie zelf**, nooit een hulpagent: een hulpagent moet Jurgen voor elk artefact om
+  toestemming vragen (beslist door Jurgen, 22/12/2026). De hoofdsessie zet de link in het ontwerp en de PR.
+- De **reviewer** controleert dat `docs/design/huisstijl.md`, de tokens in `src/app/globals.css` en het Design System
+  dezelfde waarden hebben.
 - Na elke wijziging aan het ontwerp wordt het canvas mee bijgewerkt, vóór Jurgen het ontwerp goedkeurt.
 
 ## Prototype delen met de klant

@@ -69,8 +69,9 @@ De werkwijze voor wijzigingen gaat mee met de repository (`CLAUDE.md`, `.claude/
       bouw-PR haalt de markering weg, samen met de tests.
 - [ ] Het script draait groen op de eerste PR. Het script faalt bij een Must-criterium zonder test; dat is de bedoeling.
 - [ ] Elk nieuw issue bevat de **triage** (groot of klein, met reden); bij twijfel het label `beslissing`.
-- [ ] **Prototype**: de mockups staan in `docs/design/screens/<onderwerp>/`. De hoofdsessie publiceert ze als privé-artefact;
-      Jurgen beslist of hij ze met de klant deelt (`actie: Jurgen`). Feedback wordt een `klantvraag`-issue; het ontwerp is pas
+- [ ] **Prototype**: per epic een klikbaar prototype in een Claude Design-canvas, in het Design System van de klant, door de
+      hoofdsessie gemaakt als privé-artefact; de link staat in het ontwerp. De HTML-schetsen in `docs/design/screens/<onderwerp>/`
+      blijven de werkspecificatie. Jurgen beslist of hij het prototype met de klant deelt (`actie: Jurgen`). Feedback wordt een `klantvraag`-issue; het ontwerp is pas
       goedgekeurd als die beantwoord zijn. Geen publieke hosting zonder beslissing van Jurgen.
 - [ ] Bij elke grote wijziging blijft de specificatie kloppen: analyse, ontwerp en traceerbaarheid bijgewerkt, vervallen stories
       blijven staan met datum.
