@@ -95,10 +95,77 @@ export function csvRow(row: ExportRow): string {
   ].join(CSV_SEPARATOR);
 }
 
-/** The whole file: BOM, header line and one line per task, each ending in CRLF. */
+function assertChunkRows(chunkRows: number): void {
+  if (!Number.isInteger(chunkRows) || chunkRows <= 0) {
+    throw new RangeError(`chunkRows must be a positive whole number, got ${chunkRows}`);
+  }
+}
+
+/** Rows per block of the streamed file: big enough to be cheap, small enough to keep memory flat. */
+export const CSV_CHUNK_ROWS = 500;
+
+/**
+ * The file in blocks of text: first the BOM and the header line, then the lines of `chunkRows`
+ * tasks at a time, each line ending in CRLF. A block always ends at the end of a line, so a
+ * character is never cut in two. `buildCsv` joins these blocks, so there is one definition of the file.
+ */
+export function* csvChunks(
+  rows: readonly ExportRow[],
+  chunkRows: number = CSV_CHUNK_ROWS,
+): Generator<string, void, undefined> {
+  assertChunkRows(chunkRows);
+  yield CSV_BOM + EXPORT_COLUMNS.join(CSV_SEPARATOR) + CSV_LINE_BREAK;
+  for (let start = 0; start < rows.length; start += chunkRows) {
+    yield rows
+      .slice(start, start + chunkRows)
+      .map((row) => csvRow(row) + CSV_LINE_BREAK)
+      .join("");
+  }
+}
+
+/** The whole file as one string (tests, small files). Same bytes as `csvByteStream`. */
 export function buildCsv(rows: readonly ExportRow[]): string {
-  const lines = [EXPORT_COLUMNS.join(CSV_SEPARATOR), ...rows.map(csvRow)];
-  return CSV_BOM + lines.join(CSV_LINE_BREAK) + CSV_LINE_BREAK;
+  return Array.from(csvChunks(rows)).join("");
+}
+
+/**
+ * The file as a stream of UTF-8 bytes, one block per read. Vercel refuses a non-streamed answer
+ * above 4.5 MB (`FUNCTION_RESPONSE_PAYLOAD_TOO_LARGE`); a stream has no such limit. Blocks are
+ * produced when the client asks for them, so a slow download does not build the whole file first.
+ *
+ * What this does and does not save: the **text** of the file is never built in one piece (blocks of
+ * about 300 KiB), but the `rows` are still all in memory as objects, because the query returns them
+ * in one go. Memory therefore still grows with the number of rows, about the size of the file;
+ * only the second copy (the whole file as a string) is gone. Reading the rows in pieces (a cursor)
+ * is a separate step (issue #256, option 3).
+ *
+ * A failure while a block is made (it can only be a row that cannot be written) ends the stream
+ * with an error: the client sees an aborted download, never a file that looks complete. It is
+ * reported to `onError` (the caller logs it; this file is also used in the browser, so it does not log itself).
+ */
+export function csvByteStream(
+  rows: readonly ExportRow[],
+  chunkRows: number = CSV_CHUNK_ROWS,
+  onError: (error: unknown) => void = () => {},
+): ReadableStream<Uint8Array> {
+  assertChunkRows(chunkRows);
+  const chunks = csvChunks(rows, chunkRows);
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      try {
+        const next = chunks.next();
+        if (next.done) {
+          controller.close();
+        } else {
+          controller.enqueue(encoder.encode(next.value));
+        }
+      } catch (error) {
+        onError(error);
+        controller.error(error);
+      }
+    },
+  });
 }
 
 /** `taken-2026-11-01-tot-2026-11-30.csv`. Only built from validated dates, so always a safe name. */

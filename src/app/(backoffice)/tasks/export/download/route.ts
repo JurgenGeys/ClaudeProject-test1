@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/db/client";
 import { recordAccessDenied, recordAuditEvent, tryRecordAuditEvent } from "@/lib/audit";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
-import { buildCsv, exportFilename } from "@/lib/export/csv";
+import { csvByteStream, exportFilename } from "@/lib/export/csv";
 import { queryExportRows } from "@/lib/export/query";
 import { exportPageHref, parseExportParams } from "@/lib/validation/export";
 import { EXPORT_MESSAGES } from "@/lib/export/messages";
@@ -37,6 +37,18 @@ function param(url: URL, key: string): string | string[] | undefined {
  * (`tasks_exported`). The event is written **before** the file is handed out, and when writing
  * it fails there is no file (a 500): no export without a trace. A failing query is noted as
  * `failed`, best effort.
+ *
+ * The file is streamed (`csvByteStream`), so the answer is not limited to 4.5 MB on Vercel. The
+ * event is still written before the first byte, on purpose: written afterwards, a download that
+ * is aborted halfway (or a failing log) would leave data out without a trace. The price: the event
+ * says "success" with the number of rows that were meant to go out, also if the client aborts.
+ *
+ * Once the first byte is out, the status (200) cannot change any more. A failure on the server
+ * halfway (a row that cannot be written, a timeout, the memory limit of the function) ends the
+ * stream with an error or cuts the connection: the browser sees a failed download, not a short
+ * file that looks complete. The page then shows "Het bestand kon niet worden gemaakt"; the audit
+ * event is already there (see above) and says "success". A row that cannot be written is logged
+ * here (error type only); a timeout or the memory limit stops the function, and only the platform logs that.
  */
 export async function GET(request: NextRequest) {
   let actor: CurrentUser;
@@ -109,14 +121,20 @@ export async function GET(request: NextRequest) {
   }
 
   const filename = exportFilename(parsed.params.from, parsed.params.to);
-  return new NextResponse(buildCsv(rows), {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-      // For the page, which shows "Het bestand met 12 taken is gedownload".
-      "X-Export-Count": String(rows.length),
+  // A stream, without Content-Length: a non-streamed answer above 4.5 MB fails on Vercel.
+  return new Response(
+    csvByteStream(rows, undefined, (error) =>
+      console.error(`Export stream failed: ${describeError(error)}`),
+    ),
+    {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        // For the page, which shows "Het bestand met 12 taken is gedownload".
+        "X-Export-Count": String(rows.length),
+      },
     },
-  });
+  );
 }
