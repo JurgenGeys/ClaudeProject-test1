@@ -687,7 +687,7 @@ erDiagram
 
 ### Toelichting en keuzes
 
-- **Enums**: `geo_status`: `pending` (nog niet gecontroleerd of dienst niet bereikbaar), `found`, `not_found`.
+- **Enums**: `geo_status`: `pending` (nog niet nagekeken of dienst niet bereikbaar), `found`, `not_found`.
   `proposal_status` en `proposal_item_outcome` zoals hierboven. Nederlandse labels op één plaats
   (`src/lib/planning/labels.ts`).
 - **Depot als tabel met één rij** (`check (id = 1)`): één adres voor het bedrijf (kalender A40), met dezelfde versiecontrole als
@@ -928,7 +928,7 @@ met voorwaardelijke update, auditregel in dezelfde transactie, `revalidatePath`,
   - **Totaal tijdsbudget** binnen die functie, met een deadline die elke stap meekrijgt: geocoderen van ontbrekende
     adressen hoogstens 20 seconden, de planner hoogstens 60 seconden, de ritten nu en met voorstel hoogstens 40
     seconden; samen 120 seconden, ruim onder `maxDuration`. Is een budget op, dan stopt die stap: taken waarvan het adres nog
-    niet nagekeken is, worden `not_planned` met `address_unchecked` (en hun dag blijft zoals nu), een planner zonder antwoord geeft `failed` (`timeout`),
+    niet nagekeken is, worden `not_planned` met `address_unchecked` (de dag van een ingeplande taak blijft zoals nu; een open taak blijft Open), een planner zonder antwoord geeft `failed` (`timeout`),
     ritten zonder antwoord geven `failed` (de vergelijking nu en voorstel moet volledig zijn).
   - **Terugschrijven gebeurt voorwaardelijk**: items, totalen en de nieuwe status worden in één transactie bewaard met
     `update planning_proposals set status = … where id = $1 and status = 'computing'`. Raakt die 0 rijen (het
