@@ -64,7 +64,8 @@ een sync-engine (PowerSync, ElectricSQL en dergelijke zijn te zwaar en breken `c
    `default-src 'self'; script-src 'self'; connect-src 'self'` en `Cache-Control: no-cache`.
 7. **Uitzonderingen**, telkens afgebakend (zie "Uitzonderingen op eerdere beslissingen").
 8. **Typecheck van `sw.js`** met een aparte `tsconfig.sw.json` (`checkJs`, `lib: webworker`); `pnpm typecheck` draait beide
-   configuraties. Geen `sw.ts` met een eigen buildstap.
+   configuraties. Geen `sw.ts` met een eigen buildstap. Dat script draait in CI, dus het is een CI-wijziging die de
+   goedkeuring van Jurgen vraagt.
 9. **Uitloggen** met een markeercookie dat de proxy controleert, zodat het uitloggen ook zonder service worker en zonder verbinding
    op het moment zelf afgerond wordt (zie de uitzondering op ADR-0008).
 
@@ -145,8 +146,9 @@ soort, wel in tijd (de gegevens staan er ook na het sluiten). Mitigaties blijven
   elke snapshot gaan bij de server nog altijd door `getAuthState`. De gsm-controle kan enkel strenger zijn, nooit soepeler.
 - **Restrisico**: wie de klok van zijn gsm terugzet, kan offline langer lezen (KO-3); de server aanvaardt zulke handelingen nooit.
 - **Uitloggen zonder verbinding** (review #258). Het sessiekoekje is HttpOnly; de app kan het offline niet wissen. De app zet
-  daarom **vóór elk wissen** een niet-HttpOnly markeercookie `__Host-sign_out_pending=1` (`Secure`, `Path=/`, `SameSite=Strict`).
-  `src/proxy.ts` controleert dat cookie bij elk verzoek en stuurt dan door naar de route handler `/auth/finish-sign-out`, die
+  daarom **vóór elk wissen** een niet-HttpOnly markeercookie `__Host-sign_out_pending=1` (`Secure`, `Path=/`, `SameSite=Lax` zoals
+  het sessiecookie, zodat het ook meegaat bij een link van buitenaf; `Max-Age` = `SESSION_COOKIE_MAX_AGE_SECONDS`).
+  `src/proxy.ts` controleert dat cookie bij elk verzoek, vóór het verversen van de sessie, en stuurt dan door naar de route handler `/auth/finish-sign-out`, die
   de sessie beëindigt zoals `/auth/session-expired` (`endLocalSession`) en de koekjes wist. De proxy roept daarbij Auth niet aan
   en leest de database niet: hij stuurt enkel door, zoals ADR-0008 vraagt. Dat werkt ook zonder service worker. De route doet
   niets zonder markeercookie, en een andere site kan dat cookie niet zetten (`__Host-`), dus geen logout-CSRF.
@@ -196,6 +198,16 @@ soort, wel in tijd (de gegevens staan er ook na het sluiten). Mitigaties blijven
     het beginscherm nauwelijks mogelijk), kan bij de eerste verbinding verder met de oude sessie, hoogstens tot de 7 dagen van
     ADR-0008 om zijn. Dat vraagt opzet en is niet erger dan vergeten uit te loggen (A51, aanvaard restrisico). Laat de browser het
     cookie niet toe, dan bewaart hij ook het sessiekoekje niet.
+  - **Levensduur van het markeercookie**: gelijk aan die van het sessiecookie (`SESSION_COOKIE_MAX_AGE_SECONDS`). Safari kapt
+    cookies die JavaScript zet af op 7 dagen; dat valt samen met de sessieduur. Wordt de klok van het toestel verzet, dan kan het
+    markeercookie vroeger vervallen dan bedoeld, en kan een nog geldig sessiecookie daarna weer gebruikt worden (de server trekt
+    de sessie nog altijd in na 7 dagen vanaf het aanmelden, ADR-0008).
+  - **iPhone**: de app op het beginscherm en Safari hebben aparte koekjes en opslag. Uitloggen in de app beëindigt een aanmelding
+    in Safari niet (en omgekeerd). Wie in beide aanmeldde en de iPhone doorgeeft, moet twee keer uitloggen. Dat valt onder A51
+    (vergeten uit te loggen, aanvaard restrisico); T6 en de dialoog Uitloggen zeggen het.
+  - **Wat de app wel afdekt**: een link van buitenaf (markeercookie `Lax`), de terugknop (bfcache, `pageshow`), een tweede tabblad
+    (`BroadcastChannel` "signing-out"; na de vlag schrijft de sync niets meer) en een crash tussen wissen en navigeren (de schil
+    en G1 lezen eerst de vlag en wissen stil). Geen van die paden toont nog gegevens van het vorige account.
   - T5 kan "mogelijk niet doorgestuurd" tonen voor een handeling die wel verwerkt is (het antwoord ging verloren en daarna verliep
     de sessie); de technieker krijgt de raad het bij kantoor na te vragen.
   - iPhone: enkel vanaf het beginscherm, en enkel doorsturen terwijl de app open is; niet automatisch te testen (manuele checklist).
