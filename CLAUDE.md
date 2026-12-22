@@ -79,10 +79,12 @@ Werk wordt door gespecialiseerde agents (`.claude/agents/`) in deze volgorde ged
 1. **analyst**: ruwe input (`docs/input/`) → functionele analyse (`docs/analysis/`); bij een wijziging werkt hij de bestaande analyse bij
 2. _Jurgen keurt de analyse goed en beantwoordt open vragen (met de klant)_
 3. **designer, huisstijl**: een klein designsysteem (kleuren, lettertype, logo, icoon, e-mailsjablonen)
-   in `docs/design/huisstijl.md`, op basis van wat de klant aanleverde
-4. _Jurgen en de klant keuren de huisstijl goed_
-5. **designer, ontwerp**: analyse → ontwerp en klikbaar prototype (`docs/design/`), in die huisstijl
-6. _Jurgen keurt het ontwerp goed, nadat de klant het prototype kon bekijken (zie Prototype delen met de klant)_
+   in `docs/design/huisstijl.md`, op basis van wat de klant aanleverde; de hoofdsessie zet het om in een
+   **Claude Design System** (zie Huisstijl en prototype in Claude Design)
+4. _Jurgen en de klant keuren de huisstijl goed, aan de hand van dat Design System_
+5. **designer, ontwerp**: analyse → ontwerp (`docs/design/`) met eenvoudige HTML-schermschetsen als werkspecificatie;
+   de hoofdsessie maakt er een **klikbaar klantprototype in een Claude Design-canvas** van, in die huisstijl
+6. _Jurgen keurt het ontwerp goed, nadat de klant het prototype kon bekijken_
 7. **developer**: bouwt per bouwtaak uit het ontwerp, met tests; huisstijl enkel via de tokens
 8. **tester**: test vanuit de gebruiker en vult tests aan
 9. **reviewer**: beoordeelt de pull request; Jurgen merget
@@ -94,12 +96,29 @@ Sla geen stap over. Begint een taak zonder goedgekeurde analyse, huisstijl of on
 Uitzondering huisstijl: heeft een bestaand project nog geen goedgekeurde huisstijl (zoals de testapp nu, tot #227),
 dan geldt de huidige stijl (het standaard shadcn-thema) en blokkeert dat geen werk.
 
+## Huisstijl en prototype in Claude Design
+
+Beslist door Jurgen (22/12/2026): de klant krijgt realistische, klikbare schermen, zoals vroeger een Figma-prototype.
+
+- **Huisstijl → Claude Design System.** De hoofdsessie zet `docs/design/huisstijl.md` om in een Design System-artefact
+  "Huisstijl <klant>" (kleuren, tekststijlen, afstanden, afrondingen, toon, logo). Jurgen en de klant keuren de huisstijl
+  daarin goed. Wijzigt de huisstijl, dan worden beide samen bijgewerkt; de tokens in de code (`src/app/globals.css`)
+  volgen `docs/design/huisstijl.md`.
+- **Elk scherm → Claude Design-canvas, één per epic** (bij de eerste versie: één per hoofdflow). Alle schermen, ook
+  de webschermen voor kantoor: gsm-schermen voor de technieker als artboards van 390 × 844, webschermen als
+  volledige pagina's van 1440 breed (de pagina groeit in hoogte mee met de inhoud). Schermen zijn met links verbonden tot een flow die je met "Afspelen"
+  doorklikt. Het canvas gebruikt het Design System van de klant. Enkel verzonnen gegevens.
+- De **designer** levert de specificatie (`docs/design/<onderwerp>-<epic>.md`) en de HTML-schermschetsen in de
+  repository; die blijven de werkspecificatie voor developer en tester. Het Design System en het canvas maakt en
+  bijwerkt **altijd de hoofdsessie zelf**, nooit een hulpagent: een hulpagent moet Jurgen voor elk artefact om
+  toestemming vragen (beslist door Jurgen, 22/12/2026). De hoofdsessie zet de link in het ontwerp en de PR.
+- De **reviewer** controleert dat `docs/design/huisstijl.md`, de tokens in `src/app/globals.css` en het Design System
+  dezelfde waarden hebben.
+- Na elke wijziging aan het ontwerp wordt het canvas mee bijgewerkt, vóór Jurgen het ontwerp goedkeurt.
+
 ## Prototype delen met de klant
 
-De klikbare mockups staan in `docs/design/screens/<onderwerp>/`. Een agent in een subsessie kan ze niet publiceren:
-
-- De **hoofdsessie (Claude)** publiceert ze als **privé-artefact** en geeft Jurgen de link. Een privé-artefact is
-  alleen voor Jurgen zichtbaar.
+- Design System en canvas zijn **privé-artefacten**: alleen Jurgen ziet ze, tot hij ze zelf deelt.
 - **Jurgen beslist** of hij de link met de klant deelt. Claude deelt zelf niets.
 - Feedback van de klant wordt telkens een issue met het label `klantvraag`.
 - Het ontwerp is pas **goedgekeurd** als die `klantvraag`-issues beantwoord zijn (en de antwoorden in het ontwerp

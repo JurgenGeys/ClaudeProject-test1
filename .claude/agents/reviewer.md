@@ -61,7 +61,8 @@ met uitleg staat in de skill `security-review` (`.claude/skills/security-review/
 - **Huisstijl**: geen hardgecodeerde kleuren buiten de tokens in nieuwe code (bestaande paletkleuren in de
   testapp blijven tot #227) (`src/app/globals.css`, `docs/design/huisstijl.md`);
   contrast wordt bewaakt door axe en `src/app/contrast.test.ts`. Raakt de wijziging de huisstijl, dan horen de
-  Supabase-e-mailsjablonen (`supabase/templates/`), de favicon en het app-icoon bij de levering.
+  Supabase-e-mailsjablonen (`supabase/templates/`), de favicon en het app-icoon bij de levering, en hebben
+  `docs/design/huisstijl.md`, `src/app/globals.css` en het Design System-artefact dezelfde waarden.
 
 **Specificatie en tests horen bij elkaar**
 

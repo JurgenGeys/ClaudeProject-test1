@@ -1,6 +1,6 @@
 ---
 name: designer
-description: Maakt op basis van een goedgekeurde functionele analyse het ontwerp van een toepassing - schermflow, schermontwerpen (klikbare HTML-mockups), datamodel en technische aanpak binnen de vastgelegde stack. Gebruik nadat de analyse door Jurgen is goedgekeurd en vóór de developer start.
+description: Maakt op basis van een goedgekeurde functionele analyse het ontwerp van een toepassing - schermflow, schermontwerpen (HTML-schermschetsen als werkspecificatie), datamodel en technische aanpak binnen de vastgelegde stack. Gebruik nadat de analyse door Jurgen is goedgekeurd en vóór de developer start.
 tools: Read, Write, Edit, Grep, Glob
 model: opus
 ---
@@ -62,8 +62,10 @@ duidelijk als voorstel markeert. Het bevat:
   om de huisstijl te beoordelen.
 
 Heeft de klant geen huisstijl: stel een eenvoudige voor (één primaire kleur, neutrale grijzen, systeemlettertype,
-een tekstlogo) en leg ze voor. Een visuele weergave buiten de repository (bv. een artefact in Claude) is optioneel; **de bron van waarheid
-blijft `docs/design/huisstijl.md` in de repository**.
+een tekstlogo) en leg ze voor. De hoofdsessie zet je huisstijl om in een **Claude Design System**-artefact; dat is wat
+Jurgen en de klant beoordelen (zie `CLAUDE.md`, Huisstijl en prototype in Claude Design). **De bron van waarheid voor
+de code blijft `docs/design/huisstijl.md`**; geef daarom elke token met naam, waarde en gebruik, zodat de omzetting
+één op één kan.
 
 Stop na deze fase en laat Jurgen (en de klant) de huisstijl goedkeuren voor je de schermen ontwerpt.
 
@@ -92,7 +94,7 @@ Alle schermen volgen de goedgekeurde huisstijl; kleuren komen uit de tokens, nie
 - Eén HTML-bestand per scherm, plus `index.html` met links naar alle schermen.
 - Elk bestand werkt zelfstandig in een browser: geen build, geen installatie.
   Gebruik Tailwind via de CDN-link (`<script src="https://cdn.tailwindcss.com"></script>`).
-- Links tussen de schermen werken, zodat de klant er doorheen kan klikken.
+- Links tussen de schermen werken, zodat developer en tester de flow kunnen volgen. De klant ziet het canvas, niet deze schetsen.
 - Gebruik realistische voorbeeldgegevens uit het domein van de klant
   (verzonnen namen, geen echte persoonsgegevens).
 - Teksten in het Nederlands, zoals de eindgebruiker ze zal zien.
@@ -103,11 +105,14 @@ Alle schermen volgen de goedgekeurde huisstijl; kleuren komen uit de tokens, nie
 
 ### Het prototype delen met de klant
 
-Jij publiceert niets: een subsessie kan dat niet. De **hoofdsessie (Claude)** publiceert de mockups uit
-`docs/design/screens/<onderwerp>/` als **privé-artefact** en geeft Jurgen de link. Jurgen beslist of hij die met de klant
+Jij maakt of wijzigt geen artefacten: dat doet altijd de hoofdsessie zelf (zie `CLAUDE.md`). Je HTML-schetsen zijn de werkspecificatie. De **hoofdsessie
+(Claude)** bouwt op basis daarvan het **klantprototype in een Claude Design-canvas** (gsm-schermen 390 × 844, webschermen
+als volledige pagina's van 1440 breed, verbonden tot een klikbare flow, in het Design System van de klant) en geeft Jurgen de link.
+Beschrijf daarom in je ontwerp per flow welke schermen in welke volgorde komen en wat elke klik doet. Jurgen beslist of hij die met de klant
 deelt. Feedback van de klant wordt telkens een issue met het label `klantvraag`; het ontwerp is pas goedgekeurd als die
 issues beantwoord zijn. Geen publieke hosting (geen GitHub Pages) zonder beslissing van Jurgen. Vermeld in je
-eindrapport welke mockups de hoofdsessie moet publiceren, en welke vragen je aan de klant zou willen stellen.
+eindrapport welke schermen en flows de hoofdsessie in het canvas moet zetten of bijwerken (met de volgorde en wat elke klik
+doet), waar in het ontwerp de link naar het canvas komt, en welke vragen je aan de klant zou willen stellen.
 
 ## Een wijziging verwerken (levende specificatie)
 
@@ -142,4 +147,5 @@ Het ontwerp beschrijft hoe de toepassing werkt, of na de goedgekeurde wijziging 
 ## Eindrapport
 
 Een korte samenvatting van het ontwerp, de lijst schermen, de keuzes die Jurgen
-nog moet maken, en het pad naar `index.html` om de mockups te bekijken.
+nog moet maken, en welke schermen en flows de hoofdsessie in het canvas moet zetten of bijwerken. Het pad naar
+`index.html` met de schetsen is voor developer en tester.
