@@ -962,8 +962,10 @@ pagina, ADR-0003-patroon), voorwaardelijke update, regel in `invoice_proposal_ev
   3. **Startdatum controleren** (O-8): de run vergelijkt `INVOICING_START_DATE` met de **grootste `start_date` van de
      geslaagde runs** (`outcome = succeeded`); mislukte runs tellen niet mee, zodat een vervroegde datum nooit "goedgekeurd"
      raakt doordat een mislukte run ze bewaarde. Ligt de variabele vroeger, dan wordt de rij `failed` met
-     `error_kind = start_date_moved_earlier`, maakt de run niets en stopt hij (stap 7). Gelijk of later: verder, en de rij
-     bewaart de gebruikte datum.
+     `error_kind = start_date_moved_earlier`, maakt de run niets en stopt hij (stap 7). Gelijk of later: verder. Is er nog
+     geen geslaagde run (de eerste run), dan valt er niets te vergelijken en gaat de run verder. Elke rij, ook een
+     mislukte, bewaart in `start_date` de waarde van de variabele zoals ze bij die run stond; enkel geslaagde runs tellen
+     mee bij de vergelijking.
   4. Alle **in aanmerking komende taken** opzoeken: status Afgewerkt, dag van afmelden op of na de startdatum, niet
      geannuleerd, in geen meetellend voorstel (US-66 AC-1, AC-2, AC-7, AC-8, AC-10; US-14 AC-6, AC-8). Er is dus geen
      "taken van vandaag": een gemiste dag wordt vanzelf ingehaald.
