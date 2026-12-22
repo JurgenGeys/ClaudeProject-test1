@@ -1056,13 +1056,13 @@
         // startuur depot
         const sm = p.start.m;
         out += `<div class="absolute inset-x-0 z-20 border-t border-dashed border-slate-500" style="top:${top(sm)}px">
-          <button type="button" class="startknop absolute -top-3 left-1 rounded bg-white px-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 hover:bg-slate-50" data-tech="${c.techId}" data-dag="${c.dag}">startuur depot ${hhmm(sm)}${p.start.afwijking ? (c.dag === TODAY ? " (enkel vandaag)" : " (enkel deze dag)") : ""}</button></div>`;
+          <button type="button" class="startknop absolute -top-3 left-1 rounded bg-white px-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 hover:bg-slate-50" data-tech="${c.techId}" data-dag="${c.dag}" aria-label="startuur depot ${hhmm(sm)}${p.start.afwijking ? (c.dag === TODAY ? " (enkel vandaag)" : " (enkel deze dag)") : ""}, ${esc(tech(c.techId).naam)}, ${DAGNAAM[c.dag]}">startuur depot ${hhmm(sm)}${p.start.afwijking ? (c.dag === TODAY ? " (enkel vandaag)" : " (enkel deze dag)") : ""}</button></div>`;
         p.items.forEach((it) => {
           const t = it.t;
           if (p.withTravel) {
             if (it.travel != null) {
               const hgt = it.travel * PX;
-              out += `<button type="button" class="rit absolute left-3 right-1 rounded-sm border ${it.overlapRit ? "z-20 opacity-90 stripes-red border-red-300 text-red-800" : "z-0 stripes border-slate-300 text-slate-700"} text-[11px] leading-tight text-left px-1.5 overflow-hidden" style="top:${top(it.dep)}px;height:${hgt}px" data-nr="${t.nr}" aria-label="Rit naar taak ${t.nr}: ${it.travel} minuten. Details">${hgt >= 13 ? it.travel + " min rijden" : ""}</button>`;
+              out += `<button type="button" class="rit absolute left-3 right-1 rounded-sm border ${it.overlapRit ? "z-20 opacity-90 stripes-red border-red-300 text-red-800" : "z-0 stripes border-slate-300 text-slate-700"} text-[11px] leading-tight text-left px-1.5 overflow-hidden" style="top:${top(it.dep)}px;height:${hgt}px" data-nr="${t.nr}">${it.travel} min rijden</button>`;
             } else {
               out += `<button type="button" class="rit absolute left-3 right-1 z-0 rounded-sm border border-slate-300 bg-slate-100 text-[11px] text-slate-700 px-1.5 text-left truncate" style="top:${top(t.uur) - 17}px;height:16px" data-nr="${t.nr}">${reistijdOnbekendTekst(it.reason)}</button>`;
             }

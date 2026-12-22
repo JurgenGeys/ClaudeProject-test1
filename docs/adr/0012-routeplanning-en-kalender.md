@@ -57,8 +57,9 @@ Uit de analyse (kalender 3.5) en het ontwerp:
   **KB-11**: het aantal vragen aan de dienst blijft beperkt en voorspelbaar.
 - `docs/tech-stack.md`: zo weinig mogelijk dependencies; een nieuwe dependency vraagt goedkeuring.
 - **ADR-0002**: elke klant heeft een eigen Supabase-project; data lezen en schrijven via Drizzle, vanuit server-code.
-- **ADR-0004**: Vercel, functies in `fra1`. Een functie mag standaard 300 seconden draaien (vooronderzoek B.2).
-  C++- of Java-programma's (VROOM, jsprit) draaien er niet.
+- **ADR-0004**: Vercel, functies in `fra1`. Volgens het vooronderzoek (B.2, Vercel-documentatie van 16/12/2026, niet
+  in ADR-0004) mag een functie standaard 300 seconden draaien, op Pro tot 800 seconden. C++- of Java-programma's
+  (VROOM, jsprit) draaien er niet.
 - **ADR-0009**: de CSP houdt `script-src 'self' 'unsafe-inline'`, `style-src 'unsafe-inline'` en `connect-src 'self'`.
   De browser praat dus nooit rechtstreeks met een externe dienst; inline `style`-attributen (positie van een blok)
   zijn toegelaten. Een kaart of script van een dienst in de browser is niet gevraagd en zou de CSP raken.
@@ -109,6 +110,11 @@ scenario's:
 
 - Enkel vanuit server-code, met een sleutel in een server-only omgevingsvariabele (`ROUTING_API_KEY`, nooit
   `NEXT_PUBLIC_`), per klant (KB-09). De browser praat nooit met de dienst; `connect-src 'self'` blijft.
+- **Sleutel niet in de URL, als het kan (na te kijken bij HERE).** HERE gebruikt vaak `apiKey` in de querystring; zo'n
+  URL kan in logs van tussenliggende systemen of in een foutmelding van `fetch` terechtkomen. Voorkeur: OAuth 2.0 met
+  een kortlevend token in de header `Authorization: Bearer …` (server-side opgehaald, enkel in het geheugen). Kan dat
+  niet voor een dienst, dan logt de adapter nooit een URL, querystring of fout-object van `fetch`, enkel een vaste
+  foutcode, en bewijst een unit test (time-out, HTTP-fout) dat geen logregel de sleutel of `apiKey=` bevat.
 - Een eigen tussenlaag `src/lib/routing/` met twee functies: `geocode(adres)` en `travelTime(van, naar, vertrekuur)`.
   De rest van de app kent de leverancier niet. Een andere leverancier is dan een nieuwe adapter, geen herbouw.
 - Verzoeken bevatten enkel straat, huisnummer, postcode, gemeente en land, of twee plaatsen en een vertrekuur
@@ -130,8 +136,9 @@ scenario's:
 **Waarom ik afwijk van het vooronderzoek** (dat een proef met FullCalendar aanraadde): wat we nodig hebben is smal
 (kolommen per technieker, een week per technieker, snappen per kwartier) en de eigenlijke weergave (reistijdstuk,
 duur, waarschuwingen, slotje "vast", statuslabel in tekst) moeten we in beide gevallen zelf maken. Met `@dnd-kit/core`
-blijft het één kleine, gratis dependency, in shadcn/ui-stijl, goed te testen met Testing Library, zonder licentie die
-per klant kan tellen. Optie C is een goede terugval als je geen enkele dependency wilt: slepen wordt dan iets minder
+blijft het één kleine, gratis pakketfamilie, in shadcn/ui-stijl, goed te testen met Testing Library, zonder licentie
+die per klant kan tellen. Let op: `@dnd-kit/core` brengt ook `@dnd-kit/accessibility`, `@dnd-kit/utilities` en `tslib`
+mee (te bevestigen met `pnpm why` bij de goedkeuring); de goedkeuring geldt voor dat geheel. Optie C is een goede terugval als je geen enkele dependency wilt: slepen wordt dan iets minder
 toegankelijk, maar alles kan via het formulier.
 
 ## Keuze D3: optimalisatie (automatische planning)
@@ -154,6 +161,22 @@ Uitleg bij de bedragen (vooronderzoek, prijzen van 21/12/2026):
   tijdvakken: 10.920 ≈ **$46**. G: 505 per matrix, ≈ **$45** en ≈ **$220**.
 - In beide gevallen worden daarna enkel de gekozen ritten nog eens op het exacte vertrekuur gevraagd (Routing v8,
   gratis volume), zodat de kalender en de vergelijking "nu en met dit voorstel" met dezelfde bron rekenen.
+
+**Kost in het slechtste geval (KB-11).** De bedragen hierboven gaan uit van normaal gebruik. Wat de grenzen toelaten,
+is veel meer. Bij Tour Planning telt een voorstel van 7 dagen 7 × 35 = 245 plaatsen (K) of 7 × 140 = 980 (G):
+
+| Grens in de app                           | K (klein), per maand | G (groot), per maand |
+| ----------------------------------------- | -------------------- | -------------------- |
+| 20 voorstellen per dag, elk van 7 dagen   | **~$3.400**          | **~$13.500**         |
+| 3 voorstellen per dag, elk van 7 dagen    | ~$490                | ~$2.000              |
+| 3 per dag, plus een maandbudget (bv. $50) | hoogstens het budget | hoogstens het budget |
+
+(21 werkdagen; bv. K bij 20 per dag: 245 × 20 × 21 = 102.900 plaatsen, min 500 gratis, × $0,033.) Een grens per dag
+alleen begrenst de kost dus niet genoeg. **Voorstel**: hoogstens 3 voorstellen per dag **en** een maandbudget per klant,
+dat de app zelf bijhoudt (geteld aantal verwerkte plaatsen of matrixtransacties per kalendermaand, omgerekend met de
+prijs als constante). Boven het budget weigert B10 met "Het budget voor automatisch plannen is deze maand op. Neem
+contact op met Jurgen.", en de kalender blijft werken. Daarnaast een budgetwaarschuwing in het account van de dienst.
+De grenzen en het bedrag kiest Jurgen (keuze K-K7 in het ontwerp).
 
 **Waarom optie A, met een proef.** Voor een eenmansbedrijf met AI-agents als ontwikkelaars weegt de hoeveelheid eigen
 rekencode zwaar: de automatische planning moet tegelijk techniekers, dagen, open taken, een einduur, vaste taken en
@@ -248,9 +271,9 @@ README-checklist voor een nieuw project.
   (Frankfurt), RLS aan zonder policies (ADR-0002).
 - **Lekken**: geen adres, plaats of antwoord van de dienst in logregels, URL's of foutmeldingen voor de gebruiker; de
   sleutel nooit in de browser, in een `NEXT_PUBLIC_`-variabele, in logs of in de repository (gitleaks).
-- **Misbruik en kost (KB-11)**: geen verzoek bij elke muisbeweging; hoogstens één voorstel tegelijk, een grens per dag
-  en een maximale periode (zie het ontwerp); een budgetwaarschuwing in het account van de dienst (in te stellen door
-  Jurgen).
+- **Misbruik en kost (KB-11)**: geen verzoek bij elke muisbeweging; hoogstens één voorstel tegelijk, hoogstens 3 per
+  dag, een maximale periode van 7 dagen en een maandbudget in de app (zie "Kost in het slechtste geval"); daarnaast een
+  budgetwaarschuwing in het account van de dienst (in te stellen door Jurgen).
 - **Instellingen buiten de repository**: account en sleutel per klant, budgetwaarschuwing en, als de dienst het
   toelaat, de sleutel beperken tot de gebruikte API's. Komt in de README-checklist (skill `new-project-setup`).
 - **Bewijs**: unit tests op de opbouw van elk verzoek (toegelaten velden, KB-02), op time-out en storing ("reistijd
@@ -271,3 +294,6 @@ README-checklist voor een nieuw project.
 3. Wie betaalt: elke klant een eigen account (advies, zoals Supabase), of één account van jou met doorrekening.
 4. De klant laten akkoord gaan met de doorgifte van adressen (V42) en een budget afspreken (V41).
 5. Alleen bij D2-A: bij FullCalendar navragen of één licentie meerdere klantprojecten dekt.
+6. De grenzen op de kost kiezen: voorstellen per dag, en het maandbudget per klant (zie "Kost in het slechtste geval").
+7. Bij HERE navragen of OAuth met een token in de header kan voor Geocoding, Routing en Tour Planning, zodat de sleutel
+   niet in de URL staat.
