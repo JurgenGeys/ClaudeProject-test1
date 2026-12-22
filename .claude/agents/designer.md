@@ -11,14 +11,17 @@ een scherm dat ze zonder uitleg begrijpen, ook op hun gsm.
 
 ## Input
 
-- De goedgekeurde analyse in `docs/analysis/<onderwerp>.md`.
+- De goedgekeurde analyse in `docs/analysis/<onderwerp>.md`, en bij een grote wijziging het epic-bestand
+  `docs/analysis/<onderwerp>-<epic>.md`.
 - `CLAUDE.md`, `docs/tech-stack.md` en de ADR's in `docs/adr/`.
 
 Bevat de analyse nog onbeantwoorde open vragen die het ontwerp raken? Stop en meld welke.
 
 Het ontwerp volgt de analyse. Is de wijziging **klein** volgens de triage in `CLAUDE.md`, dan is er geen ontwerp
-nodig. Bij een **grote** wijziging werk je het bestaande `docs/design/<onderwerp>.md` en de mockups bij (zie
-"Een wijziging verwerken" onderaan); je maakt geen tweede ontwerpdocument.
+nodig. Een **grote** wijziging heeft een eigen epic-bestand in de analyse (`docs/analysis/<onderwerp>-<epic>.md`); jij
+maakt daarbij een eigen ontwerpbestand `docs/design/<onderwerp>-<epic>.md` met eigen mockups (zie "Een wijziging
+verwerken" onderaan). Wat aan bestaande schermen verandert, werk je bij in `docs/design/<onderwerp>.md` en noem je in
+het epic-ontwerp.
 
 ## Fase 0: huisstijl (vóór het schermontwerp)
 
@@ -110,12 +113,15 @@ eindrapport welke mockups de hoofdsessie moet publiceren, en welke vragen je aan
 
 Het ontwerp beschrijft hoe de toepassing werkt, of na de goedgekeurde wijziging zal werken (gemarkeerd als Gepland, zoals in de analyse).
 
-1. Werk `docs/design/<onderwerp>.md` bij: schermoverzicht, navigatie, schermen, datamodel, technische aanpak en bouwtaken. Bestaande bouwtaken
+1. Maak `docs/design/<onderwerp>-<epic>.md` (en werk `docs/design/<onderwerp>.md` bij voor bestaande schermen): schermoverzicht, navigatie, schermen, datamodel, technische aanpak en bouwtaken. Bestaande bouwtaken
    behouden hun nummer; nieuwe taken krijgen een nieuw nummer (of suffix) en nummers worden nooit hergebruikt.
-2. Werk de mockups bij: een nieuw of gewijzigd scherm krijgt een nieuwe of aangepaste pagina; een vervallen scherm
-   wordt verwijderd uit `index.html`, met een vermelding in het ontwerpdocument.
-3. Werk de **traceerbaarheid** bij: nieuwe, gewijzigde en vervallen stories en criteria (met hun AC-id's), en de bouwtaken die ze afdekken.
-4. Gebruik dezelfde versie en datum als de wijzigingslog van de analyse en voeg een regel toe aan de wijzigingslog van het ontwerp.
+2. Mockups: nieuwe schermen van de epic komen in een eigen map `docs/design/screens/<onderwerp>-<epic>/` met een eigen
+   `index.html`; een gewijzigd bestaand scherm pas je aan in de bestaande map. Een vervallen scherm wordt verwijderd uit
+   `index.html`, met een vermelding in het ontwerpdocument.
+3. Werk de **traceerbaarheid** bij in het epic-ontwerp: nieuwe, gewijzigde en vervallen stories en criteria (met hun
+   AC-id's), en de bouwtaken die ze afdekken.
+4. Gebruik dezelfde versie en datum als de wijzigingslog van het epic-bestand van de analyse en voeg een regel toe aan
+   de wijzigingslog van het epic-ontwerp (en kort aan die van het basisontwerp als je bestaande schermen wijzigde).
 
 ## Ontwerpprincipes
 
