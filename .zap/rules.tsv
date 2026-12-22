@@ -88,3 +88,8 @@
 10049	IGNORE	-	Non-Storable Content: dynamic pages should not be cached
 # 10111 Authentication request identified: ZAP recognised the login form. Informational.
 10111	IGNORE	-	Authentication Request Identified: it is the login form
+# 10027 Suspicious comments: the rule flags words such as "user", "where", "from" and "query" in
+# comments. /sw.js (ADR-0013) is served as written, with its comments; they explain what the service
+# worker keeps and hold no secret or internal information (the repository is public). Accepted for
+# that one file only: the same rule on any other address still fails the job.
+10027	INFO	^http://localhost:3000/sw\.js$	Suspicious Comments: plain English in the comments of the hand-written service worker
