@@ -228,13 +228,15 @@ soort, wel in tijd (de gegevens staan er ook na het sluiten). Mitigaties blijven
     hash-wissel: de router-cache van Next.js houdt eerdere pagina's in het geheugen van het document, en de terugknop zou ze
     zonder serververzoek en zonder `pageshow` terugtonen. Eén helper doet die navigatie; een test bewaakt het. Uitzondering: het
     ene beeld van de bfcache hieronder.
-  - **Weigeren door de proxy**: een navigatie (`Sec-Fetch-Mode: navigate`, of een GET buiten `/api/*` zonder `RSC`,
-    `Next-Action` en `Next-Router-Prefetch`, voor browsers zonder `Sec-Fetch-Mode`) krijgt een 303 naar
-    `/auth/finish-sign-out`; al het overige een 401. Een 401 van de proxy is voor de gsm geen "offline": de handeling gaat niet
+  - **Weigeren door de proxy**: een navigatie (`Sec-Fetch-Mode: navigate`, of een GET zonder `Sec-Fetch-Mode`, buiten `/api/*`
+    en zonder `RSC`, `Next-Action` en `Next-Router-Prefetch`, voor oudere browsers) krijgt een 303 naar
+    `/auth/finish-sign-out`; al het overige een 401, ook een GET met `Sec-Fetch-Mode: no-cors` of `cors`. Een 401 van de proxy is voor de gsm geen "offline": de handeling gaat niet
     in de wachtrij.
   - **Afronden mislukt** (vlag niet weg te halen, of het markeercookie blijft): G1 navigeert bij `reason=signed-out` nooit
     automatisch verder (geen lus), houdt het formulier weg zolang de vlag staat en toont een melding met **Opnieuw proberen**
-    en **Bel kantoor** (ontwerp 5.9).
+    en **Bel kantoor** (ontwerp 5.9). Op de server: blijft het markeercookie na de route bestaan, dan probeert
+    `/auth/finish-sign-out?retry=1` het nog één keer en antwoordt daarna zelf met een vaste pagina zonder gegevens, zonder
+    doorverwijzing (ontwerp 8.5, "Geen serverlus"). Laatste uitweg: de websitegegevens van de app wissen (toestelchecklist).
   - **Terugknop**: een pagina uit de bfcache kan één beeld lang zichtbaar zijn vóór ze herlaadt. Ze kan in die tijd niets ophalen
     of uitvoeren. Aanvaardbaar binnen A51.
   - T5 kan "mogelijk niet doorgestuurd" tonen voor een handeling die wel verwerkt is (het antwoord ging verloren en daarna verliep
