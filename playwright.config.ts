@@ -19,6 +19,8 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // The volume measurements need the volume seed; they have their own config (playwright.volume.config.ts).
+  testIgnore: "**/volume/**",
   // Creates the test users in the local Supabase (needs the variables of .env.example).
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,

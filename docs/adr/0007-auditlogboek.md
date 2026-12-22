@@ -543,6 +543,23 @@ wachten op de goedkeuring van Jurgen in de pull request.
 
 **Gevolgen.** De uitzondering voor deze route is uit de guardtest. Bij een onderzoek: `action = 'session_expired'` met het profiel-id (zie de README).
 
+## Aanvulling: vierde index op `action` (21/12/2026)
+
+- **Status van de aanvulling**: Voorgesteld door Claude; Jurgen keurt ze goed met de merge van de pull request van de volumetest
+- **Bron**: `docs/quality/performance-2026-12.md`
+
+**Context.** Het hoofdstuk "Prestaties" houdt het bij drie indexen ("Meer niet; elke index vertraagt het schrijven"). De volumetest
+(`src/db/volume/queries.volume.test.ts`) voert de vaste queries van de README uit op een logboek van 12 maanden (68 000 rijen).
+Twee daarvan filteren enkel op `action`, zonder tijdsgrens (`auth_ban_repaired`, `session_expired`), en lazen de hele tabel.
+
+**Beslissing.** Een vierde index `(action, occurred_at)` (migratie `0011_audit_events_action_index`). De twee queries gebruiken ze nu;
+ook elke andere vraag "wat gebeurde er van deze soort" (exports, geweigerde toegang) kan er gebruik van maken. De migratie voegt enkel een
+index toe en raakt de Row Level Security, de rechten en de triggers niet.
+
+**Gevolgen.** Elke rij die geschreven wordt, onderhoudt één index meer (enkele microseconden; er zijn per actie één of twee rijen). Zonder de
+index leest die query op termijn de hele tabel: de tabel groeit tot de rijen van 12 maanden, dus het blijft beperkt, maar het is een
+beheerderstaak zonder tijdsdruk. De volumetest faalt als de index ontbreekt.
+
 ## Implementatie
 
 Een developer kan met deze stappen starten. Elke stap is een eigen kleine pull request, zonder extra dependency, met tests.

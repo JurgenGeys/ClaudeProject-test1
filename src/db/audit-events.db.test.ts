@@ -143,13 +143,14 @@ describe("the table audit_events", () => {
     expect(policies).toHaveLength(0);
   });
 
-  it("has the three indexes of ADR-0007", async () => {
+  it("has the three indexes of ADR-0007 and the one on action that the volume test asked for", async () => {
     const indexes = await db.execute<{ indexname: string }>(sql`
       select indexname from pg_indexes
       where schemaname = 'public' and tablename = 'audit_events' and indexname <> 'audit_events_pkey'
       order by indexname
     `);
     expect(indexes.map((row) => row.indexname)).toEqual([
+      "audit_events_action_occurred_at_idx",
       "audit_events_actor_occurred_at_idx",
       "audit_events_object_occurred_at_idx",
       "audit_events_occurred_at_idx",

@@ -5,9 +5,10 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, type Database } from "@/db/client";
 import { customers, taskCompletions, tasks } from "@/db/schema";
 import { requireRole } from "@/lib/auth/session";
-import { TIME_ZONE, brusselsDayKey } from "@/lib/time/format";
+import { brusselsDayKey } from "@/lib/time/format";
 import type { MyTasksTab } from "@/lib/validation/my-tasks";
 
+import { completedBetween } from "./completion-period";
 import { addDays } from "./my-tasks-groups";
 import type { TaskStatus, WorkType } from "./types";
 
@@ -115,7 +116,9 @@ export async function queryMyTasks(
       and(
         eq(tasks.assigneeId, technicianId),
         inArray(tasks.status, ["completed", "invoiced"]),
-        sql`(${taskCompletions.completedAt} at time zone ${TIME_ZONE})::date >= ${firstDay}::date`,
+        // A range on the timestamp (local midnight of the first day) instead of a calculation on
+        // the column, so the index on `completed_at` can be used; the same day, also over a clock change.
+        ...completedBetween(firstDay, null),
       ),
     )
     .orderBy(desc(taskCompletions.completedAt), desc(tasks.number));

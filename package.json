@@ -13,12 +13,15 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:db": "vitest run --config vitest.db.config.mts",
+    "test:volume": "vitest run --config vitest.volume.config.mts",
+    "volume:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/volume/seed-volume.mts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "seed:backoffice": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-backoffice.mts",
     "seed:technician": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-backoffice.mts --role=technician",
     "check:ac": "node scripts/ci/check-ac-coverage.mts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:volume": "playwright test --config playwright.volume.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.4.4",

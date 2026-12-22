@@ -55,6 +55,11 @@ Status per keuze:
 
 - Elke functionele wijziging krijgt tests.
 - Bedrijfslogica: unit tests (Vitest). Belangrijke gebruikersstromen: end-to-end tests (Playwright).
+- Volumetest (zie README, "Volumetest", en `docs/quality/performance-2026-12.md`): een seed met 10 jaar data van een druk bedrijf
+  (250 000 taken), een Vitest-test die `EXPLAIN (ANALYZE, BUFFERS)` draait op de zwaarste queries (geen sequentiële scan van een
+  grote tabel waar een index hoort, tijd per query onder een ruime grens) en een Playwright-meting van de laadtijd. Geen extra
+  dependency. Een nieuwe query die door een scherm met een lijst of een zoekopdracht gebruikt wordt, komt in de volumetest.
+  Draait in een eigen workflow en is geen verplichte controle.
 
 ### Onderhoudbaarheid
 

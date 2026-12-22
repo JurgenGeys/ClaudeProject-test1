@@ -622,4 +622,115 @@ describe("queryTaskOverview", () => {
       expect(fine.periodReversed).toBe(false);
     });
   });
+  it("counts on Afgewerkt and Gefactureerd what the tabs show: a task without a completion is in neither", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
+      const kevin = await createProfile(tx, "Kevin Wouters");
+      const [customer] = await tx.execute<{ id: string }>(sql`
+        insert into public.customers (name, created_by) values (${CUSTOMER}, ${office}) returning id
+      `);
+      const base = { assignee: kevin, date: "2026-11-23" };
+      const withCompletion = await createTask(tx, office, customer.id, {
+        ...base,
+        status: "completed",
+        worked: 60,
+      });
+      const invoicedWithCompletion = await createTask(tx, office, customer.id, {
+        ...base,
+        status: "invoiced",
+        worked: 60,
+      });
+      // Which should not exist, but is what a repair or a bug could leave behind.
+      const completedWithout = await createTask(tx, office, customer.id, {
+        ...base,
+        status: "completed",
+      });
+      const invoicedWithout = await createTask(tx, office, customer.id, {
+        ...base,
+        status: "invoiced",
+      });
+      const numbers = [withCompletion, invoicedWithCompletion, completedWithout, invoicedWithout];
+
+      for (const filters of [{}, { from: "2000-01-01", to: "2100-01-01" }]) {
+        const completed = await overviewOf(tx, numbers, {
+          ...filters,
+          tab: "completed",
+          technician: kevin,
+        });
+        expect(completed.rows.map((row) => row.number)).toEqual([withCompletion]);
+        expect(completed.counts.completed).toBe(1);
+
+        const invoiced = await overviewOf(tx, numbers, {
+          ...filters,
+          tab: "invoiced",
+          technician: kevin,
+        });
+        expect(invoiced.rows.map((row) => row.number)).toEqual([invoicedWithCompletion]);
+        expect(invoiced.counts.invoiced).toBe(1);
+      }
+    });
+  });
+
+  it("counts Gefactureerd the same with and without a filter, also with a completion on a task of another status", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const before = await queryTaskOverview(tx as unknown as Database, noFilters);
+      const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
+      const kevin = await createProfile(tx, "Kevin Wouters");
+      const [customer] = await tx.execute<{ id: string }>(sql`
+        insert into public.customers (name, created_by) values (${CUSTOMER}, ${office}) returning id
+      `);
+      const base = { assignee: kevin, date: "2026-11-23" };
+      // Two invoiced tasks, and a completion on a task that is assigned and on one that is
+      // cancelled. The application cannot make those (the database does not forbid them, #253); the
+      // count must not call such a completion Gefactureerd.
+      for (const spec of [
+        { status: "invoiced", worked: 60 },
+        { status: "invoiced", worked: 30 },
+        { status: "assigned", worked: 45 },
+        { status: "cancelled", worked: 45 },
+      ]) {
+        await createTask(tx, office, customer.id, { ...base, ...spec });
+      }
+      const unfiltered = await queryTaskOverview(tx as unknown as Database, noFilters);
+      const filtered = await queryTaskOverview(tx as unknown as Database, {
+        ...noFilters,
+        technician: kevin,
+      });
+      expect(filtered.counts.invoiced).toBe(2);
+      expect(unfiltered.counts.invoiced - before.counts.invoiced).toBe(2);
+    });
+  });
+
+  it("gives the same counts without a filter, from the cheaper count of all completions", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const before = await queryTaskOverview(tx as unknown as Database, noFilters);
+      const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
+      const kevin = await createProfile(tx, "Kevin Wouters");
+      const [customer] = await tx.execute<{ id: string }>(sql`
+        insert into public.customers (name, created_by) values (${CUSTOMER}, ${office}) returning id
+      `);
+      const base = { assignee: kevin, date: "2026-11-23" };
+      for (const spec of [
+        { status: "completed", worked: 60 },
+        { status: "invoiced", worked: 60 },
+        { status: "invoiced", worked: 30 },
+        { status: "completed" }, // no completion
+        { status: "invoiced" }, // no completion
+        { status: "assigned" },
+      ]) {
+        await createTask(tx, office, customer.id, { ...base, ...spec });
+      }
+      const after = await queryTaskOverview(tx as unknown as Database, noFilters);
+      expect(after.counts.completed - before.counts.completed).toBe(1);
+      expect(after.counts.invoiced - before.counts.invoiced).toBe(2);
+      expect(after.counts.assigned - before.counts.assigned).toBe(1);
+      expect(after.counts.all - before.counts.all).toBe(1 + 2 + 1);
+      // The same numbers as the join of the filtered path, for this technician.
+      const own = await queryTaskOverview(tx as unknown as Database, {
+        ...noFilters,
+        technician: kevin,
+      });
+      expect(own.counts).toMatchObject({ completed: 1, invoiced: 2, assigned: 1 });
+    });
+  });
 });
