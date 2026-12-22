@@ -11,10 +11,13 @@
       }
       body[data-state~="open"] .when-open,
       body[data-state~="bewaard"] .when-bewaard,
+      body[data-state~="adres"] .when-adres,
+      body[data-state~="vast"] .when-vast,
       body[data-state~="geannuleerd"] .when-geannuleerd {
         display: revert;
       }
       body[data-state~="open"] .unless-open,
+      body[data-state~="vast"] .unless-vast,
       body[data-state~="geannuleerd"] .unless-geannuleerd {
         display: none;
       }
@@ -33,7 +36,11 @@
       <span class="flex flex-wrap gap-x-3"
         >Variant: <a href="?" class="underline">Toegewezen</a>
         <a href="?state=open" class="underline">Open (nog geen technieker)</a>
-        <a href="?state=geannuleerd" class="underline">Geannuleerd</a></span
+        <a href="?state=geannuleerd" class="underline">Geannuleerd</a>
+        <a href="?state=bewaard+adres" class="underline"
+          >bewaard, adres niet gevonden (Gepland #249)</a
+        >
+        <a href="?state=vast" class="underline">vastgezet (Could, Gepland #249)</a></span
       >
       <span class="text-amber-800">Probeer "Taak annuleren".</span>
     </div>
@@ -72,6 +79,28 @@
           Taak #1043 bewaard.
         </div>
       </div>
+      <!-- Gepland (#249): adres niet op de kaart gevonden (US-01 AC-4) -->
+      <div class="when-adres">
+        <div
+          role="status"
+          class="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          We vinden het adres Lierseweg 87, 2200 Herentals niet op de kaart. De reistijd naar deze
+          taak kan niet berekend worden. Kijk het adres na en pas het aan via
+          <a href="b-taak-bewerken.html" class="font-medium underline underline-offset-4"
+            >Bewerken</a
+          >.
+        </div>
+      </div>
+      <!-- Gepland (#249, Could): vastgezet (US-26) -->
+      <div class="when-vast">
+        <div
+          role="status"
+          class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+        >
+          Taak #1043 staat vast.
+        </div>
+      </div>
       <div class="when-geannuleerd">
         <div
           role="status"
@@ -103,6 +132,14 @@
                 >Geannuleerd</span
               >
             </span>
+            <span class="when-vast">
+              <span
+                class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-800"
+                ><svg aria-hidden="true" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                  <path d="M5 9V7a5 5 0 0110 0v2h1v9H4V9h1zm2 0h6V7a3 3 0 00-6 0v2z" /></svg
+                >vast</span
+              >
+            </span>
             <span class="text-sm text-slate-600">Taak #1043</span>
           </div>
           <h1 class="mt-2 text-2xl font-semibold tracking-tight">Fam. Van Dyck</h1>
@@ -110,9 +147,25 @@
             <span class="font-medium text-slate-900">Nazicht</span> · ma 23/11/2026 om 13:30 ·
             geschatte duur 1u00
           </p>
+          <p class="when-vast mt-1 text-sm text-slate-600">
+            Deze taak staat vast: automatisch plannen laat ze op haar plaats.
+          </p>
         </div>
         <div class="unless-geannuleerd">
           <div class="flex flex-wrap gap-2">
+            <!-- Gepland (#249, Could): vastzetten en losmaken (US-26) -->
+            <a
+              href="?state=vast"
+              class="unless-vast inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+              >Vastzetten</a
+            >
+            <span class="when-vast"
+              ><a
+                href="?"
+                class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+                >Losmaken</a
+              ></span
+            >
             <button
               type="button"
               onclick="openAnnuleren()"

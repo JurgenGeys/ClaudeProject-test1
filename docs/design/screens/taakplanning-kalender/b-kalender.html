@@ -1,0 +1,1408 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kalender · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body [class*="when-"] {
+        display: none;
+      }
+      body[data-state~="geen-depot"] .when-geen-depot,
+      body[data-state~="dienst-weg"] .when-dienst-weg,
+      body[data-state~="berekenen"] .when-berekenen,
+      body[data-state~="voorstel-klaar"] .when-voorstel-klaar,
+      body[data-state~="aanvaard"] .when-aanvaard,
+      body[data-state~="verworpen"] .when-verworpen,
+      body[data-state~="stap1"] .when-stap1,
+      body[data-state~="leeg"] .when-leeg,
+      body[data-view="week"] .when-week,
+      body[data-view="dag"] .when-dag {
+        display: revert;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+      .stripes {
+        background-image: repeating-linear-gradient(
+          45deg,
+          rgb(226 232 240) 0 6px,
+          rgb(248 250 252) 6px 12px
+        );
+      }
+      .stripes-red {
+        background-image: repeating-linear-gradient(
+          45deg,
+          rgb(254 202 202) 0 6px,
+          rgb(254 242 242) 6px 12px
+        );
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Backoffice · B8 Kalender · Gepland (#249)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">dag</a>
+        <a href="?view=week" class="underline">week (Kevin)</a>
+        <a href="?state=stap1" class="underline">stap 1: nog zonder reistijd</a>
+        <a href="?state=geen-depot" class="underline">depot ontbreekt</a>
+        <a href="?state=dienst-weg" class="underline">routedienst antwoordt niet</a>
+        <a href="?state=uitgeschakeld" class="underline">met uitgeschakelde technieker</a>
+        <a href="?state=gewijzigd" class="underline">collega wijzigde #1043</a>
+        <a href="?state=berekenen" class="underline">voorstel wordt berekend</a>
+        <a href="?state=voorstel-klaar" class="underline">voorstel klaar</a>
+        <a href="?state=aanvaard" class="underline">na aanvaarden</a>
+        <a href="?state=verworpen" class="underline">na verwerpen</a>
+        <a href="?state=leeg" class="underline">lege dag</a></span
+      >
+      <span class="text-amber-800"
+        >Sleep een blok of een open taak met de muis (laptop). Klik op een gestreepte rit of op
+        "startuur depot". Vandaag is ma 23/11, 10:30.</span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div
+        class="max-w-[90rem] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2"
+      >
+        <a href="../taakplanning/b-taken.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a href="b-kalender.html" aria-current="page" class="rounded-md bg-slate-100 px-3 py-2"
+            >Taken</a
+          >
+          <a
+            href="../taakplanning/b-klanten.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-[90rem] mx-auto px-4 sm:px-6 py-6">
+      <!-- Meldingen bovenaan -->
+      <div class="space-y-2">
+        <div class="when-geen-depot">
+          <div
+            role="status"
+            class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            Het adres van het depot is nog niet ingesteld. Zonder dat adres kunnen we de rit van en
+            naar het depot niet berekenen.
+            <a
+              href="b-depot-startuur.html?state=geen-depot"
+              class="font-medium underline underline-offset-4"
+              >Depot instellen</a
+            >
+          </div>
+        </div>
+        <div class="when-dienst-weg">
+          <div
+            role="status"
+            class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            De reistijden kunnen nu niet berekend worden. Je kan gewoon verder plannen; de
+            reistijden verschijnen zodra de dienst weer antwoordt.
+          </div>
+        </div>
+        <div class="when-berekenen">
+          <div
+            role="status"
+            class="flex flex-wrap items-center gap-3 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"
+          >
+            <span
+              class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-blue-300 border-t-blue-800"
+              aria-hidden="true"
+            ></span>
+            Er wordt een voorstel berekend voor wo 25/11 tot do 26/11. Je kan intussen gewoon verder
+            werken.
+            <a
+              href="b-voorstel.html?state=berekenen"
+              class="font-medium underline underline-offset-4"
+              >Bekijken</a
+            >
+          </div>
+        </div>
+        <div class="when-voorstel-klaar">
+          <div
+            role="status"
+            class="flex flex-wrap items-center gap-3 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"
+          >
+            Het voorstel voor wo 25/11 tot do 26/11 is klaar.
+            <a
+              href="b-voorstel.html"
+              class="inline-flex h-9 items-center rounded-md bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-800"
+              >Bekijken</a
+            >
+          </div>
+        </div>
+        <div class="when-aanvaard">
+          <div
+            role="status"
+            class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+          >
+            Voorstel aanvaard: 6 taken verplaatst en 1 open taak toegewezen.
+          </div>
+        </div>
+        <div class="when-verworpen">
+          <div
+            role="status"
+            class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+          >
+            Voorstel verworpen. Er is niets veranderd.
+          </div>
+        </div>
+        <div class="when-stap1">
+          <div class="rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700">
+            <strong>Zo ziet stap 1 van de bouw eruit:</strong> kalender en slepen, nog zonder
+            reistijd. De blokken tonen enkel de geschatte duur; overlap geldt voor de blokken zelf.
+          </div>
+        </div>
+        <div class="when-leeg">
+          <div
+            class="rounded-md border border-dashed border-slate-300 bg-white px-4 py-3 text-sm text-slate-700"
+          >
+            Er zijn geen taken op ma 23/11/2026. Sleep een taak uit "Niet ingepland" of
+            <a
+              href="../taakplanning/b-taak-nieuw.html"
+              class="font-medium underline underline-offset-4"
+              >maak een nieuwe taak aan</a
+            >.
+          </div>
+        </div>
+      </div>
+
+      <!-- Titel en knoppen -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-4">
+          <h1 class="text-2xl font-semibold tracking-tight">Taken</h1>
+          <nav class="flex rounded-md bg-slate-100 p-1 text-sm font-medium" aria-label="Weergave">
+            <a
+              href="../taakplanning/b-taken.html"
+              class="rounded px-3 py-1.5 text-slate-600 hover:text-slate-900"
+              >Lijst</a
+            >
+            <a
+              href="b-kalender.html"
+              aria-current="page"
+              class="rounded bg-white px-3 py-1.5 shadow-sm"
+              >Kalender</a
+            >
+          </nav>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a
+            href="b-depot-startuur.html"
+            class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+            >Depot en startuur</a
+          >
+          <a
+            href="../taakplanning/b-taak-nieuw.html"
+            class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+            >+ Nieuwe taak</a
+          >
+          <a
+            href="b-automatisch-plannen.html"
+            class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+            >Automatisch plannen</a
+          >
+        </div>
+      </div>
+
+      <!-- Werkbalk -->
+      <form
+        class="mt-4 flex flex-wrap items-end gap-3"
+        onsubmit="return false;"
+        aria-label="Periode en filter"
+      >
+        <div class="flex gap-1">
+          <a
+            href=""
+            id="btn-vandaag"
+            class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-50"
+            >Vandaag</a
+          >
+          <a
+            href=""
+            id="btn-vorige"
+            title="In de mockup blijft de periode gelijk"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-sm hover:bg-slate-50"
+            ><span aria-hidden="true">‹</span><span class="sr-only">Vorige</span></a
+          >
+          <a
+            href=""
+            id="btn-volgende"
+            title="In de mockup blijft de periode gelijk"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-sm hover:bg-slate-50"
+            ><span aria-hidden="true">›</span><span class="sr-only">Volgende</span></a
+          >
+        </div>
+        <p class="h-10 inline-flex items-center text-lg font-semibold" id="periode-titel"></p>
+        <nav class="flex rounded-md bg-slate-100 p-1 text-sm font-medium" aria-label="Dag of week">
+          <a href="?" id="tab-dag" class="rounded px-3 py-1.5">Dag</a>
+          <a href="?view=week" id="tab-week" class="rounded px-3 py-1.5">Week</a>
+        </nav>
+        <div>
+          <label for="f-tech" class="block text-xs font-medium text-slate-700">Technieker</label>
+          <select
+            id="f-tech"
+            class="mt-1 h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+          ></select>
+        </div>
+      </form>
+
+      <div class="mt-4 flex flex-col gap-6 lg:flex-row">
+        <!-- Kalender (laptop) en daglijst (gsm) -->
+        <div class="min-w-0 flex-1">
+          <div class="hidden md:block rounded-lg border border-slate-200 bg-white">
+            <div class="overflow-x-auto">
+              <div id="raster" class="flex min-w-max"></div>
+            </div>
+            <p class="border-t border-slate-200 px-4 py-2 text-xs text-slate-600">
+              <span
+                class="inline-block h-3 w-5 align-middle stripes border border-slate-300 rounded-sm"
+              ></span>
+              rit, met de verwachte drukte op dat uur (geen live file) ·
+              <span class="font-medium">Klik op een taak</span> om ze te openen; zonder slepen
+              wijzig je datum, uur en technieker daar met Bewerken.
+            </p>
+          </div>
+          <div class="md:hidden" id="daglijst"></div>
+        </div>
+
+        <!-- Niet ingepland -->
+        <aside class="w-full lg:w-72 shrink-0" aria-labelledby="h-niet">
+          <div class="rounded-lg border border-slate-200 bg-white p-4" id="niet-ingepland-zone">
+            <h2 id="h-niet" class="font-semibold">
+              Niet ingepland <span class="text-slate-500 font-normal" id="niet-aantal"></span>
+            </h2>
+            <p class="mt-1 text-xs text-slate-600">
+              Taken zonder technieker.
+              <span class="hidden md:inline">Sleep een taak op een technieker en een uur.</span>
+            </p>
+            <div id="niet-lijst" class="mt-3 space-y-4"></div>
+            <a
+              href="../taakplanning/b-taken.html"
+              class="mt-4 block text-sm underline underline-offset-4"
+              >Nog 3 open taken later</a
+            >
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Melding na een actie -->
+    <div
+      id="toast-zone"
+      class="fixed inset-x-0 bottom-0 z-40 p-4 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[28rem]"
+    ></div>
+
+    <!-- Dialoog: reistijd in detail -->
+    <dialog
+      id="dlg-reis"
+      aria-labelledby="reis-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl"
+    >
+      <form method="dialog" class="p-6">
+        <h2 id="reis-t" class="text-lg font-semibold"></h2>
+        <dl id="reis-body" class="mt-3 space-y-1 text-sm text-slate-700"></dl>
+        <p id="reis-uitleg" class="mt-3 text-sm text-slate-600"></p>
+        <div class="mt-5 flex justify-end">
+          <button
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Sluiten
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialoog: startuur voor één dag -->
+    <dialog
+      id="dlg-start"
+      aria-labelledby="start-t"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl"
+    >
+      <form method="dialog" class="p-6" id="start-form">
+        <h2 id="start-t" class="text-lg font-semibold"></h2>
+        <p id="start-uitleg" class="mt-2 text-sm text-slate-700"></p>
+        <div class="mt-4">
+          <label for="start-uur" class="block text-sm font-medium">Startuur voor deze dag</label>
+          <input
+            id="start-uur"
+            type="time"
+            step="900"
+            aria-describedby="start-hulp start-fout"
+            class="mt-1 block w-40 h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+          />
+          <p id="start-hulp" class="mt-1 text-xs text-slate-600">
+            Per kwartier. De geplande uren van de taken blijven staan; de waarschuwingen worden
+            opnieuw berekend.
+          </p>
+          <p id="start-fout" class="mt-1 text-sm font-medium text-red-700" hidden>
+            Kies een uur per kwartier, bv. 07:30 of 07:45.
+          </p>
+        </div>
+        <div class="mt-6 flex flex-wrap justify-end gap-2">
+          <button
+            value="cancel"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Annuleren
+          </button>
+          <button
+            type="button"
+            id="start-standaard"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Terug naar standaard
+          </button>
+          <button
+            type="button"
+            id="start-bewaar"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Bewaren
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialoog: vastgezette taak verplaatsen (Could) -->
+    <dialog
+      id="dlg-vast"
+      aria-labelledby="vast-t"
+      aria-describedby="vast-uitleg"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl"
+    >
+      <form method="dialog" class="p-6">
+        <h2 id="vast-t" class="text-lg font-semibold">Deze taak staat vast. Toch verplaatsen?</h2>
+        <p id="vast-uitleg" class="mt-2 text-sm text-slate-700"></p>
+        <div class="mt-6 flex flex-wrap justify-end gap-2">
+          <button
+            value="cancel"
+            class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          >
+            Niet verplaatsen
+          </button>
+          <button
+            type="button"
+            id="vast-ok"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Toch verplaatsen
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      // ---------- Toestand van de mockup ----------
+      const params = new URLSearchParams(location.search);
+      const view = params.get("view") === "week" ? "week" : "dag";
+      const state = (params.get("state") || "").split(/[\s+]/).filter(Boolean);
+      const has = (s) => state.includes(s);
+      document.body.dataset.state = state.join(" ");
+      document.body.dataset.view = view;
+      const $ = (id) => document.getElementById(id);
+
+      const PX = 1.3; // pixels per minuut
+      const DAY_START = 7 * 60;
+      const DAY_END = 19 * 60;
+      const TODAY = "2026-11-23";
+      const WEEK = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"];
+      const DAGNAAM = {
+        "2026-11-20": "vr 20/11",
+        "2026-11-23": "ma 23/11",
+        "2026-11-24": "di 24/11",
+        "2026-11-25": "wo 25/11",
+        "2026-11-26": "do 26/11",
+        "2026-11-27": "vr 27/11",
+      };
+
+      // Plaatsen (verzonnen, in km ten opzichte van Turnhout) om rijtijden te simuleren.
+      const PLACES = {
+        Turnhout: [0, 0],
+        Beerse: [-7, -1],
+        Vosselaar: [-4, -3],
+        "Oud-Turnhout": [5, -2],
+        Kasterlee: [-1, -9],
+        Geel: [-2, -20],
+        Herentals: [-14, -17],
+        Mol: [10, -18],
+        Arendonk: [15, -5],
+        Retie: [10, -8],
+        Ravels: [-2, 7],
+        Merksplas: [-14, 4],
+        Lille: [-10, -12],
+        Westerlo: [-6, -29],
+        Hoogstraten: [-17, 11],
+        Olen: [-10, -22],
+        Dessel: [13, -12],
+      };
+      const DEPOT = { adres: "Industriepark 7, 2300 Turnhout", pos: [1.5, 1] };
+
+      const TECHS = [
+        { id: "kevin", naam: "Kevin Wouters", start: 450 },
+        { id: "sarah", naam: "Sarah Aerts", start: 480 },
+        { id: "jens", naam: "Jens Maes", start: 450 },
+        { id: "bram", naam: "Bram Claes", start: 480 },
+        { id: "dries", naam: "Dries Vermeulen", start: 450 },
+        { id: "tom", naam: "Tom Hendrickx", start: 450, uit: true },
+      ];
+      const DAY_STARTS = { "dries|2026-11-23": 780 }; // Dries vertrekt vandaag pas om 13:00
+
+      const T = (nr, tech, dag, uur, duur, klant, gem, adres, soort, status, extra = {}) => ({
+        nr,
+        tech,
+        dag,
+        uur,
+        duur,
+        klant,
+        gem,
+        adres,
+        soort,
+        status,
+        ...extra,
+      });
+      const h = (s) => {
+        const [a, b] = s.split(":").map(Number);
+        return a * 60 + b;
+      };
+      let TASKS = [
+        T(
+          1042,
+          "kevin",
+          "2026-11-23",
+          h("08:00"),
+          90,
+          "Bakkerij De Gouden Korst",
+          "Turnhout",
+          "Gasthuisstraat 23, 2300 Turnhout",
+          "Onderhoud",
+          "Opgepikt",
+          { sinds: "07:48" },
+        ),
+        T(
+          1080,
+          "kevin",
+          "2026-11-23",
+          h("11:00"),
+          45,
+          "Fam. Nuyts",
+          "Kasterlee",
+          "Lichtaartseweg 112, 2460 Kasterlee",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        T(
+          1043,
+          "kevin",
+          "2026-11-23",
+          h("13:30"),
+          60,
+          "Fam. Van Dyck",
+          "Herentals",
+          "Lierseweg 87, 2200 Herentals",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        T(
+          1081,
+          "kevin",
+          "2026-11-23",
+          h("15:30"),
+          60,
+          "Frituur 't Hoekske",
+          "Vosselaar",
+          "Turnhoutsebaan 14, 2350 Vosselaar",
+          "Herstelling",
+          "Toegewezen",
+        ),
+        T(
+          1086,
+          "sarah",
+          "2026-11-23",
+          h("08:30"),
+          120,
+          "Gemeenteschool De Wegwijzer",
+          "Ravels",
+          "Schoolstraat 5, 2380 Ravels",
+          "Onderhoud",
+          "Afgewerkt",
+        ),
+        T(
+          1056,
+          "sarah",
+          "2026-11-23",
+          h("11:00"),
+          45,
+          "Fam. Van Gorp",
+          "Merksplas",
+          "Kapelweg 9, 2330 Merksplas",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        T(
+          1057,
+          "sarah",
+          "2026-11-23",
+          h("13:30"),
+          60,
+          "Slagerij Verheyen",
+          "Hoogstraten",
+          "Vrijheid 140, 2320 Hoogstraten",
+          "Herstelling",
+          "Toegewezen",
+        ),
+        T(
+          1038,
+          "jens",
+          "2026-11-23",
+          h("10:00"),
+          90,
+          "Garage Smets",
+          "Lille",
+          "Rechtestraat 61, 2275 Lille",
+          "Herstelling",
+          "Opgepikt",
+          { sinds: "09:52" },
+        ),
+        T(
+          1084,
+          "jens",
+          "2026-11-23",
+          h("11:45"),
+          45,
+          "Fam. Claessens",
+          "Westerlo",
+          "Boerenkrijglaan 30, 2260 Westerlo",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        T(
+          1085,
+          "jens",
+          "2026-11-23",
+          h("14:30"),
+          45,
+          "Café De Kroon",
+          "Olen",
+          "Dorp 12, 2250 Olen",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        T(
+          1036,
+          "bram",
+          "2026-11-23",
+          h("08:30"),
+          60,
+          "Fam. Hermans",
+          "Vosselaar",
+          "Lindendreef 3, 2350 Vosselaar",
+          "Onderhoud",
+          "Afgewerkt",
+        ),
+        T(
+          1082,
+          "bram",
+          "2026-11-23",
+          h("11:00"),
+          45,
+          "Werf Lotus",
+          "Mol",
+          "Kanaalweg zn, 2400 Mol",
+          "Nazicht",
+          "Toegewezen",
+          { geo: false },
+        ),
+        T(
+          1083,
+          "bram",
+          "2026-11-23",
+          h("13:30"),
+          60,
+          "Fam. Bosmans",
+          "Dessel",
+          "Brasel 21, 2480 Dessel",
+          "Onderhoud",
+          "Toegewezen",
+          { vast: true },
+        ),
+        T(
+          1087,
+          "dries",
+          "2026-11-23",
+          h("13:15"),
+          60,
+          "Fam. Daems",
+          "Westerlo",
+          "Bergveld 7, 2260 Westerlo",
+          "Onderhoud",
+          "Toegewezen",
+        ),
+        T(
+          1088,
+          "dries",
+          "2026-11-23",
+          h("15:00"),
+          45,
+          "Fam. Goris",
+          "Geel",
+          "Pas 48, 2440 Geel",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        T(
+          1039,
+          "tom",
+          "2026-11-23",
+          h("08:00"),
+          60,
+          "Fam. Jansen",
+          "Turnhout",
+          "Steenweg op Merksplas 50, 2300 Turnhout",
+          "Nazicht",
+          "Afgewerkt",
+        ),
+        T(
+          1044,
+          "kevin",
+          "2026-11-24",
+          h("09:00"),
+          90,
+          "Tandartspraktijk Smile",
+          "Geel",
+          "Diestseweg 20, 2440 Geel",
+          "Onderhoud",
+          "Toegewezen",
+        ),
+        T(
+          1046,
+          "kevin",
+          "2026-11-24",
+          h("14:00"),
+          45,
+          "Fam. Mertens",
+          "Beerse",
+          "Bisschopslaan 8, 2340 Beerse",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        T(
+          1045,
+          "dries",
+          "2026-11-24",
+          h("10:00"),
+          60,
+          "Kapsalon Lien",
+          "Ravels",
+          "Gilseinde 2, 2380 Ravels",
+          "Onderhoud",
+          "Toegewezen",
+        ),
+        T(
+          1047,
+          "kevin",
+          "2026-11-25",
+          h("10:00"),
+          60,
+          "Restaurant 't Pleintje",
+          "Oud-Turnhout",
+          "Dorp 3, 2360 Oud-Turnhout",
+          "Herstelling",
+          "Toegewezen",
+        ),
+        T(
+          1066,
+          "kevin",
+          "2026-11-25",
+          h("13:00"),
+          45,
+          "Fam. Michiels",
+          "Retie",
+          "Markt 18, 2470 Retie",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        T(
+          1070,
+          "kevin",
+          "2026-11-26",
+          h("09:00"),
+          90,
+          "Fam. Verbist",
+          "Mol",
+          "Postelsesteenweg 66, 2400 Mol",
+          "Onderhoud",
+          "Toegewezen",
+        ),
+        T(
+          1079,
+          "kevin",
+          "2026-11-26",
+          h("14:00"),
+          45,
+          "Fam. Cools",
+          "Arendonk",
+          "Wampenberg 4, 2370 Arendonk",
+          "Nazicht",
+          "Toegewezen",
+        ),
+        // Open taken (nog geen technieker)
+        T(
+          1041,
+          null,
+          "2026-11-20",
+          h("14:00"),
+          45,
+          "Fam. Smolders",
+          "Lille",
+          "Kerkstraat 9, 2275 Lille",
+          "Nazicht",
+          "Open",
+        ),
+        T(
+          1065,
+          null,
+          "2026-11-23",
+          h("09:00"),
+          90,
+          "Restaurant De Linde",
+          "Retie",
+          "Markt 2, 2470 Retie",
+          "Onderhoud",
+          "Open",
+        ),
+        T(
+          1064,
+          null,
+          "2026-11-23",
+          h("13:00"),
+          45,
+          "Fam. Lenaerts",
+          "Arendonk",
+          "Vrijheid 77, 2370 Arendonk",
+          "Nazicht",
+          "Open",
+        ),
+        T(
+          1049,
+          null,
+          "2026-11-26",
+          h("09:00"),
+          90,
+          "Fam. Wuyts",
+          "Merksplas",
+          "Steenweg 4, 2330 Merksplas",
+          "Onderhoud",
+          "Open",
+        ),
+        T(
+          1050,
+          null,
+          "2026-11-27",
+          h("08:00"),
+          120,
+          "Bouwbedrijf Geerts",
+          "Retie",
+          "Bossteeg 1, 2470 Retie",
+          "Nazicht",
+          "Open",
+        ),
+      ];
+      if (has("leeg")) TASKS = TASKS.filter((t) => t.status === "Open" || t.dag !== TODAY);
+
+      // ---------- Hulpfuncties ----------
+      const pad = (n) => String(n).padStart(2, "0");
+      const hhmm = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+      const duurTxt = (m) => Math.floor(m / 60) + "u" + pad(m % 60);
+      const ritTxt = (m) => (m < 60 ? m + " min" : duurTxt(m));
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const tech = (id) => TECHS.find((t) => t.id === id);
+      const task = (nr) => TASKS.find((t) => t.nr === nr);
+      const badge = {
+        Open: "bg-slate-100 text-slate-700",
+        Toegewezen: "bg-blue-100 text-blue-800",
+        Opgepikt: "bg-amber-100 text-amber-900",
+        Afgewerkt: "bg-green-100 text-green-800",
+        Gefactureerd: "bg-violet-100 text-violet-800",
+      };
+      const accent = {
+        Toegewezen: "border-l-blue-500",
+        Opgepikt: "border-l-amber-500",
+        Afgewerkt: "border-l-green-600",
+        Gefactureerd: "border-l-violet-500",
+      };
+      const taakLink = (t) =>
+        t.status === "Open"
+          ? "../taakplanning/b-taak-toegewezen.html?state=open"
+          : t.status === "Opgepikt"
+            ? "../taakplanning/b-taak-opgepikt.html"
+            : t.status === "Afgewerkt"
+              ? "../taakplanning/b-taak-afgewerkt.html"
+              : t.vast
+                ? "../taakplanning/b-taak-toegewezen.html?state=vast"
+                : "../taakplanning/b-taak-toegewezen.html";
+
+      function baseTravel(a, b) {
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        return Math.max(8, Math.round(4 + d * 1.35));
+      }
+      const spits = (m) => (m >= 420 && m < 540) || (m >= 960 && m < 1110);
+      const travelAt = (a, b, dep) =>
+        spits(dep) ? Math.round(baseTravel(a, b) * 1.25) : baseTravel(a, b);
+      function travelArriving(a, b, arr) {
+        let t = travelAt(a, b, arr - baseTravel(a, b));
+        return travelAt(a, b, arr - t);
+      }
+      const startFor = (techId, dag) => {
+        const k = techId + "|" + dag;
+        return k in DAY_STARTS
+          ? { m: DAY_STARTS[k], afwijking: true }
+          : { m: tech(techId).start, afwijking: false };
+      };
+      const lockReason = (t) =>
+        t.status === "Opgepikt"
+          ? `Taak #${t.nr} is opgepikt door ${tech(t.tech).naam} en ligt vast. Zet de taak eerst terug op de taakpagina als je ze wilt verplaatsen.`
+          : t.status === "Afgewerkt" || t.status === "Gefactureerd"
+            ? `Taak #${t.nr} is afgewerkt en ligt vast.`
+            : null;
+
+      // ---------- Rekenregels (hoofdstuk 4 van het ontwerp) ----------
+      function planColumn(techId, dag) {
+        const start = startFor(techId, dag);
+        const list = TASKS.filter(
+          (x) => x.tech === techId && x.dag === dag && x.status !== "Open",
+        ).sort((a, b) => a.uur - b.uur || a.nr - b.nr);
+        const withTravel = !has("stap1") && dag >= TODAY;
+        const depotOk = !has("geen-depot");
+        const dienstOk = !has("dienst-weg");
+        let prevPos = depotOk ? DEPOT.pos : null;
+        let prevEnd = null;
+        let prev = null;
+        let total = 0;
+        let unknown = false;
+        const items = [];
+        list.forEach((t, i) => {
+          const pos = t.geo === false ? null : PLACES[t.gem];
+          const it = { t, warn: [], from: i === 0 ? null : list[i - 1] };
+          if (withTravel) {
+            if (prevPos && pos && dienstOk) {
+              it.travel = travelArriving(prevPos, pos, t.uur);
+              it.dep = t.uur - it.travel;
+              total += it.travel;
+            } else {
+              it.travel = null;
+              it.reason = !dienstOk
+                ? "dienst"
+                : i === 0 && !depotOk
+                  ? "depot"
+                  : !pos
+                    ? "adres"
+                    : "vorige";
+              unknown = true;
+            }
+          }
+          const dep = withTravel ? it.dep : t.uur;
+          if (i === 0) {
+            if (withTravel && it.travel != null && it.dep < start.m) {
+              it.warn.push(
+                "niet haalbaar: vroegste aankomst " +
+                  hhmm(start.m + travelAt(prevPos, pos, start.m)),
+              );
+            }
+          } else if (dep != null && dep < prevEnd) {
+            const kort = prevEnd - dep;
+            const txt = withTravel
+              ? `overlapt: ${kort} ${kort === 1 ? "minuut" : "minuten"} te weinig tijd`
+              : "overlapt met de vorige taak";
+            it.warn.push(txt);
+            if (!prev.warn.includes(txt)) prev.warn.push(txt);
+            it.overlapRit = withTravel;
+          } else if (dep == null && t.uur < prevEnd) {
+            it.warn.push("overlapt met de vorige taak");
+          }
+          prevEnd = t.uur + t.duur;
+          prevPos = pos;
+          prev = it;
+          items.push(it);
+        });
+        let terug = null;
+        if (list.length) {
+          if (!withTravel) terug = { dep: prevEnd, travel: 0, arr: prevEnd, geenRit: true };
+          else if (prevPos && depotOk && dienstOk) {
+            const tr = travelAt(prevPos, DEPOT.pos, prevEnd);
+            terug = { dep: prevEnd, travel: tr, arr: prevEnd + tr };
+            total += tr;
+          } else {
+            terug = {
+              dep: prevEnd,
+              travel: null,
+              reason: !dienstOk ? "dienst" : !depotOk ? "depot" : "adres",
+            };
+            unknown = true;
+          }
+        }
+        return { start, items, terug, total, unknown, withTravel };
+      }
+
+      // ---------- Weergave ----------
+      const zichtbareTechs = () => {
+        const sel = params.get("tech");
+        let lijst = TECHS.filter(
+          (t) =>
+            !t.uit ||
+            (has("uitgeschakeld") && TASKS.some((x) => x.tech === t.id && x.dag === TODAY)),
+        );
+        if (view === "dag" && sel && sel !== "alle") lijst = lijst.filter((t) => t.id === sel);
+        return lijst;
+      };
+      const weekTech = () =>
+        tech(params.get("tech")) && !tech(params.get("tech")).uit ? params.get("tech") : "kevin";
+
+      function columns() {
+        if (view === "week")
+          return WEEK.map((d) => ({
+            techId: weekTech(),
+            dag: d,
+            titel: DAGNAAM[d] + (d === TODAY ? " · vandaag" : ""),
+          }));
+        return zichtbareTechs().map((t) => ({
+          techId: t.id,
+          dag: TODAY,
+          titel: t.naam + (t.uit ? " (uitgeschakeld)" : ""),
+        }));
+      }
+
+      function reistijdOnbekendTekst(reason) {
+        return reason === "depot"
+          ? "reistijd onbekend: adres van het depot ontbreekt"
+          : "reistijd onbekend";
+      }
+
+      function renderRaster() {
+        const raster = $("raster");
+        const hoogte = (DAY_END - DAY_START) * PX;
+        let html = `<div class="w-14 shrink-0 border-r border-slate-200"><div class="h-20 border-b border-slate-200"></div><div class="relative" style="height:${hoogte}px">`;
+        for (let m = DAY_START; m < DAY_END; m += 60) {
+          html += `<span class="absolute right-2 -translate-y-1/2 text-xs tabular-nums text-slate-500" style="top:${(m - DAY_START) * PX}px">${hhmm(m)}</span>`;
+        }
+        html += `</div></div>`;
+        columns().forEach((c) => {
+          const p = planColumn(c.techId, c.dag);
+          const t = tech(c.techId);
+          const nWarn = p.items.reduce((s, it) => s + it.warn.length, 0);
+          const eerste = p.items[0];
+          let sub = "Geen taken";
+          if (p.items.length) {
+            const vertrek = p.withTravel
+              ? eerste.dep != null
+                ? "vertrek " + hhmm(eerste.dep)
+                : "vertrek onbekend"
+              : "eerste taak " + hhmm(eerste.t.uur);
+            const terug = p.terug.geenRit
+              ? "einde " + hhmm(p.terug.arr)
+              : p.terug.travel != null
+                ? "terug ± " + hhmm(p.terug.arr)
+                : "terug onbekend";
+            sub =
+              vertrek +
+              " · " +
+              terug +
+              (p.withTravel && !p.unknown ? " · " + duurTxt(p.total) + " rijden" : "");
+          }
+          html += `<div class="w-56 shrink-0 border-r border-slate-200 last:border-r-0 ${t.uit ? "bg-slate-100" : ""}">
+            <div class="h-20 border-b border-slate-200 px-3 py-2">
+              <p class="font-semibold text-sm truncate">${esc(c.titel)}</p>
+              <p class="text-xs text-slate-600">${sub}</p>
+              ${nWarn ? `<p class="mt-0.5 text-xs font-medium text-red-700"><span aria-hidden="true">⚠</span> ${nWarn} ${nWarn === 1 ? "waarschuwing" : "waarschuwingen"}</p>` : ""}
+            </div>
+            <div class="kolom relative" data-tech="${c.techId}" data-dag="${c.dag}" style="height:${hoogte}px;background-image:repeating-linear-gradient(to bottom, rgb(241 245 249) 0 1px, transparent 1px ${60 * PX}px)">
+              ${renderKolom(p, c)}
+              <div class="gids hidden absolute inset-x-0 z-30 border-t-2 border-slate-900 pointer-events-none"><span class="absolute -top-3 left-1 rounded bg-slate-900 px-1.5 text-xs text-white tabular-nums"></span></div>
+            </div>
+          </div>`;
+        });
+        raster.innerHTML = html;
+        koppelRaster();
+      }
+
+      function renderKolom(p, c) {
+        let out = "";
+        const top = (m) => (m - DAY_START) * PX;
+        // startuur depot
+        const sm = p.start.m;
+        out += `<div class="absolute inset-x-0 z-20 border-t border-dashed border-slate-500" style="top:${top(sm)}px">
+          <button type="button" class="startknop absolute -top-3 left-1 rounded bg-white px-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 hover:bg-slate-50" data-tech="${c.techId}" data-dag="${c.dag}">startuur depot ${hhmm(sm)}${p.start.afwijking ? (c.dag === TODAY ? " (enkel vandaag)" : " (enkel deze dag)") : ""}</button></div>`;
+        p.items.forEach((it) => {
+          const t = it.t;
+          if (p.withTravel) {
+            if (it.travel != null) {
+              const hgt = it.travel * PX;
+              out += `<button type="button" class="rit absolute left-3 right-1 rounded-sm border ${it.overlapRit ? "z-20 opacity-90 stripes-red border-red-300 text-red-800" : "z-0 stripes border-slate-300 text-slate-700"} text-[11px] leading-tight text-left px-1.5 overflow-hidden" style="top:${top(it.dep)}px;height:${hgt}px" data-nr="${t.nr}" aria-label="Rit naar taak ${t.nr}: ${it.travel} minuten. Details">${hgt >= 13 ? it.travel + " min rijden" : ""}</button>`;
+            } else {
+              out += `<button type="button" class="rit absolute left-3 right-1 z-0 rounded-sm border border-slate-300 bg-slate-100 text-[11px] text-slate-700 px-1.5 text-left truncate" style="top:${top(t.uur) - 17}px;height:16px" data-nr="${t.nr}">${reistijdOnbekendTekst(it.reason)}</button>`;
+            }
+          }
+          const lock = lockReason(t);
+          const warnCls = it.warn.length
+            ? "border-red-500 ring-1 ring-red-500"
+            : "border-slate-300";
+          const label = `Taak ${t.nr}, ${t.klant}, ${t.gem}, ${t.soort}, ${hhmm(t.uur)} tot ${hhmm(t.uur + t.duur)}, ${t.status}${t.vast ? ", vast" : ""}${it.warn.length ? ", " + it.warn.join(", ") : ""}`;
+          out += `<a href="${taakLink(t)}" draggable="true" data-nr="${t.nr}" class="blok absolute left-1 right-1 z-10 overflow-hidden rounded-md border border-l-4 ${accent[t.status]} ${warnCls} bg-white px-2 py-1 text-xs shadow-sm hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${lock ? "cursor-pointer" : "cursor-grab"}" style="top:${top(t.uur)}px;height:${t.duur * PX - 2}px" aria-label="${esc(label)}">
+            <span class="flex items-center justify-between gap-1"><span class="tabular-nums text-slate-600">#${t.nr} · ${hhmm(t.uur)}</span><span class="rounded-full ${badge[t.status]} px-1.5 text-[10px] font-medium">${t.status}</span></span>
+            <span class="block truncate font-semibold text-slate-900">${esc(t.klant)}</span>
+            <span class="block truncate text-slate-600">${esc(t.gem)} · ${t.soort}${t.vast ? ' · <span class="font-medium text-slate-800"><svg aria-hidden="true" class="inline h-3 w-3 -mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path d="M5 9V7a5 5 0 0110 0v2h1v9H4V9h1zm2 0h6V7a3 3 0 00-6 0v2z"/></svg> vast</span>' : ""}${lock ? " · ligt vast" : ""}</span>
+            ${it.warn.map((w) => `<span class="block truncate font-medium text-red-700"><span aria-hidden="true">⚠</span> ${w}</span>`).join("")}
+          </a>`;
+        });
+        if (p.terug && !p.terug.geenRit) {
+          if (p.terug.travel != null) {
+            out += `<div class="absolute left-3 right-1 rounded-sm border stripes border-slate-300 text-[11px] text-slate-700 px-1.5 overflow-hidden" style="top:${top(p.terug.dep)}px;height:${p.terug.travel * PX}px">terug naar depot, ${p.terug.travel} min</div>
+              <p class="absolute left-1 text-[11px] font-medium text-slate-700" style="top:${top(p.terug.arr) + 2}px">aankomst depot ± ${hhmm(p.terug.arr)}</p>`;
+          } else {
+            out += `<p class="absolute left-3 right-1 rounded-sm border border-slate-300 bg-slate-100 text-[11px] text-slate-700 px-1.5" style="top:${top(p.terug.dep) + 2}px">rit terug: ${reistijdOnbekendTekst(p.terug.reason)}${p.terug.reason === "depot" ? ' · <a class="underline" href="b-depot-startuur.html?state=geen-depot">Depot instellen</a>' : ""}</p>`;
+          }
+        }
+        if (!p.items.length)
+          out += `<p class="absolute inset-x-0 top-40 text-center text-xs text-slate-500">Geen taken</p>`;
+        return out;
+      }
+
+      function renderDaglijst() {
+        const zone = $("daglijst");
+        const techId =
+          view === "week"
+            ? weekTech()
+            : params.get("tech") && params.get("tech") !== "alle"
+              ? params.get("tech")
+              : "kevin";
+        const dagen = view === "week" ? WEEK : [TODAY];
+        let html = "";
+        dagen.forEach((dag) => {
+          const p = planColumn(techId, dag);
+          html += `<section class="mt-2 rounded-lg border border-slate-200 bg-white p-4" aria-label="${esc(tech(techId).naam)}, ${DAGNAAM[dag]}">
+            <h2 class="font-semibold">${esc(tech(techId).naam)} · ${DAGNAAM[dag]}</h2><ol class="mt-3 space-y-3 text-sm">`;
+          html += `<li class="text-slate-600">${hhmm(p.start.m)} vertrek depot (startuur${p.start.afwijking ? (dag === TODAY ? ", enkel vandaag" : ", enkel deze dag") : ""})</li>`;
+          p.items.forEach((it) => {
+            const t = it.t;
+            if (p.withTravel) {
+              html +=
+                it.travel != null
+                  ? `<li class="text-slate-600 pl-3 border-l-2 border-dashed border-slate-300">${hhmm(it.dep)} vertrek, ${it.travel} min rijden</li>`
+                  : `<li class="text-slate-600 pl-3 border-l-2 border-dashed border-slate-300">${reistijdOnbekendTekst(it.reason)}</li>`;
+            }
+            html += `<li><a href="${taakLink(t)}" class="block rounded-md border ${it.warn.length ? "border-red-400" : "border-slate-200"} p-3 hover:bg-slate-50">
+              <span class="flex justify-between gap-2"><span class="font-medium tabular-nums">${hhmm(t.uur)} tot ${hhmm(t.uur + t.duur)}</span><span class="rounded-full ${badge[t.status]} px-2 text-xs font-medium">${t.status}</span></span>
+              <span class="block">#${t.nr} ${esc(t.klant)}, ${esc(t.gem)}</span>
+              <span class="block text-slate-600">${t.soort}${t.vast ? " · vast" : ""}</span>
+              ${it.warn.map((w) => `<span class="block font-medium text-red-700"><span aria-hidden="true">⚠</span> ${w}</span>`).join("")}
+            </a></li>`;
+          });
+          if (!p.items.length) html += `<li class="text-slate-500">Geen taken</li>`;
+          else if (p.terug && !p.terug.geenRit)
+            html += `<li class="text-slate-600">${p.terug.travel != null ? "± " + hhmm(p.terug.arr) + " terug op het depot (" + p.terug.travel + " min rijden)" : "rit terug: " + reistijdOnbekendTekst(p.terug.reason)}</li>`;
+          html += `</ol></section>`;
+        });
+        html += `<p class="mt-3 text-sm text-slate-600">Iets verplaatsen? Tik op de taak en kies Bewerken.</p>`;
+        zone.innerHTML = html;
+      }
+
+      function renderNietIngepland() {
+        const open = TASKS.filter((t) => t.status === "Open");
+        const periode = view === "week" ? WEEK : [TODAY];
+        const teLaat = open.filter((t) => t.dag < TODAY);
+        const groepen = [["Te laat", teLaat, true]];
+        periode.forEach((d) =>
+          groepen.push([
+            DAGNAAM[d] + (d === TODAY ? " (vandaag)" : ""),
+            open.filter((t) => t.dag === d),
+            false,
+          ]),
+        );
+        let n = 0;
+        let html = "";
+        groepen.forEach(([titel, lijst, laat]) => {
+          if (!lijst.length) return;
+          n += lijst.length;
+          html += `<section><h3 class="text-xs font-semibold uppercase tracking-wide ${laat ? "text-red-700" : "text-slate-500"}">${titel}</h3><ul class="mt-2 space-y-2">`;
+          lijst.forEach((t) => {
+            html += `<li><a href="${taakLink(t)}" draggable="true" data-nr="${t.nr}" class="open-taak block rounded-md border border-slate-200 bg-white p-2.5 text-sm shadow-sm hover:border-slate-300 md:cursor-grab focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900">
+              <span class="flex justify-between gap-2 text-xs text-slate-600"><span>#${t.nr}</span><span>${DAGNAAM[t.dag]} · ${hhmm(t.uur)} · ${duurTxt(t.duur)}</span></span>
+              <span class="block font-medium">${esc(t.klant)}</span>
+              <span class="block text-xs text-slate-600">${esc(t.gem)} · ${t.soort}</span></a></li>`;
+          });
+          html += `</ul></section>`;
+        });
+        $("niet-lijst").innerHTML =
+          html || `<p class="text-sm text-slate-600">Alle taken hebben een technieker.</p>`;
+        $("niet-aantal").textContent = n;
+        document.querySelectorAll(".open-taak").forEach((el) => {
+          el.addEventListener("dragstart", (e) => startSlepen(e, Number(el.dataset.nr), 0));
+        });
+      }
+
+      function render() {
+        renderRaster();
+        renderDaglijst();
+        renderNietIngepland();
+      }
+
+      // ---------- Werkbalk ----------
+      $("periode-titel").textContent =
+        view === "week" ? "Week 23/11 tot 27/11/2026" : "ma 23/11/2026";
+      $("tab-" + view).classList.add("bg-white", "shadow-sm");
+      $("tab-" + view).setAttribute("aria-current", "page");
+      $(view === "week" ? "tab-dag" : "tab-week").classList.add("text-slate-600");
+      ["btn-vandaag", "btn-vorige", "btn-volgende"].forEach(
+        (id) => ($(id).href = location.search || "?"),
+      );
+      (function vulFilter() {
+        const sel = $("f-tech");
+        const huidig = view === "week" ? weekTech() : params.get("tech") || "alle";
+        const opties = view === "week" ? [] : [["alle", "Alle techniekers"]];
+        TECHS.filter((t) => !t.uit).forEach((t) => opties.push([t.id, t.naam]));
+        sel.innerHTML = opties
+          .map(([v, l]) => `<option value="${v}" ${v === huidig ? "selected" : ""}>${l}</option>`)
+          .join("");
+        sel.onchange = () => {
+          params.set("tech", sel.value);
+          location.search = params.toString();
+        };
+      })();
+
+      // ---------- Slepen (gesimuleerd met native drag-and-drop) ----------
+      let sleep = null; // { nr, offset }
+      function startSlepen(e, nr, offset) {
+        const t = task(nr);
+        const lock = lockReason(t);
+        if (lock) {
+          e.preventDefault();
+          toast(
+            lock,
+            "fout",
+            t.status === "Opgepikt" ? { label: "Naar de taak", href: taakLink(t) } : null,
+          );
+          return;
+        }
+        sleep = { nr, offset };
+        e.dataTransfer.setData("text/plain", String(nr));
+        e.dataTransfer.effectAllowed = "move";
+      }
+      function minuutVan(kolom, e) {
+        const r = kolom.getBoundingClientRect();
+        const y = e.clientY - r.top - (sleep ? sleep.offset : 0);
+        let m = DAY_START + Math.round(y / PX / 15) * 15;
+        return Math.min(Math.max(m, DAY_START), DAY_END - 15);
+      }
+      function koppelRaster() {
+        document.querySelectorAll(".blok").forEach((b) => {
+          b.addEventListener("dragstart", (e) =>
+            startSlepen(e, Number(b.dataset.nr), e.clientY - b.getBoundingClientRect().top),
+          );
+        });
+        document.querySelectorAll(".kolom").forEach((k) => {
+          const gids = k.querySelector(".gids");
+          k.addEventListener("dragover", (e) => {
+            if (!sleep) return;
+            e.preventDefault();
+            const m = minuutVan(k, e);
+            gids.style.top = (m - DAY_START) * PX + "px";
+            gids.querySelector("span").textContent = hhmm(m);
+            gids.classList.remove("hidden");
+          });
+          k.addEventListener("dragleave", () => gids.classList.add("hidden"));
+          k.addEventListener("drop", (e) => {
+            e.preventDefault();
+            gids.classList.add("hidden");
+            if (!sleep) return;
+            const m = minuutVan(k, e);
+            const nr = sleep.nr;
+            sleep = null;
+            verplaats(nr, k.dataset.tech, k.dataset.dag, m);
+          });
+        });
+        document
+          .querySelectorAll(".rit")
+          .forEach((r) => r.addEventListener("click", () => toonRit(Number(r.dataset.nr))));
+        document
+          .querySelectorAll(".startknop")
+          .forEach((s) =>
+            s.addEventListener("click", () => openStart(s.dataset.tech, s.dataset.dag)),
+          );
+      }
+      document.addEventListener("dragend", () => {
+        sleep = null;
+        document.querySelectorAll(".gids").forEach((g) => g.classList.add("hidden"));
+      });
+
+      let wachtend = null;
+      let gewijzigdGemeld = false;
+      function verplaats(nr, techId, dag, m) {
+        const t = task(nr);
+        const doel = tech(techId);
+        if (t.tech === techId && t.dag === dag && t.uur === m) return;
+        if (doel.uit) {
+          toast(`${doel.naam} is niet meer actief. Kies een andere technieker.`, "fout");
+          return;
+        }
+        if (has("gewijzigd") && nr === 1043 && !gewijzigdGemeld) {
+          gewijzigdGemeld = true;
+          toast("Deze taak is intussen gewijzigd. Bekijk de taak opnieuw.", "fout", {
+            label: "Kalender herladen",
+            href: location.search || "?",
+          });
+          return;
+        }
+        if (t.vast) {
+          wachtend = { nr, techId, dag, m };
+          $("vast-uitleg").textContent =
+            `Taak #${t.nr} (${t.klant}) staat vast: automatisch plannen laat ze op haar plaats. Verplaats je ze toch, dan blijft ze vast op het nieuwe uur.`;
+          $("dlg-vast").showModal();
+          return;
+        }
+        pasToe(nr, techId, dag, m);
+      }
+      $("vast-ok").onclick = () => {
+        $("dlg-vast").close();
+        if (wachtend) pasToe(wachtend.nr, wachtend.techId, wachtend.dag, wachtend.m);
+        wachtend = null;
+      };
+      function pasToe(nr, techId, dag, m) {
+        const t = task(nr);
+        const vorig = { tech: t.tech, dag: t.dag, uur: t.uur, status: t.status };
+        const wasOpen = t.status === "Open";
+        Object.assign(t, { tech: techId, dag, uur: m, status: wasOpen ? "Toegewezen" : t.status });
+        render();
+        const naam = tech(techId).naam;
+        let tekst = wasOpen
+          ? `Taak #${nr} toegewezen aan ${naam}, ${DAGNAAM[dag]} om ${hhmm(m)}.`
+          : `Taak #${nr} verplaatst naar ${DAGNAAM[dag]} om ${hhmm(m)} bij ${naam}.`;
+        if (dag === TODAY)
+          tekst += ` Deze taak is voor vandaag. Laat ${naam} het weten: hij krijgt geen melding.`;
+        toast(tekst, "ok", {
+          label: "Ongedaan maken",
+          onclick: () => {
+            Object.assign(t, vorig);
+            render();
+            toast(
+              vorig.status === "Open"
+                ? `Verplaatsing ongedaan gemaakt. Taak #${nr} staat terug bij Niet ingepland.`
+                : `Verplaatsing ongedaan gemaakt. Taak #${nr} staat terug op ${DAGNAAM[vorig.dag]} om ${hhmm(vorig.uur)} bij ${tech(vorig.tech).naam}.`,
+              "ok",
+            );
+          },
+        });
+      }
+
+      // ---------- Meldingen ----------
+      function toast(tekst, soort, actie) {
+        const zone = $("toast-zone");
+        const fout = soort === "fout";
+        zone.innerHTML = `<div role="${fout ? "alert" : "status"}" class="rounded-lg border ${fout ? "border-red-200 bg-red-50 text-red-900" : "border-green-200 bg-green-50 text-green-900"} p-4 text-sm shadow-lg">
+          <p>${esc(tekst)}</p>
+          <div class="mt-3 flex flex-wrap justify-end gap-2">
+            ${actie ? (actie.href ? `<a href="${actie.href}" class="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 font-medium text-slate-900 hover:bg-slate-50">${actie.label}</a>` : `<button type="button" id="toast-actie" class="h-9 rounded-md border border-slate-300 bg-white px-3 font-medium text-slate-900 hover:bg-slate-50">${actie.label}</button>`) : ""}
+            <button type="button" id="toast-sluit" class="h-9 rounded-md px-3 font-medium underline underline-offset-4">Sluiten</button>
+          </div></div>`;
+        $("toast-sluit").onclick = () => (zone.innerHTML = "");
+        if (actie && actie.onclick) $("toast-actie").onclick = actie.onclick;
+      }
+
+      // ---------- Reistijd in detail ----------
+      function toonRit(nr) {
+        const t = task(nr);
+        const p = planColumn(t.tech, t.dag);
+        const it = p.items.find((x) => x.t.nr === nr);
+        const van = it.from ? `${it.from.adres}` : `depot, ${DEPOT.adres}`;
+        if (it.travel != null) {
+          $("reis-t").textContent = `Geschatte rijtijd: ${ritTxt(it.travel)}`;
+          $("reis-body").innerHTML =
+            `<div><dt class="inline font-medium">Van:</dt> <dd class="inline">${esc(van)}</dd></div>
+            <div><dt class="inline font-medium">Naar:</dt> <dd class="inline">${esc(t.adres)}</dd></div>
+            <div><dt class="inline font-medium">Vertrek:</dt> <dd class="inline">${hhmm(it.dep)}, om ${hhmm(t.uur)} aan te komen</dd></div>`;
+          $("reis-uitleg").textContent =
+            "Dit is een verwachting voor dat vertrekuur, met de gewone drukte op dat moment. Het is niet de file van nu.";
+        } else {
+          $("reis-t").textContent = "Reistijd onbekend";
+          $("reis-body").innerHTML =
+            `<div><dt class="inline font-medium">Naar:</dt> <dd class="inline">${esc(t.adres)}</dd></div>`;
+          $("reis-uitleg").innerHTML =
+            it.reason === "adres"
+              ? `We vinden het adres ${esc(t.adres)} niet op de kaart. Kijk het adres na in de <a class="underline" href="${taakLink(t)}">taak</a>.`
+              : it.reason === "vorige"
+                ? "Het adres van de vorige taak is niet gevonden, dus er is geen vertrekpunt voor deze rit."
+                : it.reason === "depot"
+                  ? `Het adres van het depot ontbreekt. <a class="underline" href="b-depot-startuur.html?state=geen-depot">Depot instellen</a>`
+                  : "De reistijd kan nu niet berekend worden. De kalender werkt verder; probeer later opnieuw.";
+        }
+        $("dlg-reis").showModal();
+      }
+
+      // ---------- Startuur voor één dag ----------
+      let startDoel = null;
+      function openStart(techId, dag) {
+        startDoel = { techId, dag };
+        const t = tech(techId);
+        const s = startFor(techId, dag);
+        $("start-t").textContent = `Startuur van ${t.naam} op ${DAGNAAM[dag]}`;
+        $("start-uitleg").textContent =
+          `Standaard vertrekt ${t.naam.split(" ")[0]} om ${hhmm(t.start)} op het depot.`;
+        $("start-uur").value = hhmm(s.m);
+        $("start-standaard").hidden = !s.afwijking;
+        $("start-fout").hidden = true;
+        $("dlg-start").showModal();
+      }
+      $("start-bewaar").onclick = () => {
+        const v = $("start-uur").value;
+        const m = v ? h(v) : NaN;
+        if (!v || m % 15 !== 0) {
+          $("start-fout").hidden = false;
+          $("start-uur").setAttribute("aria-invalid", "true");
+          return;
+        }
+        const { techId, dag } = startDoel;
+        if (m === tech(techId).start) delete DAY_STARTS[techId + "|" + dag];
+        else DAY_STARTS[techId + "|" + dag] = m;
+        $("dlg-start").close();
+        render();
+        toast(`Startuur van ${tech(techId).naam} op ${DAGNAAM[dag]} is ${hhmm(m)}.`, "ok");
+      };
+      $("start-standaard").onclick = () => {
+        const { techId, dag } = startDoel;
+        delete DAY_STARTS[techId + "|" + dag];
+        $("dlg-start").close();
+        render();
+        toast(
+          `${tech(techId).naam} vertrekt op ${DAGNAAM[dag]} weer om zijn standaard startuur, ${hhmm(tech(techId).start)}.`,
+          "ok",
+        );
+      };
+
+      render();
+    </script>
+  </body>
+</html>

@@ -1,5 +1,17 @@
 # Ontwerp: Taakplanning
 
+**Epics**
+
+| Epic                                                                          | Wijziging                  | Analyse                                                          | Mockups                                                                              | Bouwen                                                               |
+| ----------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| [Kalenderplanning, slepen en automatische planning](taakplanning-kalender.md) | Wijziging 1 (kalender 3.5) | [taakplanning-kalender.md](../analysis/taakplanning-kalender.md) | [screens/taakplanning-kalender/index.html](screens/taakplanning-kalender/index.html) | [#249](https://github.com/JurgenGeys/ClaudeProject-test1/issues/249) |
+
+**Wijzigingslog**
+
+| Versie       | Datum      | Issue | Samenvatting                                                                                                                                                                                                                                                                                        |
+| ------------ | ---------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| kalender 3.5 | 22/12/2026 | #249  | Epic kalenderplanning ontworpen in [taakplanning-kalender.md](taakplanning-kalender.md). Hier bijgewerkt, gemarkeerd als Gepland (#249): B1 (Lijst/Kalender), B2 (duur verplicht, standaard 0u45), B3 (adres niet gevonden, vastzetten), datamodel `estimated_minutes`, rechten en traceerbaarheid. |
+
 |                  |                                                                                                                                                                                                                                                                                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Onderwerp**    | taakplanning                                                                                                                                                                                                                                                                                                                    |
@@ -227,6 +239,7 @@ De link in de mail bepaalt welke tekst getoond wordt.
   - Op gsm-breedte wordt de tabel een lijst van kaarten.
 - **Tab Afgewerkt** (facturatie): extra kolom met selectievakjes en een vak "Alles selecteren". Zodra iets geselecteerd is, verschijnt een balk: "3 taken geselecteerd — **Markeer als gefactureerd**". Bevestiging: "3 taken markeren als gefactureerd? De uren kunnen daarna niet meer gewijzigd worden." Ook hier staan taaknummer en soort werk in elke rij.
 - **Acties**: rij aanklikken → B3; Nieuwe taak → B2; Exporteren → B4; markeren als gefactureerd.
+- **Lijst / Kalender (Gepland #249, US-06 AC-5)**: naast de titel "Taken" een schakelaar **Lijst | Kalender** (twee links, `aria-current="page"` op de actieve). Kalender opent B8 uit [taakplanning-kalender.md](taakplanning-kalender.md); daar brengt "Lijst" terug. De lijst zelf verandert niet.
 - **Lege toestand**: zonder taken: "Er zijn nog geen taken. Maak je eerste taak aan." + knop **Nieuwe taak**. Met filter zonder resultaat: "Geen taken gevonden voor deze filter." + knop "Filters wissen". Tab Geannuleerd leeg: "Er zijn geen geannuleerde taken."
 - **Zoals gebouwd (BT-09)**: `/tasks`, met alles in de URL: `?status=` (tab; zonder = Actief), `?technician=<id>`, `?from=` en `?to=` (grenzen inbegrepen; geplande datum, behalve voor Afgewerkt en Gefactureerd: zie "Periode per status") en `?page=`. Elke parameter wordt apart met Zod gevalideerd; een ongeldige waarde (of een onbekend technieker-id) wordt genegeerd alsof ze er niet stond. De aantallen op de tabs volgen het technieker- en periodefilter. De gebruiker stuurt het filterformulier met de knop **Filteren**; "Filters wissen" behoudt de tab.
   - **Taak-URL (beslist door Jurgen, 25/11/2026)**: een rij linkt naar `/tasks/<taaknummer>` (nummer, klantnaam en op gsm de hele kaart), niet naar een uuid. B3 is gebouwd in BT-10.
@@ -254,6 +267,7 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 3. **Taak**:
    - **Soort werk** * (P6): drie keuzerondjes naast elkaar: **Nazicht**, **Onderhoud**, **Herstelling**. Geen standaardkeuze, zodat er bewust gekozen wordt.
    - Instructies * (tekstvak, eerste regel is de korte omschrijving in lijsten: hulptekst zegt dat), Datum *, Startuur * (per kwartier), Geschatte duur (niet verplicht, per kwartier), **Technieker**: keuzelijst met enkel actieve techniekers + optie "Nog niet toewijzen".
+   - **Gepland (#249, US-01 AC-3 en AC-6)**: **Geschatte duur** \* wordt verplicht: keuzelijst van 0u15 tot 8u00 per kwartier (K8), bij een nieuwe taak op **0u45**, zonder de optie "Niet ingevuld"; hulptekst "Standaard 0u45. Hoe lang de technieker ongeveer bij de klant is, zonder de rit." Foutmelding bij een ontbrekende of ongeldige waarde: "Kies hoe lang de taak ongeveer duurt, per kwartier." **Startuur** krijgt de hulptekst "Het uur waarop de technieker bij de klant aankomt." (A25). Bestaande taken zonder duur krijgen 45 minuten (A38, BT-K01).
 
 - **Knoppen**: **Taak bewaren** (hoofdactie), **Annuleren** (verlaat het formulier zonder te bewaren).
 - **Statusregel bij bewaren**: technieker gekozen → Toegewezen; "Nog niet toewijzen" → Open.
@@ -292,6 +306,9 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 - **Dialoog Uren corrigeren**: toont "Ingevuld door Kevin Wouters: 2u00". Velden **Nieuwe uren** * (per kwartier) en **Reden** *. Knop **Correctie bewaren**. Foutmeldingen: "Vul de nieuwe uren in. Dat moet minstens 0u15 zijn." / "Geef een reden voor de correctie, bv. 'pauze niet afgetrokken'." / Status intussen Gefactureerd: "Deze taak is al gefactureerd. Maak eerst de markering ongedaan als je de uren wilt wijzigen."
 - **Lege toestand**: n.v.t. (onbestaande taak: "Deze taak bestaat niet (meer)." met link naar B1).
 - **Rechten**: enkel backoffice.
+- **Gepland (#249)**, details in [taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 3.6:
+  - **Adres niet gevonden (US-01 AC-4)**: na bewaren, onder "Taak #1051 bewaard.", een gele melding "We vinden het adres … niet op de kaart. De reistijd naar deze taak kan niet berekend worden. Kijk het adres na en pas het aan via Bewerken." De taak is wel bewaard; antwoordt de routedienst niet, dan geen melding (A35).
+  - **Vastzetten (Could, US-26)**: bij Open en Toegewezen de knop **Vastzetten**; daarna het label "vast" met slotje, de uitleg "Deze taak staat vast: automatisch plannen laat ze op haar plaats." en de knop **Losmaken**.
 - **Zoals gebouwd (BT-10)**: `/tasks/<taaknummer>` (B3, enkel lezen) en `/tasks/<taaknummer>/edit` (B2 in bewerkmodus).
   - **Nummer in de URL**: strikt gevalideerd met Zod (`parseTaskNumber`: enkel cijfers, geen voorloopnul, geen teken, hoogstens 9 cijfers). Een ongeldig en een onbestaand nummer geven dezelfde pagina "Deze taak bestaat niet (meer)." met een link naar B1. De rolcontrole gebeurt eerst: een technieker ziet voor elk nummer "Deze pagina is niet voor jou bedoeld", dus er lekt niet of een taak bestaat. De bevestiging "Taak #1043 bewaard." komt van `?saved=1` (alleen die waarde; het nummer komt uit de pagina zelf). `/tasks?saved=` bestaat niet meer.
   - **Wat B3 toont**: info, de blokken Instructies, Locatie, Klant (telefoon als bel-link, opmerking), Technieker en Tijdlijn, vanaf Afgewerkt het blok Afmelding (geldende uren groot, bij een correctie het origineel, wie, wanneer en waarom; notities; afgemeld door) en bij Geannuleerd de grijze balk met wie, wanneer en reden. De tijdlijn is een pure functie van de velden (`buildTimeline`), zonder statusgeschiedenis. **Datums zonder jaartal (beslist door Jurgen, 25/11/2026)**: op B3 (planning, tijdlijn, afmelding en annuleringsbalk) staat `ma 23/11 om 11:20`; valt de datum niet in het huidige jaar (Belgische tijd), dan met jaartal (`ma 23/11/2025`). Dat is de optie `omitCurrentYear` van `formatDate` in `src/lib/time/format.ts`; alle andere schermen houden de volledige datum.
@@ -449,11 +466,12 @@ Gevolg (bekende grens): staat het netwerk van het kantoor of de gsm van een tech
 
 ### Rechten samengevat
 
-| Scherm     | Technieker            | Backoffice / zaakvoerder   |
-| ---------- | --------------------- | -------------------------- |
-| G1, G2, G3 | Ja                    | Ja                         |
-| T1, T2, T3 | Ja, enkel eigen taken | Nee (zie hoofdstuk 10, P7) |
-| B1 tot B7  | Nee                   | Ja                         |
+| Scherm                                                                          | Technieker            | Backoffice / zaakvoerder   |
+| ------------------------------------------------------------------------------- | --------------------- | -------------------------- |
+| G1, G2, G3                                                                      | Ja                    | Ja                         |
+| T1, T2, T3                                                                      | Ja, enkel eigen taken | Nee (zie hoofdstuk 10, P7) |
+| B1 tot B7                                                                       | Nee                   | Ja                         |
+| B8 tot B11 (Gepland #249, [taakplanning-kalender.md](taakplanning-kalender.md)) | Nee                   | Ja                         |
 
 ---
 
@@ -565,7 +583,7 @@ erDiagram
         text instructions "verplicht"
         date scheduled_date "verplicht"
         time start_time "verplicht"
-        integer estimated_minutes "optioneel, veelvoud van 15"
+        integer estimated_minutes "optioneel, veelvoud van 15 (Gepland #249: verplicht, standaard 45)"
         uuid assignee_id FK "optioneel, profiles.id"
         task_status status "verplicht, standaard open"
         timestamptz picked_up_at "optioneel"
@@ -872,6 +890,10 @@ gebouwd worden, zolang hun afhankelijkheden klaar zijn.
 | US-14 Markeren als gefactureerd       | Should     | B1 (tab Afgewerkt), B3                          | BT-17               |
 
 Alle Must-stories (US-01, 02, 03, 05, 06, 08, 11, 12, 13) zijn gedekt.
+
+**Gepland (#249)**: de gewijzigde en nieuwe criteria van de kalenderplanning en hun bouwtaken staan in
+[taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 8.1: US-01 AC-3 en AC-6 (BT-K01), US-01 AC-4 (BT-K08),
+US-04 AC-4 (BT-K06), US-06 AC-5 (BT-K04). US-01 AC-5 is vervallen (21/12/2026).
 
 ### Goedgekeurde voorstellen (K7, 24/11/2026)
 

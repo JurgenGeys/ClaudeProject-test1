@@ -35,7 +35,8 @@
         <a href="?state=filter" class="underline">filter zonder resultaat</a></span
       >
       <span class="text-amber-800"
-        >Elke taak in de lijst opent een voorbeeld met dezelfde status.</span
+        >Elke taak in de lijst opent een voorbeeld met dezelfde status. Gepland (#249): de
+        schakelaar Lijst / Kalender.</span
       >
     </div>
 
@@ -75,7 +76,23 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold tracking-tight">Taken</h1>
+        <div class="flex flex-wrap items-center gap-4">
+          <h1 class="text-2xl font-semibold tracking-tight">Taken</h1>
+          <!-- Gepland (#249): schakelaar Lijst / Kalender (US-06 AC-5) -->
+          <nav class="flex rounded-md bg-slate-100 p-1 text-sm font-medium" aria-label="Weergave">
+            <a
+              href="b-taken.html"
+              aria-current="page"
+              class="rounded bg-white px-3 py-1.5 shadow-sm"
+              >Lijst</a
+            >
+            <a
+              href="../taakplanning-kalender/b-kalender.html"
+              class="rounded px-3 py-1.5 text-slate-600 hover:text-slate-900"
+              >Kalender</a
+            >
+          </nav>
+        </div>
         <div class="flex gap-2">
           <a
             href="b-export.html"

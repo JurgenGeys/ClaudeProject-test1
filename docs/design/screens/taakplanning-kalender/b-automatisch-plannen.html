@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Automatisch plannen · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body [class*="when-"] {
+        display: none;
+      }
+      body[data-state~="fout"] .when-fout,
+      body[data-state~="bezig"] .when-bezig,
+      body[data-state~="limiet"] .when-limiet,
+      body[data-state~="geen-taken"] .when-geen-taken,
+      body[data-state~="geen-depot"] .when-geen-depot {
+        display: revert;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Backoffice · B10 Automatisch plannen · Gepland (#249)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant: <a href="?" class="underline">formulier</a>
+        <a href="?state=fout" class="underline">foutmeldingen</a>
+        <a href="?state=bezig" class="underline">er wordt al een voorstel berekend</a>
+        <a href="?state=limiet" class="underline">grens per dag bereikt</a>
+        <a href="?state=geen-taken" class="underline">niets te plannen</a>
+        <a href="?state=geen-depot" class="underline">depot ontbreekt</a></span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="../taakplanning/b-taken.html" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a href="b-kalender.html" aria-current="page" class="rounded-md bg-slate-100 px-3 py-2"
+            >Taken</a
+          >
+          <a
+            href="../taakplanning/b-klanten.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >Techniekers</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-6">
+      <a href="b-kalender.html" class="text-sm text-slate-700 underline-offset-4 hover:underline"
+        >← Kalender</a
+      >
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight">Automatisch plannen</h1>
+      <p class="mt-1 text-slate-700">
+        De toepassing stelt een planning voor met zo weinig mogelijk rijden, vanaf het depot en
+        terug, met de verwachte drukte op de weg.
+        <strong>Er verandert niets tot je het voorstel aanvaardt.</strong>
+      </p>
+
+      <div class="mt-4 space-y-2">
+        <div class="when-fout">
+          <div
+            role="alert"
+            tabindex="-1"
+            class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            <p class="font-medium">
+              Er is geen voorstel berekend. Kijk de 3 gemarkeerde velden na.
+            </p>
+          </div>
+        </div>
+        <div class="when-bezig">
+          <div
+            role="alert"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            Er wordt al een voorstel berekend. Wacht tot het klaar is.
+            <a
+              href="b-voorstel.html?state=berekenen"
+              class="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 font-medium text-slate-900 hover:bg-slate-50"
+              >Bekijken</a
+            >
+          </div>
+        </div>
+        <div class="when-limiet">
+          <div
+            role="alert"
+            class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            Je vroeg vandaag al 20 voorstellen. Morgen kan het weer.
+          </div>
+        </div>
+        <div class="when-geen-taken">
+          <div
+            role="alert"
+            class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            Er zijn geen taken om te plannen in deze periode bij deze techniekers.
+          </div>
+        </div>
+        <div class="when-geen-depot">
+          <div
+            role="alert"
+            class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            Het adres van het depot ontbreekt.
+            <a
+              href="b-depot-startuur.html?state=geen-depot"
+              class="font-medium underline underline-offset-4"
+              >Depot instellen</a
+            >
+          </div>
+        </div>
+      </div>
+
+      <form
+        class="mt-6 space-y-6"
+        novalidate
+        onsubmit="
+          location.href = 'b-voorstel.html?state=berekenen';
+          return false;
+        "
+      >
+        <section
+          class="rounded-lg border border-slate-200 bg-white p-5"
+          aria-labelledby="h-periode"
+        >
+          <h2 id="h-periode" class="text-lg font-semibold">Periode</h2>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="van" class="block text-sm font-medium"
+                >Van <span class="text-red-700" aria-hidden="true">*</span></label
+              >
+              <input
+                id="van"
+                type="date"
+                value="2026-11-25"
+                aria-describedby="periode-hulp"
+                class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+              />
+            </div>
+            <div>
+              <label for="tot" class="block text-sm font-medium"
+                >Tot en met <span class="text-red-700" aria-hidden="true">*</span></label
+              >
+              <input
+                id="tot"
+                type="date"
+                value="2026-11-26"
+                aria-describedby="periode-hulp tot-fout"
+                class="mt-1 block w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+              />
+              <p id="tot-fout" class="when-fout mt-1 text-sm font-medium text-red-700">
+                Kies een periode van hoogstens 7 dagen.
+              </p>
+            </div>
+          </div>
+          <p id="periode-hulp" class="mt-2 text-xs text-slate-600">
+            Hoogstens 7 dagen, vandaag of later.
+          </p>
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-tech">
+          <fieldset aria-describedby="tech-fout">
+            <legend id="h-tech" class="text-lg font-semibold">
+              Techniekers <span class="text-red-700" aria-hidden="true">*</span>
+            </legend>
+            <label class="mt-3 flex h-11 items-center gap-3 text-sm font-medium">
+              <input type="checkbox" id="alles" class="h-4 w-4 accent-slate-900" checked />
+              Alles selecteren
+            </label>
+            <div class="mt-1 grid gap-1 sm:grid-cols-2" id="tech-lijst"></div>
+            <p id="tech-fout" class="when-fout mt-1 text-sm font-medium text-red-700">
+              Kies minstens één technieker.
+            </p>
+          </fieldset>
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-eind">
+          <h2 id="h-eind" class="text-lg font-semibold">Einde van de dag</h2>
+          <div class="mt-3">
+            <label for="eind" class="block text-sm font-medium"
+              >Uiterlijk terug op het depot om
+              <span class="text-red-700" aria-hidden="true">*</span></label
+            >
+            <input
+              id="eind"
+              type="time"
+              step="900"
+              value="17:00"
+              aria-describedby="eind-hulp eind-fout"
+              class="mt-1 block w-40 h-10 rounded-md border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+            />
+            <p id="eind-hulp" class="mt-1 text-xs text-slate-600">
+              Elke technieker vertrekt ten vroegste op zijn startuur. Wat niet past vóór dit uur,
+              blijft staan en komt bij "niet ingepland".
+            </p>
+            <p id="eind-fout" class="when-fout mt-1 text-sm font-medium text-red-700">
+              Vul het uur in waarop de techniekers uiterlijk terug moeten zijn.
+            </p>
+          </div>
+        </section>
+
+        <section
+          class="rounded-lg border border-slate-200 bg-slate-100 p-5 text-sm text-slate-700"
+          aria-labelledby="h-wat"
+        >
+          <h2 id="h-wat" class="font-semibold text-slate-900">Wat telt mee</h2>
+          <ul class="mt-2 list-disc space-y-1 pl-5">
+            <li>
+              Taken met status Toegewezen bij de gekozen techniekers in deze periode, en open taken
+              met een datum in deze periode. Die mogen naar een andere technieker of dag
+              verschuiven, binnen deze periode en techniekers.
+            </li>
+            <li>
+              Opgepikte, afgewerkte en vastgezette taken blijven op hun plaats; het voorstel houdt
+              er wel rekening mee.
+            </li>
+            <li>Taken met een adres dat niet op de kaart gevonden wordt, blijven staan.</li>
+          </ul>
+        </section>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-5 text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
+          >
+            Voorstel berekenen
+          </button>
+          <a
+            href="b-kalender.html"
+            class="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-5 text-sm font-medium hover:bg-slate-50"
+            >Annuleren</a
+          >
+        </div>
+      </form>
+    </main>
+
+    <script>
+      const state = (new URLSearchParams(location.search).get("state") || "")
+        .split(/[\s+]/)
+        .filter(Boolean);
+      document.body.dataset.state = state.join(" ");
+      const fout = state.includes("fout");
+      const techs = [
+        ["Bram Claes", true],
+        ["Dries Vermeulen", true],
+        ["Jens Maes", true],
+        ["Kevin Wouters", true],
+        ["Lotte Janssens", false],
+        ["Sarah Aerts", true],
+      ];
+      document.getElementById("tech-lijst").innerHTML = techs
+        .map(([naam, ok], i) =>
+          ok
+            ? `<label class="flex h-11 items-center gap-3 text-sm"><input type="checkbox" class="tech h-4 w-4 accent-slate-900" ${fout ? "" : "checked"} /> ${naam}</label>`
+            : `<div class="flex min-h-11 flex-wrap items-center gap-x-3 text-sm text-slate-500"><input type="checkbox" disabled class="h-4 w-4" aria-describedby="geen-start-${i}" id="t-${i}" /><label for="t-${i}">${naam}</label> <span id="geen-start-${i}">(startuur niet ingesteld)</span> <a href="b-depot-startuur.html" class="text-slate-700 underline underline-offset-4">Startuur instellen</a></div>`,
+        )
+        .join("");
+      const alles = document.getElementById("alles");
+      if (fout) {
+        alles.checked = false;
+        document.getElementById("tot").value = "2026-12-04";
+        document.getElementById("tot").setAttribute("aria-invalid", "true");
+        document.getElementById("eind").value = "";
+        document.getElementById("eind").setAttribute("aria-invalid", "true");
+      }
+      alles.onchange = () =>
+        document.querySelectorAll(".tech").forEach((c) => (c.checked = alles.checked));
+    </script>
+  </body>
+</html>
