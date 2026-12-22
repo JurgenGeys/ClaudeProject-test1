@@ -932,8 +932,8 @@ gebouwd worden, zolang hun afhankelijkheden klaar zijn.
 Alle Must-stories (US-01, 02, 03, 05, 06, 08, 11, 12, 13) zijn gedekt.
 
 **Gepland (#249)**: de gewijzigde en nieuwe criteria van de kalenderplanning en hun bouwtaken staan in
-[taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 8.1: US-01 AC-3 en AC-6 (BT-K01), US-01 AC-4 (BT-K08),
-US-04 AC-4 (BT-K06), US-06 AC-5 (BT-K04). US-01 AC-5 is vervallen (21/12/2026).
+[taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 8.1: US-01 AC-4 (BT-K08),
+US-04 AC-4 (BT-K06), US-06 AC-5 (BT-K04). US-01 AC-3 en AC-6 zijn gebouwd (BT-K01, #271). US-01 AC-5 is vervallen (21/12/2026).
 
 _Facturatie (Gepland #251)_: US-13 is sinds de analyse facturatie 3.0 een Should-story. De nieuwe en gewijzigde criteria van
 US-05 (AC-7), US-12 (AC-4 tot AC-6) en US-14 (AC-4 tot AC-8) zijn getraceerd naar schermen en bouwtaken BT-F01 tot BT-F17 in
