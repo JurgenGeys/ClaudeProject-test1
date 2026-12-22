@@ -83,6 +83,7 @@ const fields = {
   instructions: "Jaarlijks onderhoud",
   scheduledDate: "2026-12-01",
   startTime: "14:00",
+  estimatedMinutes: "45",
   taskNumber: "1043",
   version,
 };

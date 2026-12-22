@@ -25,7 +25,7 @@ export type MyOpenTask = {
   /** `2026-11-24` and `14:00:00` (Belgian wall clock, A22). */
   scheduledDate: string;
   startTime: string;
-  estimatedMinutes: number | null;
+  estimatedMinutes: number;
   customerName: string;
   /** City of the place of work (the task's own location). */
   city: string;

@@ -12,6 +12,7 @@ const valid = {
   instructions: "Jaarlijks onderhoud",
   scheduledDate: "2026-12-01",
   startTime: "14:00",
+  estimatedMinutes: "45",
   taskNumber: "1043",
   version: "2026-11-25T18:44:00.123456Z",
 };

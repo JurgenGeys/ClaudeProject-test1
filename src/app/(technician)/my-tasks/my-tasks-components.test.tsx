@@ -87,13 +87,6 @@ describe("MyTaskCard", () => {
     expect(card).not.toHaveTextContent("Tweede regel");
   });
 
-  it("leaves the estimate out when there is none", () => {
-    render(
-      <MyTaskCard task={open({ estimatedMinutes: null, number: 1046 })} now={NOW} when="time" />,
-    );
-    expect(screen.getByRole("link")).toHaveTextContent("08:00 · #1046");
-  });
-
   it("writes the day first where there is no day heading", () => {
     const { rerender } = render(
       <MyTaskCard task={open({ scheduledDate: "2026-11-23" })} now={NOW} when="day" />,
@@ -103,25 +96,18 @@ describe("MyTaskCard", () => {
     expect(screen.getByRole("link")).toHaveTextContent("Morgen 08:00");
     rerender(
       <MyTaskCard
-        task={open({ scheduledDate: "2026-11-20", startTime: "15:00:00", estimatedMinutes: null })}
+        task={open({ scheduledDate: "2026-11-20", startTime: "15:00:00" })}
         now={NOW}
         when="day"
         late
       />,
     );
     // 20/11/2026 is a Friday.
-    expect(screen.getByRole("link")).toHaveTextContent(/^vr 20\/11 15:00 · #\d+/);
+    expect(screen.getByRole("link")).toHaveTextContent(/^vr 20\/11 15:00 · ca\. 1u30 · #\d+/);
   });
 
   it("keeps the year of a day in another year", () => {
-    render(
-      <MyTaskCard
-        task={open({ scheduledDate: "2025-12-31", estimatedMinutes: null })}
-        now={NOW}
-        when="day"
-        late
-      />,
-    );
+    render(<MyTaskCard task={open({ scheduledDate: "2025-12-31" })} now={NOW} when="day" late />);
     // 31/12/2025 is a Wednesday.
     expect(screen.getByRole("link")).toHaveTextContent("wo 31/12/2025 08:00");
   });

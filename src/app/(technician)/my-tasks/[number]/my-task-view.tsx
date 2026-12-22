@@ -170,11 +170,7 @@ export function MyTaskView({
       </h1>
       <p className="mt-1 text-base font-medium">{workTypeLabel(task.workType)}</p>
       <p className="mt-1 text-lg">{plannedMoment(task, now)}</p>
-      {task.estimatedMinutes !== null ? (
-        <p className="text-sm text-slate-600">
-          Geschatte duur: {formatHours(task.estimatedMinutes)}
-        </p>
-      ) : null}
+      <p className="text-sm text-slate-600">Geschatte duur: {formatHours(task.estimatedMinutes)}</p>
 
       {completion ? (
         <Block

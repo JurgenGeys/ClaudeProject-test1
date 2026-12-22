@@ -13,7 +13,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { CANCELLATION_REASON_MAX_LENGTH, NOTES_MAX_LENGTH } from "../../lib/tasks/limits";
+import {
+  CANCELLATION_REASON_MAX_LENGTH,
+  DEFAULT_ESTIMATED_MINUTES,
+  NOTES_MAX_LENGTH,
+} from "../../lib/tasks/limits";
 import { taskStatuses, workTypes } from "../../lib/tasks/types";
 import { customers } from "./customers";
 import { profiles } from "./profiles";
@@ -50,7 +54,7 @@ export const tasks = pgTable(
     // Local Belgian planning without time zone (assumption A22).
     scheduledDate: date("scheduled_date", { mode: "string" }).notNull(),
     startTime: time("start_time").notNull(),
-    estimatedMinutes: integer("estimated_minutes"),
+    estimatedMinutes: integer("estimated_minutes").notNull().default(DEFAULT_ESTIMATED_MINUTES),
     assigneeId: uuid("assignee_id").references(() => profiles.id, { onDelete: "restrict" }),
     status: taskStatusEnum("status").notNull().default("open"),
     pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),

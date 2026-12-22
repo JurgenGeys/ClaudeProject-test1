@@ -26,7 +26,7 @@ const base: CreateTaskRaw = {
   instructions: "Jaarlijks onderhoud\nFilter vervangen",
   scheduledDate: "2026-12-01",
   startTime: "14:00",
-  estimatedMinutes: "",
+  estimatedMinutes: "45",
   assigneeId: "",
 };
 
@@ -59,7 +59,7 @@ describe("readCreateTaskForm", () => {
 });
 
 describe("parseCreateTask: existing customer", () => {
-  it("accepts the required fields: no duration, no technician", () => {
+  it("US-01 AC-6: accepts the required fields with the default duration and no technician", () => {
     expect(parseCreateTask(base)).toEqual({
       ok: true,
       data: {
@@ -73,7 +73,7 @@ describe("parseCreateTask: existing customer", () => {
         instructions: "Jaarlijks onderhoud\nFilter vervangen",
         scheduledDate: "2026-12-01",
         startTime: "14:00",
-        estimatedMinutes: null,
+        estimatedMinutes: 45,
         assigneeId: null,
       },
     });
@@ -136,7 +136,14 @@ describe("parseCreateTask: existing customer", () => {
     });
     expect(parseCreateTask({ ...base, estimatedMinutes: "20" })).toMatchObject({
       ok: false,
-      fieldErrors: { estimatedMinutes: "Vul de geschatte duur in per kwartier, bv. 1u30." },
+      fieldErrors: { estimatedMinutes: "Kies hoe lang de taak ongeveer duurt, per kwartier." },
+    });
+  });
+
+  it("US-01 AC-6: refuses an empty duration", () => {
+    expect(parseCreateTask({ ...base, estimatedMinutes: "" })).toEqual({
+      ok: false,
+      fieldErrors: { estimatedMinutes: "Kies hoe lang de taak ongeveer duurt, per kwartier." },
     });
   });
 

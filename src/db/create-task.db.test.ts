@@ -91,7 +91,7 @@ function taskData(overrides: Partial<CreateTaskData>): CreateTaskData {
     instructions: "Jaarlijks onderhoud\nFilter vervangen",
     scheduledDate: "2030-03-15",
     startTime: "14:15",
-    estimatedMinutes: null,
+    estimatedMinutes: 45,
     assigneeId: null,
     ...overrides,
   };

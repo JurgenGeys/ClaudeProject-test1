@@ -84,6 +84,7 @@ const existingCustomer = {
   instructions: "Jaarlijks onderhoud",
   scheduledDate: "2026-12-01",
   startTime: "14:00",
+  estimatedMinutes: "45",
 };
 
 let consoleError: ReturnType<typeof vi.spyOn>;
@@ -169,6 +170,7 @@ describe("createTask: validation", () => {
         instructions: "Beschrijf wat de technieker moet doen.",
         scheduledDate: "Kies een datum.",
         startTime: "Kies een startuur.",
+        estimatedMinutes: "Kies hoe lang de taak ongeveer duurt, per kwartier.",
       },
     });
     expect(transaction).not.toHaveBeenCalled();
@@ -210,7 +212,7 @@ describe("createTask: saving", () => {
       data: expect.objectContaining({
         customer: { kind: "existing", id: customerId },
         assigneeId: null,
-        estimatedMinutes: null,
+        estimatedMinutes: 45,
         startTime: "14:00",
       }),
     });
