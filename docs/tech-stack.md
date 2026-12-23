@@ -142,7 +142,12 @@ Meetdefinitie (reproduceerbaar via de API van sonarcloud.io; project `JurgenGeys
 6. Geheimenscan op de volledige git-geschiedenis (gitleaks, binary met gecontroleerde checksum;
    uitzonderingen enkel in `.gitleaks.toml`, elk met motivatie)
 7. DAST: passieve OWASP ZAP-scan van de draaiende applicatie, bezocht door een browser (publiek, als
-   backoffice en als technieker; uitzonderingen enkel in `.zap/rules.tsv`, elk met motivatie). De workflow start op elke
+   backoffice en als technieker; uitzonderingen enkel in `.zap/rules.tsv`, elk met motivatie).
+   **Vaste regel voor regel 10202** (geen anti-CSRF-token, beslist door Jurgen, 23/12/2026, #314): een nieuw scherm mag
+   zonder aparte beslissing bij de bestaande uitzondering, als (1) het enkel GET-formulieren heeft die niets wijzigen en
+   Server Actions (met de Origin-controle van Next.js), (2) de reviewer dat bevestigt, en (3) het adres exact en apart in
+   de regex komt (geen jokerteken). Elke toevoeging wordt in de chat aan Jurgen gemeld. Elke andere uitzondering vraagt
+   zijn akkoord. De workflow start op elke
    pull request, maar de job slaat de scan zelf over (en slaagt) als alle gewijzigde bestanden zeker irrelevant zijn
    (docs, markdown, andere workflows; elk ander bestand scant); altijd een scan op `main` en wekelijks. De job is bedoeld als verplichte controle op `main` (in te stellen door Jurgen).
 8. Het opstarten van de lokale Supabase in CI (`scripts/ci/start-supabase.sh`) wordt bij een fout één keer herhaald;
