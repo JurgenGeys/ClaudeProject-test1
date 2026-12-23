@@ -1261,8 +1261,8 @@ markering "Gepland" van een criterium in de PR die het volledig afdekt (hoofdstu
 
 Totaal: **17 bouwtaken**, 8 in fase 1 en 9 in fase 2. Fase 1 kan zonder fase 2 in productie: er is dan niets om door te
 sturen, en offline werkt enkel raadplegen. In fase 1 blijven oppikken en afmelden zonder verbinding de bestaande melding
-geven ("Dat is niet gelukt. Controleer je internetverbinding…"); dat moet dan in de offline-schil als uitgeschakelde knop met
-uitleg ("Oppikken kan zodra je weer verbinding hebt"), zodat niets stil mislukt (KO-8).
+geven ("Dat is niet gelukt. Controleer je internetverbinding…"). In de offline-schil staat geen knop Oppikken of Afmelden,
+maar de tekst "Oppikken en afmelden kan enkel met verbinding." (zie 5.3, beslissing #311), zodat niets stil mislukt (KO-8).
 
 **Vóór fase 1, voor de analist**: US-43 en US-48 staan op Gepland op storyniveau, maar hun criteria vallen in twee fases
 (US-43 AC-2 en AC-3 worden pas in BT-O14 volledig, US-48 AC-2 pas in BT-O17). De analist zet die twee stories om naar
