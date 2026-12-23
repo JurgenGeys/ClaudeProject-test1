@@ -202,7 +202,7 @@ function CorrectForm({
           placeholder={CORRECT_HOURS_MESSAGES.reasonPlaceholder}
           aria-invalid={errors.reason ? true : undefined}
           aria-describedby={describedBy(errors.reason && "correct-reason-error")}
-          className="mt-1"
+          className="mt-1 max-h-40"
         />
         <FieldError id="correct-reason-error" message={errors.reason} />
       </div>

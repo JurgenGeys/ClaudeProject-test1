@@ -175,7 +175,7 @@ function CancelForm({
           placeholder={CANCEL_MESSAGES.reasonPlaceholder}
           aria-invalid={reasonError ? true : undefined}
           aria-describedby={describedBy(reasonError && "cancel-reason-error")}
-          className="mt-1 min-h-20 placeholder:text-slate-600"
+          className="mt-1 max-h-40 min-h-20 placeholder:text-slate-600"
         />
         <FieldError id="cancel-reason-error" message={reasonError} />
       </div>
