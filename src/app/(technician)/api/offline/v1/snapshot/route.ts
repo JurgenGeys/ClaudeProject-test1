@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getDb } from "@/db/client";
 import { recordAccessDenied } from "@/lib/audit";
+import { endExpiredSession } from "@/lib/auth/expired-session";
 import { AuthError, getCurrentSession, requireRole, type CurrentUser } from "@/lib/auth/session";
 import { getCompanyPhone } from "@/lib/company";
 import { describeError } from "@/lib/describe-error";
@@ -38,7 +39,8 @@ function refusalFor(error: AuthError): NextResponse {
  * `GET /api/offline/v1/snapshot` (design offline 6.4, ADR-0013): what the phone of the signed-in
  * technician keeps for working without a connection. It takes no input: whose data it is follows
  * from the session only. Reading your own data is not written to the audit log (decision Jurgen,
- * 23/12/2026); a signed-in user of another role is noted as `access_denied`, like everywhere.
+ * 23/12/2026); a signed-in user of another role is noted as `access_denied`, like everywhere, and
+ * a session older than 7 days is ended and noted as `session_expired`.
  */
 export async function GET() {
   let user: CurrentUser;
@@ -52,6 +54,10 @@ export async function GET() {
       operation: "offline/snapshot",
       requiredRole: "technician",
     });
+    // The phone only hears 401, so this request ends the session itself (ADR-0008, design 6.2).
+    if (error.code === "session-expired" && error.userId) {
+      await endExpiredSession(error.userId);
+    }
     return refusalFor(error);
   }
 

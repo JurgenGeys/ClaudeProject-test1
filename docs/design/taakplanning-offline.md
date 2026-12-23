@@ -626,7 +626,8 @@ collega's uitlekt.
 ### 6.4 De bewaarde kopie (`GET /api/offline/v1/snapshot`)
 
 - `requireRole("technician")`; uitgeschakeld → 403 `account_inactive` (de gsm wist, US-08 AC-4); verlopen → 401
-  `session_expired` (de gsm wist, US-43 AC-2).
+  `session_expired` (de gsm wist, US-43 AC-2). Bij `session_expired` handelt de route zoals bij een handeling (6.2 regel 2,
+  ADR-0008): ze trekt de sessie in en schrijft `session_expired` in het logboek.
 - `Cache-Control: no-store`; nooit door de service worker of Vercel bewaard.
 - Inhoud (enkel wat T1, T2 en T3 nodig hebben, US-43 AC-5, KO-1):
   - `account`: profiel-id en naam;
@@ -1099,7 +1100,7 @@ src/
     auth/finish-sign-out/route.ts          # route handler: rondt uitloggen af als het markeercookie er is (8.5)
     login/local-data-guard.tsx             # Client Component: opruimstap van G1, toont T5 en wist (5.9)
     (technician)/api/offline/v1/snapshot/route.ts  # GET (6.4); in de route group, zodat de guardtests gelden
-    api/offline/v1/actions/route.ts        # POST (6.2)
+    (technician)/api/offline/v1/actions/route.ts   # POST (6.2); in de route group, zoals de snapshot-route
     (technician)/
       offline-provider.tsx                 # Client Component: registratie SW, sync, balk, teller
       my-tasks/outbox/page.tsx             # T4 online

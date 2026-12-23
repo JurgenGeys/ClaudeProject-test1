@@ -112,16 +112,21 @@ const PUBLIC_PATHS = [
   CLEAR_SESSION_PATH,
   CONFIRM_PATH,
   OFFLINE_PATH,
-  OFFLINE_SNAPSHOT_PATH,
   SET_PASSWORD_PATH,
 ];
+
+/** API paths that pass the proxy without a session: exactly this path, nothing below it. */
+const PUBLIC_API_PATHS = [OFFLINE_SNAPSHOT_PATH];
 
 export function homePathForRole(role: UserRole): string {
   return HOME_PATHS[role];
 }
 
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return (
+    PUBLIC_API_PATHS.includes(pathname) ||
+    PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+  );
 }
 
 /**

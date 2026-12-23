@@ -13,6 +13,9 @@ const h = vi.hoisted(() => ({
   getCurrentSession: vi.fn(),
   querySnapshotTasks: vi.fn(),
   recordAccessDenied: vi.fn(),
+  tryRecordAuditEvent: vi.fn(),
+  signOut: vi.fn(),
+  deleteCookie: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
@@ -21,7 +24,19 @@ vi.mock("@/lib/auth/session", async (importOriginal) => ({
   getCurrentSession: h.getCurrentSession,
 }));
 vi.mock("@/db/client", () => ({ getDb: () => ({ select: h.querySnapshotTasks }) }));
-vi.mock("@/lib/audit", () => ({ recordAccessDenied: h.recordAccessDenied }));
+vi.mock("@/lib/audit", () => ({
+  recordAccessDenied: h.recordAccessDenied,
+  tryRecordAuditEvent: h.tryRecordAuditEvent,
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: async () => ({ auth: { signOut: h.signOut } }),
+}));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    getAll: () => [{ name: "sb-local-auth-token" }],
+    delete: h.deleteCookie,
+  }),
+}));
 
 const USER = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -121,11 +136,35 @@ describe("GET /api/offline/v1/snapshot", () => {
     expect(await answer()).toEqual({ status, body: { error } });
     expect(h.querySnapshotTasks).not.toHaveBeenCalled();
     expect(h.getCurrentSession).not.toHaveBeenCalled();
+    // Only an expired session is ended.
+    expect(h.signOut).toHaveBeenCalledTimes(code === "session-expired" ? 1 : 0);
+  });
+
+  it("ends a session older than 7 days: notes session_expired and then revokes it", async () => {
+    h.requireRole.mockRejectedValue(new AuthError("session-expired", USER.id));
+    h.signOut.mockResolvedValue({ error: null });
+
+    expect(await answer()).toEqual({ status: 401, body: { error: "session_expired" } });
+    expect(h.tryRecordAuditEvent).toHaveBeenCalledWith(expect.anything(), {
+      action: "session_expired",
+      outcome: "refused",
+      actorId: USER.id,
+      objectId: USER.id,
+    });
+    expect(h.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(h.deleteCookie).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "sb-local-auth-token" }),
+    );
+    expect(h.tryRecordAuditEvent.mock.invocationCallOrder[0]).toBeLessThan(
+      h.signOut.mock.invocationCallOrder[0]!,
+    );
   });
 
   it("offers a refusal to the audit log, and writes nothing for an allowed caller", async () => {
     await answer();
     expect(h.recordAccessDenied).not.toHaveBeenCalled();
+    expect(h.tryRecordAuditEvent).not.toHaveBeenCalled();
+    expect(h.signOut).not.toHaveBeenCalled();
 
     const refused = new AuthError("forbidden", USER.id);
     h.requireRole.mockRejectedValue(refused);

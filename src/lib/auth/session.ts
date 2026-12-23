@@ -89,7 +89,8 @@ export class AuthError extends Error {
   readonly code: AuthErrorCode;
   /**
    * The id of the signed-in user, set only for `forbidden` (the user is known but has the wrong
-   * role). The audit log needs it for `access_denied` (ADR-0007); it is an id, never an address.
+   * role) and `session-expired`. The audit log needs it for `access_denied` and `session_expired`
+   * (ADR-0007); it is an id, never an address.
    */
   readonly userId: string | undefined;
 
@@ -220,7 +221,10 @@ export async function requireRole(role: UserRole, ...more: UserRole[]): Promise<
   const roles = [role, ...more];
   const state = await getAuthState();
   if (state.status !== "authenticated") {
-    throw new AuthError(state.status);
+    throw new AuthError(
+      state.status,
+      state.status === "session-expired" ? state.userId : undefined,
+    );
   }
   if (!roles.includes(state.user.role)) {
     throw new AuthError("forbidden", state.user.id);

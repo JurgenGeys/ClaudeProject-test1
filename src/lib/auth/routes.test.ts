@@ -35,6 +35,7 @@ describe("isPublicPath", () => {
     "/set-password-evil",
     "/auth/confirmed",
     "/api/offline/v1/snapshots",
+    "/api/offline/v1/snapshot/x",
     "/api/offline/v1/actions",
   ])("%s is not public", (path) => {
     expect(isPublicPath(path)).toBe(false);

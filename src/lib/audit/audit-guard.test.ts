@@ -46,7 +46,8 @@ export const EXCEPTIONS: Exception[] = [
     motivation:
       "The technician's phone fetches his own data to keep for offline use, like opening Mijn " +
       "taken (decision Jurgen, 23/12/2026, K-O5 b): it changes nothing and runs at every sync. " +
-      "A refused caller is still noted as access_denied.",
+      "A refused caller is still noted as access_denied, and an expired session as " +
+      "session_expired (through `endExpiredSession`, ADR-0008).",
   },
   {
     file: "src/app/auth/actions.ts",
