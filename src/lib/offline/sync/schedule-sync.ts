@@ -19,17 +19,21 @@ function warn(error: unknown): void {
 function oneAtATime(task: () => Promise<unknown>): () => void {
   let running = false;
   let again = false;
-  return async function run() {
-    if (running) {
-      again = true;
-      return;
-    }
+  async function drain(): Promise<void> {
     running = true;
     do {
       again = false;
       await task().catch(warn);
     } while (again);
     running = false;
+  }
+  // Not async: it is used as an event listener and a timer, which expect nothing back.
+  return () => {
+    if (running) {
+      again = true;
+    } else {
+      void drain();
+    }
   };
 }
 
