@@ -1,64 +1,17 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
 import type { Page } from "@playwright/test";
-import ts from "typescript";
 
-import type { OfflineStore } from "../src/lib/offline/store/offline-store";
 import type { OfflineSnapshot } from "../src/lib/offline/store/types";
 
+import { openStore, type StoreWindow } from "./support/offline-store";
 import { expect, test } from "./support/test";
 
 /**
  * The offline store against the real IndexedDB and Web Crypto of a browser (BT-O03, design offline
- * 8.4). No screen uses the store yet, so the test transpiles its source files and serves them on
- * the origin of the app; the production build has no test hook.
+ * 8.4), on the source files of the store (see `support/offline-store.ts`).
  */
 
 // A service worker would answer requests before the route below sees them.
 test.use({ serviceWorkers: "block" });
-
-const SOURCES = "/__e2e__/src/";
-const ZOD = "/__e2e__/zod/";
-const MODULES = `${SOURCES}lib/offline/store/`;
-
-/** The TypeScript of this repository as a browser module. */
-async function sourceModule(name: string): Promise<string> {
-  const source = await readFile(path.join(__dirname, "../src", `${name}.ts`), "utf8");
-  return ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-}
-
-type StoreWindow = Window & { store: OfflineStore };
-
-async function openStore(page: Page): Promise<void> {
-  await page.route("**/__e2e__/**", async (route) => {
-    const { pathname } = new URL(route.request().url());
-    const body = pathname.startsWith(ZOD)
-      ? await readFile(
-          path.join(path.dirname(require.resolve("zod/package.json")), pathname.slice(ZOD.length)),
-          "utf8",
-        )
-      : await sourceModule(pathname.slice(SOURCES.length));
-    await route.fulfill({ contentType: "text/javascript", body });
-  });
-  await page.goto("/offline");
-  // The store checks what it reads with the Zod schema, so the browser must find those imports.
-  await page.addScriptTag({
-    type: "importmap",
-    content: JSON.stringify({ imports: { "@/": SOURCES, zod: `${ZOD}index.js` } }),
-  });
-  await page.addScriptTag({
-    type: "module",
-    content: `
-      import { createIndexedDbDatabase } from "${MODULES}indexed-db";
-      import { createOfflineStore } from "${MODULES}offline-store";
-      window.store = createOfflineStore(createIndexedDbDatabase());
-    `,
-  });
-  await page.waitForFunction(() => "store" in window);
-}
 
 const SNAPSHOT: OfflineSnapshot = {
   account: { id: "0b6f3c1e-8a2d-4f5b-9c7e-1a2b3c4d5e6f", name: "Kevin Janssens" },

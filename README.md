@@ -145,6 +145,10 @@ krijgen hem, niet in Safari op een iPhone en niet met `pnpm dev`: probeer offlin
 `sw.js` krijgt zijn eigen CSP en `Cache-Control: no-cache` uit `next.config.ts`. `pnpm typecheck` controleert het apart
 met `tsconfig.sw.json`. Naam en icoon op het beginscherm zijn tijdelijk (tot de huisstijl, #227) en komen uit
 `NEXT_PUBLIC_COMPANY_NAME`.
+Op zo'n toestel werkt de app de versleutelde kopie van de eigen taken in IndexedDB bij: bij het openen van een pagina,
+bij terugkeer, als de verbinding terug is, na een oppikking en elke 5 minuten; de vervaldatum wordt elke minuut nagekeken.
+Nog niet (BT-O06): uitloggen wist die kopie niet. Ze verdwijnt bij de vervaldatum of een weigering van de server zolang de
+app open is, of als een andere technieker op hetzelfde toestel de app opent. Zet dit dus niet in productie vóór BT-O06.
 
 **Beveiligingsheaders.** Antwoorden van de toepassing krijgen (audit M3, issue #109): `Content-Security-Policy`,
 `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
