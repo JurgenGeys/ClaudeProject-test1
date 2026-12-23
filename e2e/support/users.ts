@@ -1172,3 +1172,21 @@ export async function readAuditEventsSince(since: Date): Promise<AuditRow[]> {
     return [...rows];
   });
 }
+
+/** Removes the depot (one row for the whole application), so B9 starts in its empty state. */
+export async function removeDepot(): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb((db) => db.execute(sql`delete from depot`));
+}
+
+/** The default start time of a user as `HH:MM:SS`, or `null` when not set. */
+export async function readDefaultStartTime(email: string): Promise<string | null> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const [row] = await db
+      .select({ startTime: profiles.defaultStartTime })
+      .from(profiles)
+      .where(eq(profiles.email, email));
+    return row.startTime;
+  });
+}

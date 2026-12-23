@@ -50,6 +50,13 @@ export const CUSTOMER_CHANGED_FIELDS = [
 ] as const;
 export type CustomerChangedField = (typeof CUSTOMER_CHANGED_FIELDS)[number];
 
+/** The fields of the depot whose names go in `changed_fields` (never their values). */
+export const DEPOT_CHANGED_FIELDS = ["street", "postal_code", "city"] as const;
+export type DepotChangedField = (typeof DEPOT_CHANGED_FIELDS)[number];
+
+/** A start time is changed as the default of a technician, or for one day (calendar B8 and B9). */
+export const START_TIME_SCOPES = ["default", "day"] as const;
+
 /** Which rule of the sign-in limiter blocked (ADR-0005). */
 export const LOGIN_BLOCK_RULES = ["account_ip", "account", "ip"] as const;
 export type LoginBlockRule = (typeof LOGIN_BLOCK_RULES)[number];
@@ -166,6 +173,16 @@ export const AUDIT_EVENTS = {
     outcomes: ["success"],
     objectType: "customer",
     details: z.strictObject({ changed_fields: z.array(z.enum(CUSTOMER_CHANGED_FIELDS)).max(10) }),
+  },
+  technician_start_time_updated: {
+    outcomes: ["success"],
+    objectType: "profile",
+    details: z.strictObject({ scope: z.enum(START_TIME_SCOPES) }),
+  },
+  depot_updated: {
+    outcomes: ["success"],
+    objectType: null,
+    details: z.strictObject({ changed_fields: z.array(z.enum(DEPOT_CHANGED_FIELDS)).max(3) }),
   },
   tasks_exported: {
     outcomes: ["success", "failed"],

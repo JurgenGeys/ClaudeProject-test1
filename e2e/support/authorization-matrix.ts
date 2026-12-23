@@ -41,6 +41,8 @@ export const MESSAGES = {
   /** What `unblockLogin` answers for a form without a valid profile id (BT-22). */
   userNotActive: "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
   customerNotFound: "Deze klant bestaat niet (meer).",
+  /** What `saveTechnicianStartTimes` answers for a form without any technician. */
+  settingsChanged: "Deze instellingen zijn intussen gewijzigd. Bekijk ze opnieuw.",
   mismatch: "Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw.",
 } as const;
 export const AUTH_REFUSALS = [MESSAGES.forbidden, MESSAGES.signedOut, MESSAGES.disabled] as const;
@@ -238,6 +240,12 @@ export const ROUTES: RouteEntry[] = [
     kind: "page",
     access: "backoffice",
     outcomes: roleBound("backoffice", { pattern: /bewerken$/ }),
+  },
+  {
+    pattern: "/tasks/calendar/settings",
+    kind: "page",
+    access: "backoffice",
+    outcomes: roleBound("backoffice", { text: "Depot en startuur" }),
   },
   {
     pattern: "/tasks/export",
@@ -489,6 +497,7 @@ function everyone(
 const TASKS = "app/(backoffice)/tasks";
 const CUSTOMERS = "app/(backoffice)/customers";
 const TECHNICIANS = "app/(backoffice)/technicians";
+const SETTINGS = "app/(backoffice)/tasks/calendar/settings";
 
 // What the empty forged form of a caller who got through is answered with.
 const STREET_REQUIRED = "Vul de straat en het huisnummer in.";
@@ -527,6 +536,18 @@ export const ACTIONS: ActionEntry[] = [
     "state-form",
     "/tasks/1",
     MESSAGES.taskChanged,
+  ),
+  backofficeAction(
+    `${SETTINGS}/actions.ts#saveDepot`,
+    "state-form",
+    "/tasks/calendar/settings",
+    STREET_REQUIRED,
+  ),
+  backofficeAction(
+    `${SETTINGS}/actions.ts#saveTechnicianStartTimes`,
+    "state-form",
+    "/tasks/calendar/settings",
+    MESSAGES.settingsChanged,
   ),
   // The search text is the token of the test, so the customers of the test come back.
   backofficeAction(
