@@ -110,6 +110,23 @@ function Content({
   return <Screen route={route} snapshot={copy.snapshot} isConnected={isConnected} />;
 }
 
+/** The header of the technician's pages, with the company name as the way back. */
+function ShellHeader({ href, userName }: { href: string; userName?: string }) {
+  return (
+    <header className="border-b border-border bg-background">
+      <div className="mx-auto flex min-h-14 w-full max-w-md items-center justify-between gap-x-6 px-4">
+        <a
+          href={href}
+          className="min-w-0 truncate rounded-md font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {getCompanyName() ?? "Planning"}
+        </a>
+        <span className="text-sm text-muted-foreground">{userName}</span>
+      </div>
+    </header>
+  );
+}
+
 /**
  * The offline shell (design offline 8.3): T1 and T2 of the technician, read only, out of the copy
  * on the phone. It takes nothing from the address but the screen after the `#`, so a link from
@@ -121,7 +138,13 @@ export function OfflineShell() {
   const mainRef = useFocusOnNavigation(hash);
 
   if (copy.status === "loading") {
-    return <GateFallback />;
+    // This is also the page as it is served: with a way to the app if the store never answers.
+    return (
+      <>
+        <ShellHeader href="/my-tasks" />
+        <GateFallback />
+      </>
+    );
   }
   if (copy.status === "unavailable" || copy.status === "signing-out") {
     return <NoCopy />;
@@ -130,17 +153,7 @@ export function OfflineShell() {
   const isConnected = connection === "ok";
   return (
     <>
-      <header className="border-b border-border bg-background">
-        <div className="mx-auto flex min-h-14 w-full max-w-md items-center justify-between gap-x-6 px-4">
-          <a
-            href={isConnected ? "/my-tasks" : LIST_HASH}
-            className="min-w-0 truncate rounded-md font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            {getCompanyName() ?? "Planning"}
-          </a>
-          <span className="text-sm text-muted-foreground">{snapshot?.account.name}</span>
-        </div>
-      </header>
+      <ShellHeader href={isConnected ? "/my-tasks" : LIST_HASH} userName={snapshot?.account.name} />
       <main ref={mainRef} className="mx-auto w-full max-w-md flex-1 px-4 py-6">
         <ConnectionBar
           connection={connection}

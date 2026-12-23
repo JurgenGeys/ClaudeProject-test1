@@ -436,8 +436,10 @@ test.describe("Taak (T2)", () => {
       },
     ]);
     await signInAs(page, kevin, `/my-tasks/${number}`);
-    await expect(page.getByRole("status")).toContainText("Opgepikt om 07:48");
-    await expect(page.getByRole("status")).toContainText("Meld af als je klaar bent.");
+    // The page also has the (empty) live region of the connection bar.
+    const notice = page.getByRole("status").filter({ hasText: "Opgepikt om" });
+    await expect(notice).toContainText("Opgepikt om 07:48");
+    await expect(notice).toContainText("Meld af als je klaar bent.");
     await expect(page.getByRole("button", { name: "Oppikken" })).toHaveCount(0);
     // Afmelden is a big link to T3, with its hint.
     await expect(

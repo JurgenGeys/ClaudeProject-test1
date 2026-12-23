@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OfflineSnapshot, SnapshotTask } from "@/lib/offline/schemas";
@@ -266,6 +267,15 @@ describe("the connection bar", () => {
     await open();
     await syncReports("failed");
     expect(bar()).toHaveTextContent("Offline · bijgewerkt vandaag om 07:45");
+  });
+});
+
+describe("the page as it is served", () => {
+  it("has a link to the app, and no data, while the store has not answered", () => {
+    const html = renderToString(<OfflinePage />);
+    expect(html).toContain('href="/my-tasks"');
+    expect(html).toContain("Even geduld");
+    expect(h.read).not.toHaveBeenCalled();
   });
 });
 
