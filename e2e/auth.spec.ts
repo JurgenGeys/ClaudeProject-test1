@@ -42,11 +42,12 @@ test.describe("sign in", () => {
       await expect(page.getByRole("heading", { name: "Mijn taken" })).toHaveCount(0);
       await page.getByRole("link", { name: "Naar de taken" }).click();
       await expect(page).toHaveURL("/tasks");
+      await expect(page.getByRole("heading", { level: 1, name: "Taken" })).toBeVisible();
+      await page.waitForLoadState("networkidle");
     });
 
     await test.step("the start page and the login page lead back to the own start page", async () => {
-      // "/" redirects while it loads, which WebKit reports as an interrupted navigation.
-      await page.goto("/", { waitUntil: "commit" });
+      await page.goto("/");
       await expect(page).toHaveURL("/tasks");
       await page.goto("/login");
       await expect(page).toHaveURL("/tasks");
@@ -85,10 +86,12 @@ test.describe("sign in", () => {
       await expect(page.getByRole("navigation", { name: "Hoofdmenu" })).toHaveCount(0);
       await page.getByRole("link", { name: "Naar mijn taken" }).click();
       await expect(page).toHaveURL("/my-tasks");
+      await expect(page.getByRole("heading", { level: 1, name: "Mijn taken" })).toBeVisible();
+      await page.waitForLoadState("networkidle");
     });
 
     await test.step("the start page leads to Mijn taken", async () => {
-      await page.goto("/", { waitUntil: "commit" });
+      await page.goto("/");
       await expect(page).toHaveURL("/my-tasks");
     });
   });

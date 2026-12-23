@@ -81,6 +81,9 @@ async function settle(page: Page): Promise<void> {
 
 /** Scans the page as it is now and records every violation that is not accepted. */
 async function scan(page: Page, screen: string): Promise<void> {
+  // Colours are judged at rest. A submit button fades in when React takes its form over, which can
+  // happen right after `settle`; without transitions it has its final colour at once (#317).
+  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
   await settle(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const unexpected = results.violations.filter(
@@ -106,19 +109,9 @@ const heading = (page: Page, name: string | RegExp) =>
   visible(page.getByRole("heading", { level: 1, name }));
 
 /** Opens an address and scans it once its heading is there (not the loading skeleton). */
-async function scanPage(
-  page: Page,
-  address: string,
-  name: string | RegExp,
-  screen: string,
-  submitLabel?: RegExp,
-) {
+async function scanPage(page: Page, address: string, name: string | RegExp, screen: string) {
   await page.goto(address);
   await expect(heading(page, name)).toBeVisible();
-  // A submit button is faded until React took the form over: scan it once it is enabled.
-  if (submitLabel) {
-    await expect(visible(page.getByRole("button", { name: submitLabel }))).toBeEnabled();
-  }
   await scan(page, screen);
 }
 
@@ -266,7 +259,6 @@ test.describe("technician (T1, T2, T3)", () => {
       `/my-tasks/${tasks.pickedUp}/complete`,
       "Taak afmelden",
       "T3 completion form",
-      /^Taak afmelden/,
     );
     const message = visible(
       page.getByText("Vul de gewerkte uren in. Dat moet minstens 0u15 zijn."),
@@ -390,8 +382,7 @@ test.describe("backoffice (B1 to B7)", () => {
         await signInAs(page, world.office);
       });
       await test.step("open the edit form and scan it", async () => {
-        const address = `/tasks/${world.tasks.assigned}/edit`;
-        await scanPage(page, address, /bewerken$/, "B2 edit task", /^Wijzigingen bewaren/);
+        await scanPage(page, `/tasks/${world.tasks.assigned}/edit`, /bewerken$/, "B2 edit task");
       });
     });
 
