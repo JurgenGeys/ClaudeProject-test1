@@ -99,6 +99,13 @@ function recoveryRedirects(): Pick<RouteEntry["outcomes"], "reset-pending" | "re
   };
 }
 
+/** A page that does not look at the session at all. */
+function samePageForEverybody(heading: Heading): RouteEntry["outcomes"] {
+  return Object.fromEntries(
+    STATES.map((state) => [state, page(heading)]),
+  ) as RouteEntry["outcomes"];
+}
+
 /** A page of one role: the other role is told it is not meant for them, everybody else is sent away. */
 function roleBound(role: "backoffice" | "technician", heading: Heading): RouteEntry["outcomes"] {
   return {
@@ -159,6 +166,13 @@ export const ROUTES: RouteEntry[] = [
     kind: "page",
     access: "public",
     outcomes: signedInGoesHome(page(LOGIN_HEADING), redirect(SET_PASSWORD_INVITE, INVITED_HEADING)),
+  },
+  {
+    // The offline shell (ADR-0013): static, the same for everybody, without any data.
+    pattern: "/offline",
+    kind: "page",
+    access: "public",
+    outcomes: samePageForEverybody({ text: "Geen verbinding" }),
   },
   {
     pattern: "/forgot-password",

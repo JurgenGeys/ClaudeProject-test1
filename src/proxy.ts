@@ -27,9 +27,10 @@ function isHttps(request: NextRequest): boolean {
 
 export const config = {
   matcher: [
-    // Everything except the Next.js build output and the favicon. The `public/` folder is
-    // empty; when files are put there, list them here explicitly (a pattern such as "every
-    // path ending in .png" would also skip a page route that happens to end like that).
-    "/((?!_next/static/|_next/image|favicon\\.ico$).*)",
+    // Everything except the Next.js build output, the favicon and the files a browser loads for the
+    // app on the home screen (no session involved; `sw.js` has its own headers in next.config.ts).
+    // Files in `public/` are listed here one by one (a pattern such as "every path ending in .png"
+    // would also skip a page route that happens to end like that).
+    "/((?!_next/static/|_next/image|favicon\\.ico$|sw\\.js$|manifest\\.webmanifest$|apple-icon/180$|apple-icon/192$|apple-icon/512$).*)",
   ],
 };

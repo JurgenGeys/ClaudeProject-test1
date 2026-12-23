@@ -10,12 +10,16 @@ describe("homePathForRole", () => {
 });
 
 describe("isPublicPath", () => {
-  it.each(["/login", "/forgot-password", "/auth/clear-session", "/auth/confirm", "/set-password"])(
-    "%s is public",
-    (path) => {
-      expect(isPublicPath(path)).toBe(true);
-    },
-  );
+  it.each([
+    "/login",
+    "/forgot-password",
+    "/auth/clear-session",
+    "/auth/confirm",
+    "/set-password",
+    "/offline",
+  ])("%s is public", (path) => {
+    expect(isPublicPath(path)).toBe(true);
+  });
 
   it.each([
     "/",

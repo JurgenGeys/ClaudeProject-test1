@@ -552,3 +552,9 @@ test.describe("backoffice (B1 to B7)", () => {
     );
   });
 });
+
+test("the offline shell has no violations", async ({ page }) => {
+  await page.goto("/offline");
+  await expect(page.getByRole("heading", { level: 1, name: "Geen verbinding" })).toBeVisible();
+  await scan(page, "offline shell");
+});

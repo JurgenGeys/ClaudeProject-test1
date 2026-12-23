@@ -254,8 +254,12 @@ test.describe("pages and route handlers", () => {
     );
     // Routes the framework adds itself: the 404 page, the global error page and the icon.
     const own = new Set(["/_global-error/page", "/_not-found/page", "/favicon.ico/route"]);
+    // Metadata files of the app (ADR-0013): no session, no data, the same for everybody, so they are
+    // not in the matrix. Named one by one, and they must be in the build: anything else still fails.
+    const metadata = ["/apple-icon/[__metadata_id__]/route", "/manifest.webmanifest/route"];
+    expect(appPaths).toEqual(expect.arrayContaining(metadata));
     const built = appPaths
-      .filter((path) => !own.has(path))
+      .filter((path) => !own.has(path) && !metadata.includes(path))
       .map((path) => {
         const segments = path.split("/").filter((s) => s && !/^\(.*\)$/.test(s));
         return `/${segments.slice(0, -1).join("/")}`;

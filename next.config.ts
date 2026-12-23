@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-import { staticSecurityHeaders } from "./src/lib/security-headers";
+import { serviceWorkerHeaders, staticSecurityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
         // Listed first: for a header that two rules set, the later rule (below) wins.
         source: "/:path*",
         headers: staticSecurityHeaders,
+      },
+      {
+        // Its own policy: the proxy, which sets the one of the pages, skips this file.
+        source: "/sw.js",
+        headers: serviceWorkerHeaders,
       },
       {
         // The address of the invitation link holds a one-time token.

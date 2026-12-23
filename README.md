@@ -139,6 +139,13 @@ Na het mergen van de pull request die dit invoert:
 3. **Require status checks to pass**, **Add checks**, kies "OWASP ZAP passive scan" (bron: GitHub Actions), **Save**.
 4. Open pull requests hebben een nieuwe run nodig (push of "Re-run") voordat de controle voor hen bestaat.
 
+**Offline (service worker, ADR-0013).** `public/sw.js` bewaart enkel de statische schil `/offline`, de bestanden onder
+`/_next/static/`, het manifest en de iconen; nooit pagina's of gegevens van een aangemelde gebruiker. Enkel techniekers
+krijgen hem, niet in Safari op een iPhone en niet met `pnpm dev`: probeer offline dus met `pnpm build && pnpm start`.
+`sw.js` krijgt zijn eigen CSP en `Cache-Control: no-cache` uit `next.config.ts`. `pnpm typecheck` controleert het apart
+met `tsconfig.sw.json`. Naam en icoon op het beginscherm zijn tijdelijk (tot de huisstijl, #227) en komen uit
+`NEXT_PUBLIC_COMPANY_NAME`.
+
 **Beveiligingsheaders.** Antwoorden van de toepassing krijgen (audit M3, issue #109): `Content-Security-Policy`,
 `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
 `Permissions-Policy` (camera, microfoon, locatie, betalen, usb enz. uit; de app gebruikt ze niet),
