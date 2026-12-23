@@ -3,18 +3,21 @@ import { describe, expect, it, vi } from "vitest";
 
 import { staticSecurityHeaders } from "../../security-headers";
 import { createKey, encrypt, type StoredKey } from "./crypto";
-import { dataStores, type OfflineDatabase } from "./database";
+import { dataStores } from "./database";
 import { createMemoryDatabase, type MemoryDatabase } from "./memory-database";
 import { createOfflineStore, type OfflineStore } from "./offline-store";
 import type { OfflineSnapshot } from "./types";
 
 const NOW = new Date("2026-12-23T08:00:00.000Z");
 const EXPIRES_AT = "2026-12-30T07:00:00.000Z";
+const ACCOUNT_A = "0b6f3c1e-8a2d-4f5b-9c7e-1a2b3c4d5e6f";
+const ACCOUNT_B = "7d1e9a42-3b5c-4d6e-8f90-a1b2c3d4e5f6";
+const SESSION_TAG = "5c2a8f10-6d4b-4a9e-b3c7-2e1f0a9b8c7d";
 
 function snapshotFor(accountId: string, customerName = "Bakkerij Peeters"): OfflineSnapshot {
   return {
     account: { id: accountId, name: "Kevin Janssens" },
-    session: { tag: "session-1", startedAt: "2026-12-23T07:00:00.000Z", expiresAt: EXPIRES_AT },
+    session: { tag: SESSION_TAG, startedAt: "2026-12-23T07:00:00.000Z", expiresAt: EXPIRES_AT },
     serverTime: "2026-12-23T08:00:00.000Z",
     today: "2026-12-23",
     companyPhone: "014 00 00 00",
@@ -58,11 +61,11 @@ describe("saving and reading", () => {
   it("gives back what was saved, with the moment of saving", async () => {
     const { store } = setup();
 
-    await expect(store.save(snapshotFor("a"), NOW)).resolves.toBe("saved");
+    await expect(store.save(snapshotFor(ACCOUNT_A), NOW)).resolves.toBe("saved");
 
-    await expect(store.read({ now: NOW, accountId: "a" })).resolves.toEqual({
+    await expect(store.read({ now: NOW, accountId: ACCOUNT_A })).resolves.toEqual({
       status: "ready",
-      snapshot: { ...snapshotFor("a"), syncedAt: NOW.toISOString() },
+      snapshot: { ...snapshotFor(ACCOUNT_A), syncedAt: NOW.toISOString() },
     });
   });
 
@@ -74,10 +77,10 @@ describe("saving and reading", () => {
 
   it("replaces everything, so a task that is gone from the snapshot is gone from the phone", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
     const firstKey = storedKey(database);
 
-    await store.save({ ...snapshotFor("a"), tasks: [] }, NOW);
+    await store.save({ ...snapshotFor(ACCOUNT_A), tasks: [] }, NOW);
 
     const result = await store.read({ now: NOW });
     expect(result.status === "ready" && result.snapshot.tasks).toEqual([]);
@@ -88,19 +91,19 @@ describe("saving and reading", () => {
 describe("encryption", () => {
   it("keeps no readable customer data in any store", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
 
     for (const name of ["meta", "tasks", "rejected"] as const) {
       const record = database.contents()[name].get("current") as { data: ArrayBuffer };
       expect(Object.keys(record).sort()).toEqual(["data", "iv"]);
       const text = new TextDecoder().decode(record.data);
-      expect(text).not.toMatch(/Peeters|Kevin|Dorpsstraat|session-1/);
+      expect(text).not.toMatch(new RegExp(`Peeters|Kevin|Dorpsstraat|${SESSION_TAG}`));
     }
   });
 
   it("uses a key that cannot be exported", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
     const key = storedKey(database)!.key;
 
     expect(key.extractable).toBe(false);
@@ -117,7 +120,7 @@ describe("encryption", () => {
     ],
   ])("cannot read the data when %s, and then removes it", async (_case, breakKey) => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
 
     await breakKey(database);
 
@@ -127,7 +130,7 @@ describe("encryption", () => {
 
   it("does not hide an error that is not about the key", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
     const notJson = await encrypt(storedKey(database)!.key, "meta", undefined);
     database.contents().meta.set("current", notJson);
 
@@ -138,7 +141,7 @@ describe("encryption", () => {
     const { database, store } = setup();
     const ivs: string[] = [];
     for (let save = 0; save < 2; save += 1) {
-      await store.save(snapshotFor("a"), NOW);
+      await store.save(snapshotFor(ACCOUNT_A), NOW);
       for (const name of ["meta", "tasks", "rejected"] as const) {
         const { iv } = database.contents()[name].get("current") as { iv: Uint8Array };
         ivs.push(iv.join(","));
@@ -150,7 +153,7 @@ describe("encryption", () => {
 
   it("cannot read a record that was moved to another store", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
     const { tasks, rejected } = database.contents();
     const [ofTasks, ofRejected] = [tasks.get("current"), rejected.get("current")];
     tasks.set("current", ofRejected);
@@ -161,8 +164,8 @@ describe("encryption", () => {
 
   it("binds the records to the account, even under the same key", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
-    const ofAnother = await encrypt(storedKey(database)!.key, "tasks:b", []);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
+    const ofAnother = await encrypt(storedKey(database)!.key, `tasks:${ACCOUNT_B}`, []);
     database.contents().tasks.set("current", ofAnother);
 
     await expect(store.read({ now: NOW })).resolves.toEqual({ status: "empty" });
@@ -172,23 +175,25 @@ describe("encryption", () => {
 describe("owner of the data", () => {
   it("wipes the data of another account unseen on opening", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
 
-    await expect(store.read({ now: NOW, accountId: "b" })).resolves.toEqual({ status: "empty" });
+    await expect(store.read({ now: NOW, accountId: ACCOUNT_B })).resolves.toEqual({
+      status: "empty",
+    });
     expect(sizes(database)).toEqual(EMPTY);
   });
 
   it("starts with a new key and an empty outbox when another account saves", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
     const keyOfA = storedKey(database);
     database.contents().outbox.set("action", "of account a");
 
-    await store.save(snapshotFor("b", "Slagerij Maes"), NOW);
+    await store.save(snapshotFor(ACCOUNT_B, "Slagerij Maes"), NOW);
 
     expect(storedKey(database)?.id).not.toBe(keyOfA?.id);
     expect(database.contents().outbox.size).toBe(0);
-    const result = await store.read({ now: NOW, accountId: "b" });
+    const result = await store.read({ now: NOW, accountId: ACCOUNT_B });
     expect(result.status === "ready" && result.snapshot.tasks[0]?.customerName).toBe(
       "Slagerij Maes",
     );
@@ -198,7 +203,7 @@ describe("owner of the data", () => {
 describe("end of the session", () => {
   it("is still readable at the moment of expiresAt", async () => {
     const { store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
 
     await expect(store.read({ now: new Date(EXPIRES_AT) })).resolves.toMatchObject({
       status: "ready",
@@ -207,27 +212,34 @@ describe("end of the session", () => {
 
   it("wipes everything one millisecond later", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
 
     const later = new Date(new Date(EXPIRES_AT).getTime() + 1);
 
     await expect(store.read({ now: later })).resolves.toEqual({ status: "expired" });
     expect(sizes(database)).toEqual(EMPTY);
   });
+});
 
-  it("counts an end that cannot be read as expired", async () => {
-    const { store } = setup();
-    const snapshot = snapshotFor("a");
-    await store.save({ ...snapshot, session: { ...snapshot.session, expiresAt: "?" } }, NOW);
+describe("format of an earlier release", () => {
+  it.each([
+    ["a field is missing", [{ number: 1042 }]],
+    ["there is a field too many", [{ ...snapshotFor(ACCOUNT_A).tasks[0], email: "a@b.be" }]],
+  ])("counts as unreadable and is removed when %s", async (_case, tasks) => {
+    const { database, store } = setup();
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
+    const old = await encrypt(storedKey(database)!.key, `tasks:${ACCOUNT_A}`, tasks);
+    database.contents().tasks.set("current", old);
 
-    await expect(store.read({ now: NOW })).resolves.toEqual({ status: "expired" });
+    await expect(store.read({ now: NOW })).resolves.toEqual({ status: "empty" });
+    expect(sizes(database)).toEqual(EMPTY);
   });
 });
 
 describe("wiping", () => {
   it("throws away the key and every data store, and keeps the other flags", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
     database.contents().outbox.set("action", "x");
     database.contents().control.set("homeScreenTipHiddenUntil", "2027-01-01");
 
@@ -243,7 +255,7 @@ describe("wiping", () => {
 
   it("wipes and sets the flag in one transaction (wissen is één transactie)", async () => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
     const transaction = vi.spyOn(database, "transaction");
 
     await store.wipeForSignOut();
@@ -277,7 +289,7 @@ describe("wiping", () => {
     "leaves unreadable data when the wipe of %s fails, and removes it on the next read",
     async (_case, wipe, status, isFlagged) => {
       const { database, store } = setup();
-      await store.save(snapshotFor("a"), NOW);
+      await store.save(snapshotFor(ACCOUNT_A), NOW);
 
       await wipe(failingToClear(database));
 
@@ -303,12 +315,12 @@ describe("wiping", () => {
     const { database, store } = setup();
     await store.wipeForSignOut();
 
-    await expect(store.save(snapshotFor("a"), NOW)).resolves.toBe("signing-out");
+    await expect(store.save(snapshotFor(ACCOUNT_A), NOW)).resolves.toBe("signing-out");
     await expect(store.read({ now: NOW })).resolves.toEqual({ status: "signing-out" });
     expect(sizes(database)).toEqual(EMPTY);
 
     await store.clearSignOutPending();
-    await expect(store.save(snapshotFor("a"), NOW)).resolves.toBe("saved");
+    await expect(store.save(snapshotFor(ACCOUNT_A), NOW)).resolves.toBe("saved");
   });
 
   /** Runs `meanwhile` between looking at the database and writing, as another tab could. */
@@ -331,7 +343,7 @@ describe("wiping", () => {
 
     const late = interrupted(database, () => store.wipe());
 
-    await expect(late.save(snapshotFor("a"), NOW)).resolves.toBe("discarded");
+    await expect(late.save(snapshotFor(ACCOUNT_A), NOW)).resolves.toBe("discarded");
     expect(sizes(database)).toEqual(EMPTY);
   });
 
@@ -340,11 +352,11 @@ describe("wiping", () => {
     ["a wipe", (other: OfflineStore) => other.wipe(), "discarded"],
   ])("drops a write that was under way during %s", async (_case, meanwhile, expected) => {
     const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
 
     const late = interrupted(database, () => meanwhile(store));
 
-    await expect(late.save(snapshotFor("a"), NOW)).resolves.toBe(expected);
+    await expect(late.save(snapshotFor(ACCOUNT_A), NOW)).resolves.toBe(expected);
     expect(sizes(database)).toEqual(EMPTY);
   });
 
@@ -353,7 +365,7 @@ describe("wiping", () => {
 
     store.close();
 
-    await expect(store.save(snapshotFor("a"), NOW)).rejects.toThrow("closed");
+    await expect(store.save(snapshotFor(ACCOUNT_A), NOW)).rejects.toThrow("closed");
   });
 });
 
@@ -362,8 +374,8 @@ describe("persistent storage", () => {
     const persist = vi.fn(async () => true);
     const store = createOfflineStore(createMemoryDatabase(), { persist });
 
-    await store.save(snapshotFor("a"), NOW);
-    await store.save(snapshotFor("a"), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
+    await store.save(snapshotFor(ACCOUNT_A), NOW);
 
     expect(persist).toHaveBeenCalledTimes(1);
   });
@@ -373,7 +385,7 @@ describe("persistent storage", () => {
       persist: () => Promise.reject(new Error("no")),
     });
 
-    await expect(store.save(snapshotFor("a"), NOW)).resolves.toBe("saved");
+    await expect(store.save(snapshotFor(ACCOUNT_A), NOW)).resolves.toBe("saved");
   });
 });
 
@@ -395,7 +407,7 @@ describe("BT-O03: a private phone", () => {
     );
     try {
       const store = createOfflineStore(createMemoryDatabase());
-      await store.save(snapshotFor("a"), NOW);
+      await store.save(snapshotFor(ACCOUNT_A), NOW);
       await store.read({ now: NOW });
       await store.wipeForSignOut();
 

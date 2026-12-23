@@ -2,6 +2,7 @@
  * The only way to the data the phone keeps (ADR-0013, design offline 7.3, 8.4 and 8.5): encrypted,
  * for one account at a time, never past the end of the session. Client only.
  */
+import { offlineSnapshotSchema } from "../schemas";
 import { createKey, decrypt, encrypt, type EncryptedRecord, type StoredKey } from "./crypto";
 import { dataStores, type OfflineDatabase, type Transaction } from "./database";
 import type { OfflineSnapshot, StoredSnapshot } from "./types";
@@ -109,24 +110,24 @@ function contextOf(store: "tasks" | "rejected", accountId: string): string {
   return `${store}:${accountId}`;
 }
 
-/** `null` when there is nothing to read, or it cannot be decrypted (no key, or another one). */
+/**
+ * `null` when there is nothing to read, it cannot be decrypted (no key, or another one), or it has
+ * the format of an earlier release.
+ */
 async function decryptSnapshot(records: Records): Promise<StoredSnapshot | null> {
   const { key, meta, tasks, rejected } = records;
   if (!key || !meta || !tasks || !rejected) {
     return null;
   }
   try {
-    const account = await decrypt<Meta>(key.key, META_CONTEXT, meta);
-    const id = account.account.id;
-    return {
-      ...account,
-      tasks: await decrypt<StoredSnapshot["tasks"]>(key.key, contextOf("tasks", id), tasks),
-      rejected: await decrypt<StoredSnapshot["rejected"]>(
-        key.key,
-        contextOf("rejected", id),
-        rejected,
-      ),
-    };
+    const { syncedAt, ...fields } = await decrypt<Meta>(key.key, META_CONTEXT, meta);
+    const id = fields.account?.id;
+    const parsed = offlineSnapshotSchema.safeParse({
+      ...fields,
+      tasks: await decrypt(key.key, contextOf("tasks", id), tasks),
+      rejected: await decrypt(key.key, contextOf("rejected", id), rejected),
+    });
+    return parsed.success ? { ...parsed.data, syncedAt } : null;
   } catch (error) {
     // What Web Crypto throws for a wrong key or a changed record; anything else is a real error.
     if (error instanceof Error && error.name === "OperationError") {
@@ -136,9 +137,9 @@ async function decryptSnapshot(records: Records): Promise<StoredSnapshot | null>
   }
 }
 
-/** A date that cannot be read counts as expired. */
+/** Still valid at the moment of `expiresAt` itself (as `isSessionTooOld` on the server). */
 function isExpired(snapshot: StoredSnapshot, now: Date): boolean {
-  return !(now.getTime() <= new Date(snapshot.session.expiresAt).getTime());
+  return now.getTime() > new Date(snapshot.session.expiresAt).getTime();
 }
 
 function hasData({ key, meta, tasks, rejected }: Records): boolean {

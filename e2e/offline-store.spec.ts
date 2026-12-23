@@ -18,21 +18,37 @@ import { expect, test } from "./support/test";
 // A service worker would answer requests before the route below sees them.
 test.use({ serviceWorkers: "block" });
 
-const MODULES = "/__e2e__/offline-store/";
-const SOURCES = path.join(__dirname, "../src/lib/offline/store");
+const SOURCES = "/__e2e__/src/";
+const ZOD = "/__e2e__/zod/";
+const MODULES = `${SOURCES}lib/offline/store/`;
+
+/** The TypeScript of this repository as a browser module. */
+async function sourceModule(name: string): Promise<string> {
+  const source = await readFile(path.join(__dirname, "../src", `${name}.ts`), "utf8");
+  return ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+}
 
 type StoreWindow = Window & { store: OfflineStore };
 
 async function openStore(page: Page): Promise<void> {
-  await page.route(`**${MODULES}*`, async (route) => {
-    const name = path.basename(new URL(route.request().url()).pathname);
-    const source = await readFile(path.join(SOURCES, `${name}.ts`), "utf8");
-    const { outputText } = ts.transpileModule(source, {
-      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-    });
-    await route.fulfill({ contentType: "text/javascript", body: outputText });
+  await page.route("**/__e2e__/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const body = pathname.startsWith(ZOD)
+      ? await readFile(
+          path.join(path.dirname(require.resolve("zod/package.json")), pathname.slice(ZOD.length)),
+          "utf8",
+        )
+      : await sourceModule(pathname.slice(SOURCES.length));
+    await route.fulfill({ contentType: "text/javascript", body });
   });
   await page.goto("/offline");
+  // The store checks what it reads with the Zod schema, so the browser must find those imports.
+  await page.addScriptTag({
+    type: "importmap",
+    content: JSON.stringify({ imports: { "@/": SOURCES, zod: `${ZOD}index.js` } }),
+  });
   await page.addScriptTag({
     type: "module",
     content: `
@@ -45,9 +61,9 @@ async function openStore(page: Page): Promise<void> {
 }
 
 const SNAPSHOT: OfflineSnapshot = {
-  account: { id: "technician-1", name: "Kevin Janssens" },
+  account: { id: "0b6f3c1e-8a2d-4f5b-9c7e-1a2b3c4d5e6f", name: "Kevin Janssens" },
   session: {
-    tag: "session-1",
+    tag: "5c2a8f10-6d4b-4a9e-b3c7-2e1f0a9b8c7d",
     startedAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   },
@@ -69,7 +85,7 @@ const SNAPSHOT: OfflineSnapshot = {
       customerPhone: null,
       customerNotes: null,
       instructions: "Filters vervangen",
-      version: "1",
+      version: "2026-12-22T10:00:00.000000Z",
       pickedUpAt: null,
     },
   ],

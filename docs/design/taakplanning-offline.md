@@ -3,7 +3,7 @@
 |                   |                                                                                                                                                                                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Onderwerp**     | taakplanning, wijziging 2: offline raadplegen, oppikken en afmelden door de technieker                                                                                                                                                                                                     |
-| **Status**        | Ontwerp offline 3.6, ter goedkeuring door Jurgen (eventueel samen met de klant). BT-O01 en BT-O03 zijn gebouwd (PR #288, #299), de rest niet; alle stories staan op Gepland (issue #250).                                                                                                  |
+| **Status**        | Ontwerp offline 3.6, ter goedkeuring door Jurgen (eventueel samen met de klant). BT-O01 tot BT-O03 zijn gebouwd (PR #288, #295, #299), de rest niet; alle stories staan op Gepland (issue #250).                                                                                           |
 | **Gebaseerd op**  | [`docs/analysis/taakplanning-offline.md`](../analysis/taakplanning-offline.md) offline 3.6 (goedgekeurd met de merge van PR #239), met de beslissingen van 21/12/2026 19:39 (V48, V50, V57, V58a); de gewijzigde criteria in [`taakplanning.md`](../analysis/taakplanning.md) (US-08 AC-4) |
 | **Basisontwerp**  | [`docs/design/taakplanning.md`](taakplanning.md): schermen G1 tot B7, datamodel, bouwtaken BT-01 tot BT-22. Wat daar verandert, staat in hoofdstuk 11.                                                                                                                                     |
 | **Vooronderzoek** | [`docs/research/2026-12-21-offline-onderzoek.md`](../research/2026-12-21-offline-onderzoek.md) (ter info; geen beslissing)                                                                                                                                                                 |
@@ -883,6 +883,8 @@ De gsm praat enkel met de eigen toepassing (`connect-src 'self'` blijft).
   niet-exporteerbare sleutel die enkel in IndexedDB staat. Wissen begint met de sleutel: ook als het wissen van de gegevens zou
   falen, zijn ze onleesbaar ("crypto-shredding"). Eerlijk: dit beschermt **niet** tegen iemand met een ontgrendelde gsm of tegen
   ingespoten script (ADR-0009); de echte bescherming is weinig bewaren, kort bewaren en de vergrendeling van de gsm (KO-2).
+- **Formaat**: bij het teruglezen controleert de gsm de kopie met het Zod-schema van de snapshot (`safeParse`). Een kopie in het
+  formaat van een vorige release geldt als onleesbaar: ze wordt gewist en bij de volgende bijwerking opnieuw opgehaald.
 - **Eigenaar**: elke opening vergelijkt `meta.owner` met het account van de snapshot. Verschillen ze (zou niet mogen gebeuren:
   aanmelden kan enkel na uitloggen), dan wordt alles gewist **zonder** iets te tonen (de gegevens van A worden nooit aan B
   getoond, US-43 AC-7).
