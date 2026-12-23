@@ -17,3 +17,8 @@ export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export function isSessionTooOld(signedInAt: Date, now: Date): boolean {
   return !(now.getTime() - signedInAt.getTime() <= SESSION_MAX_AGE_MS);
 }
+
+/** The last moment a session that started at `signedInAt` is still allowed (see `isSessionTooOld`). */
+export function sessionExpiresAt(signedInAt: Date): Date {
+  return new Date(signedInAt.getTime() + SESSION_MAX_AGE_MS);
+}

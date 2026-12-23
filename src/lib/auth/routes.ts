@@ -93,6 +93,13 @@ export const SET_PASSWORD_RESET_PATH = `${SET_PASSWORD_PATH}?mode=${SET_PASSWORD
 export const OFFLINE_PATH = "/offline";
 
 /**
+ * The saved copy for working without a connection (design offline 6.4). The proxy lets it through
+ * without a session because the route checks the caller itself and answers 401 as JSON: a redirect
+ * to the login page would look like a successful answer to the phone.
+ */
+export const OFFLINE_SNAPSHOT_PATH = "/api/offline/v1/snapshot";
+
+/**
  * Pages that work without a session. `/auth/clear-session` must be reachable without one:
  * it is where stale session cookies are removed. `/auth/confirm` is where the link in the
  * invitation mail arrives (the visitor has no session yet) and `/set-password` shows the
@@ -105,6 +112,7 @@ const PUBLIC_PATHS = [
   CLEAR_SESSION_PATH,
   CONFIRM_PATH,
   OFFLINE_PATH,
+  OFFLINE_SNAPSHOT_PATH,
   SET_PASSWORD_PATH,
 ];
 

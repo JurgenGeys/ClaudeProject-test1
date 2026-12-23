@@ -101,6 +101,30 @@ export class AuthError extends Error {
   }
 }
 
+/** The Auth session of the request: its `session_id` and the moment of signing in. */
+export type CurrentSession = { id: string; startedAt: Date };
+
+/** `null` when the id or the start of the session cannot be read; never read that as "fine". */
+async function readSession(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+): Promise<CurrentSession | null> {
+  const { data, error } = await supabase.auth.getClaims();
+  const id = data?.claims.session_id;
+  if (error || typeof id !== "string" || id.length === 0) {
+    return null;
+  }
+  const startedAt = await readSessionStartedAt(getDb(), id);
+  return startedAt ? { id, startedAt } : null;
+}
+
+/**
+ * The session of a caller that `requireRole` has let through. It only says which session this is,
+ * not that it is allowed: call `requireRole` first.
+ */
+export async function getCurrentSession(): Promise<CurrentSession | null> {
+  return readSession(await createSupabaseServerClient());
+}
+
 /**
  * Looks up the current user. The identity comes from `supabase.auth.getUser()`, which
  * asks the Auth server to verify the session; the cookie alone is never trusted. The
@@ -138,16 +162,12 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
   // When the id or the start of the session cannot be read, the answer is `unavailable` (never
   // "fine"): nothing is signed out and nobody is sent round in circles, but nothing is allowed
   // either.
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  const sessionId = claimsData?.claims.session_id;
-  if (claimsError || typeof sessionId !== "string" || sessionId.length === 0) {
+  const session = await readSession(supabase);
+  if (!session) {
     return { status: "unavailable" };
   }
-  const signedInAt = await readSessionStartedAt(getDb(), sessionId);
-  if (!signedInAt) {
-    return { status: "unavailable" };
-  }
-  if (isSessionTooOld(signedInAt, new Date())) {
+  const { id: sessionId, startedAt } = session;
+  if (isSessionTooOld(startedAt, new Date())) {
     return { status: "session-expired", userId: profile.id };
   }
 
