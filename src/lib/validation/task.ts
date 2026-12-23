@@ -41,16 +41,14 @@ export const taskSchema = z.object({
   scheduledDate: isoDate(TASK_MESSAGES.dateRequired),
   startTime: quarterTime(TASK_MESSAGES.startTimeRequired),
   /**
-   * Optional, per quarter of an hour. The maximum is `MAX_ESTIMATED_MINUTES`, a technical
-   * safety limit until Jurgen decides (see `src/lib/tasks/limits.ts`).
+   * Required, per quarter of an hour (US-01 AC-6): the form starts on 0u45, the server does not
+   * fill in a missing value. The maximum is `MAX_ESTIMATED_MINUTES` (decision K8).
    */
-  estimatedMinutes: optionalField(
-    quarterMinutes(MAX_ESTIMATED_MINUTES, {
-      required: TASK_MESSAGES.estimatedMinutesInvalid,
-      notQuarter: TASK_MESSAGES.estimatedMinutesInvalid,
-      tooMany: TASK_MESSAGES.estimatedMinutesTooLong,
-    }),
-  ),
+  estimatedMinutes: quarterMinutes(MAX_ESTIMATED_MINUTES, {
+    required: TASK_MESSAGES.estimatedMinutesInvalid,
+    notQuarter: TASK_MESSAGES.estimatedMinutesInvalid,
+    tooMany: TASK_MESSAGES.estimatedMinutesTooLong,
+  }),
   /** `null`, missing or `""` is "Nog niet toewijzen". */
   assigneeId: optionalField(z.uuid({ error: TASK_MESSAGES.assigneeInvalid })),
 });

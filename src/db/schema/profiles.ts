@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, pgEnum, pgTable, text, time, timestamp, uuid } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 
 // The `.ts` extension is required: scripts/seed-backoffice.mts runs with plain Node, which does not
@@ -8,6 +8,7 @@ import { userRoles } from "../../lib/auth/roles.ts";
 
 // Re-exported so existing imports from the schema keep working; the list lives in `roles.ts`.
 export { userRoles, type UserRole } from "../../lib/auth/roles.ts";
+import { isQuarterHour } from "./checks.ts";
 
 export const userRoleEnum = pgEnum("user_role", userRoles);
 
@@ -42,6 +43,9 @@ export const profiles = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     // Set when the user is deactivated, cleared again on reactivation.
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
+    // Earliest moment a technician leaves the depot (US-27). `null`: not set. The bounds
+    // (05:00 to 12:00) are only in Zod, so they can change without a migration.
+    defaultStartTime: time("default_start_time"),
   },
   (table) => [
     // `is_active` and `deactivated_at` can never contradict each other.
@@ -49,6 +53,11 @@ export const profiles = pgTable(
       "profiles_active_matches_deactivated_at",
       sql`${table.isActive} = (${table.deactivatedAt} is null)`,
     ),
+    check(
+      "profiles_default_start_time_technician_only",
+      sql`${table.role} = 'technician' or ${table.defaultStartTime} is null`,
+    ),
+    check("profiles_default_start_time_quarter", isQuarterHour(table.defaultStartTime)),
   ],
   // Row Level Security without policies: the public Supabase API can do nothing with this table.
 ).enableRLS();

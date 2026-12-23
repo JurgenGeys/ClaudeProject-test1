@@ -11,7 +11,7 @@ export type TaskFieldValues = {
   scheduledDate: string;
   /** `14:00` from the form, `14:00:00` from the database: only hours and minutes count. */
   startTime: string;
-  estimatedMinutes: number | null;
+  estimatedMinutes: number;
   assigneeId: string | null;
 };
 

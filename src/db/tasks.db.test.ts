@@ -223,7 +223,7 @@ describe("tables", () => {
       instructions: ["text", "NO"],
       scheduled_date: ["date", "NO"],
       start_time: ["time without time zone", "NO"],
-      estimated_minutes: ["integer", "YES"],
+      estimated_minutes: ["integer", "NO"],
       assignee_id: ["uuid", "YES"],
       status: ["USER-DEFINED", "NO"],
       picked_up_at: ["timestamp with time zone", "YES"],
@@ -440,7 +440,7 @@ describe("tasks: defaults and required fields", () => {
         {
           status: string;
           assignee_id: string | null;
-          estimated_minutes: number | null;
+          estimated_minutes: number;
           created_at: Date;
           updated_at: Date;
           scheduled_date: string;
@@ -453,7 +453,7 @@ describe("tasks: defaults and required fields", () => {
       `;
       expect(row.status).toBe("open");
       expect(row.assignee_id).toBeNull();
-      expect(row.estimated_minutes).toBeNull();
+      expect(row.estimated_minutes).toBe(45);
       expect(row.created_at).toBeInstanceOf(Date);
       expect(row.updated_at).toBeInstanceOf(Date);
       expect(row.scheduled_date).toBe("2026-11-25");
@@ -779,10 +779,14 @@ describe("tasks: check constraints per status", () => {
 });
 
 describe("tasks: estimated duration", () => {
-  it("is optional and must be more than 0 and a multiple of 15 minutes", async () => {
+  it("US-01 AC-6: is required and must be more than 0 and a multiple of 15 minutes", async () => {
     await inRolledBackTransaction(async (tx) => {
       const w = await createWorld(tx);
-      await insertTask(tx, w, { estimated_minutes: null });
+      await expectSqlError(
+        tx,
+        () => insertTask(tx, w, { estimated_minutes: null }),
+        "23502", // not null violation
+      );
       await insertTask(tx, w, { estimated_minutes: 15 });
       await insertTask(tx, w, { estimated_minutes: 90 });
       for (const minutes of [0, -15, 10, 100]) {

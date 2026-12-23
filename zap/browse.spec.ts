@@ -43,6 +43,13 @@ async function signInAs(page: Page, user: TestUser, landing: string): Promise<vo
 test("public pages", async ({ page }) => {
   await visit(page, "/login");
   await visit(page, "/forgot-password");
+  // The offline shell and the files a browser loads for the app on the home screen (ADR-0013), so
+  // that ZAP sees them. They are fetched from a page: the manifest would start a download.
+  await visit(page, "/offline");
+  for (const path of ["/sw.js", "/manifest.webmanifest", "/apple-icon/192"]) {
+    const status = await page.evaluate(async (file) => (await fetch(file)).status, path);
+    expect(status, `status of ${path}`).toBe(200);
+  }
   // A visitor who is not signed in is sent to the login page for every unknown address (the
   // proxy does that before the router looks for the page). So no 404 here, and that is right:
   // an anonymous visitor learns nothing about which addresses exist.
@@ -55,6 +62,7 @@ test("backoffice pages", async ({ page }) => {
     "/tasks",
     "/tasks/new",
     "/tasks/export",
+    "/tasks/calendar/settings",
     "/customers",
     "/customers/new",
     "/technicians",

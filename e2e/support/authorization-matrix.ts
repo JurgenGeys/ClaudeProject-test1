@@ -41,6 +41,8 @@ export const MESSAGES = {
   /** What `unblockLogin` answers for a form without a valid profile id (BT-22). */
   userNotActive: "Deze gebruiker is niet (meer) actief. Laad de pagina opnieuw.",
   customerNotFound: "Deze klant bestaat niet (meer).",
+  /** What `saveTechnicianStartTimes` answers for a form without any technician. */
+  settingsChanged: "Deze instellingen zijn intussen gewijzigd. Bekijk ze opnieuw.",
   mismatch: "Dit e-mailadres en wachtwoord passen niet bij elkaar. Probeer opnieuw.",
 } as const;
 export const AUTH_REFUSALS = [MESSAGES.forbidden, MESSAGES.signedOut, MESSAGES.disabled] as const;
@@ -78,6 +80,11 @@ const redirect = (to: string, heading?: Heading): RouteOutcome => ({
   heading,
 });
 const handlerRedirect = (to: string): RouteOutcome => ({ type: "handler-redirect", to });
+const snapshotRefusal = (status: number, error: string): RouteOutcome => ({
+  type: "http",
+  status,
+  text: JSON.stringify({ error }),
+});
 
 const LOGIN = "/login";
 const LOGIN_DISABLED = "/login?reason=disabled";
@@ -97,6 +104,13 @@ function recoveryRedirects(): Pick<RouteEntry["outcomes"], "reset-pending" | "re
     "reset-pending": redirect(SET_PASSWORD_RESET, RESET_HEADING),
     "reset-expired": redirect(RESET_ENDED, RESET_ENDED_HEADING),
   };
+}
+
+/** A page that does not look at the session at all. */
+function samePageForEverybody(heading: Heading): RouteEntry["outcomes"] {
+  return Object.fromEntries(
+    STATES.map((state) => [state, page(heading)]),
+  ) as RouteEntry["outcomes"];
 }
 
 /** A page of one role: the other role is told it is not meant for them, everybody else is sent away. */
@@ -161,6 +175,14 @@ export const ROUTES: RouteEntry[] = [
     outcomes: signedInGoesHome(page(LOGIN_HEADING), redirect(SET_PASSWORD_INVITE, INVITED_HEADING)),
   },
   {
+    // The offline shell (ADR-0013): the server gives everybody the same static page without data.
+    // What it shows comes from the store on the device itself (see `offline-screens.spec.ts`).
+    pattern: "/offline",
+    kind: "page",
+    access: "public",
+    outcomes: samePageForEverybody({ text: "Mijn taken" }),
+  },
+  {
     pattern: "/forgot-password",
     kind: "page",
     access: "public",
@@ -219,6 +241,12 @@ export const ROUTES: RouteEntry[] = [
     kind: "page",
     access: "backoffice",
     outcomes: roleBound("backoffice", { pattern: /bewerken$/ }),
+  },
+  {
+    pattern: "/tasks/calendar/settings",
+    kind: "page",
+    access: "backoffice",
+    outcomes: roleBound("backoffice", { text: "Depot en startuur" }),
   },
   {
     pattern: "/tasks/export",
@@ -322,6 +350,21 @@ export const ROUTES: RouteEntry[] = [
       ...stateHandler(BACK_TO_START),
       // The only state it acts on: it ends the session and shows why.
       "reset-expired": handlerRedirect(RESET_ENDED),
+    },
+  },
+  {
+    // The saved copy of the phone (design offline 6.4): it answers everybody itself, as JSON.
+    pattern: "/api/offline/v1/snapshot",
+    kind: "handler",
+    access: "technician",
+    outcomes: {
+      anonymous: snapshotRefusal(401, "signed_out"),
+      technician: { type: "http", status: 200 },
+      backoffice: snapshotRefusal(403, "forbidden"),
+      disabled: snapshotRefusal(403, "account_inactive"),
+      invited: snapshotRefusal(401, "signed_out"),
+      "reset-pending": snapshotRefusal(401, "signed_out"),
+      "reset-expired": snapshotRefusal(401, "signed_out"),
     },
   },
   {
@@ -455,6 +498,7 @@ function everyone(
 const TASKS = "app/(backoffice)/tasks";
 const CUSTOMERS = "app/(backoffice)/customers";
 const TECHNICIANS = "app/(backoffice)/technicians";
+const SETTINGS = "app/(backoffice)/tasks/calendar/settings";
 
 // What the empty forged form of a caller who got through is answered with.
 const STREET_REQUIRED = "Vul de straat en het huisnummer in.";
@@ -493,6 +537,18 @@ export const ACTIONS: ActionEntry[] = [
     "state-form",
     "/tasks/1",
     MESSAGES.taskChanged,
+  ),
+  backofficeAction(
+    `${SETTINGS}/actions.ts#saveDepot`,
+    "state-form",
+    "/tasks/calendar/settings",
+    STREET_REQUIRED,
+  ),
+  backofficeAction(
+    `${SETTINGS}/actions.ts#saveTechnicianStartTimes`,
+    "state-form",
+    "/tasks/calendar/settings",
+    MESSAGES.settingsChanged,
   ),
   // The search text is the token of the test, so the customers of the test come back.
   backofficeAction(

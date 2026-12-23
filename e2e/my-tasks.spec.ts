@@ -173,7 +173,7 @@ test.describe("Mijn taken (T1), tab Te doen", () => {
     await test.step("Te laat holds the late task with its day, number, kind of work and first line", async () => {
       const section = page.getByRole("region", { name: "Te laat" });
       await expect(section.getByRole("link")).toHaveCount(1);
-      await expect(section).toContainText(`${shortDate(past)} 15:00 · #${late}`);
+      await expect(section).toContainText(`${shortDate(past)} 15:00 · ca. 0u45 · #${late}`);
       await expect(section).toContainText(`${token} Eigen`);
       await expect(section).toContainText("Gent");
       await expect(section).toContainText("Nazicht · Nazicht afstandsbediening");
@@ -185,8 +185,8 @@ test.describe("Mijn taken (T1), tab Te doen", () => {
       const section = page.getByRole("region", { name: `Vandaag · ${shortDate(today)}` });
       const links = section.getByRole("link");
       await expect(links).toHaveCount(2);
-      await expect(links.nth(0)).toContainText(`09:00 · #${todayEarly}`);
-      await expect(links.nth(1)).toContainText(`13:30 · #${todayLate}`);
+      await expect(links.nth(0)).toContainText(`09:00 · ca. 0u45 · #${todayEarly}`);
+      await expect(links.nth(1)).toContainText(`13:30 · ca. 0u45 · #${todayLate}`);
       await expect(links.nth(1)).toContainText("Herstelling");
     });
 
@@ -436,8 +436,10 @@ test.describe("Taak (T2)", () => {
       },
     ]);
     await signInAs(page, kevin, `/my-tasks/${number}`);
-    await expect(page.getByRole("status")).toContainText("Opgepikt om 07:48");
-    await expect(page.getByRole("status")).toContainText("Meld af als je klaar bent.");
+    // The page also has the (empty) live region of the connection bar.
+    const notice = page.getByRole("status").filter({ hasText: "Opgepikt om" });
+    await expect(notice).toContainText("Opgepikt om 07:48");
+    await expect(notice).toContainText("Meld af als je klaar bent.");
     await expect(page.getByRole("button", { name: "Oppikken" })).toHaveCount(0);
     // Afmelden is a big link to T3, with its hint.
     await expect(

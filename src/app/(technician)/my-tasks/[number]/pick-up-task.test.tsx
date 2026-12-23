@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { pickUpTask, refresh } = vi.hoisted(() => ({ pickUpTask: vi.fn(), refresh: vi.fn() }));
 vi.mock("../actions", () => ({ pickUpTask }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const { requestSync } = vi.hoisted(() => ({ requestSync: vi.fn() }));
+vi.mock("@/lib/offline/sync/request-sync", () => ({ requestSync }));
 
 import {
   CANCELLED_HEADING_ID,
@@ -109,6 +111,25 @@ describe("the confirmation of Oppikken", () => {
     document.body.append(notice);
     await waitFor(() => expect(notice).toHaveFocus());
     notice.remove();
+  });
+
+  it.each([
+    ["success", { ok: true }],
+    ["a task that is not his any more", { ok: false, kind: "not-assigned", message: "" }],
+    ["a cancelled task", { ok: false, kind: "cancelled", message: "" }],
+  ])("asks for a new copy for the phone after %s", async (_case, result) => {
+    pickUpTask.mockResolvedValue(result);
+    screenWith();
+    await confirm();
+    await waitFor(() => expect(requestSync).toHaveBeenCalledOnce());
+  });
+
+  it("asks for no new copy after a technical problem", async () => {
+    pickUpTask.mockResolvedValue({ ok: false, kind: "error", message: "Niet gelukt." });
+    screenWith();
+    await confirm();
+    expect(screen.getByRole("dialog")).toHaveTextContent("Niet gelukt.");
+    expect(requestSync).not.toHaveBeenCalled();
   });
 
   it("disables both buttons while the answer is on its way", async () => {

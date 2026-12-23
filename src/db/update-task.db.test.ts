@@ -94,7 +94,7 @@ function createData(customerId: string, assigneeId: string | null): CreateTaskDa
     instructions: "Jaarlijks onderhoud",
     scheduledDate: "2030-03-15",
     startTime: "14:15",
-    estimatedMinutes: null,
+    estimatedMinutes: 45,
     assigneeId,
   };
 }

@@ -552,3 +552,13 @@ test.describe("backoffice (B1 to B7)", () => {
     );
   });
 });
+
+test("the offline shell has no violations", async ({ page }) => {
+  await page.goto("/offline");
+  // Without a sign-in nothing is saved on this device; the screens with tasks are scanned in
+  // `offline-screens.spec.ts`.
+  await expect(
+    page.getByRole("heading", { name: "Er staan nog geen taken op deze gsm." }),
+  ).toBeVisible();
+  await scan(page, "offline shell");
+});

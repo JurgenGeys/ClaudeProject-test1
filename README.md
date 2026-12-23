@@ -80,7 +80,7 @@ draait OWASP ZAP als passieve scanner. Dat betekent dat ZAP alle antwoorden insp
 scan vindt dus geen SQL-injectie of XSS, enkel zichtbare problemen zoals ontbrekende headers, cookievlaggen en
 informatielekken. Een echte browser (Playwright, `zap/browse.spec.ts`) meldt de testgebruikers aan en opent de
 hoofdpagina's: publiek (`/login`, `/forgot-password`, een onbekend adres met doorverwijzing naar de login), als
-backoffice-gebruiker (`/tasks`, `/tasks/new`, `/tasks/export`, `/customers`, `/customers/new`, `/technicians`, een onbekend
+backoffice-gebruiker (`/tasks`, `/tasks/new`, `/tasks/export`, `/tasks/calendar/settings`, `/customers`, `/customers/new`, `/technicians`, een onbekend
 adres en een onbestaande taak) en als technieker (`/my-tasks`). Al dat verkeer loopt via ZAP. De test faalt als een
 pagina niet antwoordt zoals verwacht (status, geen doorverwijzing naar de login), en een tweede controle faalt als ZAP een
 adres dat de browser opende nooit zag. Het is dus bewezen dat de pagina's achter de login gescand zijn. Pagina's die een
@@ -138,6 +138,19 @@ Na het mergen van de pull request die dit invoert:
 2. GitHub, **Settings**, **Rules**, **Rulesets**, **main beschermen**, **Edit**.
 3. **Require status checks to pass**, **Add checks**, kies "OWASP ZAP passive scan" (bron: GitHub Actions), **Save**.
 4. Open pull requests hebben een nieuwe run nodig (push of "Re-run") voordat de controle voor hen bestaat.
+
+**Offline (service worker, ADR-0013).** `public/sw.js` bewaart enkel de statische schil `/offline`, de bestanden onder
+`/_next/static/`, het manifest en de iconen; nooit pagina's of gegevens van een aangemelde gebruiker. Enkel techniekers
+krijgen hem, niet in Safari op een iPhone en niet met `pnpm dev`: probeer offline dus met `pnpm build && pnpm start`.
+`sw.js` krijgt zijn eigen CSP en `Cache-Control: no-cache` uit `next.config.ts`. `pnpm typecheck` controleert het apart
+met `tsconfig.sw.json`. Naam en icoon op het beginscherm zijn tijdelijk (tot de huisstijl, #227) en komen uit
+`NEXT_PUBLIC_COMPANY_NAME`. De schil `/offline` toont T1 en T2 (enkel lezen)
+uit de versleutelde kopie op de gsm. Uitloggen wist die kopie nog niet (BT-O06): zet dit niet bij een klant in productie vóór
+BT-O06.
+Op zo'n toestel werkt de app de versleutelde kopie van de eigen taken in IndexedDB bij: bij het openen van een pagina,
+bij terugkeer, als de verbinding terug is, na een oppikking en elke 5 minuten; de vervaldatum wordt elke minuut nagekeken.
+Nog niet (BT-O06): uitloggen wist die kopie niet. Ze verdwijnt bij de vervaldatum of een weigering van de server zolang de
+app open is, of als een andere technieker op hetzelfde toestel de app opent. Zet dit dus niet in productie vóór BT-O06.
 
 **Beveiligingsheaders.** Antwoorden van de toepassing krijgen (audit M3, issue #109): `Content-Security-Policy`,
 `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
@@ -398,6 +411,8 @@ Een leesscherm voor backoffice komt later, na analyse en ontwerp.
 | `task_created`, `task_updated`, `task_cancelled`, `task_reset`, `task_completed`, `hours_corrected` | wijzigingen aan taken (bij `task_updated` enkel de namen van de gewijzigde velden)                                                                                   | `success`                     |
 | `task_invoiced`, `task_invoice_undone`                                                              | gefactureerd, of die markering weggehaald (één rij per taak)                                                                                                         | `success`                     |
 | `customer_created`, `customer_updated`                                                              | klant aangemaakt of gewijzigd (enkel veldnamen, geen waarden)                                                                                                        | `success`                     |
+| `depot_updated`                                                                                     | het adres van het depot bewaard (enkel veldnamen, geen adres)                                                                                                        | `success`                     |
+| `technician_start_time_updated`                                                                     | het startuur van een technieker gewijzigd (`scope`: `default` of `day`; geen uren)                                                                                   | `success`                     |
 | `tasks_exported`                                                                                    | CSV-export (periode, soort en aantal rijen)                                                                                                                          | `success`, `failed`           |
 | `access_denied`                                                                                     | een aangemelde gebruiker met de verkeerde rol probeerde een actie of route                                                                                           | `refused`                     |
 

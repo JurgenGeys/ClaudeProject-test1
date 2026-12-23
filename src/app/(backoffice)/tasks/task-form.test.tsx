@@ -80,7 +80,7 @@ describe("TaskForm: layout", () => {
       "Instructies *",
       "Datum *",
       "Startuur *",
-      "Geschatte duur",
+      "Geschatte duur *",
       "Technieker",
     ]) {
       expect(field(label.replace(" *", ""))).toBeInTheDocument();
@@ -114,15 +114,25 @@ describe("TaskForm: layout", () => {
     ).toEqual(["Nog niet toewijzen", "Kevin Wouters", "Jens Maes"]);
   });
 
-  it("offers durations per quarter of an hour up to 8u00, and 'Niet ingevuld'", () => {
+  it("US-01 AC-6: starts on 0u45 and offers quarters up to 8u00, without an empty choice", () => {
     render(<TaskForm technicians={technicians} />);
+    expect(field("Geschatte duur")).toHaveValue("45");
     const options = within(field("Geschatte duur")).getAllByRole("option");
-    expect(options).toHaveLength(1 + 32);
-    expect(options[0]).toHaveTextContent("Niet ingevuld");
-    expect(options[1]).toHaveTextContent("0u15");
-    expect(options[6]).toHaveTextContent("1u30");
+    expect(options).toHaveLength(32);
+    expect(options[0]).toHaveTextContent("0u15");
+    expect(options[5]).toHaveTextContent("1u30");
     expect(options.at(-1)).toHaveTextContent("8u00");
     expect((options.at(-1) as HTMLOptionElement).value).toBe("480");
+  });
+
+  it("explains the duration and the start time", () => {
+    render(<TaskForm technicians={technicians} />);
+    expect(field("Geschatte duur")).toHaveAccessibleDescription(
+      "Standaard 0u45. Hoe lang de technieker ongeveer bij de klant is, zonder de rit.",
+    );
+    expect(field("Startuur")).toHaveAccessibleDescription(
+      "Het uur waarop de technieker bij de klant aankomt.",
+    );
   });
 
   it("asks for a start time per quarter of an hour", () => {
@@ -142,6 +152,7 @@ describe("TaskForm: required fields", () => {
       "Instructies",
       "Datum",
       "Startuur",
+      "Geschatte duur",
     ]) {
       expect(field(label)).toHaveAttribute("aria-required", "true");
     }
@@ -149,7 +160,7 @@ describe("TaskForm: required fields", () => {
       "aria-required",
       "true",
     );
-    for (const label of ["Geschatte duur", "Technieker"]) {
+    for (const label of ["Technieker"]) {
       expect(field(label)).not.toHaveAttribute("aria-required");
     }
   });
@@ -193,12 +204,12 @@ describe("TaskForm: sending", () => {
     });
   });
 
-  it("sends 'Nog niet toewijzen' and no duration as empty values", async () => {
+  it("US-01 AC-6: sends the default duration, and 'Nog niet toewijzen' as an empty value", async () => {
     render(<TaskForm technicians={technicians} />);
     await submit();
     expect(Object.fromEntries(submittedData())).toMatchObject({
       assigneeId: "",
-      estimatedMinutes: "",
+      estimatedMinutes: "45",
     });
     expect(submittedData().has("workType")).toBe(false);
   });

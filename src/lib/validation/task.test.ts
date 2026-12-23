@@ -14,13 +14,13 @@ const valid = {
   instructions: "Jaarlijks onderhoud\nFilter vervangen",
   scheduledDate: "2026-11-25",
   startTime: "14:00",
+  estimatedMinutes: 45,
 };
 
 describe("taskSchema", () => {
-  it("accepts the required fields; duration and technician default to null", () => {
+  it("accepts the required fields; technician defaults to null", () => {
     expect(taskSchema.parse(valid)).toEqual({
       ...valid,
-      estimatedMinutes: null,
       assigneeId: null,
     });
   });
@@ -50,6 +50,7 @@ describe("taskSchema", () => {
         instructions: "",
         scheduledDate: "",
         startTime: "",
+        estimatedMinutes: "45",
       }),
     ).toEqual({
       customerId: ["Kies een klant of maak een nieuwe klant aan."],
@@ -94,9 +95,11 @@ describe("taskSchema", () => {
   });
 
   describe("estimated duration", () => {
-    it("is optional: missing, null and an empty field are all null", () => {
+    it("US-01 AC-6: cannot be left empty: missing, null and an empty field are refused", () => {
       for (const estimatedMinutes of [undefined, null, ""]) {
-        expect(taskSchema.parse({ ...valid, estimatedMinutes }).estimatedMinutes).toBeNull();
+        expect(fieldErrors(taskSchema, { ...valid, estimatedMinutes })).toEqual({
+          estimatedMinutes: ["Kies hoe lang de taak ongeveer duurt, per kwartier."],
+        });
       }
     });
 

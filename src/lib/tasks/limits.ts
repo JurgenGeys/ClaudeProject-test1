@@ -29,6 +29,9 @@ export const MAX_WORKED_MINUTES = 16 * 60;
  */
 export const MAX_ESTIMATED_MINUTES = 8 * 60;
 
+/** Estimated duration of a task when nobody changes it (B2, US-01 AC-6): 0u45. */
+export const DEFAULT_ESTIMATED_MINUTES = 45;
+
 /**
  * Maximum of the hours the back office enters in "Uren corrigeren" (B3): 16u00, the same as
  * the technician's limit. Decided by Jurgen on 25/11/2026 (K8).
@@ -40,6 +43,13 @@ export const MAX_CORRECTED_MINUTES = 16 * 60;
  * cancellation reason. Decided by Jurgen on 25/11/2026 (K8).
  */
 export const CORRECTION_REASON_MAX_LENGTH = 500;
+
+/**
+ * Earliest and latest start time of a technician at the depot (US-27), as `HH:MM`.
+ * Assumption AO-K5 of the calendar design.
+ */
+export const EARLIEST_DEPOT_START = "05:00";
+export const LATEST_DEPOT_START = "12:00";
 
 // ---- 2. Technical safety limits ------------------------------------------------------------
 

@@ -187,6 +187,26 @@ async function expireSession(page: Page, user: TestUser): Promise<void> {
 // Pages and route handlers
 // ---------------------------------------------------------------------------------------------
 
+/** The saved copy of the technician: his own picked up task, nothing of a colleague. */
+function expectOwnSnapshot(
+  snapshot: { tasks: { number: number }[] },
+  text: string,
+  secrets: string[],
+  world: World,
+  where: string,
+): void {
+  const numbers = snapshot.tasks.map((task) => task.number);
+  expect(numbers, where).toContain(world.tasks.pickedUp);
+  expect(numbers, where).not.toContain(world.tasks.foreignAssigned);
+  expect(numbers, where).not.toContain(world.tasks.foreignPickedUp);
+  // The token of this test is part of the name of the own customer, so it is expected here.
+  expectNoLeak(
+    text,
+    secrets.filter((secret) => secret !== world.token),
+    where,
+  );
+}
+
 async function checkRoute(visitor: Visitor, route: RouteEntry, state: State, world: World) {
   const { page } = visitor;
   const outcome = route.outcomes[state];
@@ -207,6 +227,8 @@ async function checkRoute(visitor: Visitor, route: RouteEntry, state: State, wor
       if (outcome.text !== undefined) {
         expect(text, where).toBe(outcome.text);
         expectNoLeak(text, secrets, where);
+      } else if (route.pattern === "/api/offline/v1/snapshot") {
+        expectOwnSnapshot(JSON.parse(text), text, secrets, world, where);
       } else {
         // The export of the office itself: a file with this test's own customer in it.
         expect(response.headers()["content-type"], where).toContain("text/csv");
@@ -254,8 +276,12 @@ test.describe("pages and route handlers", () => {
     );
     // Routes the framework adds itself: the 404 page, the global error page and the icon.
     const own = new Set(["/_global-error/page", "/_not-found/page", "/favicon.ico/route"]);
+    // Metadata files of the app (ADR-0013): no session, no data, the same for everybody, so they are
+    // not in the matrix. Named one by one, and they must be in the build: anything else still fails.
+    const metadata = ["/apple-icon/[__metadata_id__]/route", "/manifest.webmanifest/route"];
+    expect(appPaths).toEqual(expect.arrayContaining(metadata));
     const built = appPaths
-      .filter((path) => !own.has(path))
+      .filter((path) => !own.has(path) && !metadata.includes(path))
       .map((path) => {
         const segments = path.split("/").filter((s) => s && !/^\(.*\)$/.test(s));
         return `/${segments.slice(0, -1).join("/")}`;

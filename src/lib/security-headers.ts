@@ -67,6 +67,18 @@ export type ContentSecurityPolicyOptions = {
 };
 
 /**
+ * Headers of `/sw.js` (ADR-0013). A service worker runs under the CSP of its own response, and it
+ * needs less than a page. `no-cache`: a new version, or one that removes itself, arrives at once.
+ */
+export const serviceWorkerHeaders: Header[] = [
+  {
+    key: "Content-Security-Policy",
+    value: "default-src 'self'; script-src 'self'; connect-src 'self'",
+  },
+  { key: "Cache-Control", value: "no-cache" },
+];
+
+/**
  * The Content-Security-Policy of a response. As strict as this application allows:
  * - Scripts: only files of the app itself, plus inline scripts (`'unsafe-inline'`). Next.js starts
  *   React with inline scripts. The nonce approach of the Next.js documentation does not work here:
@@ -86,6 +98,9 @@ export type ContentSecurityPolicyOptions = {
  * - `connect-src 'self'`: the browser only talks to the app itself. It never talks to Supabase:
  *   all data and sign-in go through Server Actions (`src/lib/supabase/browser.ts` is not imported
  *   anywhere). When a Client Component starts to call Supabase, add its origin here.
+ * - `worker-src` and `manifest-src`: the app itself (the service worker and the web app manifest).
+ *   Said explicitly so that a later change of `default-src` or `script-src` does not silently
+ *   change what may run as a service worker (ADR-0013).
  * - No plugins, no frames of others, no `<base>`, forms only to the app itself.
  */
 export function contentSecurityPolicy(options: ContentSecurityPolicyOptions): string {
@@ -97,6 +112,8 @@ export function contentSecurityPolicy(options: ContentSecurityPolicyOptions): st
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

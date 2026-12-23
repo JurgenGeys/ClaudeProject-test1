@@ -186,11 +186,16 @@ Alles wat enkel Jurgen kan doen (een beslissing, een instelling in een dashboard
 een vraag aan de klant of een jurist), staat op één plaats, gescheiden van het werk van de agents.
 
 - Zo'n issue krijgt het label `actie: Jurgen`. Werk dat een agent kan doen, krijgt dat label nooit.
-- Het vastgepinde issue "📋 Mijn acties (Jurgen)" is de lijst, in volgorde van belang: per regel wat, waar en
-  waarom, met een verwijzing naar het issue. Wie een actie toevoegt of afrondt, werkt die lijst in dezelfde stap bij.
+- Het vastgepinde issue "📋 Mijn acties (Jurgen)" is de lijst, **strikt op prioriteit**: één doorlopend genummerd lijstje,
+  het dringendste bovenaan. Bovenaan staat een blok "▶ NU DOEN" met enkel wat nu moet (mergen in volgorde, een handeling
+  direct na een merge). Elk punt begint met de handeling in het vet en het issue (bv. "**Merge #278**"), op één korte regel,
+  met hoogstens een korte reden of advies erachter. Geen lange tekst tussen de punten, zodat Jurgen in één oogopslag ziet
+  wat hij nu moet doen. Wie een actie toevoegt of afrondt, werkt die lijst in dezelfde stap bij en zet ze op de juiste plaats.
+- Ook in de chat staat wat Jurgen moet doen apart en genummerd in volgorde, en nooit verstopt in een lopende tekst.
 - Is een actie klaar (Jurgen meldt het of vinkt af), dan wordt het onderliggende issue bijgewerkt of gesloten
   en verdwijnt de regel uit de lijst.
-- In de chat eindigt een bericht met een blok **Jouw acties** alleen als die lijst veranderde, met de link.
+- In de chat eindigt een bericht met een blok **Jouw acties** (met de link) als die lijst veranderde. Moet Jurgen nu iets
+  doen, dan staat dat altijd apart en genummerd in het bericht, ook als de lijst niet veranderde.
 - Alles wat Claude of een agent op GitHub schrijft, gebeurt via het account van Jurgen. Daarom begint elk
   commentaar en elke issuebeschrijving van een agent met `🤖 Claude:` en eindigt met de vaste voetregel
   "🤖 Generated with Claude Code". Een beslissing van Jurgen wordt genoteerd als

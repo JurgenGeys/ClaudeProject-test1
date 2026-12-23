@@ -10,7 +10,9 @@ import { findCustomers } from "@/lib/customers/search";
 import { queryExportRows } from "@/lib/export/query";
 import { queryTaskDetail } from "@/lib/tasks/detail";
 import { queryMyTasks } from "@/lib/tasks/my-tasks";
+import { querySnapshotTasks } from "@/lib/tasks/offline-snapshot";
 import { queryTaskOverview } from "@/lib/tasks/overview";
+import { brusselsDayKey } from "@/lib/time/format";
 import type { TaskOverviewFilters } from "@/lib/validation/task-overview";
 
 import {
@@ -221,6 +223,13 @@ function otherScenarios(): Scenario[] {
       work: (db) =>
         queryMyTasks(db, subject.technicianId, "todo", new Date()).then((r) => ({
           rows: r.tasks.length,
+        })),
+    },
+    {
+      name: "offline snapshot (busiest technician)",
+      work: (db) =>
+        querySnapshotTasks(db, subject.technicianId, brusselsDayKey(new Date())).then((r) => ({
+          rows: r.length,
         })),
     },
     {

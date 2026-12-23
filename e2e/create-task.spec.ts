@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 import { PROBLEM } from "./support/problem";
@@ -16,6 +17,7 @@ import {
 } from "./support/users";
 
 const NOT_FOR_YOU = "Deze pagina is niet voor jou bedoeld";
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 type Fixtures = {
   /** A technician of this test only, with a name that no other test uses. Removed afterwards. */
@@ -117,7 +119,7 @@ test.describe("creating a task", () => {
     });
 
     await fillTask(page, "Onderhoud");
-    await page.getByLabel("Geschatte duur").selectOption({ label: "1u30" });
+    await page.getByLabel(/^Geschatte duur/).selectOption({ label: "1u30" });
 
     await test.step("saving leads to the task page with the task number", async () => {
       const number = await save(page);
@@ -149,6 +151,43 @@ test.describe("creating a task", () => {
           .filter({ visible: true })
           .first(),
       ).toBeVisible();
+    });
+  });
+
+  test("US-01 AC-6, AC-3: the duration starts on 0u45, cannot be empty, and is saved as chosen or as default", async ({
+    page,
+    token,
+  }) => {
+    await createCustomer(`${token} Bakkerij`, BACKOFFICE.email, {
+      street: "Dorp 4",
+      postalCode: "2381",
+      city: "Weelde",
+    });
+    await signInAsBackoffice(page);
+    await openForm(page);
+    await chooseCustomer(page, token);
+    await fillTask(page, "Nazicht");
+
+    const duration = page.getByLabel(/^Geschatte duur/);
+    await expect(duration).toHaveValue("45");
+    await expect(duration.getByRole("option").first()).toHaveText("0u15");
+    await expect(duration.getByRole("option", { name: "Niet ingevuld" })).toHaveCount(0);
+    await expect(duration).toHaveAccessibleDescription(/^Standaard 0u45\./);
+    const accessibility = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    expect(accessibility.violations).toEqual([]);
+
+    const number = await save(page);
+    expect(await readTaskByNumber(number)).toMatchObject({ estimatedMinutes: 45 });
+    await expect(page.getByText("geschatte duur 0u45")).toBeVisible();
+
+    await test.step("the saved duration can be adjusted", async () => {
+      await page.goto(`/tasks/${number}/edit`);
+      await page.locator('form[data-hydrated="true"]:visible').waitFor();
+      await expect(duration).toHaveValue("45");
+      await duration.selectOption({ label: "1u30" });
+      await page.getByRole("button", { name: "Wijzigingen bewaren" }).click();
+      await expect(page.getByText("geschatte duur 1u30")).toBeVisible();
+      expect(await readTaskByNumber(number)).toMatchObject({ estimatedMinutes: 90 });
     });
   });
 

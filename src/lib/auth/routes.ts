@@ -87,6 +87,19 @@ export const SET_PASSWORD_INVITE_PATH = `${SET_PASSWORD_PATH}?mode=${SET_PASSWOR
 export const SET_PASSWORD_RESET_PATH = `${SET_PASSWORD_PATH}?mode=${SET_PASSWORD_MODE_RESET}`;
 
 /**
+ * The offline shell (ADR-0013). Public: it is static, holds no data, and the service worker has to
+ * be able to show it after signing out.
+ */
+export const OFFLINE_PATH = "/offline";
+
+/**
+ * The saved copy for working without a connection (design offline 6.4). The proxy lets it through
+ * without a session because the route checks the caller itself and answers 401 as JSON: a redirect
+ * to the login page would look like a successful answer to the phone.
+ */
+export const OFFLINE_SNAPSHOT_PATH = "/api/offline/v1/snapshot";
+
+/**
  * Pages that work without a session. `/auth/clear-session` must be reachable without one:
  * it is where stale session cookies are removed. `/auth/confirm` is where the link in the
  * invitation mail arrives (the visitor has no session yet) and `/set-password` shows the
@@ -98,15 +111,22 @@ const PUBLIC_PATHS = [
   FORGOT_PASSWORD_PATH,
   CLEAR_SESSION_PATH,
   CONFIRM_PATH,
+  OFFLINE_PATH,
   SET_PASSWORD_PATH,
 ];
+
+/** API paths that pass the proxy without a session: exactly this path, nothing below it. */
+const PUBLIC_API_PATHS = [OFFLINE_SNAPSHOT_PATH];
 
 export function homePathForRole(role: UserRole): string {
   return HOME_PATHS[role];
 }
 
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return (
+    PUBLIC_API_PATHS.includes(pathname) ||
+    PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+  );
 }
 
 /**

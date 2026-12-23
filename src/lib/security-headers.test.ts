@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import nextConfig from "../../next.config";
+
 import {
   contentSecurityPolicy,
+  serviceWorkerHeaders,
   staticSecurityHeaders,
   STRICT_TRANSPORT_SECURITY,
 } from "./security-headers";
@@ -31,6 +34,11 @@ describe("contentSecurityPolicy", () => {
     expect(policy.get("connect-src")).toEqual(["'self'"]);
   });
 
+  it("says explicitly that a worker and the manifest only come from the app itself", () => {
+    expect(policy.get("worker-src")).toEqual(["'self'"]);
+    expect(policy.get("manifest-src")).toEqual(["'self'"]);
+  });
+
   it("falls back to the app itself for everything that is not listed", () => {
     expect(policy.get("default-src")).toEqual(["'self'"]);
     expect(policy.get("font-src")).toEqual(["'self'"]);
@@ -58,6 +66,31 @@ describe("contentSecurityPolicy", () => {
   it("names no other site anywhere", () => {
     const values = [...policy.values()].flat();
     expect(values.some((value) => /^(https?:|wss?:|\*)/.test(value))).toBe(false);
+  });
+});
+
+describe("serviceWorkerHeaders", () => {
+  const byKey = new Map(serviceWorkerHeaders.map(({ key, value }) => [key, value]));
+
+  it("gives the service worker a stricter policy than a page, without inline or eval", () => {
+    const policy = byKey.get("Content-Security-Policy") ?? "";
+    expect(directives(policy)).toEqual(
+      new Map([
+        ["default-src", ["'self'"]],
+        ["script-src", ["'self'"]],
+        ["connect-src", ["'self'"]],
+      ]),
+    );
+    expect(policy).not.toContain("unsafe");
+  });
+
+  it("makes the browser ask for a new version every time", () => {
+    expect(byKey.get("Cache-Control")).toBe("no-cache");
+  });
+
+  it("is what next.config.ts sends for /sw.js", async () => {
+    const rules = (await nextConfig.headers?.()) ?? [];
+    expect(rules.find(({ source }) => source === "/sw.js")?.headers).toEqual(serviceWorkerHeaders);
   });
 });
 
