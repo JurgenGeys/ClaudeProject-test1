@@ -51,7 +51,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | kalender 3.5 | 22/12/2026 | #259       | Feedback Jurgen 22/12/2026: voorstel op de kalender. B11 opent in een kalenderweergave (zoals B8, enkel lezen) met de labels "verplaatst" en "nieuw ingepland" in tekst en een vaste balk met aanvaarden en verwerpen; de lijst blijft als tweede weergave. Geen voor/na-schakelaar (motivatie in 3.5). Nieuw veld `travel_minutes_before` per item; voorbeeldgegevens van B11 consistent gemaakt (#1078, #1077).                                                                        |
 | kalender 3.5 | 22/12/2026 | #259       | Review van de kalender in B11: een dag met een onbekende plaats blijft zoals nu en onbekende ritten tellen aan geen kant mee (6.3, tests 5 en 6); afronding per rit; `estimated_minutes` per item en `travel_minutes_return` per dag bewaard; velden per uitkomst met check constraint; één set URL-parameters; "nieuw ingepland" overal; `scroll-padding-top` bij de vaste balk; kost P-K2 bijgesteld. Voorbeeld herrekend: 6u35 nu, 5u35 met voorstel (1u00 minder); #1077 duurt 8u00. |
 | kalender 3.5 | 22/12/2026 | #259       | Herreview: reden `address_unchecked` (adres nog niet nagekeken) in datamodel, tabel per uitkomst, check constraint (ook de toegelaten redenen per uitkomst), B10 en B11, met test (7); vaste taken op een dag die blijft staan houden `fixed`; "(do: 2 ritten onbekend)" bij Jens in B11.                                                                                                                                                                                                |
-| kalender 3.6 | 23/12/2026 | #274       | BT-K04 gebouwd: kalender lezen (B8), schakelaar Lijst/Kalender in B1, knop naar B9. Wat nog volgt, staat onderaan 3.2. Tijdelijk tot BT-K05, goedkeuring Jurgen gevraagd: de regel "Open taken (nog niet toegewezen) staan nog niet op de kalender." met "Bekijk de open taken", en "Er zijn geen toegewezen taken op …" als lege melding.                                                                                                                                               |
+| kalender 3.6 | 23/12/2026 | #274       | BT-K04 gebouwd: kalender lezen (B8), schakelaar Lijst/Kalender in B1, knop naar B9. Wat nog volgt, staat onderaan 3.2. Tijdelijk tot BT-K05, goedgekeurd door Jurgen 23/12/2026: de regel "Open taken (nog niet toegewezen) staan nog niet op de kalender." met "Bekijk de open taken", en "Er zijn geen toegewezen taken op …" als lege melding.                                                                                                                                        |
 
 ---
 
@@ -291,7 +291,7 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 
 **Gebouwd in BT-K04** (kalender lezen, zonder reistijd, zoals de variant `?state=stap1` van de mockup):
 
-- **Tijdelijk tot BT-K05, goedkeuring Jurgen gevraagd:** boven de kalender staat "Open taken (nog niet toegewezen)
+- **Tijdelijk tot BT-K05, goedgekeurd door Jurgen 23/12/2026:** boven de kalender staat "Open taken (nog niet toegewezen)
   staan nog niet op de kalender." met de link **Bekijk de open taken** (`/tasks?status=open`). De lege melding is
   "Er zijn geen toegewezen taken op ma 23/11/2026." (week: "… in week 23/11 tot 27/11."), met de link **Maak een
   nieuwe taak aan**.
