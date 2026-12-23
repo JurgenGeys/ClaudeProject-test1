@@ -85,8 +85,9 @@ function dayOf(page: Page, planning: Planning, day: string, isMobile: boolean): 
   return page.getByRole("region", { name: isMobile ? `${fullName} · ${day}` : fullName });
 }
 
+/** A block or a line of the day list: both have the number of the task in their name. */
 const taskLink = (scope: Locator | Page, number: number) =>
-  scope.getByRole("link", { name: new RegExp(`^Taak #${number},`) });
+  scope.getByRole("link", { name: new RegExp(`#${number}\\b`) });
 
 test.describe("Kalender (B8)", () => {
   test("US-06 AC-5: from the list to the calendar of today and back", async ({
@@ -119,9 +120,9 @@ test.describe("Kalender (B8)", () => {
       day.getByText(isMobile ? "07:30 vertrek depot (startuur)" : "startuur depot 07:30"),
     ).toBeVisible();
     const block = taskLink(day, numbers.monday);
-    await expect(block).toHaveAccessibleName(
-      `Taak #${numbers.monday}, ${customer}, Geel, Nazicht, 10:00 tot 10:45, Opgepikt, ligt vast`,
-    );
+    for (const part of ["10:00", "10:45", "Opgepikt", customer, "Geel", "Nazicht", "ligt vast"]) {
+      await expect(block).toHaveAccessibleName(new RegExp(part));
+    }
     await expect(block).toContainText("Opgepikt");
     await expect(taskLink(page, numbers.cancelled)).toHaveCount(0);
     await expectNoViolations(page, "day of one technician");
@@ -172,6 +173,7 @@ test.describe("Kalender (B8)", () => {
       .getByRole("combobox", { name: "Technieker" })
       .locator(`option[value="${technician.id}"]`);
     await expect(option).toHaveText(`${technician.fullName} (uitgeschakeld)`);
+    await expectNoViolations(page, "with a switched-off technician");
 
     await page.goto(`${PATH}?date=2031-03-17`);
     await expect(page.getByRole("heading", { name: "ma 17/03/2031" })).toBeVisible();

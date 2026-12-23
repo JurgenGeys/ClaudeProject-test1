@@ -98,7 +98,7 @@ describe("B8 Kalender", () => {
     show({}, [task(1043)]);
     await renderPage();
     const block = column("Kevin Wouters").getByRole("link", {
-      name: "Taak #1043, Bakkerij De Korst, Turnhout, Onderhoud, 10:00 tot 11:30, Toegewezen",
+      name: /^Taak #1043 · 10:00 Toegewezen Bakkerij De Korst Turnhout · Onderhoud tot 11:30$/,
     });
     for (const text of ["#1043 · 10:00", "Bakkerij De Korst", "Turnhout · Onderhoud"]) {
       expect(block).toHaveTextContent(text);
@@ -154,10 +154,12 @@ describe("B8 Kalender", () => {
     ]);
     await renderPage();
     expect(column("Kevin Wouters").getByText("2 waarschuwingen")).toBeVisible();
-    // The block of a quarter only has an icon; its name says it. The half hour and the list say it in text.
-    expect(screen.getAllByText("overlapt: 15 minuten te weinig tijd")).toHaveLength(3);
+    // Also in the block of a quarter, which only shows an icon: there it is read aloud.
+    expect(screen.getAllByText("overlapt: 15 minuten te weinig tijd")).toHaveLength(4);
     expect(
-      column("Kevin Wouters").getByRole("link", { name: /^Taak #1,.*te weinig tijd$/ }),
+      column("Kevin Wouters").getByRole("link", {
+        name: /^Taak #1 · 10:00.*te weinig tijd.*tot 10:15$/,
+      }),
     ).toBeVisible();
   });
 
@@ -165,7 +167,7 @@ describe("B8 Kalender", () => {
     show({ technician: TOM.id }, [task(1, { technicianId: TOM.id })]);
     await renderPage();
     expect(column("Tom Hendrickx (uitgeschakeld)").getByRole("link")).toHaveAccessibleName(
-      /^Taak #1,/,
+      /^Taak #1 /,
     );
     expect(screen.queryByText("startuur niet ingesteld")).not.toBeInTheDocument();
   });

@@ -2,7 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/status-badge";
-import { blockName, isLocked, shortDay } from "@/lib/planning/block-text";
+import { isLocked, shortDay } from "@/lib/planning/block-text";
 import type { Calendar, CalendarColumn, CalendarTask } from "@/lib/planning/calendar-view";
 import { formatClock, type PlannedTask } from "@/lib/planning/day-plan";
 import { CALENDAR_MESSAGES } from "@/lib/planning/labels";
@@ -14,7 +14,6 @@ function ListedTask({ task }: { task: PlannedTask<CalendarTask> }) {
     <li>
       <Link
         href={`/tasks/${task.number}`}
-        aria-label={blockName(task)}
         className={cn(
           "block rounded-md border p-3 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50",
           task.shortage === null ? "border-border" : "border-red-600",
@@ -23,16 +22,16 @@ function ListedTask({ task }: { task: PlannedTask<CalendarTask> }) {
         <span className="flex justify-between gap-2">
           <span className="font-medium tabular-nums">
             {formatClock(task.start)} tot {formatClock(task.end)}
-          </span>
+          </span>{" "}
           <StatusBadge status={task.status} />
-        </span>
+        </span>{" "}
         <span className="block">
           {formatTaskNumber(task.number)} {task.customerName}, {task.city}
-        </span>
+        </span>{" "}
         <span className="block text-muted-foreground">
           {workTypeLabel(task.workType)}
           {isLocked(task.status) ? ` · ${CALENDAR_MESSAGES.locked}` : ""}
-        </span>
+        </span>{" "}
         {task.shortage === null ? null : (
           <span className="flex items-center gap-1 font-medium text-red-700">
             <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />

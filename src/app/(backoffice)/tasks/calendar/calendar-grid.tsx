@@ -2,7 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/status-badge";
-import { blockName, isLocked, shortDay } from "@/lib/planning/block-text";
+import { isLocked, shortDay } from "@/lib/planning/block-text";
 import type { Calendar, CalendarColumn, CalendarTask } from "@/lib/planning/calendar-view";
 import { formatClock, gridRange, minutesOfDay, type PlannedTask } from "@/lib/planning/day-plan";
 import { CALENDAR_MESSAGES } from "@/lib/planning/labels";
@@ -20,45 +20,55 @@ const ONE_LINE_BLOCK_MINUTES = 15;
 /** The place of a moment in the body of the grid, in pixels. */
 type Scale = (minutes: number) => number;
 
-function Warning({ shortage }: { shortage: number }) {
+function Warning({ shortage, className }: { shortage: number; className?: string }) {
   return (
-    <span className="flex items-center gap-1 font-medium text-red-700">
+    <span className={cn("flex items-center gap-1 font-medium text-red-700", className)}>
       <TriangleAlert aria-hidden="true" className="size-3 shrink-0" />
       <span className="truncate">{CALENDAR_MESSAGES.overlap(shortage)}</span>
     </span>
   );
 }
 
+/**
+ * The lines under the number. What a short block has no room for stays in the text of the link for
+ * screen readers.
+ */
 function BlockDetails({ task }: { task: PlannedTask<CalendarTask> }) {
   const duration = task.end - task.start;
-  if (duration <= ONE_LINE_BLOCK_MINUTES) {
-    return null;
-  }
+  const oneLineOnly = duration <= ONE_LINE_BLOCK_MINUTES;
+  const short = duration <= SHORT_BLOCK_MINUTES;
+  const warning =
+    task.shortage === null ? null : (
+      <Warning shortage={task.shortage} className={cn(oneLineOnly && "sr-only")} />
+    );
   const place = [
     task.city,
     workTypeLabel(task.workType),
     ...(isLocked(task.status) ? [CALENDAR_MESSAGES.locked] : []),
   ].join(" · ");
-  if (duration <= SHORT_BLOCK_MINUTES) {
-    return task.shortage === null ? (
-      <span className="block truncate">
-        <span className="font-semibold">{task.customerName}</span> · {place}
-      </span>
-    ) : (
-      <Warning shortage={task.shortage} />
+  if (short) {
+    return (
+      <>
+        {warning}{" "}
+        <span className={cn("block truncate", (oneLineOnly || warning) && "sr-only")}>
+          <span className="font-semibold">{task.customerName}</span> · {place}
+        </span>
+      </>
     );
   }
   return (
     <>
-      {task.shortage === null ? null : <Warning shortage={task.shortage} />}
-      <span className="block truncate font-semibold">{task.customerName}</span>
+      {warning} <span className="block truncate font-semibold">{task.customerName}</span>{" "}
       <span className="block truncate text-muted-foreground">{place}</span>
     </>
   );
 }
 
+/**
+ * The name of the link is its text, so what is visible is part of it (WCAG 2.5.3). What is only
+ * read aloud comes before or after the visible text, never in between.
+ */
 function Block({ task, top }: { task: PlannedTask<CalendarTask>; top: Scale }) {
-  const name = blockName(task);
   return (
     <li
       className="absolute px-0.5"
@@ -71,13 +81,12 @@ function Block({ task, top }: { task: PlannedTask<CalendarTask>; top: Scale }) {
     >
       <Link
         href={`/tasks/${task.number}`}
-        aria-label={name}
-        title={name}
         className={cn(
-          "block h-full overflow-hidden rounded-md border bg-card px-1.5 text-xs leading-4 shadow-xs outline-none hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "relative block h-full overflow-hidden rounded-md border bg-card px-1.5 text-xs leading-4 shadow-xs outline-none hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50",
           task.shortage === null ? "border-input" : "border-red-600 ring-1 ring-red-600",
         )}
       >
+        <span className="sr-only">Taak</span>{" "}
         {/* Wraps when blocks stand side by side, so the number and the hour stay readable. */}
         <span className="flex flex-wrap items-center justify-between gap-x-1">
           <span className="flex items-center gap-1 tabular-nums">
@@ -85,10 +94,10 @@ function Block({ task, top }: { task: PlannedTask<CalendarTask>; top: Scale }) {
               <TriangleAlert aria-hidden="true" className="size-3 shrink-0 text-red-700" />
             ) : null}
             {formatTaskNumber(task.number)} · {formatClock(task.start)}
-          </span>
+          </span>{" "}
           <StatusBadge status={task.status} className="px-1.5 py-0 text-[10px] leading-4" />
-        </span>
-        <BlockDetails task={task} />
+        </span>{" "}
+        <BlockDetails task={task} /> <span className="sr-only">tot {formatClock(task.end)}</span>
       </Link>
     </li>
   );
@@ -99,7 +108,8 @@ function ColumnHead({ column, title }: { column: CalendarColumn; title: string }
   return (
     <div className="h-24 border-b border-border px-3 py-2 text-xs">
       <h3 className="truncate text-sm font-semibold">{title}</h3>
-      <p className="text-muted-foreground">
+      {/* Muted text is too faint on the grey column of a switched-off technician. */}
+      <p className={technician.isActive ? "text-muted-foreground" : "text-foreground/80"}>
         {plan.firstStart === null || plan.end === null
           ? CALENDAR_MESSAGES.noTasksInColumn
           : `eerste taak ${formatClock(plan.firstStart)} · einde ${formatClock(plan.end)}`}

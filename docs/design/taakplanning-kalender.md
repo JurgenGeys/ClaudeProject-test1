@@ -300,6 +300,9 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
   techniekers" de technieker van de daglijst; in de weekweergave toont de daglijst elke dag van de week.
 - Blokken die elkaar overlappen, staan naast elkaar. Bij 0u15 toont het blok enkel nummer, uur en status (met een
   waarschuwingsicoon); de volledige tekst staat in de naam van de link.
+- De naam van de link is haar tekst, in de volgorde van het scherm ("Taak #1043 · 13:30, Toegewezen, klant, gemeente ·
+  soort, tot 14:30"), niet de zin uit 3.2. Een eigen naam in een andere volgorde voldoet niet aan WCAG 2.5.3
+  (zichtbare tekst maakt deel uit van de naam); de axe-controle keurde ze af.
 
 ### 3.3 B9 Depot en startuur
 

@@ -1,28 +1,9 @@
-import { formatTaskNumber, taskStatusLabel, workTypeLabel } from "@/lib/tasks/labels";
 import type { TaskStatus } from "@/lib/tasks/types";
 import { formatDate } from "@/lib/time/format";
-
-import type { CalendarTask } from "./calendar-view";
-import { formatClock, type PlannedTask } from "./day-plan";
-import { CALENDAR_MESSAGES } from "./labels";
 
 /** A picked up or finished task cannot be moved any more (calendar A29). */
 export function isLocked(status: TaskStatus): boolean {
   return status === "picked_up" || status === "completed" || status === "invoiced";
-}
-
-/** The accessible name of a block: all of it, also what a short block has no room for. */
-export function blockName(task: PlannedTask<CalendarTask>): string {
-  return [
-    `Taak ${formatTaskNumber(task.number)}`,
-    task.customerName,
-    task.city,
-    workTypeLabel(task.workType),
-    `${formatClock(task.start)} tot ${formatClock(task.end)}`,
-    taskStatusLabel(task.status),
-    ...(isLocked(task.status) ? [CALENDAR_MESSAGES.locked] : []),
-    ...(task.shortage === null ? [] : [CALENDAR_MESSAGES.overlap(task.shortage)]),
-  ].join(", ");
 }
 
 /** `ma 23/11`: a day without the year, for column heads and the week. */
