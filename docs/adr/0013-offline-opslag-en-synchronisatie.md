@@ -51,7 +51,9 @@ een sync-engine (PowerSync, ElectricSQL en dergelijke zijn te zwaar en breken `c
 
 1. **Service worker zelf schrijven** (`public/sw.js`, JavaScript met `// @ts-check`), die enkel de statische offline-schil
    `/offline` en de vaste bestanden onder `/_next/static/` bewaart, nooit HTML, RSC of API-antwoorden van aangemelde pagina's.
-   Een mislukte navigatie (of een die langer dan 5 seconden duurt) gaat naar `/offline#<route>`.
+   Een mislukte navigatie naar een scherm van de technieker (`/my-tasks` en alles daaronder), of een die langer dan 5 seconden
+   duurt, gaat naar `/offline#<route>`. Elke andere navigatie gaat gewoon naar het netwerk: voor kantoor gaan we ervan uit
+   dat er altijd verbinding is (beslist door Jurgen, 23/12/2026, #292).
 2. **Offline-schil als Client Component** op `/offline`, buiten de route groups, die enkel uit IndexedDB leest. Online blijft
    alles Server Components en Server Actions.
 3. **Gegevens via twee vaste, geversioneerde route handlers**: `GET /api/offline/v1/snapshot` (eigen taken van vandaag, `no-store`)
