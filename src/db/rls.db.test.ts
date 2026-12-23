@@ -87,6 +87,8 @@ describe("Row Level Security", () => {
         "recovery_sessions",
         "auth_attempts",
         "audit_events",
+        "depot",
+        "technician_day_starts",
       ]),
     );
   });
