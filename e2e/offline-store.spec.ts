@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import type { OfflineSnapshot } from "../src/lib/offline/store/types";
 
-import { openStore, type StoreWindow } from "./support/offline-store";
+import { openBlankPage, openStore, type StoreWindow } from "./support/offline-store";
 import { expect, test } from "./support/test";
 
 /**
@@ -156,7 +156,8 @@ test("BT-O03: an open connection does not hold back an upgrade by another tab", 
   // The store reloads the page when a newer release upgrades the database.
   const reloaded = page.waitForEvent("load");
   const other = await page.context().newPage();
-  await other.goto("/offline");
+  // Not the shell: its own connection to the database would reload it during the upgrade.
+  await openBlankPage(other);
   const upgraded = await other.evaluate(
     () =>
       new Promise((resolve) => {
