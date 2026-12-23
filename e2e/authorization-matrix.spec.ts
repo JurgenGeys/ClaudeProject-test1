@@ -187,6 +187,26 @@ async function expireSession(page: Page, user: TestUser): Promise<void> {
 // Pages and route handlers
 // ---------------------------------------------------------------------------------------------
 
+/** The saved copy of the technician: his own picked up task, nothing of a colleague. */
+function expectOwnSnapshot(
+  snapshot: { tasks: { number: number }[] },
+  text: string,
+  secrets: string[],
+  world: World,
+  where: string,
+): void {
+  const numbers = snapshot.tasks.map((task) => task.number);
+  expect(numbers, where).toContain(world.tasks.pickedUp);
+  expect(numbers, where).not.toContain(world.tasks.foreignAssigned);
+  expect(numbers, where).not.toContain(world.tasks.foreignPickedUp);
+  // The token of this test is part of the name of the own customer, so it is expected here.
+  expectNoLeak(
+    text,
+    secrets.filter((secret) => secret !== world.token),
+    where,
+  );
+}
+
 async function checkRoute(visitor: Visitor, route: RouteEntry, state: State, world: World) {
   const { page } = visitor;
   const outcome = route.outcomes[state];
@@ -207,6 +227,8 @@ async function checkRoute(visitor: Visitor, route: RouteEntry, state: State, wor
       if (outcome.text !== undefined) {
         expect(text, where).toBe(outcome.text);
         expectNoLeak(text, secrets, where);
+      } else if (route.pattern === "/api/offline/v1/snapshot") {
+        expectOwnSnapshot(JSON.parse(text), text, secrets, world, where);
       } else {
         // The export of the office itself: a file with this test's own customer in it.
         expect(response.headers()["content-type"], where).toContain("text/csv");

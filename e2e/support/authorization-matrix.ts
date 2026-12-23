@@ -78,6 +78,11 @@ const redirect = (to: string, heading?: Heading): RouteOutcome => ({
   heading,
 });
 const handlerRedirect = (to: string): RouteOutcome => ({ type: "handler-redirect", to });
+const snapshotRefusal = (status: number, error: string): RouteOutcome => ({
+  type: "http",
+  status,
+  text: JSON.stringify({ error }),
+});
 
 const LOGIN = "/login";
 const LOGIN_DISABLED = "/login?reason=disabled";
@@ -336,6 +341,21 @@ export const ROUTES: RouteEntry[] = [
       ...stateHandler(BACK_TO_START),
       // The only state it acts on: it ends the session and shows why.
       "reset-expired": handlerRedirect(RESET_ENDED),
+    },
+  },
+  {
+    // The saved copy of the phone (design offline 6.4): it answers everybody itself, as JSON.
+    pattern: "/api/offline/v1/snapshot",
+    kind: "handler",
+    access: "technician",
+    outcomes: {
+      anonymous: snapshotRefusal(401, "signed_out"),
+      technician: { type: "http", status: 200 },
+      backoffice: snapshotRefusal(403, "forbidden"),
+      disabled: snapshotRefusal(403, "account_inactive"),
+      invited: snapshotRefusal(401, "signed_out"),
+      "reset-pending": snapshotRefusal(401, "signed_out"),
+      "reset-expired": snapshotRefusal(401, "signed_out"),
     },
   },
   {

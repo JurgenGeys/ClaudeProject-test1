@@ -627,7 +627,8 @@ collega's uitlekt.
 ### 6.4 De bewaarde kopie (`GET /api/offline/v1/snapshot`)
 
 - `requireRole("technician")`; uitgeschakeld → 403 `account_inactive` (de gsm wist, US-08 AC-4); verlopen → 401
-  `session_expired` (de gsm wist, US-43 AC-2).
+  `session_expired` (de gsm wist, US-43 AC-2). Bij `session_expired` handelt de route zoals bij een handeling (6.2 regel 2,
+  ADR-0008): ze trekt de sessie in en schrijft `session_expired` in het logboek.
 - `Cache-Control: no-store`; nooit door de service worker of Vercel bewaard.
 - Inhoud (enkel wat T1, T2 en T3 nodig hebben, US-43 AC-5, KO-1):
   - `account`: profiel-id en naam;
@@ -643,7 +644,10 @@ collega's uitlekt.
     Op de server blijven ze voor kantoor staan tot ze verwerkt zijn.
 - Geen klantenlijst, geen taken van collega's, geen tab Afgewerkt, geen historiek, geen e-mailadres van de klant.
 - **Niet gelogd** in het auditlogboek (lezen van eigen gegevens, zoals het openen van Mijn taken); uitzondering met motivatie
-  in de guardtest (K-O5).
+  in de guardtest (beslist door Jurgen op 23/12/2026, K-O5 b).
+- De proxy laat dit pad ook zonder sessie door: de route controleert zelf en antwoordt 401 als JSON. Een doorverwijzing naar
+  `/login` zou voor de gsm op een geslaagd antwoord lijken. Andere fouten: `{ "error": … }` met `signed_out` of
+  `session_expired` (401), `account_inactive` of `forbidden` (403), `retry` (503).
 
 ### 6.5 Wat nooit in een URL, melding of log komt
 
@@ -1096,8 +1100,8 @@ src/
     offline/page.tsx                       # statische schil (Client Component), buiten de route groups, noindex
     auth/finish-sign-out/route.ts          # route handler: rondt uitloggen af als het markeercookie er is (8.5)
     login/local-data-guard.tsx             # Client Component: opruimstap van G1, toont T5 en wist (5.9)
-    api/offline/v1/snapshot/route.ts       # GET (6.4)
-    api/offline/v1/actions/route.ts        # POST (6.2)
+    (technician)/api/offline/v1/snapshot/route.ts  # GET (6.4); in de route group, zodat de guardtests gelden
+    (technician)/api/offline/v1/actions/route.ts   # POST (6.2); in de route group, zoals de snapshot-route
     (technician)/
       offline-provider.tsx                 # Client Component: registratie SW, sync, balk, teller
       my-tasks/outbox/page.tsx             # T4 online
@@ -1107,6 +1111,7 @@ src/
     offline/decide.ts                      # decideOfflineAction (puur, unit tests)
     offline/clock.ts                       # klokcontrole met marge (puur)
     offline/schemas.ts                     # Zod voor snapshot en handeling (gedeeld door gsm en server)
+    tasks/offline-snapshot.ts              # selectie A40 en samenstellen van de kopie (server-only)
     offline/messages.ts                    # redenen → Nederlandse teksten (één bron)
     offline/store/                         # IndexedDB + versleuteling + in-memory voor tests (client)
     offline/sync/                          # wachtrij en snapshot (client)

@@ -2,10 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getDb } from "@/db/client";
 import { tryRecordAuditEvent } from "@/lib/audit";
-import { endLocalSession } from "@/lib/auth/login-redirect";
+import { revokeExpiredSession, sessionExpiredEvent } from "@/lib/auth/expired-session";
 import { LOGIN_PATH, LOGIN_REASON_SESSION_EXPIRED } from "@/lib/auth/routes";
 import { getAuthState } from "@/lib/auth/session";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
  * Where a page sends a user whose session was created more than 7 days ago (ADR-0008). Server
@@ -23,23 +22,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  // Noted first, then revoked. Safety goes before logging: `tryRecordAuditEvent` never throws (a
-  // failure only goes to the server log), so a log that cannot be written never keeps a session
-  // that is too old alive. The actor and the object are the profile of this session.
-  await tryRecordAuditEvent(getDb(), {
-    action: "session_expired",
-    outcome: "refused",
-    actorId: state.userId,
-    objectId: state.userId,
-  });
-
-  // Also removes the cookies when Auth cannot be reached; otherwise the session would stay and
-  // this page could send the visitor round in circles. Then the refresh token lives on at
-  // Supabase, which is told in the server log (no identifiers).
-  const endedAtAuth = await endLocalSession(await createSupabaseServerClient());
-  if (!endedAtAuth) {
-    console.error("Revoking an expired session at Supabase Auth failed.");
-  }
+  // The two steps of `endExpiredSession`, written out because the guard of ADR-0007 wants to see
+  // the write in the handler itself: noted first, then revoked.
+  await tryRecordAuditEvent(getDb(), sessionExpiredEvent(state.userId));
+  await revokeExpiredSession();
 
   const loginUrl = new URL(LOGIN_PATH, request.url);
   loginUrl.searchParams.set("reason", LOGIN_REASON_SESSION_EXPIRED);

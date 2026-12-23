@@ -44,6 +44,13 @@ export const MAX_CORRECTED_MINUTES = 16 * 60;
  */
 export const CORRECTION_REASON_MAX_LENGTH = 500;
 
+/**
+ * Earliest and latest start time of a technician at the depot (US-27), as `HH:MM`.
+ * Assumption AO-K5 of the calendar design.
+ */
+export const EARLIEST_DEPOT_START = "05:00";
+export const LATEST_DEPOT_START = "12:00";
+
 // ---- 2. Technical safety limits ------------------------------------------------------------
 
 /**

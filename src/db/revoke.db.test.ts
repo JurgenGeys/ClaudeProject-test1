@@ -93,6 +93,40 @@ async function createTask(
 }
 
 describe("revokeInvitationProfile", () => {
+  it.each([
+    [
+      "a start time for one day",
+      (id: string, office: string) => sql`
+        insert into public.technician_day_starts (technician_id, day, start_time, updated_by)
+        values (${id}, '2026-12-01', '09:00', ${office})`,
+    ],
+    [
+      "the last change of a start time",
+      (id: string, office: string) => sql`
+        insert into public.technician_day_starts (technician_id, day, start_time, updated_by)
+        values (${office}, '2026-12-01', '09:00', ${id})`,
+    ],
+    [
+      "the last change of the depot",
+      (id: string) => sql`
+        insert into public.depot (street, postal_code, city, updated_by)
+        values ('Straat 1', '2300', 'Turnhout', ${id})
+        on conflict (id) do update set updated_by = excluded.updated_by`,
+    ],
+  ])("refuses a profile that is referred to by %s", async (_what, reference) => {
+    await inRolledBackTransaction(async (tx) => {
+      const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
+      const yana = await createProfile(tx, "Yana Willems");
+      await tx.execute(reference(yana, office));
+
+      expect(await revokeInvitationProfile(tx, yana)).toEqual({
+        kind: "has-records",
+        fullName: "Yana Willems",
+      });
+      expect(await profileExists(tx, yana)).toBe(true);
+    });
+  });
+
   it("deletes the profile of an invited technician and nothing else", async () => {
     await inRolledBackTransaction(async (tx) => {
       const yana = await createProfile(tx, "Yana Willems");

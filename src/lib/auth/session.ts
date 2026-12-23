@@ -89,7 +89,8 @@ export class AuthError extends Error {
   readonly code: AuthErrorCode;
   /**
    * The id of the signed-in user, set only for `forbidden` (the user is known but has the wrong
-   * role). The audit log needs it for `access_denied` (ADR-0007); it is an id, never an address.
+   * role) and `session-expired`. The audit log needs it for `access_denied` and `session_expired`
+   * (ADR-0007); it is an id, never an address.
    */
   readonly userId: string | undefined;
 
@@ -99,6 +100,30 @@ export class AuthError extends Error {
     this.code = code;
     this.userId = userId;
   }
+}
+
+/** The Auth session of the request: its `session_id` and the moment of signing in. */
+export type CurrentSession = { id: string; startedAt: Date };
+
+/** `null` when the id or the start of the session cannot be read; never read that as "fine". */
+async function readSession(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+): Promise<CurrentSession | null> {
+  const { data, error } = await supabase.auth.getClaims();
+  const id = data?.claims.session_id;
+  if (error || typeof id !== "string" || id.length === 0) {
+    return null;
+  }
+  const startedAt = await readSessionStartedAt(getDb(), id);
+  return startedAt ? { id, startedAt } : null;
+}
+
+/**
+ * The session of a caller that `requireRole` has let through. It only says which session this is,
+ * not that it is allowed: call `requireRole` first.
+ */
+export async function getCurrentSession(): Promise<CurrentSession | null> {
+  return readSession(await createSupabaseServerClient());
 }
 
 /**
@@ -138,16 +163,12 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
   // When the id or the start of the session cannot be read, the answer is `unavailable` (never
   // "fine"): nothing is signed out and nobody is sent round in circles, but nothing is allowed
   // either.
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  const sessionId = claimsData?.claims.session_id;
-  if (claimsError || typeof sessionId !== "string" || sessionId.length === 0) {
+  const session = await readSession(supabase);
+  if (!session) {
     return { status: "unavailable" };
   }
-  const signedInAt = await readSessionStartedAt(getDb(), sessionId);
-  if (!signedInAt) {
-    return { status: "unavailable" };
-  }
-  if (isSessionTooOld(signedInAt, new Date())) {
+  const { id: sessionId, startedAt } = session;
+  if (isSessionTooOld(startedAt, new Date())) {
     return { status: "session-expired", userId: profile.id };
   }
 
@@ -200,7 +221,10 @@ export async function requireRole(role: UserRole, ...more: UserRole[]): Promise<
   const roles = [role, ...more];
   const state = await getAuthState();
   if (state.status !== "authenticated") {
-    throw new AuthError(state.status);
+    throw new AuthError(
+      state.status,
+      state.status === "session-expired" ? state.userId : undefined,
+    );
   }
   if (!roles.includes(state.user.role)) {
     throw new AuthError("forbidden", state.user.id);
