@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 
-import { signIn, signInAs } from "./support/sign-in";
+import { openLoginPage, signIn, signInAs } from "./support/sign-in";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import { expect, test as base } from "./support/test";
 import {
@@ -502,5 +502,109 @@ test.describe("a marker cookie that the browser does not remove", () => {
     await page.getByRole("link", { name: "Opnieuw proberen" }).click();
     await expect(stuck).toBeVisible();
     expect(attempts).toBeLessThanOrEqual(2);
+  });
+});
+
+/** Nothing can be typed or sent: the area is inert, so there is no focus and no click. */
+async function expectBlockedLogin(page: Page): Promise<void> {
+  const email = page.getByLabel("E-mailadres");
+  await expect(email).toBeVisible();
+  await expect(page.getByRole("link", { name: "Wachtwoord vergeten?" })).toBeVisible();
+  await expect(page.getByText("We kijken of er nog gegevens")).toBeVisible();
+  expect(
+    await email.evaluate((input: HTMLInputElement) => {
+      input.focus();
+      return { hasFocus: document.activeElement === input, isInert: !!input.closest("[inert]") };
+    }),
+  ).toEqual({ hasFocus: false, isInert: true });
+  // A real click on the place of the button: Playwright's own `click` would wait until it works.
+  const box = (await page.locator("button[type=submit]").boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.press("Enter");
+}
+
+function recordPosts(page: Page): string[] {
+  const posts: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") {
+      posts.push(request.url());
+    }
+  });
+  return posts;
+}
+
+async function expectUsableLogin(page: Page): Promise<void> {
+  await page.locator('form[data-hydrated="true"]:visible').waitFor();
+  await page.getByLabel("E-mailadres").focus();
+  await expect(page.getByLabel("E-mailadres")).toBeFocused();
+}
+
+test("BT-O06: the login form cannot be used before React is there", async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const posts = recordPosts(page);
+
+  // Not "load": that waits for the scripts that are held back.
+  await page.goto("/login", { waitUntil: "commit" });
+  await expectBlockedLogin(page);
+  expect(posts).toEqual([]);
+
+  release();
+  await expectUsableLogin(page);
+});
+
+test("BT-O06: the login form cannot be used while the phone is still wiping", async ({
+  page,
+  context,
+}) => {
+  await openLoginPage(page);
+  // Another tab holds the database, so the wipe on the login page has to wait for it.
+  const holder = await context.newPage();
+  await holder.goto("/manifest.webmanifest");
+  await holder.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open("planning-offline");
+        open.onsuccess = () => {
+          const names = [...open.result.objectStoreNames];
+          const transaction = open.result.transaction(names, "readwrite");
+          const store = transaction.objectStore(names[0]!);
+          const hold = () => {
+            if (!("isReleased" in window)) {
+              store.count().onsuccess = hold;
+            }
+          };
+          hold();
+          resolve();
+        };
+      }),
+  );
+  const posts = recordPosts(page);
+
+  await page.reload();
+  await expectBlockedLogin(page);
+  expect(posts).toEqual([]);
+
+  await holder.evaluate(() => Object.assign(window, { isReleased: true }));
+  await expectUsableLogin(page);
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  // Not "visible": Next streams this part into a hidden block that only a script reveals, with
+  // or without the clean-up step.
+  test("BT-O06: the server HTML holds the login form and the link, and nothing blocks them", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+
+    await expect(page.locator('form input[name="email"]')).toHaveCount(1);
+    await expect(page.locator('form a[href="/forgot-password"]')).toHaveCount(1);
+    await expect(page.locator("[inert]")).toHaveCount(0);
   });
 });

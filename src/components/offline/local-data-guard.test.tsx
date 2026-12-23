@@ -1,5 +1,7 @@
 // @vitest-environment-options { "url": "https://localhost/login" }
 import { act, render, screen } from "@testing-library/react";
+import { use } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -26,9 +28,14 @@ vi.mock("@/lib/offline/sign-out/leave", () => ({
 }));
 
 import { LocalDataGuard } from "./local-data-guard";
+import { LoginReadyContext } from "./login-ready";
 
 const setMarker = () => (document.cookie = "__Host-sign_out_pending=1; Secure; Path=/");
 const hasMarker = () => document.cookie.includes("__Host-sign_out_pending=1");
+
+function Form() {
+  return <form aria-label="Aanmelden" data-ready={String(use(LoginReadyContext))} />;
+}
 
 async function open({ isAfterSignOut = false, hasNoSession = true, companyPhone = "" } = {}) {
   render(
@@ -37,13 +44,22 @@ async function open({ isAfterSignOut = false, hasNoSession = true, companyPhone 
       hasNoSession={hasNoSession}
       companyPhone={companyPhone || undefined}
     >
-      <form aria-label="Aanmelden" />
+      <Form />
     </LocalDataGuard>,
   );
   await act(async () => undefined);
 }
 
 const form = () => screen.queryByRole("form", { name: "Aanmelden" });
+/** On screen, and nobody can type in it or send it. */
+function expectBlockedForm() {
+  expect(form()?.closest("[inert]")).not.toBeNull();
+  expect(form()).toHaveAttribute("data-ready", "false");
+}
+function expectUsableForm() {
+  expect(form()?.closest("[inert]")).toBeNull();
+  expect(form()).toHaveAttribute("data-ready", "true");
+}
 
 beforeEach(() => {
   vi.stubGlobal("indexedDB", {});
@@ -67,17 +83,40 @@ afterEach(() => {
 });
 
 describe("BT-O06: the clean-up on G1 (design offline 5.9)", () => {
-  it("shows no form before the clean-up is done", async () => {
-    h.wipe.mockReturnValue(new Promise(() => undefined));
+  it("has the form in the server HTML, with the script that blocks it in front", () => {
+    const html = renderToString(
+      <LocalDataGuard isAfterSignOut={false} hasNoSession>
+        <Form />
+      </LocalDataGuard>,
+    );
+    const server = new DOMParser().parseFromString(html, "text/html");
+    const script = server.querySelector("script");
+    expect(script?.textContent).toContain('setAttribute("inert","")');
+    // First child of the blocked area: it runs before the parser reaches the form.
+    expect(script?.parentElement?.firstElementChild).toBe(script);
+    expect(script?.nextElementSibling?.getAttribute("aria-label")).toBe("Aanmelden");
+    // Without JavaScript nothing blocks the form.
+    expect(server.querySelector("[inert]")).toBeNull();
+    expect(h.wipe).not.toHaveBeenCalled();
+  });
+
+  it("keeps the form blocked until the wipe is done", async () => {
+    let finishWipe: () => void = () => undefined;
+    h.wipe.mockReturnValue(new Promise<void>((resolve) => (finishWipe = resolve)));
     await open();
-    expect(form()).not.toBeInTheDocument();
+    expectBlockedForm();
     expect(screen.getByRole("status")).toHaveTextContent("Even geduld");
+
+    await act(async () => finishWipe());
+
+    expectUsableForm();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("wipes what an earlier sign-in left, without a word, and then shows the form", async () => {
     await open();
     expect(h.wipe).toHaveBeenCalledOnce();
-    expect(form()).toBeInTheDocument();
+    expectUsableForm();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(h.leave).not.toHaveBeenCalled();
   });
@@ -85,7 +124,7 @@ describe("BT-O06: the clean-up on G1 (design offline 5.9)", () => {
   it("leaves the copy alone when nobody can tell whether there is a session", async () => {
     await open({ hasNoSession: false });
     expect(h.wipe).not.toHaveBeenCalled();
-    expect(form()).toBeInTheDocument();
+    expectUsableForm();
   });
 
   it("after signing out: wipes, removes the flag, unregisters the worker and says so", async () => {
@@ -102,7 +141,7 @@ describe("BT-O06: the clean-up on G1 (design offline 5.9)", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Je bent uitgelogd. Er staan geen taken of klantgegevens meer op deze gsm.",
     );
-    expect(form()).toBeInTheDocument();
+    expectUsableForm();
     expect(h.leave).not.toHaveBeenCalled();
   });
 
@@ -116,7 +155,7 @@ describe("BT-O06: the clean-up on G1 (design offline 5.9)", () => {
     // Also set again when only the flag was left: the route does nothing without it.
     expect(hasMarker()).toBe(true);
     expect(h.leave).toHaveBeenCalledExactlyOnceWith("/auth/finish-sign-out");
-    expect(form()).not.toBeInTheDocument();
+    expectBlockedForm();
   });
 
   it("keeps the form away when the flag cannot be removed, and never navigates", async () => {
@@ -159,13 +198,13 @@ describe("BT-O06: the clean-up on G1 (design offline 5.9)", () => {
     h.allowed = false;
     await open();
     expect(h.wipe).not.toHaveBeenCalled();
-    expect(form()).toBeInTheDocument();
+    expectUsableForm();
   });
 
   it("loads itself again when the memory still holds pages of the technician", async () => {
     h.isTechnicianDocument = true;
     await open();
     expect(h.leave).toHaveBeenCalledExactlyOnceWith("/login");
-    expect(form()).not.toBeInTheDocument();
+    expectBlockedForm();
   });
 });

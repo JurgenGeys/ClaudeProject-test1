@@ -1,12 +1,30 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { cleanUpBeforeSignIn, type CleanUpResult } from "@/lib/offline/sign-out/clean-up";
 import { isTechnicianDocument, leaveSignedOutDocument } from "@/lib/offline/sign-out/leave";
 
+import { LoginReadyContext } from "./login-ready";
 import { SafariReminder } from "./safari-reminder";
 import { SignOutNotFinished } from "./sign-out-not-finished";
+
+/**
+ * Runs while the server HTML is parsed, so the form is blocked before it even exists and long before
+ * React is there. Without JavaScript it never runs: then there is no copy on the phone to wipe.
+ */
+const BLOCK_WHILE_PARSING = 'document.currentScript.parentElement.setAttribute("inert","")';
+
+const subscribeToNothing = () => () => undefined;
+
+/** `true` in the server HTML and while React takes it over. A script rendered later never runs. */
+function useIsServerHtml(): boolean {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => false,
+    () => true,
+  );
+}
 
 type Props = {
   isAfterSignOut: boolean;
@@ -17,13 +35,18 @@ type Props = {
 };
 
 /**
- * The clean-up step of G1 (design offline 5.9): the login form only appears once nothing of an
- * earlier sign-in is left on this phone.
+ * The clean-up step of G1 (design offline 5.9): the login form is on the page, but it can only be
+ * used once nothing of an earlier sign-in is left on this phone.
  */
 export function LocalDataGuard({ isAfterSignOut, hasNoSession, companyPhone, children }: Props) {
   const [result, setResult] = useState<CleanUpResult | "checking">("checking");
+  const formArea = useRef<HTMLDivElement>(null);
+  const isServerHtml = useIsServerHtml();
 
-  useEffect(() => {
+  // Before the browser paints: without server HTML (a navigation in the app) no script ran.
+  useLayoutEffect(() => {
+    const area = formArea.current;
+    area?.setAttribute("inert", "");
     // Reached without a page load, the memory still holds the pages of the technician.
     if (isTechnicianDocument()) {
       leaveSignedOutDocument(`${window.location.pathname}${window.location.search}`);
@@ -31,9 +54,13 @@ export function LocalDataGuard({ isAfterSignOut, hasNoSession, companyPhone, chi
     }
     let isActive = true;
     void cleanUpBeforeSignIn({ isAfterSignOut, hasNoSession }).then((outcome) => {
-      if (isActive) {
-        setResult(outcome);
+      if (!isActive) {
+        return;
       }
+      if (outcome === "clean") {
+        area?.removeAttribute("inert");
+      }
+      setResult(outcome);
     });
     return () => {
       isActive = false;
@@ -44,16 +71,6 @@ export function LocalDataGuard({ isAfterSignOut, hasNoSession, companyPhone, chi
   const retry = () =>
     void cleanUpBeforeSignIn({ isAfterSignOut: true, hasNoSession }).then(setResult);
 
-  if (result === "checking" || result === "leaving") {
-    return (
-      <div role="status" className="mt-6 rounded-lg border border-border bg-card p-6 text-center">
-        <p className="font-semibold">Even geduld…</p>
-        <p className="mt-2 text-sm text-slate-600">
-          We kijken of er nog gegevens van een vorige aanmelding op deze gsm staan.
-        </p>
-      </div>
-    );
-  }
   if (result === "unfinished" || result === "not-wiped") {
     return (
       <SignOutNotFinished
@@ -63,9 +80,10 @@ export function LocalDataGuard({ isAfterSignOut, hasNoSession, companyPhone, chi
       />
     );
   }
+  const isReady = result === "clean";
   return (
-    <>
-      {isAfterSignOut ? (
+    <div className="flex flex-col">
+      {isReady && isAfterSignOut ? (
         <p
           role="status"
           className="mt-6 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
@@ -74,7 +92,23 @@ export function LocalDataGuard({ isAfterSignOut, hasNoSession, companyPhone, chi
           <SafariReminder />
         </p>
       ) : null}
-      {children}
-    </>
+      {/* The script sets `inert` itself, which React does not know about. */}
+      <div ref={formArea} className="peer inert:opacity-50" suppressHydrationWarning>
+        {isServerHtml ? <script dangerouslySetInnerHTML={{ __html: BLOCK_WHILE_PARSING }} /> : null}
+        <LoginReadyContext value={isReady}>{children}</LoginReadyContext>
+      </div>
+      {/* Only shown while the form above is blocked, so never without JavaScript. */}
+      {isReady ? null : (
+        <div
+          role="status"
+          className="order-first mt-6 hidden rounded-lg border border-border bg-card p-4 text-center peer-inert:block"
+        >
+          <p className="font-semibold">Even geduld…</p>
+          <p className="mt-2 text-sm text-slate-600">
+            We kijken of er nog gegevens van een vorige aanmelding op deze gsm staan.
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
