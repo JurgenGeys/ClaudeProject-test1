@@ -73,6 +73,15 @@ test("without a connection the browser shows the offline shell instead of its ow
   await expect(page.getByRole("heading", { level: 1, name: "Mijn taken" })).toBeVisible();
 });
 
+test("a page that is not for the technician never becomes the shell", async ({ page, context }) => {
+  await signInAs(page, TECHNICIAN);
+  await waitForServiceWorker(page);
+
+  // Also on a device with a worker, an office page needs the network (#292).
+  await context.setOffline(true);
+  await expect(page.goto("/tasks")).rejects.toThrow("ERR_INTERNET_DISCONNECTED");
+});
+
 test("the backoffice gets no service worker", async ({ page }) => {
   await signInAs(page, BACKOFFICE);
   await expect(page.getByRole("heading", { level: 1, name: "Taken" })).toBeVisible();

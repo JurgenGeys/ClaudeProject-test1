@@ -110,6 +110,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/**
+ * `sw.js` is served as written, with its comments. The DAST scan in CI (OWASP ZAP, rule 10027
+ * "Suspicious Comments") fails on these words, and Jurgen decided on 23/12/2026 that there is no
+ * exception for it in `.zap/rules.tsv`. This test says so before CI does.
+ */
+it("uses none of the words that ZAP rule 10027 finds suspicious", () => {
+  const suspicious =
+    /\b(todo|fixme|bugs?|xxx|query|db|admin|administrator|user|username|select|where|from|later|debug)\b/i;
+  const found = source.split("\n").filter((line) => suspicious.test(line));
+  expect(found).toEqual([]);
+});
+
 describe("what the service worker keeps", () => {
   it("installs the shell, its files, the manifest and the icons, and nothing else", async () => {
     await dispatch("install");
@@ -199,7 +211,6 @@ describe("navigation", () => {
     ["/my-tasks", "/offline#/"],
     ["/my-tasks/1042", "/offline#/taak/1042"],
     ["/my-tasks/1042/complete", "/offline#/"],
-    ["/tasks", "/offline#/"],
   ])("without a connection %s goes to %s", async (path, target) => {
     await dispatch("install");
     network = offline;
@@ -240,6 +251,24 @@ describe("navigation", () => {
     expect(await response?.text()).toBe(SHELL);
     expect(kept()).not.toContain("/offline?signed-out");
   });
+
+  it.each([
+    "/tasks",
+    "/tasks/12/edit",
+    "/tasks/export/download",
+    "/customers",
+    "/technicians",
+    "/login",
+    "/",
+    "/my-tasks-evil",
+  ])(
+    "leaves a slow navigation to %s to the browser: no time limit and no shell (#292)",
+    async (path) => {
+      await dispatch("install");
+      network = () => new Promise(() => undefined);
+      expect(handle(path)).toBeUndefined();
+    },
+  );
 
   it.each([
     ["/auth/finish-sign-out", {}],

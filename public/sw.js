@@ -2,7 +2,7 @@
 /**
  * Service worker (design offline 8.3, ADR-0013). Hand written on purpose: it must be clear what
  * it keeps. It keeps the static offline shell, the files under /_next/static and the icons and
- * manifest. It never keeps pages of a signed-in user, RSC data or answers of /api and /auth.
+ * manifest. It never keeps pages made for somebody who signed in, RSC data or answers of /api and /auth.
  */
 
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
@@ -87,7 +87,7 @@ function refreshShell() {
 }
 
 /**
- * Only our own shell cache is read, never `caches.match`: that would also answer from a cache
+ * Only our own shell cache is read, never `caches.match`: that would also answer out of a cache
  * that a script on a page made, for as long as that cache exists.
  * @param {Request} request @param {CacheQueryOptions} [options]
  */
@@ -113,7 +113,16 @@ async function staticFile(/** @type {Request} */ request) {
   return response;
 }
 
-/** Where the shell shows what was asked for: `/my-tasks/1042` is `/offline#/taak/1042`. */
+/**
+ * Only the screens of the technician fall back to the shell (decision #292): working offline is
+ * for the technician, the office is assumed to have a connection.
+ * @param {string} pathname
+ */
+function isTechnicianScreen(pathname) {
+  return pathname === "/my-tasks" || pathname.startsWith("/my-tasks/");
+}
+
+/** The address in the shell for what was asked: `/my-tasks/1042` is `/offline#/taak/1042`. */
 function shellAddress(/** @type {URL} */ url) {
   const task = /^\/my-tasks\/(\d+)$/.exec(url.pathname);
   return `${SHELL_PATH}#/${task ? `taak/${task[1]}` : ""}`;
@@ -152,13 +161,13 @@ worker.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== worker.location.origin) return;
 
   if (request.mode === "navigate") {
-    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
-    // The shell itself comes from the cache at once, whatever the query says (`?signed-out`).
-    event.respondWith(
-      url.pathname === SHELL_PATH
-        ? cachedOrNetwork(request, { ignoreSearch: true })
-        : navigation(request, url),
-    );
+    // The shell itself is answered out of the cache at once, whatever follows the `?` in its address.
+    // Every other navigation is left to the browser: no time limit and no shell.
+    if (url.pathname === SHELL_PATH) {
+      event.respondWith(cachedOrNetwork(request, { ignoreSearch: true }));
+    } else if (isTechnicianScreen(url.pathname)) {
+      event.respondWith(navigation(request, url));
+    }
   } else if (url.pathname.startsWith(STATIC_PREFIX)) {
     event.respondWith(staticFile(request));
   } else if (APP_FILES.includes(url.pathname)) {
