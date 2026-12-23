@@ -314,7 +314,10 @@ describe("auth helpers", () => {
     it("makes requireRole and getCurrentUser refuse an old session, for every role", async () => {
       signedInAs(technicianProfile);
       startedAgo(8 * DAY);
-      expect(await codeOf(requireRole("technician"))).toBe("session-expired");
+      await expect(requireRole("technician")).rejects.toMatchObject({
+        code: "session-expired",
+        userId: technicianProfile.id,
+      });
       expect(await codeOf(requireRole("backoffice", "technician"))).toBe("session-expired");
       expect(await getCurrentUser()).toBeNull();
     });
