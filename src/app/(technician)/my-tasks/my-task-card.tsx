@@ -46,11 +46,20 @@ export function MyTaskCard({
   now,
   when,
   late = false,
+  href,
+  completeHint = true,
 }: {
   task: MyOpenTask;
   now: Date;
   when: CardWhen;
   late?: boolean;
+  /**
+   * The offline shell gives its own address: a plain link, because the router of the app must not
+   * handle or prefetch it.
+   */
+  href?: string;
+  /** "tik om af te melden"; left out where that cannot be done. */
+  completeHint?: boolean;
 }) {
   const busy = task.status === "picked_up";
   const time = formatTimeOfDay(task.startTime);
@@ -60,9 +69,10 @@ export function MyTaskCard({
     formatTaskNumber(task.number),
   ];
   const description = firstLine(task.instructions);
+  const Anchor = href ? "a" : Link;
   return (
-    <Link
-      href={myTaskHref(task)}
+    <Anchor
+      href={href ?? myTaskHref(task)}
       className={cn(
         "block rounded-lg border bg-card p-4 shadow-sm outline-none hover:border-foreground/30 focus-visible:ring-[3px] focus-visible:ring-ring/50",
         busy ? BUSY_CLASSES : late ? LATE_CLASSES : "border-border",
@@ -84,10 +94,11 @@ export function MyTaskCard({
       </p>
       {busy && task.pickedUpAt ? (
         <p className="mt-2 text-sm font-medium text-amber-900">
-          Opgepikt om {formatTime(task.pickedUpAt)} · {COMPLETE_MESSAGES.cardHint}
+          Opgepikt om {formatTime(task.pickedUpAt)}
+          {completeHint ? ` · ${COMPLETE_MESSAGES.cardHint}` : null}
         </p>
       ) : null}
-    </Link>
+    </Anchor>
   );
 }
 

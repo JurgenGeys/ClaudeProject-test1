@@ -175,11 +175,12 @@ export const ROUTES: RouteEntry[] = [
     outcomes: signedInGoesHome(page(LOGIN_HEADING), redirect(SET_PASSWORD_INVITE, INVITED_HEADING)),
   },
   {
-    // The offline shell (ADR-0013): static, the same for everybody, without any data.
+    // The offline shell (ADR-0013): the server gives everybody the same static page without data.
+    // What it shows comes from the store on the device itself (see `offline-screens.spec.ts`).
     pattern: "/offline",
     kind: "page",
     access: "public",
-    outcomes: samePageForEverybody({ text: "Geen verbinding" }),
+    outcomes: samePageForEverybody({ text: "Mijn taken" }),
   },
   {
     pattern: "/forgot-password",

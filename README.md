@@ -144,7 +144,9 @@ Na het mergen van de pull request die dit invoert:
 krijgen hem, niet in Safari op een iPhone en niet met `pnpm dev`: probeer offline dus met `pnpm build && pnpm start`.
 `sw.js` krijgt zijn eigen CSP en `Cache-Control: no-cache` uit `next.config.ts`. `pnpm typecheck` controleert het apart
 met `tsconfig.sw.json`. Naam en icoon op het beginscherm zijn tijdelijk (tot de huisstijl, #227) en komen uit
-`NEXT_PUBLIC_COMPANY_NAME`.
+`NEXT_PUBLIC_COMPANY_NAME`. De schil `/offline` toont T1 en T2 (enkel lezen)
+uit de versleutelde kopie op de gsm. Uitloggen wist die kopie nog niet (BT-O06): zet dit niet bij een klant in productie vóór
+BT-O06.
 Op zo'n toestel werkt de app de versleutelde kopie van de eigen taken in IndexedDB bij: bij het openen van een pagina,
 bij terugkeer, als de verbinding terug is, na een oppikking en elke 5 minuten; de vervaldatum wordt elke minuut nagekeken.
 Nog niet (BT-O06): uitloggen wist die kopie niet. Ze verdwijnt bij de vervaldatum of een weigering van de server zolang de
