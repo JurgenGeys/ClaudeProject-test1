@@ -194,7 +194,8 @@ een vraag aan de klant of een jurist), staat op één plaats, gescheiden van het
 - Ook in de chat staat wat Jurgen moet doen apart en genummerd in volgorde, en nooit verstopt in een lopende tekst.
 - Is een actie klaar (Jurgen meldt het of vinkt af), dan wordt het onderliggende issue bijgewerkt of gesloten
   en verdwijnt de regel uit de lijst.
-- In de chat eindigt een bericht met een blok **Jouw acties** alleen als die lijst veranderde, met de link.
+- In de chat eindigt een bericht met een blok **Jouw acties** (met de link) als die lijst veranderde. Moet Jurgen nu iets
+  doen, dan staat dat altijd apart en genummerd in het bericht, ook als de lijst niet veranderde.
 - Alles wat Claude of een agent op GitHub schrijft, gebeurt via het account van Jurgen. Daarom begint elk
   commentaar en elke issuebeschrijving van een agent met `🤖 Claude:` en eindigt met de vaste voetregel
   "🤖 Generated with Claude Code". Een beslissing van Jurgen wordt genoteerd als
