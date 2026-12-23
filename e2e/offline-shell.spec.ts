@@ -9,7 +9,8 @@ import { expect, test } from "./support/test";
  * worker only exists in a production build, which is what these tests run against.
  */
 
-const SHELL_HEADING = { level: 1, name: "Geen verbinding" } as const;
+/** The shell shows the saved tasks (see `offline-screens.spec.ts`). */
+const SHELL_HEADING = { level: 1, name: "Mijn taken" } as const;
 
 /** Waits until the worker controls the page: from then on it answers navigations. */
 async function waitForServiceWorker(page: Page): Promise<void> {
@@ -68,9 +69,9 @@ test("without a connection the browser shows the offline shell instead of its ow
   await expect(page.getByRole("heading", SHELL_HEADING)).toBeVisible();
 
   await context.setOffline(false);
-  await page.getByRole("link", { name: "Opnieuw proberen" }).click();
+  await page.goto("/my-tasks");
   await expect(page).toHaveURL("/my-tasks");
-  await expect(page.getByRole("heading", { level: 1, name: "Mijn taken" })).toBeVisible();
+  await expect(page.getByRole("heading", SHELL_HEADING)).toBeVisible();
 });
 
 test("a page that is not for the technician never becomes the shell", async ({ page, context }) => {

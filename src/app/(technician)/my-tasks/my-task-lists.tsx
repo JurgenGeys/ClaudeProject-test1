@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/time/format";
 
 import { MyDoneItem, MyTaskCard } from "./my-task-card";
 
-function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mt-8 rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center">
       <p className="font-medium">{title}</p>
@@ -50,7 +50,18 @@ function dayHeading(group: DayGroup<MyOpenTask>, now: Date): string {
  * planned day before today, not finished), then one section per day. The tasks arrive sorted
  * on day and start time.
  */
-export function TodoList({ tasks, now }: { tasks: MyOpenTask[]; now: Date }) {
+export function TodoList({
+  tasks,
+  now,
+  hrefFor,
+  completeHint,
+}: {
+  tasks: MyOpenTask[];
+  now: Date;
+  /** For the offline shell, see `MyTaskCard`. */
+  hrefFor?: (task: MyOpenTask) => string;
+  completeHint?: boolean;
+}) {
   if (tasks.length === 0) {
     return (
       <EmptyState title="Je hebt geen taken.">
@@ -59,19 +70,25 @@ export function TodoList({ tasks, now }: { tasks: MyOpenTask[]; now: Date }) {
     );
   }
   const { busy, late, days } = groupMyTasks(tasks, now);
+  const card = (task: MyOpenTask) => ({
+    task,
+    now,
+    href: hrefFor?.(task),
+    completeHint,
+  });
   return (
     <>
       {busy.length > 0 ? (
         <Section id="heading-busy" title="Bezig" className="text-amber-900">
           {busy.map((task) => (
-            <MyTaskCard key={task.id} task={task} now={now} when="day" />
+            <MyTaskCard key={task.id} {...card(task)} when="day" />
           ))}
         </Section>
       ) : null}
       {late.length > 0 ? (
         <Section id="heading-late" title="Te laat" className="text-red-700">
           {late.map((task) => (
-            <MyTaskCard key={task.id} task={task} now={now} when="day" late />
+            <MyTaskCard key={task.id} {...card(task)} when="day" late />
           ))}
         </Section>
       ) : null}
@@ -83,7 +100,7 @@ export function TodoList({ tasks, now }: { tasks: MyOpenTask[]; now: Date }) {
           className="text-slate-600"
         >
           {group.tasks.map((task) => (
-            <MyTaskCard key={task.id} task={task} now={now} when="time" />
+            <MyTaskCard key={task.id} {...card(task)} when="time" />
           ))}
         </Section>
       ))}
