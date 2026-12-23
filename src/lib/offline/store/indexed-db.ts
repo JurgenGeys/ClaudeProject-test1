@@ -25,7 +25,7 @@ function open(onUpgradeElsewhere: () => void): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
     request.onupgradeneeded = () => createStores(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error("The IndexedDB request failed."));
     request.onsuccess = () => {
       const database = request.result;
       // An open connection would block the upgrade (and a delete) of another tab.
@@ -46,7 +46,7 @@ function toTransaction(native: IDBTransaction): Transaction {
       new Promise((resolve, reject) => {
         const request = native.objectStore(store).get(key);
         request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(request.error ?? new Error("The IndexedDB request failed."));
       }),
     put: (store, key, value) => void native.objectStore(store).put(value, key),
     delete: (store, key) => void native.objectStore(store).delete(key),
