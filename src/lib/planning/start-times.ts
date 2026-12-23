@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { getDb, type Database } from "@/db/client";
 import { profiles } from "@/db/schema";
@@ -47,8 +47,9 @@ export async function listTechnicianStartTimes(): Promise<TechnicianStartTime[]>
 
 /**
  * Saves changed default start times. `profiles` has no version column, so the version of a start
- * time is its old value: a technician is only updated when `default_start_time` still is what the
- * page showed. All or nothing: when one technician changed in the meantime (or is no longer an
+ * time is its old value: the rows are locked (`FOR UPDATE`) and a technician is only updated when
+ * `default_start_time` still is what the page showed; the lock keeps that true until the commit.
+ * All or nothing: when one technician changed in the meantime (or is no longer an
  * active technician), nothing is written and the result is `false`. Must run in a transaction.
  * The rows are locked in the order of their id, so two saves cannot deadlock.
  */
@@ -80,16 +81,10 @@ export async function updateStartTimes(
     return false;
   }
   for (const change of changes) {
-    // The condition on the old value repeats the check above: it holds under the lock.
     await db
       .update(profiles)
       .set({ defaultStartTime: change.startTime })
-      .where(
-        and(
-          eq(profiles.id, change.technicianId),
-          sql`${profiles.defaultStartTime} is not distinct from ${change.previous}::time`,
-        ),
-      );
+      .where(eq(profiles.id, change.technicianId));
   }
   return true;
 }

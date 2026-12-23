@@ -315,7 +315,8 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 - **Rechten**: backoffice en zaakvoerder.
 - **Versie bij het bewaren** (BT-K03, #273): het depot gebruikt `depot.updated_at`. `profiles` heeft geen
   versiekolom: de versie van een startuur is de **oude waarde** van `default_start_time`. Alleen rijen die de
-  gebruiker wijzigde, worden bewaard, met een voorwaardelijke update op die oude waarde; is één ervan intussen
+  gebruiker wijzigde, worden bewaard: de rijen worden vergrendeld (`FOR UPDATE`), de oude waarde wordt
+  vergeleken en dan pas wordt geschreven; is er één intussen
   anders (of de technieker niet meer actief), dan wordt niets bewaard. Zo is geen migratie nodig.
 - **Tot de kalender er is** (BT-K03 gebouwd vóór BT-K04): de terugknop is "← Taken", er is nog geen knop "Terug
   naar de kalender" en geen knop naar B9 (die komt in B8), en de kolom **Afwijkingen** komt met BT-K07. Het adres
