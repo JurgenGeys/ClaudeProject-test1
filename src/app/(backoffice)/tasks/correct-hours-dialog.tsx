@@ -123,7 +123,7 @@ function CorrectForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <input type="hidden" name="taskNumber" value={taskNumber} />
       <input type="hidden" name="version" value={version} />
       <DialogHeader>
