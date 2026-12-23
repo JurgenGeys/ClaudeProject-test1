@@ -37,7 +37,7 @@ describe("when the copy is updated", () => {
   it("on request of a screen", async () => {
     requestSync();
     await settle();
-    expect(syncSnapshot).toHaveBeenCalledExactlyOnceWith(store, "account-1");
+    expect(syncSnapshot).toHaveBeenCalledExactlyOnceWith(store, "account-1", undefined);
   });
 
   it("when the connection is back", async () => {

@@ -14,7 +14,21 @@ const h = vi.hoisted(() => ({
   start: vi.fn(),
   requestSync: vi.fn(),
 }));
-vi.mock("@/lib/offline/platform", () => ({ isOfflineAllowed: () => h.allowed }));
+vi.mock("@/components/auth/phone-sign-out-button", () => ({
+  PhoneSignOutButton: () => <button>Uitloggen</button>,
+}));
+const leaveEndedSession = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/offline/sign-out/leave-ended-session", () => ({
+  leaveEndedSession,
+  EXPIRED_SHELL_HASH: "#/verlopen",
+}));
+const finishSignOut = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/offline/sign-out/sign-out", () => ({ finishSignOut }));
+vi.mock("@/lib/offline/platform", () => ({
+  isOfflineAllowed: () => h.allowed,
+  isIOS: () => false,
+  isStandalone: () => false,
+}));
 vi.mock("@/lib/offline/store/indexed-db", () => ({ createIndexedDbDatabase: () => ({}) }));
 vi.mock("@/lib/offline/store/offline-store", () => ({
   createOfflineStore: () => ({ read: h.read, close: h.close }),
@@ -195,7 +209,8 @@ describe("T2 out of the saved copy", () => {
     expect(screen.getByText(/Koelmiddel meten/)).toBeVisible();
     expect(screen.getByRole("link", { name: "← Mijn taken" })).toHaveAttribute("href", "#/");
     expect(screen.getByText("Oppikken en afmelden kan enkel met verbinding.")).toBeVisible();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // No action on the task; the only button of the screen is "Uitloggen" in the header.
+    expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("shows when a task was picked up", async () => {
@@ -279,6 +294,121 @@ describe("the page as it is served", () => {
   });
 });
 
+describe("BT-O06: signing out in the shell", () => {
+  const SIGNED_OUT = { level: 1, name: "Je bent uitgelogd." } as const;
+  const clearMarker = () =>
+    (document.cookie = "__Host-sign_out_pending=; Secure; Max-Age=0; Path=/");
+  const setMarker = () => (document.cookie = "__Host-sign_out_pending=1; Secure; Path=/");
+
+  beforeEach(() => {
+    finishSignOut.mockResolvedValue({ isWiped: true });
+  });
+
+  afterEach(() => {
+    clearMarker();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("ignores ?signed-out without the marker or the flag: a link from outside changes nothing", async () => {
+    window.history.replaceState(null, "", "/offline?signed-out");
+    await open("#/", ready());
+    expect(screen.getByText("Klant 1042")).toBeVisible();
+    expect(finishSignOut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the flag", () => h.read.mockResolvedValue({ status: "signing-out" })],
+    ["the marker cookie", setMarker],
+    [
+      "the marker cookie, on a device that keeps nothing",
+      () => {
+        h.allowed = false;
+        setMarker();
+      },
+    ],
+  ])("says that the user is signed out, with %s", async (_case, arrange) => {
+    window.history.replaceState(null, "", "/offline?signed-out");
+    arrange();
+    render(<OfflinePage />);
+    await settle();
+
+    expect(screen.getByRole("heading", SIGNED_OUT)).toBeVisible();
+    expect(screen.getByText(/Er staan geen taken of klantgegevens meer op deze gsm/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Uitloggen" })).not.toBeInTheDocument();
+    expect(finishSignOut).toHaveBeenCalled();
+    expect(h.start).not.toHaveBeenCalled();
+  });
+
+  it("shows nothing of the account while it leaves for that screen", async () => {
+    window.history.replaceState(null, "", "/offline");
+    setMarker();
+    render(<OfflinePage />);
+    await settle();
+
+    expect(screen.queryByRole("heading", SIGNED_OUT)).not.toBeInTheDocument();
+    expect(screen.getByText("Even geduld…")).toBeInTheDocument();
+    expect(h.read).not.toHaveBeenCalled();
+    expect(finishSignOut).toHaveBeenCalledOnce();
+  });
+
+  it("does not claim a wipe that failed", async () => {
+    finishSignOut.mockResolvedValue({ isWiped: false });
+    window.history.replaceState(null, "", "/offline?signed-out");
+    setMarker();
+    render(<OfflinePage />);
+    await settle();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("De app kon het uitloggen niet afronden.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("gewist");
+  });
+
+  it("keeps trying, also when the phone said online before the network worked", async () => {
+    window.history.replaceState(null, "", "/offline?signed-out");
+    setMarker();
+    render(<OfflinePage />);
+    await settle();
+    finishSignOut.mockClear();
+
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(finishSignOut).toHaveBeenCalledOnce();
+  });
+
+  it("tries again when the connection is back", async () => {
+    window.history.replaceState(null, "", "/offline?signed-out");
+    setMarker();
+    render(<OfflinePage />);
+    await settle();
+    finishSignOut.mockClear();
+
+    await act(async () => window.dispatchEvent(new Event("online")));
+    expect(finishSignOut).toHaveBeenCalledOnce();
+  });
+
+  it("notices the marker on return to the app, and stops following the store first", async () => {
+    await open("#/", ready());
+    setMarker();
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    await settle();
+
+    expect(h.stop).toHaveBeenCalledOnce();
+    expect(h.close).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Klant 1042")).not.toBeInTheDocument();
+  });
+
+  it("leaves when the session is over by the clock of the phone", async () => {
+    await open("#/", ready());
+    await act(async () => listeners.onCheck?.({ status: "expired" }));
+    expect(leaveEndedSession).toHaveBeenCalledExactlyOnceWith("expired_on_phone");
+  });
+
+  it("says that the session is over when an online page sent the technician here", async () => {
+    await open("#/verlopen", { status: "empty" });
+    expect(
+      screen.getByRole("heading", { name: "Je sessie is verlopen. Meld je opnieuw aan." }),
+    ).toBeVisible();
+  });
+});
+
 describe("when the copy may not be shown", () => {
   it("says that the session is over, also when a later look finds nothing", async () => {
     await open("#/", ready());
@@ -293,7 +423,6 @@ describe("when the copy may not be shown", () => {
   });
 
   it.each([
-    ["signing out", () => h.read.mockResolvedValue({ status: "signing-out" })],
     ["storage that fails", () => h.read.mockRejectedValue(new Error("blocked"))],
     ["a device that keeps nothing", () => (h.allowed = false)],
   ])("shows no data with %s", async (_case, arrange) => {

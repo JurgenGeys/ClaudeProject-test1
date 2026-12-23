@@ -10,6 +10,15 @@ const { getAuthState, pathForSignedOutVisitor } = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session", () => ({ getAuthState }));
 vi.mock("@/lib/auth/login-redirect", () => ({ pathForSignedOutVisitor }));
 vi.mock("./actions", () => ({ login: vi.fn() }));
+// The clean-up of the phone has its own tests (`local-data-guard.test.tsx`); here only what the
+// page tells it matters.
+const { guard } = vi.hoisted(() => ({ guard: vi.fn() }));
+vi.mock("@/components/offline/local-data-guard", () => ({
+  LocalDataGuard: ({ children, ...props }: { children: React.ReactNode }) => {
+    guard(props);
+    return children;
+  },
+}));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
@@ -161,4 +170,18 @@ describe("LoginPage", () => {
     render(await renderContent({ reason: "disabled" }));
     expect(screen.getByRole("status")).toHaveTextContent("Je account is uitgeschakeld.");
   });
+
+  it.each([
+    [{}, "unauthenticated", { isAfterSignOut: false, hasNoSession: true }],
+    [{ reason: "signed-out" }, "unauthenticated", { isAfterSignOut: true, hasNoSession: true }],
+    [{}, "unavailable", { isAfterSignOut: false, hasNoSession: false }],
+  ])(
+    "BT-O06: tells the clean-up of the phone what it may do (%j, %s)",
+    async (query, status, told) => {
+      vi.stubEnv("COMPANY_PHONE", "014 00 00 00");
+      getAuthState.mockResolvedValue({ status });
+      render(await renderContent(query));
+      expect(guard).toHaveBeenLastCalledWith({ ...told, companyPhone: "014 00 00 00" });
+    },
+  );
 });

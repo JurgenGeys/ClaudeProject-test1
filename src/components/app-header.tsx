@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PhoneSignOutButton } from "@/components/auth/phone-sign-out-button";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { MainNav, type NavItem } from "@/components/main-nav";
 import type { UserRole } from "@/db/schema";
@@ -54,7 +55,7 @@ export function AppHeader({
         {isBackoffice ? <MainNav items={BACKOFFICE_NAV} /> : null}
         <div className={cn("flex items-center gap-2 text-sm", isBackoffice && "ml-auto")}>
           <span className="text-muted-foreground">{userName}</span>
-          <SignOutButton />
+          {isBackoffice ? <SignOutButton /> : <PhoneSignOutButton />}
         </div>
       </div>
     </header>

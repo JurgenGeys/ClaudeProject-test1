@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { pathname } = vi.hoisted(() => ({ pathname: { current: "/tasks" } }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
+vi.mock("@/components/auth/phone-sign-out-button", () => ({
+  PhoneSignOutButton: () => <button>Uitloggen</button>,
+}));
 // The real button posts to a Server Action, which cannot run in a unit test.
 vi.mock("@/components/auth/sign-out-button", () => ({
   SignOutButton: () => <button>Uitloggen</button>,
