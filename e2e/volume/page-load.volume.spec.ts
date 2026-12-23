@@ -117,6 +117,17 @@ test.describe("backoffice on a laptop", () => {
     expectFast(await measurePage(page, "Klantenlijst, zoeken", "/customers?q=peeters", first));
   });
 
+  test("calendar, one week", async ({ page }) => {
+    expectFast(
+      await measurePage(
+        page,
+        "Kalender, één week",
+        `/tasks/calendar?view=week&date=${subjects.week.from}`,
+        page.getByRole("link", { name: /^Taak #/ }).first(),
+      ),
+    );
+  });
+
   test("task detail", async ({ page }) => {
     expectFast(
       await measurePage(page, "Taakdetail", `/tasks/${subjects.taskNumber}`, foundHeading(page)),
