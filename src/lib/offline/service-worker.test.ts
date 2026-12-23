@@ -210,7 +210,8 @@ describe("navigation", () => {
   it.each([
     ["/my-tasks", "/offline#/"],
     ["/my-tasks/1042", "/offline#/taak/1042"],
-    ["/my-tasks/1042/complete", "/offline#/"],
+    ["/my-tasks/1042/complete", "/offline#/taak/1042"],
+    ["/my-tasks?tab=done", "/offline#/afgewerkt"],
   ])("without a connection %s goes to %s", async (path, target) => {
     await dispatch("install");
     network = offline;

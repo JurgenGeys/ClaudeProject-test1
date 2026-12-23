@@ -124,8 +124,11 @@ function isTechnicianScreen(pathname) {
 
 /** The address in the shell for what was asked: `/my-tasks/1042` is `/offline#/taak/1042`. */
 function shellAddress(/** @type {URL} */ url) {
-  const task = /^\/my-tasks\/(\d+)$/.exec(url.pathname);
-  return `${SHELL_PATH}#/${task ? `taak/${task[1]}` : ""}`;
+  // The form to complete a task does not work without a connection: the task itself is shown.
+  const task = /^\/my-tasks\/(\d+)(?:\/complete)?$/.exec(url.pathname);
+  if (task) return `${SHELL_PATH}#/taak/${task[1]}`;
+  const isDoneTab = url.pathname === "/my-tasks" && url.searchParams.get("tab") === "done";
+  return `${SHELL_PATH}#/${isDoneTab ? "afgewerkt" : ""}`;
 }
 
 /**
