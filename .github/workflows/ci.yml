@@ -57,7 +57,7 @@ jobs:
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40 # WebKit doubles the e2e run (#320); approved by Jurgen in #321
     env:
       # Test credentials of the local Supabase that only exists on this runner (K4).
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
