@@ -39,6 +39,7 @@ const technicianProfile: Profile = {
   inviteVerifiedAt: null,
   createdAt: new Date("2026-11-24T08:00:00Z"),
   deactivatedAt: null,
+  defaultStartTime: null,
 };
 
 const backofficeProfile: Profile = {

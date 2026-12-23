@@ -66,6 +66,11 @@ export async function revokeInvitationProfile(
         select 1 from public.task_completions
         where completed_by = ${profile.id} or corrected_by = ${profile.id}
       )
+      or exists (
+        select 1 from public.technician_day_starts
+        where technician_id = ${profile.id} or updated_by = ${profile.id}
+      )
+      or exists (select 1 from public.depot where updated_by = ${profile.id})
     ) as found
   `);
   if (references?.found) {

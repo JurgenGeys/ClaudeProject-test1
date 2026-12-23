@@ -2,6 +2,8 @@ import { formatHours } from "@/lib/time/format";
 import {
   CANCELLATION_REASON_MAX_LENGTH,
   CORRECTION_REASON_MAX_LENGTH,
+  EARLIEST_DEPOT_START,
+  LATEST_DEPOT_START,
   MAX_CORRECTED_MINUTES,
   MAX_ESTIMATED_MINUTES,
   MAX_WORKED_MINUTES,
@@ -51,6 +53,13 @@ export const CORRECTION_MESSAGES = {
 
 export const CANCELLATION_MESSAGES = {
   reasonTooLong: `De reden is te lang. Houd ze korter dan ${CANCELLATION_REASON_MAX_LENGTH} tekens.`,
+} as const;
+
+/** Error messages of the start times (calendar design B8 and B9). */
+export const START_TIME_MESSAGES = {
+  required: "Kies een startuur, bv. 07:30.",
+  notQuarter: "Kies een uur per kwartier, bv. 07:30 of 07:45.",
+  outOfRange: `Dit uur kan niet: kies een uur tussen ${EARLIEST_DEPOT_START} en ${LATEST_DEPOT_START}.`,
 } as const;
 
 /** Error messages of the "Technieker toevoegen" dialog (design B7). */

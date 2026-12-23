@@ -74,6 +74,7 @@ describe("profiles table", () => {
     ).toEqual({
       created_at: ["timestamp with time zone", "NO"],
       deactivated_at: ["timestamp with time zone", "YES"],
+      default_start_time: ["time without time zone", "YES"],
       email: ["text", "NO"],
       full_name: ["text", "NO"],
       id: ["uuid", "NO"],
