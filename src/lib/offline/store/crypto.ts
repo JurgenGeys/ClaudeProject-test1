@@ -2,6 +2,7 @@
  * Encryption of what the phone keeps (option E2 of ADR-0013): AES-GCM with a key that cannot be
  * exported and exists only in the database. Throwing the key away makes left-over data unreadable.
  * It does not protect against someone with an unlocked phone or against injected script.
+ * `context` says what a record is (store and account): it cannot be read as anything else.
  */
 
 /** As it is kept in the store `keys`; a `CryptoKey` can be stored in IndexedDB as it is. */
@@ -20,15 +21,27 @@ export async function createKey(): Promise<StoredKey> {
   return { id: crypto.randomUUID(), key };
 }
 
-export async function encrypt(key: CryptoKey, value: unknown): Promise<EncryptedRecord> {
+function parameters(iv: Uint8Array<ArrayBuffer>, context: string): AesGcmParams {
+  return { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(context) };
+}
+
+export async function encrypt(
+  key: CryptoKey,
+  context: string,
+  value: unknown,
+): Promise<EncryptedRecord> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const plain = new TextEncoder().encode(JSON.stringify(value));
-  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain);
+  const data = await crypto.subtle.encrypt(parameters(iv, context), key, plain);
   return { iv, data };
 }
 
-/** Throws when the key is not the one the record was written with, or the record was changed. */
-export async function decrypt<T>(key: CryptoKey, record: EncryptedRecord): Promise<T> {
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: record.iv }, key, record.data);
+/** Throws when the key or the context differs from when writing, or the record was changed. */
+export async function decrypt<T>(
+  key: CryptoKey,
+  context: string,
+  record: EncryptedRecord,
+): Promise<T> {
+  const plain = await crypto.subtle.decrypt(parameters(record.iv, context), key, record.data);
   return JSON.parse(new TextDecoder().decode(plain)) as T;
 }

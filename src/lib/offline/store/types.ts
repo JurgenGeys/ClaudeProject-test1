@@ -2,8 +2,8 @@
  * The snapshot as the phone keeps it (design offline 6.4 and 7.3). Only types, no imports, so the
  * store stays usable in the browser without a bundler step.
  *
- * To do when BT-O02 is merged (#282 follow-up): its `src/lib/offline/schemas.ts` defines the same
- * shape as a Zod schema. These types must then come from that schema, so it is written down once.
+ * To do once #295 is on main (#298): its `src/lib/offline/schemas.ts` defines the same shape as a
+ * Zod schema. These types must then come from there through `import type`, written down once.
  */
 import type { TaskStatus, WorkType } from "../../tasks/types";
 

@@ -120,7 +120,8 @@ test("BT-O03: what is stored is encrypted with a key that cannot be exported", a
   await expect(save(page)).resolves.toBe("saved");
 
   const { counts, text } = await inspect(page);
-  expect(counts).toEqual({ control: 0, keys: 1, meta: 1, outbox: 0, rejected: 1, tasks: 1 });
+  // `control` holds the counter of wipes; the first save starts from an empty database.
+  expect(counts).toEqual({ control: 1, keys: 1, meta: 1, outbox: 0, rejected: 1, tasks: 1 });
   expect(text).not.toMatch(/Peeters|Kevin|Dorpsstraat/);
 
   const key = await page.evaluate(async () => {
@@ -162,7 +163,7 @@ test("BT-O03: without the key the data cannot be read", async ({ page }) => {
   });
 
   await expect(read(page)).resolves.toBe("empty");
-  expect((await inspect(page)).counts).toEqual({ control: 0, ...EMPTY });
+  expect((await inspect(page)).counts).toEqual({ control: 1, ...EMPTY });
 });
 
 test("BT-O03: after wiping, IndexedDB still exists and holds no data", async ({ page }) => {
@@ -172,8 +173,8 @@ test("BT-O03: after wiping, IndexedDB still exists and holds no data", async ({ 
   await page.evaluate(() => (window as unknown as StoreWindow).store.wipeForSignOut());
 
   const { counts } = await inspect(page);
-  // Only the flag "signing out" is left.
-  expect(counts).toEqual({ control: 1, ...EMPTY });
+  // Only the flag "signing out" and the counter of wipes are left.
+  expect(counts).toEqual({ control: 2, ...EMPTY });
   await expect(save(page)).resolves.toBe("signing-out");
 });
 
@@ -201,4 +202,19 @@ test("BT-O03: an open connection does not hold back an upgrade by another tab", 
 
   expect(upgraded).toBe("upgraded");
   await reloaded;
+});
+
+test("BT-O03: after the database was deleted the next save opens a new one", async ({ page }) => {
+  await openStore(page);
+  await save(page);
+
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        indexedDB.deleteDatabase("planning-offline").onsuccess = resolve;
+      }),
+  );
+
+  await expect(save(page)).resolves.toBe("saved");
+  await expect(read(page)).resolves.toEqual(["Bakkerij Peeters"]);
 });

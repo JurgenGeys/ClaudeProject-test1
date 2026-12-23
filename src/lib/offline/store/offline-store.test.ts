@@ -128,10 +128,44 @@ describe("encryption", () => {
   it("does not hide an error that is not about the key", async () => {
     const { database, store } = setup();
     await store.save(snapshotFor("a"), NOW);
-    const notJson = await encrypt(storedKey(database)!.key, undefined);
+    const notJson = await encrypt(storedKey(database)!.key, "meta", undefined);
     database.contents().meta.set("current", notJson);
 
     await expect(store.read({ now: NOW })).rejects.toThrow(SyntaxError);
+  });
+
+  it("never uses an IV twice, also not when saving again", async () => {
+    const { database, store } = setup();
+    const ivs: string[] = [];
+    for (let save = 0; save < 2; save += 1) {
+      await store.save(snapshotFor("a"), NOW);
+      for (const name of ["meta", "tasks", "rejected"] as const) {
+        const { iv } = database.contents()[name].get("current") as { iv: Uint8Array };
+        ivs.push(iv.join(","));
+      }
+    }
+
+    expect(new Set(ivs).size).toBe(6);
+  });
+
+  it("cannot read a record that was moved to another store", async () => {
+    const { database, store } = setup();
+    await store.save(snapshotFor("a"), NOW);
+    const { tasks, rejected } = database.contents();
+    const [ofTasks, ofRejected] = [tasks.get("current"), rejected.get("current")];
+    tasks.set("current", ofRejected);
+    rejected.set("current", ofTasks);
+
+    await expect(store.read({ now: NOW })).resolves.toEqual({ status: "empty" });
+  });
+
+  it("binds the records to the account, even under the same key", async () => {
+    const { database, store } = setup();
+    await store.save(snapshotFor("a"), NOW);
+    const ofAnother = await encrypt(storedKey(database)!.key, "tasks:b", []);
+    database.contents().tasks.set("current", ofAnother);
+
+    await expect(store.read({ now: NOW })).resolves.toEqual({ status: "empty" });
   });
 });
 
@@ -200,7 +234,10 @@ describe("wiping", () => {
     await store.wipe();
 
     expect(sizes(database)).toEqual(EMPTY);
-    expect([...database.contents().control.keys()]).toEqual(["homeScreenTipHiddenUntil"]);
+    expect([...database.contents().control.keys()].sort()).toEqual([
+      "homeScreenTipHiddenUntil",
+      "wipeCount",
+    ]);
     await expect(store.isSignOutPending()).resolves.toBe(false);
   });
 
@@ -216,10 +253,9 @@ describe("wiping", () => {
     await expect(store.isSignOutPending()).resolves.toBe(true);
   });
 
-  it("changes nothing at all when the transaction fails halfway", async () => {
-    const { database, store } = setup();
-    await store.save(snapshotFor("a"), NOW);
-    const failing: OfflineDatabase = {
+  /** A database in which emptying the store `rejected` fails, so the whole wipe is rolled back. */
+  function failingToClear(database: MemoryDatabase): OfflineStore {
+    return createOfflineStore({
       close: () => database.close(),
       transaction: (mode, work) =>
         database.transaction(mode, (transaction) =>
@@ -231,12 +267,36 @@ describe("wiping", () => {
             },
           }),
         ),
-    };
+    });
+  }
 
-    await expect(createOfflineStore(failing).wipeForSignOut()).rejects.toThrow("disk full");
+  it.each([
+    ["signing out", (store: OfflineStore) => store.wipeForSignOut(), "signing-out", true],
+    ["another wipe", (store: OfflineStore) => store.wipe(), "empty", false],
+  ])(
+    "leaves unreadable data when the wipe of %s fails, and removes it on the next read",
+    async (_case, wipe, status, isFlagged) => {
+      const { database, store } = setup();
+      await store.save(snapshotFor("a"), NOW);
 
-    await expect(store.isSignOutPending()).resolves.toBe(false);
-    await expect(store.read({ now: NOW })).resolves.toMatchObject({ status: "ready" });
+      await wipe(failingToClear(database));
+
+      // The full wipe changed nothing, the small one took the key.
+      expect(database.contents().tasks.size).toBe(1);
+      expect(storedKey(database)).toBeUndefined();
+      await expect(store.isSignOutPending()).resolves.toBe(isFlagged);
+      await expect(store.read({ now: NOW })).resolves.toEqual({ status });
+      expect(sizes(database)).toEqual(EMPTY);
+    },
+  );
+
+  it("reports the error when the key cannot be thrown away either", async () => {
+    const store = createOfflineStore({
+      close: () => undefined,
+      transaction: () => Promise.reject(new Error("disk gone")),
+    });
+
+    await expect(store.wipeForSignOut()).rejects.toThrow("disk gone");
   });
 
   it("writes and shows nothing while signing out (sync schrijft niets na de vlag)", async () => {
@@ -265,6 +325,15 @@ describe("wiping", () => {
       },
     });
   }
+
+  it("drops a first save when there was a wipe meanwhile (no key to compare)", async () => {
+    const { database, store } = setup();
+
+    const late = interrupted(database, () => store.wipe());
+
+    await expect(late.save(snapshotFor("a"), NOW)).resolves.toBe("discarded");
+    expect(sizes(database)).toEqual(EMPTY);
+  });
 
   it.each([
     ["signing out", (other: OfflineStore) => other.wipeForSignOut(), "signing-out"],
@@ -308,7 +377,7 @@ describe("persistent storage", () => {
   });
 });
 
-describe("US-43 AC-8: a private phone", () => {
+describe("BT-O03: a private phone", () => {
   it("gets no permission request: storing, reading and wiping only use storage", async () => {
     const used: string[] = [];
     const persist = vi.fn(async () => false);
@@ -337,7 +406,7 @@ describe("US-43 AC-8: a private phone", () => {
     }
   });
 
-  it("keeps contacts, photos-by-camera and location switched off in the Permissions-Policy", () => {
+  it("keeps camera and location switched off in the Permissions-Policy", () => {
     const policy = staticSecurityHeaders.find((header) => header.key === "Permissions-Policy");
 
     expect(policy?.value).toContain("geolocation=()");

@@ -21,7 +21,7 @@ function createStores(database: IDBDatabase): void {
   }
 }
 
-function open(onUpgradeElsewhere: () => void): Promise<IDBDatabase> {
+function open(onUpgradeElsewhere: () => void, onLost: () => void): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
     request.onupgradeneeded = () => createStores(request.result);
@@ -31,10 +31,14 @@ function open(onUpgradeElsewhere: () => void): Promise<IDBDatabase> {
       // An open connection would block the upgrade (and a delete) of another tab.
       database.onversionchange = (event) => {
         database.close();
-        if (event.newVersion !== null) {
+        if (event.newVersion === null) {
+          onLost(); // deleted: the next transaction opens a new one
+        } else {
           onUpgradeElsewhere();
         }
       };
+      // Closed by the browser itself, for example when the storage was cleared.
+      database.onclose = onLost;
       resolve(database);
     };
   });
@@ -86,9 +90,13 @@ export function createIndexedDbDatabase(options: IndexedDbOptions = {}): Offline
   let connection: Promise<IDBDatabase> | undefined;
   let closed = false;
 
+  function forget(): void {
+    connection = undefined;
+  }
+
   function connect(): Promise<IDBDatabase> {
-    connection ??= open(onUpgradeElsewhere).catch((error: unknown) => {
-      connection = undefined; // the next call tries again
+    connection ??= open(onUpgradeElsewhere, forget).catch((error: unknown) => {
+      forget(); // the next call tries again
       throw error;
     });
     return connection;
@@ -99,7 +107,7 @@ export function createIndexedDbDatabase(options: IndexedDbOptions = {}): Offline
       if (closed) {
         throw new Error("The offline database is closed.");
       }
-      // After `versionchange` the connection is closed and `transaction()` throws: on purpose.
+      // After an upgrade elsewhere the connection stays closed and `transaction()` throws: on purpose.
       return run(await connect(), mode, work);
     },
     close() {

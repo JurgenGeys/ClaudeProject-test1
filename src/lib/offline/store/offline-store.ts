@@ -10,6 +10,10 @@ import type { OfflineSnapshot, StoredSnapshot } from "./types";
 const RECORD = "current";
 const KEY = "key";
 const SIGN_OUT_PENDING = "signOutPending";
+/** Counts the wipes, so a write that was prepared before one is recognised. */
+const WIPE_COUNT = "wipeCount";
+/** The record of the account itself; the other records are bound to its account id. */
+const META_CONTEXT = "meta";
 
 export type SaveResult =
   | "saved"
@@ -33,7 +37,10 @@ export type OfflineStore = {
    * account is then wiped unseen. Call it on opening, on return to the app and every minute.
    */
   read(options: { now: Date; accountId?: string }): Promise<ReadResult>;
-  /** Throws the key and all data away, in one transaction. */
+  /**
+   * Throws the key and all data away, in one transaction. When that fails, the key alone is thrown
+   * away: what is left cannot be read any more (ADR-0013).
+   */
   wipe(): Promise<void>;
   /** Like `wipe`, and sets the flag "signing out" in the same transaction: no writes after this. */
   wipeForSignOut(): Promise<void>;
@@ -53,6 +60,7 @@ type Meta = Omit<StoredSnapshot, "tasks" | "rejected">;
 
 type Records = {
   signingOut: boolean;
+  wipeCount: number;
   key: StoredKey | undefined;
   meta: EncryptedRecord | undefined;
   tasks: EncryptedRecord | undefined;
@@ -71,6 +79,14 @@ async function readKey(transaction: Transaction): Promise<StoredKey | undefined>
   return (await transaction.get("keys", KEY)) as StoredKey | undefined;
 }
 
+async function readWipeCount(transaction: Transaction): Promise<number> {
+  return ((await transaction.get("control", WIPE_COUNT)) as number | undefined) ?? 0;
+}
+
+async function countWipe(transaction: Transaction): Promise<void> {
+  transaction.put("control", WIPE_COUNT, (await readWipeCount(transaction)) + 1);
+}
+
 async function readRecord(
   transaction: Transaction,
   store: "meta" | "tasks" | "rejected",
@@ -81,11 +97,16 @@ async function readRecord(
 function readRecords(database: OfflineDatabase): Promise<Records> {
   return database.transaction("readonly", async (transaction) => ({
     signingOut: await isFlagSet(transaction),
+    wipeCount: await readWipeCount(transaction),
     key: await readKey(transaction),
     meta: await readRecord(transaction, "meta"),
     tasks: await readRecord(transaction, "tasks"),
     rejected: await readRecord(transaction, "rejected"),
   }));
+}
+
+function contextOf(store: "tasks" | "rejected", accountId: string): string {
+  return `${store}:${accountId}`;
 }
 
 /** `null` when there is nothing to read, or it cannot be decrypted (no key, or another one). */
@@ -95,10 +116,16 @@ async function decryptSnapshot(records: Records): Promise<StoredSnapshot | null>
     return null;
   }
   try {
+    const account = await decrypt<Meta>(key.key, META_CONTEXT, meta);
+    const id = account.account.id;
     return {
-      ...(await decrypt<Meta>(key.key, meta)),
-      tasks: await decrypt<StoredSnapshot["tasks"]>(key.key, tasks),
-      rejected: await decrypt<StoredSnapshot["rejected"]>(key.key, rejected),
+      ...account,
+      tasks: await decrypt<StoredSnapshot["tasks"]>(key.key, contextOf("tasks", id), tasks),
+      rejected: await decrypt<StoredSnapshot["rejected"]>(
+        key.key,
+        contextOf("rejected", id),
+        rejected,
+      ),
     };
   } catch (error) {
     // What Web Crypto throws for a wrong key or a changed record; anything else is a real error.
@@ -114,7 +141,12 @@ function isExpired(snapshot: StoredSnapshot, now: Date): boolean {
   return !(now.getTime() <= new Date(snapshot.session.expiresAt).getTime());
 }
 
-function clearData(transaction: Transaction): void {
+function hasData({ key, meta, tasks, rejected }: Records): boolean {
+  return Boolean(key || meta || tasks || rejected);
+}
+
+async function clearData(transaction: Transaction): Promise<void> {
+  await countWipe(transaction);
   for (const store of dataStores) {
     transaction.clear(store);
   }
@@ -131,9 +163,9 @@ async function encryptSnapshot(key: CryptoKey, snapshot: OfflineSnapshot, now: D
     syncedAt: now.toISOString(),
   };
   return {
-    meta: await encrypt(key, meta),
-    tasks: await encrypt(key, snapshot.tasks),
-    rejected: await encrypt(key, snapshot.rejected),
+    meta: await encrypt(key, META_CONTEXT, meta),
+    tasks: await encrypt(key, contextOf("tasks", account.id), snapshot.tasks),
+    rejected: await encrypt(key, contextOf("rejected", account.id), snapshot.rejected),
   };
 }
 
@@ -157,12 +189,16 @@ async function saveSnapshot(
     if (await isFlagSet(transaction)) {
       return "signing-out";
     }
-    // Another key than before means: wiped or replaced meanwhile. Never bring an old key back.
-    if ((await readKey(transaction))?.id !== before.key?.id) {
+    // Wiped or replaced meanwhile. The counter also covers a first save, when there is no key yet;
+    // the key covers another first save that was quicker.
+    if (
+      (await readWipeCount(transaction)) !== before.wipeCount ||
+      (await readKey(transaction))?.id !== before.key?.id
+    ) {
       return "discarded";
     }
     if (isReplacement) {
-      clearData(transaction);
+      await clearData(transaction);
       transaction.put("keys", KEY, key);
     }
     transaction.put("meta", RECORD, records.meta);
@@ -173,8 +209,32 @@ async function saveSnapshot(
   return { result, isFirst: isReplacement };
 }
 
-function wipeData(database: OfflineDatabase): Promise<void> {
-  return database.transaction("readwrite", async (transaction) => clearData(transaction));
+/**
+ * Everything in one transaction. When that fails, a second and as small as possible one still sets
+ * the flag (when signing out) and throws the key away, which makes left-over data unreadable.
+ */
+async function wipeData(
+  database: OfflineDatabase,
+  { isSigningOut = false }: { isSigningOut?: boolean } = {},
+): Promise<void> {
+  const setFlag = (transaction: Transaction) => {
+    if (isSigningOut) {
+      transaction.put("control", SIGN_OUT_PENDING, true);
+    }
+  };
+  try {
+    await database.transaction("readwrite", async (transaction) => {
+      setFlag(transaction);
+      await clearData(transaction);
+    });
+  } catch {
+    // When this fails too, its error reaches the caller: then nothing is guaranteed.
+    await database.transaction("readwrite", async (transaction) => {
+      setFlag(transaction);
+      await countWipe(transaction);
+      transaction.delete("keys", KEY);
+    });
+  }
 }
 
 async function readSnapshot(
@@ -183,9 +243,13 @@ async function readSnapshot(
 ): Promise<ReadResult> {
   const records = await readRecords(database);
   if (records.signingOut) {
+    // Left over when the wipe of signing out could only throw the key away.
+    if (hasData(records)) {
+      await wipeData(database);
+    }
     return { status: "signing-out" };
   }
-  if (!records.key && !records.meta && !records.tasks && !records.rejected) {
+  if (!hasData(records)) {
     return { status: "empty" };
   }
   const snapshot = await decryptSnapshot(records);
@@ -215,11 +279,7 @@ export function createOfflineStore(
     },
     read: (options) => readSnapshot(database, options),
     wipe: () => wipeData(database),
-    wipeForSignOut: () =>
-      database.transaction("readwrite", async (transaction) => {
-        transaction.put("control", SIGN_OUT_PENDING, true);
-        clearData(transaction);
-      }),
+    wipeForSignOut: () => wipeData(database, { isSigningOut: true }),
     isSignOutPending: () => database.transaction("readonly", isFlagSet),
     clearSignOutPending: () =>
       database.transaction("readwrite", async (transaction) => {
