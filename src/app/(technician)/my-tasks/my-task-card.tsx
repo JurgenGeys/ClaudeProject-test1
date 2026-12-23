@@ -14,11 +14,6 @@ export function myTaskHref(task: { number: number }): string {
   return `/my-tasks/${task.number}`;
 }
 
-/** `ca. 1u30`: the estimated duration, or nothing when there is none. */
-function estimate(task: Pick<MyOpenTask, "estimatedMinutes">): string[] {
-  return task.estimatedMinutes === null ? [] : [`ca. ${formatHours(task.estimatedMinutes)}`];
-}
-
 /** `Vandaag`, `Morgen` or `ma 23/11` (with the year when it is not this year). */
 function dayWord(task: Pick<MyOpenTask, "scheduledDate">, now: Date): string {
   const relative = relativeDay(task.scheduledDate, now);
@@ -61,7 +56,7 @@ export function MyTaskCard({
   const time = formatTimeOfDay(task.startTime);
   const parts = [
     when === "day" ? `${dayWord(task, now)} ${time}` : time,
-    ...estimate(task),
+    `ca. ${formatHours(task.estimatedMinutes)}`,
     formatTaskNumber(task.number),
   ];
   const description = firstLine(task.instructions);

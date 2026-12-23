@@ -37,7 +37,7 @@ export type TaskDetail = {
   /** `2026-11-24` and `14:00:00` (Belgian wall clock, assumption A22). */
   scheduledDate: string;
   startTime: string;
-  estimatedMinutes: number | null;
+  estimatedMinutes: number;
   locationStreet: string;
   locationPostalCode: string;
   locationCity: string;

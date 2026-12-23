@@ -178,7 +178,7 @@ async function planTasks(db: VolumeDb, options: VolumeOptions): Promise<void> {
         1 + floor(${options.backoffice} * random())::int as office_idx2,
         random() as r_type,
         make_interval(mins => 30 * floor(random() * 20)::int) + time '07:00' as start_time,
-        case when random() < 0.3 then null else 15 * (2 + floor(random() * 15)::int) end as estimated_minutes,
+        case when random() < 0.3 then 45 else 15 * (2 + floor(random() * 15)::int) end as estimated_minutes,
         15 * (2 + floor(random() * 30)::int) as worked_minutes,
         random() < 0.08 as is_corrected,
         random() < 0.5 as keeps_assignee,

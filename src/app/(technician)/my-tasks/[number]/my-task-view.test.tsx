@@ -150,9 +150,8 @@ describe("T2 for a task that is Toegewezen", () => {
     expect(screen.getByText(/om/, { selector: "p" })).toHaveTextContent("wo 10/03/2027 om 10:00");
   });
 
-  it("leaves out the estimate, the phone and the remark when there are none", () => {
-    view({ estimatedMinutes: null, customer: { ...base.customer, phone: null, notes: null } });
-    expect(screen.queryByText(/Geschatte duur/)).not.toBeInTheDocument();
+  it("leaves out the phone and the remark when there are none", () => {
+    view({ customer: { ...base.customer, phone: null, notes: null } });
     const customer = screen.getByRole("region", { name: "Klant" });
     expect(within(customer).queryByRole("link")).not.toBeInTheDocument();
     expect(customer).not.toHaveTextContent("Opmerking");

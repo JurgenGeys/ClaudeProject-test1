@@ -379,7 +379,7 @@ moet invullen, is V48.
   **Dan** wordt de taak toch bewaard, en zie ik de melding dat de reistijd voor dit adres niet berekend kan worden,
   met de vraag het adres na te kijken (A35).
 - **US-01 AC-5 (Vervallen 21/12/2026):** _(vervallen in 3.1)_ ging over een taak zonder geschatte duur. Die bestaat niet meer (antwoord op V32).
-- **US-01 AC-6 (Gepland #249):** _(nieuw in 3.1)_ **Gegeven** ik maak een nieuwe taak aan
+- **US-01 AC-6:** _(nieuw in 3.1)_ **Gegeven** ik maak een nieuwe taak aan
   **Wanneer** het formulier opent
   **Dan** staat de geschatte duur al op 0u45, kan ik die per kwartier aanpassen, en kan ik ze niet leeg laten (A27).
 

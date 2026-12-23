@@ -21,7 +21,7 @@ export const TASK_MESSAGES = {
   instructionsRequired: "Beschrijf wat de technieker moet doen.",
   dateRequired: "Kies een datum.",
   startTimeRequired: "Kies een startuur.",
-  estimatedMinutesInvalid: "Vul de geschatte duur in per kwartier, bv. 1u30.",
+  estimatedMinutesInvalid: "Kies hoe lang de taak ongeveer duurt, per kwartier.",
   estimatedMinutesTooLong: `De geschatte duur mag niet meer zijn dan ${formatHours(MAX_ESTIMATED_MINUTES)}.`,
   assigneeInvalid: "Kies een technieker uit de lijst.",
   tooLong: "Deze tekst is te lang. Maak hem korter.",

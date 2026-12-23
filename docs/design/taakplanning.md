@@ -289,8 +289,8 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 2. **Locatie** *: Straat en nummer *, Postcode *, Gemeente *. Bij het kiezen van een klant worden deze ingevuld met het klantadres; aanpasbaar per taak (US-07). Hulptekst: "Wijzig je hier het adres, dan geldt dat enkel voor deze taak."
 3. **Taak**:
    - **Soort werk** * (P6): drie keuzerondjes naast elkaar: **Nazicht**, **Onderhoud**, **Herstelling**. Geen standaardkeuze, zodat er bewust gekozen wordt.
-   - Instructies * (tekstvak, eerste regel is de korte omschrijving in lijsten: hulptekst zegt dat), Datum *, Startuur * (per kwartier), Geschatte duur (niet verplicht, per kwartier), **Technieker**: keuzelijst met enkel actieve techniekers + optie "Nog niet toewijzen".
-   - **Gepland (#249, US-01 AC-3 en AC-6)**: **Geschatte duur** \* wordt verplicht: keuzelijst van 0u15 tot 8u00 per kwartier (K8), bij een nieuwe taak op **0u45**, zonder de optie "Niet ingevuld"; hulptekst "Standaard 0u45. Hoe lang de technieker ongeveer bij de klant is, zonder de rit." Foutmelding bij een ontbrekende of ongeldige waarde: "Kies hoe lang de taak ongeveer duurt, per kwartier." **Startuur** krijgt de hulptekst "Het uur waarop de technieker bij de klant aankomt." (A25). Bestaande taken zonder duur krijgen 45 minuten (A38, BT-K01).
+   - Instructies * (tekstvak, eerste regel is de korte omschrijving in lijsten: hulptekst zegt dat), Datum *, Startuur * (per kwartier), Geschatte duur (zie hieronder), **Technieker**: keuzelijst met enkel actieve techniekers + optie "Nog niet toewijzen".
+   - **Geschatte duur** \* (US-01 AC-3 en AC-6): keuzelijst van 0u15 tot 8u00 per kwartier (K8), bij een nieuwe taak op **0u45**, zonder lege keuze; hulptekst "Standaard 0u45. Hoe lang de technieker ongeveer bij de klant is, zonder de rit." Foutmelding bij een ontbrekende of ongeldige waarde: "Kies hoe lang de taak ongeveer duurt, per kwartier." **Startuur** heeft de hulptekst "Het uur waarop de technieker bij de klant aankomt." (A25). Taken die nog geen duur hadden, kregen bij de migratie 45 minuten (A38, BT-K01).
 
 - **Knoppen**: **Taak bewaren** (hoofdactie), **Annuleren** (verlaat het formulier zonder te bewaren).
 - **Statusregel bij bewaren**: technieker gekozen → Toegewezen; "Nog niet toewijzen" → Open.
@@ -622,7 +622,7 @@ erDiagram
         text instructions "verplicht"
         date scheduled_date "verplicht"
         time start_time "verplicht"
-        integer estimated_minutes "optioneel, veelvoud van 15 (Gepland #249: verplicht, standaard 45)"
+        integer estimated_minutes "verplicht, standaard 45, veelvoud van 15"
         uuid assignee_id FK "optioneel, profiles.id"
         task_status status "verplicht, standaard open"
         timestamptz picked_up_at "optioneel"
@@ -932,8 +932,8 @@ gebouwd worden, zolang hun afhankelijkheden klaar zijn.
 Alle Must-stories (US-01, 02, 03, 05, 06, 08, 11, 12, 13) zijn gedekt.
 
 **Gepland (#249)**: de gewijzigde en nieuwe criteria van de kalenderplanning en hun bouwtaken staan in
-[taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 8.1: US-01 AC-3 en AC-6 (BT-K01), US-01 AC-4 (BT-K08),
-US-04 AC-4 (BT-K06), US-06 AC-5 (BT-K04). US-01 AC-5 is vervallen (21/12/2026).
+[taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 8.1: US-01 AC-4 (BT-K08),
+US-04 AC-4 (BT-K06), US-06 AC-5 (BT-K04). US-01 AC-3 en AC-6 zijn gebouwd (BT-K01, #271). US-01 AC-5 is vervallen (21/12/2026).
 
 _Facturatie (Gepland #251)_: US-13 is sinds de analyse facturatie 3.0 een Should-story. De nieuwe en gewijzigde criteria van
 US-05 (AC-7), US-12 (AC-4 tot AC-6) en US-14 (AC-4 tot AC-8) zijn getraceerd naar schermen en bouwtaken BT-F01 tot BT-F17 in

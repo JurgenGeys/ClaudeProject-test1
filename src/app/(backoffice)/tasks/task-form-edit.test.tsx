@@ -116,9 +116,12 @@ describe("TaskForm in edit mode", () => {
     expect(field("Technieker")).toHaveAccessibleDescription(/krijgt de taak de status Toegewezen/);
   });
 
-  it("a task without an estimate starts on 'Niet ingevuld'", () => {
-    render(<TaskForm technicians={technicians} edit={{ ...edit, estimatedMinutes: null }} />);
-    expect(field("Geschatte duur")).toHaveValue("");
+  it("US-01 AC-3: starts on the saved duration and sends the adjusted one", async () => {
+    render(<TaskForm technicians={technicians} edit={edit} />);
+    expect(field("Geschatte duur")).toHaveValue("60");
+    fireEvent.change(field("Geschatte duur"), { target: { value: "90" } });
+    await submit();
+    expect(sent().estimatedMinutes).toBe("90");
   });
 
   it("an Opgepikt task has a disabled technician, with the explanation, and sends none", async () => {

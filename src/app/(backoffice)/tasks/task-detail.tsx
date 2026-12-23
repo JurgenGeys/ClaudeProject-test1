@@ -164,8 +164,7 @@ export function TaskDetailView({
   const now = new Date();
   const number = formatTaskNumber(task.number);
   const editable = canEditTask(task.status);
-  const estimate =
-    task.estimatedMinutes !== null ? ` · geschatte duur ${formatHours(task.estimatedMinutes)}` : "";
+  const estimate = ` · geschatte duur ${formatHours(task.estimatedMinutes)}`;
 
   return (
     <>

@@ -39,7 +39,7 @@ export type CreateTaskData = {
   instructions: string;
   scheduledDate: string;
   startTime: string;
-  estimatedMinutes: number | null;
+  estimatedMinutes: number;
   /** `null` is "Nog niet toewijzen": the task becomes Open. */
   assigneeId: string | null;
 };

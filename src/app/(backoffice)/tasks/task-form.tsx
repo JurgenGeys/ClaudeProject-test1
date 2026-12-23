@@ -21,7 +21,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { CustomerSearchResult } from "@/lib/customers/search";
 import { TASK_ACTION_MESSAGES } from "@/lib/tasks/messages";
-import { MAX_ESTIMATED_MINUTES } from "@/lib/tasks/limits";
+import { DEFAULT_ESTIMATED_MINUTES, MAX_ESTIMATED_MINUTES } from "@/lib/tasks/limits";
 import { WORK_TYPE_LABELS } from "@/lib/tasks/labels";
 import { workTypes } from "@/lib/tasks/types";
 import type { WorkType } from "@/lib/tasks/types";
@@ -51,7 +51,7 @@ export type TaskFormEdit = {
   /** `2026-11-24` and `14:00`. */
   scheduledDate: string;
   startTime: string;
-  estimatedMinutes: number | null;
+  estimatedMinutes: number;
   assignee: TechnicianOption | null;
 };
 
@@ -354,31 +354,44 @@ export function TaskForm({
               type="time"
               step={QUARTER_MINUTES * 60}
               aria-invalid={errors.startTime ? true : undefined}
-              aria-describedby={describedBy(errors.startTime && "start-time-error")}
+              aria-describedby={describedBy(
+                "start-time-hint",
+                errors.startTime && "start-time-error",
+              )}
               className="mt-1 h-10"
             />
+            <p id="start-time-hint" className="mt-1 text-xs text-muted-foreground">
+              Het uur waarop de technieker bij de klant aankomt.
+            </p>
             <FieldError id="start-time-error" message={errors.startTime} />
           </div>
 
           <div>
             <Label htmlFor="estimated-minutes" className="block">
-              Geschatte duur
+              Geschatte duur <Required />
             </Label>
             <NativeSelect
               id="estimated-minutes"
               name="estimatedMinutes"
-              defaultValue={edit?.estimatedMinutes ?? ""}
+              defaultValue={edit?.estimatedMinutes ?? DEFAULT_ESTIMATED_MINUTES}
+              aria-required="true"
               aria-invalid={errors.estimatedMinutes ? true : undefined}
-              aria-describedby={describedBy(errors.estimatedMinutes && "estimated-minutes-error")}
+              aria-describedby={describedBy(
+                "estimated-minutes-hint",
+                errors.estimatedMinutes && "estimated-minutes-error",
+              )}
               className="mt-1 h-10"
             >
-              <option value="">Niet ingevuld</option>
               {ESTIMATED_DURATIONS.map((minutes) => (
                 <option key={minutes} value={minutes}>
                   {formatHours(minutes)}
                 </option>
               ))}
             </NativeSelect>
+            <p id="estimated-minutes-hint" className="mt-1 text-xs text-muted-foreground">
+              Standaard {formatHours(DEFAULT_ESTIMATED_MINUTES)}. Hoe lang de technieker ongeveer
+              bij de klant is, zonder de rit.
+            </p>
             <FieldError id="estimated-minutes-error" message={errors.estimatedMinutes} />
           </div>
 

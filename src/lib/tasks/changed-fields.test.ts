@@ -27,7 +27,7 @@ describe("changedTaskFields", () => {
       locationCity: "Merksplas",
       instructions: "Andere tekst",
       startTime: "15:15",
-      estimatedMinutes: null,
+      estimatedMinutes: 90,
       assigneeId: null,
     };
     const names = changedTaskFields(before, after);
