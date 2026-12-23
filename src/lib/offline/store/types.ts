@@ -2,8 +2,8 @@
  * The snapshot as the phone keeps it (design offline 6.4 and 7.3). Only types, no imports, so the
  * store stays usable in the browser without a bundler step.
  *
- * To do when BT-O02 is merged: the snapshot route defines the same shape as a Zod schema. These
- * types must then be derived from that schema, so the shape is written down in one place.
+ * To do when BT-O02 is merged (#282 follow-up): its `src/lib/offline/schemas.ts` defines the same
+ * shape as a Zod schema. These types must then come from that schema, so it is written down once.
  */
 import type { TaskStatus, WorkType } from "../../tasks/types";
 
@@ -25,16 +25,18 @@ export type SnapshotTask = {
   scheduledDate: string;
   startTime: string;
   estimatedMinutes: number;
-  location: { street: string; postalCode: string; city: string };
-  phone: string | null;
-  notes: string | null;
+  locationStreet: string;
+  locationPostalCode: string;
+  locationCity: string;
+  customerPhone: string | null;
+  customerNotes: string | null;
   instructions: string;
   version: string;
   pickedUpAt: string | null;
 };
 
 export type SnapshotRejection = {
-  number: number;
+  taskNumber: number;
   workedMinutes: number;
   notes: string | null;
   deviceCompletedAt: string;
