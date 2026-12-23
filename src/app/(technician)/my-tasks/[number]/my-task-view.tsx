@@ -3,16 +3,12 @@ import type { ReactNode } from "react";
 
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { mapsHref } from "@/lib/maps";
-import { telHref } from "@/lib/phone";
 import type { TaskDetail } from "@/lib/tasks/detail";
-import { formatTaskNumber, workTypeLabel } from "@/lib/tasks/labels";
+import { formatTaskNumber } from "@/lib/tasks/labels";
 import { COMPLETE_MESSAGES } from "@/lib/tasks/messages";
-import { relativeDay } from "@/lib/tasks/my-tasks-groups";
 import { formatMoment } from "@/lib/tasks/timeline";
-import { formatDate, formatHours, formatTime, formatTimeOfDay } from "@/lib/time/format";
+import { formatHours, formatTime } from "@/lib/time/format";
 import { myTasksHref } from "@/lib/validation/my-tasks";
-import { cn } from "@/lib/utils";
 
 import { CallOffice } from "./call-office";
 import { CompleteBar } from "./complete-bar";
@@ -23,53 +19,14 @@ import {
   PickUpBar,
   PickUpTask,
 } from "./pick-up-task";
-
-/** A whole row that is a link (address, phone number), with a button-like label on the right. */
-const ROW_LINK =
-  "flex min-h-11 items-center justify-between gap-3 rounded-md py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
-const ROW_BUTTON =
-  "inline-flex h-11 shrink-0 items-center rounded-md border border-slate-300 px-3 text-sm font-medium";
-
-const CARD = "mt-3 rounded-lg border border-border bg-card p-4";
-
-function Block({
-  id,
-  title,
-  children,
-  className,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn(CARD, className)} aria-labelledby={id}>
-      <h2 id={id} className="text-sm font-semibold text-slate-600">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-/** Instructions and notes are written on several lines. */
-function Multiline({ text, className }: { text: string; className?: string }) {
-  return <p className={cn("mt-1 whitespace-pre-line", className)}>{text}</p>;
-}
-
-/** `Vandaag, ma 23/11 om 08:00`, `Morgen, di 24/11 om 09:00` or `do 19/11 om 10:00`. */
-function plannedMoment(task: TaskDetail, now: Date) {
-  const date = formatDate(task.scheduledDate, { omitCurrentYear: true, now });
-  const relative = relativeDay(task.scheduledDate, now);
-  const prefix = relative === "today" ? "Vandaag, " : relative === "tomorrow" ? "Morgen, " : "";
-  return (
-    <>
-      {prefix}
-      {date} om <strong>{formatTimeOfDay(task.startTime)}</strong>
-    </>
-  );
-}
+import {
+  Block,
+  CustomerBlock,
+  InstructionsBlock,
+  LocationBlock,
+  Multiline,
+  TaskSummary,
+} from "./task-blocks";
 
 /** A big, plain link of at least 44 px, like the buttons of the design. */
 function BackLink({ href, children }: { href: string; children: ReactNode }) {
@@ -161,16 +118,16 @@ export function MyTaskView({
         </div>
       ) : null}
 
-      <div className="mt-3 flex items-center gap-2">
-        <StatusBadge status={status} />
-        <span className="text-sm text-slate-600">Taak {formatTaskNumber(task.number)}</span>
-      </div>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight break-words">
-        {task.customer.name}
-      </h1>
-      <p className="mt-1 text-base font-medium">{workTypeLabel(task.workType)}</p>
-      <p className="mt-1 text-lg">{plannedMoment(task, now)}</p>
-      <p className="text-sm text-slate-600">Geschatte duur: {formatHours(task.estimatedMinutes)}</p>
+      <TaskSummary
+        status={status}
+        number={task.number}
+        customerName={task.customer.name}
+        workType={task.workType}
+        scheduledDate={task.scheduledDate}
+        startTime={task.startTime}
+        estimatedMinutes={task.estimatedMinutes}
+        now={now}
+      />
 
       {completion ? (
         <Block
@@ -210,37 +167,17 @@ export function MyTaskView({
         </Block>
       ) : null}
 
-      <Block id="heading-location" title="Locatie">
-        <a href={mapsHref(address)} rel="noopener noreferrer" className={cn(ROW_LINK, "mt-1")}>
-          <span className="text-base">
-            {task.locationStreet}
-            <br />
-            {task.locationPostalCode} {task.locationCity}
-          </span>
-          <span className={ROW_BUTTON}>Open in kaarten</span>
-        </a>
-      </Block>
+      <LocationBlock address={address} />
 
       {finished ? null : (
-        <Block id="heading-customer" title="Klant">
-          <p className="mt-1 font-medium">{task.customer.name}</p>
-          {task.customer.phone ? (
-            <a href={telHref(task.customer.phone)} className={cn(ROW_LINK, "mt-1")}>
-              <span>{task.customer.phone}</span>
-              <span className={ROW_BUTTON}>Bellen</span>
-            </a>
-          ) : null}
-          {task.customer.notes ? (
-            <p className="mt-2 rounded-md bg-muted px-3 py-2 text-sm text-slate-700">
-              <span className="font-medium">Opmerking:</span> {task.customer.notes}
-            </p>
-          ) : null}
-        </Block>
+        <CustomerBlock
+          name={task.customer.name}
+          phone={task.customer.phone}
+          notes={task.customer.notes}
+        />
       )}
 
-      <Block id="heading-instructions" title="Instructies">
-        <Multiline text={task.instructions} className="text-base leading-relaxed" />
-      </Block>
+      <InstructionsBlock text={task.instructions} />
 
       {task.status === "picked_up" && officePhone ? (
         <p className="mt-4 text-sm text-slate-600">
