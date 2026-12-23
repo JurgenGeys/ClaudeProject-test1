@@ -261,7 +261,7 @@ De link in de mail bepaalt welke tekst getoond wordt.
   - Op gsm-breedte wordt de tabel een lijst van kaarten.
 - **Tab Afgewerkt** (facturatie): extra kolom met selectievakjes en een vak "Alles selecteren". Zodra iets geselecteerd is, verschijnt een balk: "3 taken geselecteerd — **Markeer als gefactureerd**". Bevestiging: "3 taken markeren als gefactureerd? De uren kunnen daarna niet meer gewijzigd worden." Ook hier staan taaknummer en soort werk in elke rij.
 - **Acties**: rij aanklikken → B3; Nieuwe taak → B2; Exporteren → B4; markeren als gefactureerd.
-- **Lijst / Kalender (Gepland #249, US-06 AC-5)**: naast de titel "Taken" een schakelaar **Lijst | Kalender** (twee links, `aria-current="page"` op de actieve). Kalender opent B8 uit [taakplanning-kalender.md](taakplanning-kalender.md); daar brengt "Lijst" terug. De lijst zelf verandert niet.
+- **Lijst / Kalender (US-06 AC-5)**: naast de titel "Taken" een schakelaar **Lijst | Kalender** (twee links, `aria-current="page"` op de actieve). Kalender opent B8 uit [taakplanning-kalender.md](taakplanning-kalender.md); daar brengt "Lijst" terug. De lijst zelf verandert niet.
 - **Lege toestand**: zonder taken: "Er zijn nog geen taken. Maak je eerste taak aan." + knop **Nieuwe taak**. Met filter zonder resultaat: "Geen taken gevonden voor deze filter." + knop "Filters wissen". Tab Geannuleerd leeg: "Er zijn geen geannuleerde taken."
 - **Zoals gebouwd (BT-09)**: `/tasks`, met alles in de URL: `?status=` (tab; zonder = Actief), `?technician=<id>`, `?from=` en `?to=` (grenzen inbegrepen; geplande datum, behalve voor Afgewerkt en Gefactureerd: zie "Periode per status") en `?page=`. Elke parameter wordt apart met Zod gevalideerd; een ongeldige waarde (of een onbekend technieker-id) wordt genegeerd alsof ze er niet stond. De aantallen op de tabs volgen het technieker- en periodefilter. De gebruiker stuurt het filterformulier met de knop **Filteren**; "Filters wissen" behoudt de tab.
   - **Taak-URL (beslist door Jurgen, 25/11/2026)**: een rij linkt naar `/tasks/<taaknummer>` (nummer, klantnaam en op gsm de hele kaart), niet naar een uuid. B3 is gebouwd in BT-10.
@@ -933,7 +933,7 @@ Alle Must-stories (US-01, 02, 03, 05, 06, 08, 11, 12, 13) zijn gedekt.
 
 **Gepland (#249)**: de gewijzigde en nieuwe criteria van de kalenderplanning en hun bouwtaken staan in
 [taakplanning-kalender.md](taakplanning-kalender.md), hoofdstuk 8.1: US-01 AC-4 (BT-K08),
-US-04 AC-4 (BT-K06), US-06 AC-5 (BT-K04). US-01 AC-3 en AC-6 zijn gebouwd (BT-K01, #271). US-01 AC-5 is vervallen (21/12/2026).
+US-04 AC-4 (BT-K06). US-01 AC-3 en AC-6 (BT-K01, #271) en US-06 AC-5 (BT-K04, #274) zijn gebouwd. US-01 AC-5 is vervallen (21/12/2026).
 
 _Facturatie (Gepland #251)_: US-13 is sinds de analyse facturatie 3.0 een Should-story. De nieuwe en gewijzigde criteria van
 US-05 (AC-7), US-12 (AC-4 tot AC-6) en US-14 (AC-4 tot AC-8) zijn getraceerd naar schermen en bouwtaken BT-F01 tot BT-F17 in
