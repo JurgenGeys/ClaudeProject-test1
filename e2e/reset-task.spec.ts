@@ -153,6 +153,8 @@ test.describe("Terugzetten (B3)", () => {
       await expect(page).toHaveURL("/my-tasks");
       await expect(visible(page.getByText(`#${number}`).first())).toBeVisible();
       await page.getByRole("button", { name: "Uitloggen" }).click();
+      // The phone signs out in steps: wait for the end of it.
+      await expect(page).toHaveURL("/login?reason=signed-out");
       await signIn(page, kevin);
       await expect(page).toHaveURL("/my-tasks");
       await expect(page.getByText(`#${number}`)).toHaveCount(0);

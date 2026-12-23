@@ -32,9 +32,10 @@ const test = base.extend<{ inviteeEmail: string }>({
   },
 });
 
-async function signOut(page: Page): Promise<void> {
+async function signOut(page: Page, role: "backoffice" | "technician" = "backoffice") {
   await page.getByRole("button", { name: "Uitloggen" }).click();
-  await expect(page).toHaveURL("/login");
+  // A technician's phone is wiped on the way out, and G1 says so.
+  await expect(page).toHaveURL(role === "technician" ? "/login?reason=signed-out" : "/login");
 }
 
 /** Signs in as backoffice and waits for the session: `signIn` itself does not wait for the result. */
@@ -176,10 +177,10 @@ test.describe("inviting a technician", () => {
     });
 
     await test.step("the new password works for signing in later", async () => {
-      await signOut(page);
+      await signOut(page, "technician");
       await signIn(page, { email }, PASSWORD);
       await expect(page).toHaveURL("/my-tasks");
-      await signOut(page);
+      await signOut(page, "technician");
     });
 
     await test.step("backoffice now sees the technician as active, without a resend button", async () => {

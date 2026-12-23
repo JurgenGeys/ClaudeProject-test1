@@ -135,7 +135,7 @@ test.describe("limit on signing in", () => {
       await signIn(page, TECHNICIAN);
       await expect(page).toHaveURL("/my-tasks");
       await page.getByRole("button", { name: "Uitloggen" }).click();
-      await expect(page).toHaveURL("/login");
+      await expect(page).toHaveURL("/login?reason=signed-out");
     });
 
     await test.step("'Wachtwoord vergeten' says exactly what it always says for the blocked address", async () => {
@@ -183,7 +183,7 @@ test.describe("limit on signing in", () => {
       await page.getByRole("button", { name: "Wachtwoord bewaren" }).click();
       await expect(page).toHaveURL("/my-tasks");
       await page.getByRole("button", { name: "Uitloggen" }).click();
-      await expect(page).toHaveURL("/login");
+      await expect(page).toHaveURL("/login?reason=signed-out");
     });
 
     await test.step("signing in with the new password works at once, from the same IP address", async () => {

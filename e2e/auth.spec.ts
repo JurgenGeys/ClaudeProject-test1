@@ -237,6 +237,9 @@ test.describe("disabled accounts", () => {
 
     await signIn(page, user);
     await expect(page).toHaveURL("/my-tasks");
+    // No page of the app keeps running: its background sync would be refused first and leave by
+    // itself (design offline 8.5), and the request below would no longer be the next one.
+    await page.goto("about:blank");
 
     await setProfileActive(user.email, false);
     await page.goto("/my-tasks");

@@ -54,9 +54,10 @@ const test = base.extend<{
 
 const START_PAGE: Record<Role, string> = { backoffice: "/tasks", technician: "/my-tasks" };
 
-async function signOut(page: Page): Promise<void> {
+async function signOut(page: Page, role: Role): Promise<void> {
   await page.getByRole("button", { name: "Uitloggen" }).click();
-  await expect(page).toHaveURL("/login");
+  // A technician's phone is wiped on the way out, and G1 says so.
+  await expect(page).toHaveURL(role === "technician" ? "/login?reason=signed-out" : "/login");
 }
 
 /** Signs in and waits for the start page: `signIn` itself does not wait for the result. */
@@ -193,9 +194,9 @@ for (const role of ["backoffice", "technician"] as const) {
       });
 
       await test.step("the new password works, the old one does not", async () => {
-        await signOut(page);
+        await signOut(page, role);
         await signInAndWait(page, user, NEW_PASSWORD);
-        await signOut(page);
+        await signOut(page, role);
 
         await signIn(page, user, TEST_PASSWORD);
         await expect(page.locator("form").getByRole("status")).toHaveText(MISMATCH);
