@@ -182,8 +182,6 @@ export function PickUpBar({ taskNumber, version, customerName }: BarProps) {
       if (result.ok) {
         setOpen(false);
         focusWhenPresent(PICKED_UP_NOTICE_ID);
-        // The address stays the same, so nothing else tells that the task changed.
-        requestSync();
       } else if (result.kind === "not-assigned" || result.kind === "changed") {
         setOpen(false);
         setProblem(result.kind);
@@ -192,6 +190,10 @@ export function PickUpBar({ taskNumber, version, customerName }: BarProps) {
         focusWhenPresent(CANCELLED_HEADING_ID);
       } else {
         setError(result.message);
+      }
+      // The address stays the same, so nothing else tells that the copy on the phone is outdated.
+      if (result.ok || result.kind === "not-assigned" || result.kind === "cancelled") {
+        requestSync();
       }
       return result;
     },

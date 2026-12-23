@@ -13,10 +13,7 @@ export default function OfflinePage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-start gap-4 px-4 py-6">
       <h1 className="text-2xl font-semibold">Geen verbinding</h1>
-      <p>
-        Er staan nog geen taken op deze gsm. Zonder bereik kan je je taken op dit moment niet
-        bekijken.
-      </p>
+      <p>Zonder bereik kan je je taken op dit moment niet bekijken.</p>
       {/* A plain link on purpose: a full page load asks the server again. The app on the home
           screen has no reload button of its own. */}
       <Button asChild>

@@ -145,7 +145,7 @@ describe("a failed update", () => {
     ],
     ["data in another format", () => answer({ ...snapshot([]), extra: true })],
     ["an error page without a body", () => answer(null, 500)],
-  ])("US-41 AC-5: keeps the copy and its time after %s", async (_case, fail) => {
+  ])("BT-O04: keeps the copy and its time after %s", async (_case, fail) => {
     await filledPhone();
     fail();
 

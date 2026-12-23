@@ -11,5 +11,7 @@ describe("offline shell", () => {
       "href",
       "/my-tasks",
     );
+    // The phone may hold a saved copy that this page does not read: it must not say otherwise.
+    expect(screen.queryByText(/op deze gsm/)).not.toBeInTheDocument();
   });
 });

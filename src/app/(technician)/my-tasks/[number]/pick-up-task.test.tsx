@@ -113,17 +113,23 @@ describe("the confirmation of Oppikken", () => {
     notice.remove();
   });
 
-  it("asks for a new copy for the phone after success, and not after a refusal", async () => {
-    pickUpTask.mockResolvedValueOnce({ ok: false, kind: "error", message: "Niet gelukt." });
+  it.each([
+    ["success", { ok: true }],
+    ["a task that is not his any more", { ok: false, kind: "not-assigned", message: "" }],
+    ["a cancelled task", { ok: false, kind: "cancelled", message: "" }],
+  ])("asks for a new copy for the phone after %s", async (_case, result) => {
+    pickUpTask.mockResolvedValue(result);
     screenWith();
     await confirm();
-    expect(requestSync).not.toHaveBeenCalled();
+    await waitFor(() => expect(requestSync).toHaveBeenCalledOnce());
+  });
 
-    pickUpTask.mockResolvedValueOnce({ ok: true });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Ja, ik vertrek" }));
-    });
-    expect(requestSync).toHaveBeenCalledOnce();
+  it("asks for no new copy after a technical problem", async () => {
+    pickUpTask.mockResolvedValue({ ok: false, kind: "error", message: "Niet gelukt." });
+    screenWith();
+    await confirm();
+    expect(screen.getByRole("dialog")).toHaveTextContent("Niet gelukt.");
+    expect(requestSync).not.toHaveBeenCalled();
   });
 
   it("disables both buttons while the answer is on its way", async () => {
