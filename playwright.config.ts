@@ -39,6 +39,9 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // Safari on a Mac and on an iPhone (#317). Playwright's WebKit is close to Safari, not equal.
+    { name: "desktop-webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "mobile-webkit", use: { ...devices["iPhone 15"] } },
   ],
   webServer: {
     // Tests run against a production build, as close as possible to the real app.
