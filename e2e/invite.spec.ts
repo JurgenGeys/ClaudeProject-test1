@@ -4,7 +4,7 @@ import { assertLocalSupabase } from "../src/lib/supabase/local-only";
 
 import { test as base } from "./support/test";
 import { waitForConfirmLinks } from "./support/mailbox";
-import { signIn } from "./support/sign-in";
+import { signIn, expectSignedOutPhone } from "./support/sign-in";
 import { BACKOFFICE, TECHNICIAN } from "./support/test-users";
 import { removeUser, setInviteVerifiedAt } from "./support/users";
 import { PROBLEM } from "./support/problem";
@@ -34,8 +34,11 @@ const test = base.extend<{ inviteeEmail: string }>({
 
 async function signOut(page: Page, role: "backoffice" | "technician" = "backoffice") {
   await page.getByRole("button", { name: "Uitloggen" }).click();
-  // A technician's phone is wiped on the way out, and G1 says so.
-  await expect(page).toHaveURL(role === "technician" ? "/login?reason=signed-out" : "/login");
+  if (role === "technician") {
+    await expectSignedOutPhone(page);
+  } else {
+    await expect(page).toHaveURL("/login");
+  }
 }
 
 /** Signs in as backoffice and waits for the session: `signIn` itself does not wait for the result. */

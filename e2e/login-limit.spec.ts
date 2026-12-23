@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { test as base } from "./support/test";
 import { countMails, waitForConfirmLinks } from "./support/mailbox";
-import { openLoginPage, signIn } from "./support/sign-in";
+import { openLoginPage, signIn, expectSignedOutPhone } from "./support/sign-in";
 import { TECHNICIAN, TEST_PASSWORD, type TestUser } from "./support/test-users";
 import {
   LIMIT_TEST_PREFIX,
@@ -135,7 +135,7 @@ test.describe("limit on signing in", () => {
       await signIn(page, TECHNICIAN);
       await expect(page).toHaveURL("/my-tasks");
       await page.getByRole("button", { name: "Uitloggen" }).click();
-      await expect(page).toHaveURL("/login?reason=signed-out");
+      await expectSignedOutPhone(page);
     });
 
     await test.step("'Wachtwoord vergeten' says exactly what it always says for the blocked address", async () => {
@@ -183,7 +183,7 @@ test.describe("limit on signing in", () => {
       await page.getByRole("button", { name: "Wachtwoord bewaren" }).click();
       await expect(page).toHaveURL("/my-tasks");
       await page.getByRole("button", { name: "Uitloggen" }).click();
-      await expect(page).toHaveURL("/login?reason=signed-out");
+      await expectSignedOutPhone(page);
     });
 
     await test.step("signing in with the new password works at once, from the same IP address", async () => {

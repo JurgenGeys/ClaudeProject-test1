@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test as base } from "./support/test";
-import { signIn } from "./support/sign-in";
+import { signIn, expectSignedOutPhone } from "./support/sign-in";
 import { visible } from "./support/locators";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
@@ -154,7 +154,7 @@ test.describe("Terugzetten (B3)", () => {
       await expect(visible(page.getByText(`#${number}`).first())).toBeVisible();
       await page.getByRole("button", { name: "Uitloggen" }).click();
       // The phone signs out in steps: wait for the end of it.
-      await expect(page).toHaveURL("/login?reason=signed-out");
+      await expectSignedOutPhone(page);
       await signIn(page, kevin);
       await expect(page).toHaveURL("/my-tasks");
       await expect(page.getByText(`#${number}`)).toHaveCount(0);

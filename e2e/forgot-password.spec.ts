@@ -3,7 +3,7 @@ import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { test as base, type NewContext } from "./support/test";
 import { countMails, waitForConfirmLinks } from "./support/mailbox";
 import { expectSecureSessionCookies } from "./support/session-cookies";
-import { signIn } from "./support/sign-in";
+import { signIn, expectSignedOutPhone } from "./support/sign-in";
 import { TEST_PASSWORD, type TestUser } from "./support/test-users";
 import {
   clearAuthAttempts,
@@ -56,8 +56,11 @@ const START_PAGE: Record<Role, string> = { backoffice: "/tasks", technician: "/m
 
 async function signOut(page: Page, role: Role): Promise<void> {
   await page.getByRole("button", { name: "Uitloggen" }).click();
-  // A technician's phone is wiped on the way out, and G1 says so.
-  await expect(page).toHaveURL(role === "technician" ? "/login?reason=signed-out" : "/login");
+  if (role === "technician") {
+    await expectSignedOutPhone(page);
+  } else {
+    await expect(page).toHaveURL("/login");
+  }
 }
 
 /** Signs in and waits for the start page: `signIn` itself does not wait for the result. */
