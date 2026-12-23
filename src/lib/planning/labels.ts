@@ -19,3 +19,23 @@ export const DEPOT_SETTINGS_MESSAGES = {
   toTechnicians: "Naar Techniekers",
   startTimeNotSet: "Nog niet ingesteld: deze technieker kan niet mee in een automatisch voorstel.",
 } as const;
+
+/** Texts of the calendar (design B8). Dutch, for end users. */
+export const CALENDAR_MESSAGES = {
+  noTasksInColumn: "Geen taken",
+  noTasksInPeriod: (period: string) => `Er zijn geen taken ${period}.`,
+  newTaskFromEmpty: "Maak een nieuwe taak aan",
+  noTechnicians: "Er zijn nog geen techniekers. Voeg eerst een technieker toe.",
+  toTechnicians: "Naar Techniekers",
+  startTimeNotSet: "startuur niet ingesteld",
+  startLine: (time: string) => `startuur depot ${time}`,
+  startInList: (time: string) => `${time} vertrek depot (startuur)`,
+  locked: "ligt vast",
+  switchedOff: "(uitgeschakeld)",
+  warnings: (count: number) => `${count} ${count === 1 ? "waarschuwing" : "waarschuwingen"}`,
+  overlap: (minutes: number) =>
+    `overlapt: ${minutes} ${minutes === 1 ? "minuut" : "minuten"} te weinig tijd`,
+  openHint:
+    "Klik op een taak om ze te openen. Datum, uur en technieker wijzig je daar met Bewerken.",
+  moveHint: "Iets verplaatsen? Tik op de taak en kies Bewerken.",
+} as const;
