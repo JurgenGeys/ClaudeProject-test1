@@ -1,0 +1,242 @@
+import { TriangleAlert } from "lucide-react";
+import Link from "next/link";
+
+import { StatusBadge } from "@/components/status-badge";
+import { blockName, isLocked, shortDay } from "@/lib/planning/block-text";
+import type { Calendar, CalendarColumn, CalendarTask } from "@/lib/planning/calendar-view";
+import { formatClock, gridRange, minutesOfDay, type PlannedTask } from "@/lib/planning/day-plan";
+import { CALENDAR_MESSAGES } from "@/lib/planning/labels";
+import { formatTaskNumber, workTypeLabel } from "@/lib/tasks/labels";
+import { cn } from "@/lib/utils";
+
+const PIXELS_PER_MINUTE = 1.6;
+/** Room above the first hour, for the label of a start line at the very top. */
+const TOP_PADDING = 24;
+/** A block of at most half an hour has one line under its number (design B8). */
+const SHORT_BLOCK_MINUTES = 30;
+/** A block of a quarter only has room for the line with its number. */
+const ONE_LINE_BLOCK_MINUTES = 15;
+
+/** The place of a moment in the body of the grid, in pixels. */
+type Scale = (minutes: number) => number;
+
+function Warning({ shortage }: { shortage: number }) {
+  return (
+    <span className="flex items-center gap-1 font-medium text-red-700">
+      <TriangleAlert aria-hidden="true" className="size-3 shrink-0" />
+      <span className="truncate">{CALENDAR_MESSAGES.overlap(shortage)}</span>
+    </span>
+  );
+}
+
+function BlockDetails({ task }: { task: PlannedTask<CalendarTask> }) {
+  const duration = task.end - task.start;
+  if (duration <= ONE_LINE_BLOCK_MINUTES) {
+    return null;
+  }
+  const place = [
+    task.city,
+    workTypeLabel(task.workType),
+    ...(isLocked(task.status) ? [CALENDAR_MESSAGES.locked] : []),
+  ].join(" · ");
+  if (duration <= SHORT_BLOCK_MINUTES) {
+    return task.shortage === null ? (
+      <span className="block truncate">
+        <span className="font-semibold">{task.customerName}</span> · {place}
+      </span>
+    ) : (
+      <Warning shortage={task.shortage} />
+    );
+  }
+  return (
+    <>
+      {task.shortage === null ? null : <Warning shortage={task.shortage} />}
+      <span className="block truncate font-semibold">{task.customerName}</span>
+      <span className="block truncate text-muted-foreground">{place}</span>
+    </>
+  );
+}
+
+function Block({ task, top }: { task: PlannedTask<CalendarTask>; top: Scale }) {
+  const name = blockName(task);
+  return (
+    <li
+      className="absolute px-0.5"
+      style={{
+        top: top(task.start),
+        height: (task.end - task.start) * PIXELS_PER_MINUTE,
+        left: `${(task.lane / task.lanes) * 100}%`,
+        width: `${100 / task.lanes}%`,
+      }}
+    >
+      <Link
+        href={`/tasks/${task.number}`}
+        aria-label={name}
+        title={name}
+        className={cn(
+          "block h-full overflow-hidden rounded-md border bg-card px-1.5 text-xs leading-4 shadow-xs outline-none hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          task.shortage === null ? "border-input" : "border-red-600 ring-1 ring-red-600",
+        )}
+      >
+        {/* Wraps when blocks stand side by side, so the number and the hour stay readable. */}
+        <span className="flex flex-wrap items-center justify-between gap-x-1">
+          <span className="flex items-center gap-1 tabular-nums">
+            {task.shortage !== null && task.end - task.start <= ONE_LINE_BLOCK_MINUTES ? (
+              <TriangleAlert aria-hidden="true" className="size-3 shrink-0 text-red-700" />
+            ) : null}
+            {formatTaskNumber(task.number)} · {formatClock(task.start)}
+          </span>
+          <StatusBadge status={task.status} className="px-1.5 py-0 text-[10px] leading-4" />
+        </span>
+        <BlockDetails task={task} />
+      </Link>
+    </li>
+  );
+}
+
+function ColumnHead({ column, title }: { column: CalendarColumn; title: string }) {
+  const { plan, technician } = column;
+  return (
+    <div className="h-24 border-b border-border px-3 py-2 text-xs">
+      <h3 className="truncate text-sm font-semibold">{title}</h3>
+      <p className="text-muted-foreground">
+        {plan.firstStart === null || plan.end === null
+          ? CALENDAR_MESSAGES.noTasksInColumn
+          : `eerste taak ${formatClock(plan.firstStart)} · einde ${formatClock(plan.end)}`}
+      </p>
+      {plan.warnings > 0 ? (
+        <p className="flex items-center gap-1 font-medium text-red-700">
+          <TriangleAlert aria-hidden="true" className="size-3" />
+          {CALENDAR_MESSAGES.warnings(plan.warnings)}
+        </p>
+      ) : null}
+      {technician.startTime === null && technician.isActive ? (
+        <Link href="/tasks/calendar/settings" className="underline underline-offset-4">
+          {CALENDAR_MESSAGES.startTimeNotSet}
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+function Column({
+  column,
+  title,
+  top,
+  height,
+}: {
+  column: CalendarColumn;
+  title: string;
+  top: Scale;
+  height: number;
+}) {
+  const { startTime, isActive } = column.technician;
+  return (
+    <section
+      aria-label={title}
+      className={cn(
+        "w-56 shrink-0 grow border-r border-border last:border-r-0",
+        !isActive && "bg-muted",
+      )}
+    >
+      <ColumnHead column={column} title={title} />
+      <div
+        className="relative"
+        style={{
+          height,
+          // A faint line per hour.
+          backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${60 * PIXELS_PER_MINUTE}px)`,
+          backgroundPositionY: TOP_PADDING,
+        }}
+      >
+        <ul>
+          {column.plan.tasks.map((task) => (
+            <Block key={task.number} task={task} top={top} />
+          ))}
+        </ul>
+        {startTime === null ? null : (
+          <p
+            className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-foreground/50"
+            style={{ top: top(minutesOfDay(startTime)) }}
+          >
+            <span className="absolute bottom-0.5 left-1 rounded border border-input bg-card px-1.5 text-[11px] leading-4 font-medium">
+              {CALENDAR_MESSAGES.startLine(startTime)}
+            </span>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function columnTitle(column: CalendarColumn, calendar: Calendar): string {
+  if (calendar.view === "week") {
+    return `${shortDay(column.day)}${column.day === calendar.today ? " · vandaag" : ""}`;
+  }
+  const { fullName, isActive } = column.technician;
+  return isActive ? fullName : `${fullName} ${CALENDAR_MESSAGES.switchedOff}`;
+}
+
+/** The hour labels left of the columns; every block names its own time, so not read aloud. */
+function TimeAxis({ hours, top, height }: { hours: number[]; top: Scale; height: number }) {
+  return (
+    <div aria-hidden="true" className="w-14 shrink-0 border-r border-border">
+      <div className="h-24 border-b border-border" />
+      <div className="relative" style={{ height }}>
+        {hours.map((minutes) => (
+          <span
+            key={minutes}
+            className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums"
+            style={{ top: top(minutes) }}
+          >
+            {formatClock(minutes)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The calendar of a wide screen: a column per technician (day) or per day (week). */
+export function CalendarGrid({ calendar }: { calendar: Calendar }) {
+  const { columns } = calendar;
+  const startTimes = columns.flatMap(({ technician }) =>
+    technician.startTime === null ? [] : [minutesOfDay(technician.startTime)],
+  );
+  const range = gridRange(
+    columns.map((column) => column.plan),
+    startTimes,
+  );
+  const top: Scale = (minutes) => (minutes - range.start) * PIXELS_PER_MINUTE + TOP_PADDING;
+  const height = top(range.end);
+  const hours = Array.from(
+    { length: (range.end - range.start) / 60 },
+    (_, index) => range.start + index * 60,
+  );
+
+  return (
+    <div className="mt-4 hidden md:block">
+      <div
+        role="region"
+        aria-label="Kalender"
+        // A region that scrolls sideways has to be reachable with the keyboard.
+        tabIndex={0}
+        className="overflow-x-auto rounded-lg border border-border bg-card outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <div className="flex w-max min-w-full">
+          <TimeAxis hours={hours} top={top} height={height} />
+          {columns.map((column) => (
+            <Column
+              key={`${column.technician.id} ${column.day}`}
+              column={column}
+              title={columnTitle(column, calendar)}
+              top={top}
+              height={height}
+            />
+          ))}
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">{CALENDAR_MESSAGES.openHint}</p>
+    </div>
+  );
+}

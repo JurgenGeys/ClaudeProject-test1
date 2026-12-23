@@ -23,9 +23,8 @@ export default async function DepotSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      {/* Becomes "← Kalender" when the calendar exists (BT-K04). */}
-      <Link href="/tasks" className="text-sm underline-offset-4 hover:underline">
-        ← Taken
+      <Link href="/tasks/calendar" className="text-sm underline-offset-4 hover:underline">
+        ← Kalender
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Depot en startuur</h1>
       <p className="mt-1 text-sm text-muted-foreground">

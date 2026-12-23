@@ -16,6 +16,7 @@ import { InvoicingNoticeProvider } from "./invoicing-notice";
 import { SelectableTaskList } from "./selectable-task-list";
 import { TaskList } from "./task-list";
 import { TaskPagination } from "./task-pagination";
+import { TaskViewSwitch } from "./view-switch";
 
 export const metadata: Metadata = { title: "Taken" };
 
@@ -66,7 +67,10 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Taken</h1>
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight">Taken</h1>
+          <TaskViewSwitch current="list" technician={filters.technician} />
+        </div>
         {/* With no tasks at all the button is in the empty state, so there is one link, not two. */}
         {hasAnyTask ? (
           <div className="flex flex-wrap gap-2">
