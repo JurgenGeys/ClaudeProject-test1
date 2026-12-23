@@ -76,7 +76,8 @@ const withExport = test.extend<Fixtures>({
       { status: "completed", scheduledDate: "2033-05-01", workedMinutes: 60 },
     ]);
     // A day of its own per project and worker: desktop and mobile run side by side.
-    const day = `2033-05-${String(10 + (testInfo.project.name === "mobile" ? 10 : 0) + testInfo.parallelIndex).padStart(2, "0")}`;
+    const month = testInfo.project.name.endsWith("webkit") ? "06" : "05";
+    const day = `2033-${month}-${String(10 + (testInfo.project.name.startsWith("mobile") ? 10 : 0) + testInfo.parallelIndex).padStart(2, "0")}`;
     await setTaskCompletedAt(number, new Date(`${day}T10:00:00Z`));
     await run({ day });
     await removeCustomersNamed(prefix);

@@ -300,12 +300,13 @@ test.describe("the task overview", () => {
     page,
     technician,
     token,
-  }, testInfo) => {
+    isMobile,
+  }) => {
     const t = await seedTasks(technician, token);
     await signInAsBackoffice(page);
     await page.goto(`/tasks?technician=${technician.id}`);
     await expect(taskLink(page, t.assigned)).toBeVisible();
-    if (testInfo.project.name === "mobile") {
+    if (isMobile) {
       await expect(page.getByRole("table")).toHaveCount(0);
       await expect(page.getByRole("list", { name: "Taken" })).toBeVisible();
     } else {
