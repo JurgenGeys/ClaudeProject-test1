@@ -23,6 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { requestSync } from "@/lib/offline/sync/request-sync";
 import { telHref } from "@/lib/phone";
 import { PICK_UP_MESSAGES, TASK_ACTION_MESSAGES } from "@/lib/tasks/messages";
 import { myTasksHref } from "@/lib/validation/my-tasks";
@@ -181,6 +182,8 @@ export function PickUpBar({ taskNumber, version, customerName }: BarProps) {
       if (result.ok) {
         setOpen(false);
         focusWhenPresent(PICKED_UP_NOTICE_ID);
+        // The address stays the same, so nothing else tells that the task changed.
+        requestSync();
       } else if (result.kind === "not-assigned" || result.kind === "changed") {
         setOpen(false);
         setProblem(result.kind);

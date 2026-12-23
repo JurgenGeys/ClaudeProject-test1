@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { pickUpTask, refresh } = vi.hoisted(() => ({ pickUpTask: vi.fn(), refresh: vi.fn() }));
 vi.mock("../actions", () => ({ pickUpTask }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const { requestSync } = vi.hoisted(() => ({ requestSync: vi.fn() }));
+vi.mock("@/lib/offline/sync/request-sync", () => ({ requestSync }));
 
 import {
   CANCELLED_HEADING_ID,
@@ -109,6 +111,19 @@ describe("the confirmation of Oppikken", () => {
     document.body.append(notice);
     await waitFor(() => expect(notice).toHaveFocus());
     notice.remove();
+  });
+
+  it("asks for a new copy for the phone after success, and not after a refusal", async () => {
+    pickUpTask.mockResolvedValueOnce({ ok: false, kind: "error", message: "Niet gelukt." });
+    screenWith();
+    await confirm();
+    expect(requestSync).not.toHaveBeenCalled();
+
+    pickUpTask.mockResolvedValueOnce({ ok: true });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ja, ik vertrek" }));
+    });
+    expect(requestSync).toHaveBeenCalledOnce();
   });
 
   it("disables both buttons while the answer is on its way", async () => {
