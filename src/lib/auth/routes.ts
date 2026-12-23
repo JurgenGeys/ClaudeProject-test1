@@ -26,6 +26,20 @@ export const LOGIN_REASON_SESSION_EXPIRED = "expired";
  */
 export const SESSION_EXPIRED_PATH = "/auth/session-expired";
 
+/** Value of `?reason=` on `/login`: a technician signed out on the phone (design offline 5.9). */
+export const LOGIN_REASON_SIGNED_OUT = "signed-out";
+export const LOGIN_SIGNED_OUT_PATH = `${LOGIN_PATH}?reason=${LOGIN_REASON_SIGNED_OUT}`;
+
+/**
+ * Route handler that completes a sign-out from the phone (design offline 8.5). It only acts with
+ * the marker cookie, and it is the only address the proxy lets through while that cookie is there.
+ */
+export const FINISH_SIGN_OUT_PATH = "/auth/finish-sign-out";
+
+/** Query of the one extra attempt when the marker cookie survived the route (no endless loop). */
+export const FINISH_SIGN_OUT_RETRY_PARAM = "retry";
+export const FINISH_SIGN_OUT_RETRY_VALUE = "1";
+
 /**
  * Query marker that `/auth/clear-session` puts on its redirect to the login page: "the session
  * cookies were just removed once". The login page then never sends the visitor back to
@@ -92,6 +106,9 @@ export const SET_PASSWORD_RESET_PATH = `${SET_PASSWORD_PATH}?mode=${SET_PASSWORD
  */
 export const OFFLINE_PATH = "/offline";
 
+/** The screen "Je bent uitgelogd" of the shell: another document than `/offline` with a hash. */
+export const SIGNED_OUT_SHELL_PATH = `${OFFLINE_PATH}?signed-out`;
+
 /**
  * The saved copy for working without a connection (design offline 6.4). The proxy lets it through
  * without a session because the route checks the caller itself and answers 401 as JSON: a redirect
@@ -101,7 +118,8 @@ export const OFFLINE_SNAPSHOT_PATH = "/api/offline/v1/snapshot";
 
 /**
  * Pages that work without a session. `/auth/clear-session` must be reachable without one:
- * it is where stale session cookies are removed. `/auth/confirm` is where the link in the
+ * it is where stale session cookies are removed. `/auth/finish-sign-out`
+ * too: it answers somebody without the marker cookie itself. `/auth/confirm` is where the link in the
  * invitation mail arrives (the visitor has no session yet) and `/set-password` shows the
  * "link is no longer valid" message to visitors without one; the page decides for itself
  * what a visitor may see. `/forgot-password` is where somebody who cannot sign in asks for a link.
@@ -111,6 +129,7 @@ const PUBLIC_PATHS = [
   FORGOT_PASSWORD_PATH,
   CLEAR_SESSION_PATH,
   CONFIRM_PATH,
+  FINISH_SIGN_OUT_PATH,
   OFFLINE_PATH,
   SET_PASSWORD_PATH,
 ];

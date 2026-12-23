@@ -299,6 +299,22 @@ export const ROUTES: RouteEntry[] = [
   },
   // Route handlers
   {
+    // Acts only with the marker cookie of a phone that is signing out (design offline 8.5); none
+    // of the matrix users has it (the tests in e2e/sign-out.spec.ts do).
+    pattern: "/auth/finish-sign-out",
+    kind: "handler",
+    access: "public",
+    outcomes: {
+      anonymous: BACK_TO_START,
+      technician: BACK_TO_START,
+      backoffice: BACK_TO_START,
+      disabled: BACK_TO_START,
+      invited: BACK_TO_START,
+      "reset-pending": BACK_TO_START,
+      "reset-expired": BACK_TO_START,
+    },
+  },
+  {
     pattern: "/auth/clear-session",
     kind: "handler",
     access: "public",

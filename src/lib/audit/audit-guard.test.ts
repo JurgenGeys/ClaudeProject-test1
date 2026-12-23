@@ -64,6 +64,13 @@ export const EXCEPTIONS: Exception[] = [
       "restricted session and removes its own row); the ADR lists no event for it.",
   },
   {
+    file: "src/app/auth/finish-sign-out/route.ts",
+    name: "GET",
+    motivation:
+      "The same voluntary sign-out as `signOut`, completed for a technician's phone (design " +
+      "offline 8.5): it only ends the caller's own session and changes no data.",
+  },
+  {
     file: "src/app/auth/inactive/route.ts",
     name: "GET",
     motivation:

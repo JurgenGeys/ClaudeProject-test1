@@ -88,3 +88,110 @@ describe("proxy matcher", () => {
     },
   );
 });
+
+describe("BT-O06: while a phone is signing out (design offline 8.5)", () => {
+  const MARKER = "__Host-sign_out_pending=1";
+  const FINISH = "http://localhost:3000/auth/finish-sign-out";
+
+  const marked = (path: string, headers: Record<string, string> = {}, method = "GET") =>
+    new NextRequest(`http://localhost:3000${path}`, {
+      method,
+      headers: { cookie: MARKER, ...headers },
+    });
+
+  it.each([
+    ["a navigation", "/my-tasks", { "sec-fetch-mode": "navigate" }, "GET"],
+    ["a posted form without JavaScript", "/my-tasks", { "sec-fetch-mode": "navigate" }, "POST"],
+    ["a GET of an older browser", "/my-tasks", {}, "GET"],
+    [
+      "a navigation to an API address",
+      "/api/offline/v1/snapshot",
+      { "sec-fetch-mode": "navigate" },
+      "GET",
+    ],
+    ["a navigation to the shell", "/offline", { "sec-fetch-mode": "navigate" }, "GET"],
+    ["the login page", "/login", { "sec-fetch-mode": "navigate" }, "GET"],
+  ])(
+    "sends %s on to the route that completes the sign-out",
+    async (_case, path, headers, method) => {
+      const response = await proxy(marked(path, headers, method));
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe(FINISH);
+      expect(updateSession).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["a no-cors request", "/my-tasks", { "sec-fetch-mode": "no-cors" }, "GET"],
+    ["a fetch", "/my-tasks", { "sec-fetch-mode": "cors" }, "GET"],
+    ["an RSC request", "/my-tasks/1042", { rsc: "1", "sec-fetch-mode": "cors" }, "GET"],
+    ["an RSC request without Sec-Fetch-Mode", "/my-tasks/1042", { rsc: "1" }, "GET"],
+    ["a prefetch", "/my-tasks", { "next-router-prefetch": "1" }, "GET"],
+    [
+      "a Server Action",
+      "/my-tasks/1042",
+      { "next-action": "abc", "sec-fetch-mode": "cors" },
+      "POST",
+    ],
+    ["a Server Action without Sec-Fetch-Mode", "/my-tasks/1042", { "next-action": "abc" }, "POST"],
+    [
+      "the snapshot, a public path",
+      "/api/offline/v1/snapshot",
+      { "sec-fetch-mode": "cors" },
+      "GET",
+    ],
+    ["the snapshot without Sec-Fetch-Mode", "/api/offline/v1/snapshot", {}, "GET"],
+    ["a POST that is no navigation", "/my-tasks", {}, "POST"],
+    [
+      "an RSC request for the signed-out page",
+      "/login?reason=signed-out",
+      { rsc: "1", "sec-fetch-mode": "cors" },
+      "GET",
+    ],
+    [
+      "a prefetch of the signed-out page",
+      "/login?reason=signed-out",
+      { "next-router-prefetch": "1" },
+      "GET",
+    ],
+  ])("answers %s with 401 and runs nothing", async (_case, path, headers, method) => {
+    const response = await proxy(marked(path, headers, method));
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({ error: "signed_out" });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-middleware-next")).toBeNull();
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("lets the route through without refreshing the session", async () => {
+    for (const path of ["/auth/finish-sign-out", "/auth/finish-sign-out?retry=1"]) {
+      const response = await proxy(marked(path, { "sec-fetch-mode": "navigate" }));
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
+    }
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("asks for one more attempt when the cookie survived the route (no loop)", async () => {
+    const response = await proxy(
+      marked("/login?reason=signed-out", { "sec-fetch-mode": "navigate" }),
+    );
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(`${FINISH}?retry=1`);
+  });
+
+  it.each([{ "sec-fetch-mode": "navigate" }, { "sec-fetch-mode": "cors" }] as Record<
+    string,
+    string
+  >[])("puts CSP and HSTS on the early answer (%j)", async (headers) => {
+    vi.stubEnv("NODE_ENV", "production");
+    const response = await proxy(marked("/my-tasks", { "x-forwarded-proto": "https", ...headers }));
+    expect(response.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
+    expect(response.headers.get("Strict-Transport-Security")).toBe("max-age=63072000");
+  });
+
+  it("does nothing without the marker", async () => {
+    await proxy(request("http://localhost:3000/my-tasks", { "sec-fetch-mode": "cors" }));
+    expect(updateSession).toHaveBeenCalledOnce();
+  });
+});
