@@ -46,6 +46,8 @@ describe("the list of audit events", () => {
         "auth_ban_repaired",
         "customer_created",
         "customer_updated",
+        "depot_updated",
+        "technician_start_time_updated",
         "hours_corrected",
         "invitation_resent",
         "invitation_revoked",
@@ -338,5 +340,31 @@ describe("the hours in the log follow the limits of the application", () => {
     expect(() => changed.checkAuditEvent(completed(601))).toThrow(changed.AuditEventError);
     expect(() => changed.checkAuditEvent(corrected(60, 1200))).not.toThrow();
     expect(() => changed.checkAuditEvent(corrected(60, 1201))).toThrow(changed.AuditEventError);
+  });
+});
+
+describe("depot and start time events (BT-K03)", () => {
+  it("keeps the address and the times out of the log", () => {
+    expect(
+      checkAuditEvent({
+        action: "depot_updated",
+        outcome: "success",
+        details: { changed_fields: ["street", "city"] },
+      }),
+    ).toMatchObject({ objectType: null, details: { changed_fields: ["street", "city"] } });
+    expect(() =>
+      checkAuditEvent({
+        action: "depot_updated",
+        outcome: "success",
+        details: { changed_fields: ["street"], street: "Industriepark 7" } as never,
+      }),
+    ).toThrow();
+    expect(() =>
+      checkAuditEvent({
+        action: "technician_start_time_updated",
+        outcome: "success",
+        details: { scope: "default", start_time: "07:30" } as never,
+      }),
+    ).toThrow();
   });
 });

@@ -62,6 +62,7 @@ test("backoffice pages", async ({ page }) => {
     "/tasks",
     "/tasks/new",
     "/tasks/export",
+    "/tasks/calendar/settings",
     "/customers",
     "/customers/new",
     "/technicians",
