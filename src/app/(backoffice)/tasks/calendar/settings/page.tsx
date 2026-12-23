@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { checkRoleAccess } from "@/lib/auth/role-access";
 import { getDepot } from "@/lib/planning/depot";
-import { DEPOT_SETTINGS_MESSAGES } from "@/lib/planning/labels";
+import { DEPOT_SETTINGS_MESSAGES, NO_TECHNICIANS_MESSAGES } from "@/lib/planning/labels";
 import { listTechnicianStartTimes } from "@/lib/planning/start-times";
 
 import { DepotForm } from "./depot-form";
@@ -45,9 +45,9 @@ export default async function DepotSettingsPage() {
           <StartTimesForm technicians={technicians} />
         ) : (
           <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center">
-            <p className="font-medium">{DEPOT_SETTINGS_MESSAGES.noTechnicians}</p>
+            <p className="font-medium">{NO_TECHNICIANS_MESSAGES.none}</p>
             <Link href="/technicians" className="mt-2 inline-block underline underline-offset-4">
-              {DEPOT_SETTINGS_MESSAGES.toTechnicians}
+              {NO_TECHNICIANS_MESSAGES.toTechnicians}
             </Link>
           </div>
         )}

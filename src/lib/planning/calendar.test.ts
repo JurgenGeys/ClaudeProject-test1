@@ -11,12 +11,12 @@ vi.mock("@/db/client", () => ({ getDb: () => getDb() }));
 
 import { getCalendar } from "./calendar";
 
-/** A stand-in for the two queries: technicians are ordered, tasks are joined with their customer. */
+/** A stand-in for the two queries: technicians are filtered, tasks are joined with their customer. */
 function fakeDb(technicians: unknown[], tasks: unknown[]) {
   return {
     select: () => ({
       from: () => ({
-        where: () => ({ orderBy: async () => technicians }),
+        where: async () => technicians,
         innerJoin: () => ({ where: async () => tasks }),
       }),
     }),
@@ -35,7 +35,7 @@ describe("getCalendar", () => {
     expect(getDb).not.toHaveBeenCalled();
   });
 
-  it("US-27 AC-1: gives each technician the start time without seconds, sorted by name", async () => {
+  it("BT-K04: gives each technician the start time without seconds, sorted by name", async () => {
     getDb.mockReturnValue(
       fakeDb(
         [

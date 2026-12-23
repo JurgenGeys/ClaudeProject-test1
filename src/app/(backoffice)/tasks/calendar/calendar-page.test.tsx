@@ -138,7 +138,7 @@ describe("B8 Kalender", () => {
     );
   });
 
-  it("US-27 AC-1: shows the start time, or a link to set it", async () => {
+  it("BT-K04: shows the start time, or a link to set it", async () => {
     show({}, [], [KEVIN, SARAH]);
     await renderPage();
     expect(column("Kevin Wouters").getByText("startuur depot 07:30")).toBeVisible();
@@ -189,7 +189,19 @@ describe("B8 Kalender", () => {
     });
     expect(screen.getByRole("heading", { name: "week 30/11 tot 04/12" })).toBeVisible();
     expect(grid().getAllByText("Geen taken")).toHaveLength(5);
-    expect(screen.getByText(/^Er zijn geen taken in week 30\/11 tot 04\/12\./)).toBeVisible();
+    expect(
+      screen.getByText(/^Er zijn geen toegewezen taken in week 30\/11 tot 04\/12\./),
+    ).toBeVisible();
+  });
+
+  it("BT-K04: says that open tasks are not on the calendar, with a link to them", async () => {
+    show({}, [task(1043)]);
+    await renderPage();
+    expect(screen.getByText(/^Open taken \(nog niet toegewezen\) staan nog niet/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Bekijk de open taken" })).toHaveAttribute(
+      "href",
+      "/tasks?status=open",
+    );
   });
 
   it("marks today in the week view", async () => {

@@ -22,12 +22,22 @@ const PATH = "/tasks/calendar";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 /** A Monday far in the future, so the week is not shared with tasks of other tests. */
 const MONDAY = "2031-03-10";
+/** The Monday two weeks later, with two tasks that overlap. */
+const OVERLAP_DAY = "2031-03-24";
+/** A Monday on which the technician of a test has nothing. */
+const EMPTY_DAY = "2031-04-07";
 
 type Planning = {
   technician: TestUser & { id: string };
   customer: string;
-  /** Today, the Monday, the Tuesday, and a cancelled task on the Monday. */
-  numbers: { today: number; monday: number; tuesday: number; cancelled: number };
+  /** Today, the Monday, the Tuesday, a cancelled task on the Monday and two that overlap. */
+  numbers: {
+    today: number;
+    monday: number;
+    tuesday: number;
+    cancelled: number;
+    overlapping: number[];
+  };
 };
 
 /** A technician of this test only, with a start time and a few tasks; removed afterwards. */
@@ -47,7 +57,7 @@ const test = base.extend<{ planning: Planning }>({
       postalCode: "2440",
       city: "Geel",
     });
-    const [today, monday, tuesday, cancelled] = await createTasksWithStatus(
+    const [today, monday, tuesday, cancelled, ...overlapping] = await createTasksWithStatus(
       user.email,
       BACKOFFICE.email,
       customerId,
@@ -56,13 +66,21 @@ const test = base.extend<{ planning: Planning }>({
         { status: "picked_up", scheduledDate: MONDAY, startTime: "10:00", city: "Geel" },
         { status: "assigned", scheduledDate: "2031-03-11", city: "Mol" },
         { status: "cancelled", scheduledDate: MONDAY, city: "Geel" },
+        { status: "assigned", scheduledDate: OVERLAP_DAY, startTime: "10:00", city: "Geel" },
+        { status: "assigned", scheduledDate: OVERLAP_DAY, startTime: "10:15", city: "Mol" },
       ],
     );
     const id = await readProfileId(user.email);
     await run({
       technician: { ...user, id },
       customer,
-      numbers: { today: today!, monday: monday!, tuesday: tuesday!, cancelled: cancelled! },
+      numbers: {
+        today: today!,
+        monday: monday!,
+        tuesday: tuesday!,
+        cancelled: cancelled!,
+        overlapping,
+      },
     });
     await removeTasksOf(user.email);
     await removeCustomersNamed(customer);
@@ -107,7 +125,7 @@ test.describe("Kalender (B8)", () => {
     await expect(page.getByRole("navigation", { name: "Status" })).toBeVisible();
   });
 
-  test("US-15 AC-1, AC-4, AC-6 and US-27 AC-1: the day of a technician", async ({
+  test("US-15 AC-1, AC-4, AC-6 (BT-K04: with the start time): the day of a technician", async ({
     page,
     planning,
     isMobile,
@@ -178,6 +196,32 @@ test.describe("Kalender (B8)", () => {
     await page.goto(`${PATH}?date=2031-03-17`);
     await expect(page.getByRole("heading", { name: "ma 17/03/2031" })).toBeVisible();
     await expect(option).toHaveCount(0);
+  });
+
+  test("BT-K04: an overlap is written out and accessible", async ({ page, planning, isMobile }) => {
+    const { technician, numbers } = planning;
+    await signInAs(page, BACKOFFICE, `${PATH}?date=${OVERLAP_DAY}&technician=${technician.id}`);
+    const day = dayOf(page, planning, "ma 24/03", isMobile);
+    for (const number of numbers.overlapping) {
+      await expect(taskLink(day, number)).toHaveAccessibleName(
+        /overlapt: 30 minuten te weinig tijd/,
+      );
+    }
+    await expectNoViolations(page, "overlap");
+  });
+
+  test("BT-K04: a day without tasks points to the open tasks and is accessible", async ({
+    page,
+    planning,
+  }) => {
+    const { technician } = planning;
+    await signInAs(page, BACKOFFICE, `${PATH}?date=${EMPTY_DAY}&technician=${technician.id}`);
+    await expect(
+      page.getByText(/^Er zijn geen toegewezen taken op ma 07\/04\/2031\./),
+    ).toBeVisible();
+    await expectNoViolations(page, "empty day");
+    await page.getByRole("link", { name: "Bekijk de open taken" }).click();
+    await expect(page).toHaveURL("/tasks?status=open");
   });
 
   test("the day of all technicians and the buttons of the screen", async ({ page, planning }) => {

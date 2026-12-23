@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, between, eq, inArray } from "drizzle-orm";
+import { and, between, eq, inArray } from "drizzle-orm";
 
 import { getDb, type Database } from "@/db/client";
 import { customers, profiles, tasks } from "@/db/schema";
@@ -37,8 +37,7 @@ export async function queryCalendarTechnicians(
       startTime: profiles.defaultStartTime,
     })
     .from(profiles)
-    .where(and(eq(profiles.role, "technician"), eq(profiles.invitePending, false)))
-    .orderBy(asc(profiles.id));
+    .where(and(eq(profiles.role, "technician"), eq(profiles.invitePending, false)));
   return rows
     .map((row) => ({ ...row, startTime: row.startTime && formatTimeOfDay(row.startTime) }))
     .sort((a, b) => a.fullName.localeCompare(b.fullName, "nl-BE", { sensitivity: "base" }));

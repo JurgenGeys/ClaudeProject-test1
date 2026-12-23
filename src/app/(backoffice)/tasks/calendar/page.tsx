@@ -7,7 +7,8 @@ import { checkRoleAccess } from "@/lib/auth/role-access";
 import { periodTitle } from "@/lib/planning/block-text";
 import { getCalendar } from "@/lib/planning/calendar";
 import type { Calendar } from "@/lib/planning/calendar-view";
-import { CALENDAR_MESSAGES } from "@/lib/planning/labels";
+import { CALENDAR_MESSAGES, NO_TECHNICIANS_MESSAGES } from "@/lib/planning/labels";
+import { taskOverviewHref } from "@/lib/validation/task-overview";
 
 import { TaskViewSwitch } from "../view-switch";
 import { CalendarGrid } from "./calendar-grid";
@@ -19,9 +20,11 @@ export const metadata: Metadata = { title: "Kalender" };
 function NoTechnicians() {
   return (
     <div className="mt-6 rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center">
-      <p className="font-medium">{CALENDAR_MESSAGES.noTechnicians}</p>
+      <p className="font-medium">
+        {NO_TECHNICIANS_MESSAGES.none} {CALENDAR_MESSAGES.addTechnicianFirst}
+      </p>
       <Link href="/technicians" className="mt-2 inline-block underline underline-offset-4">
-        {CALENDAR_MESSAGES.toTechnicians}
+        {NO_TECHNICIANS_MESSAGES.toTechnicians}
       </Link>
     </div>
   );
@@ -73,6 +76,13 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
           </Button>
         </div>
       </div>
+
+      <p className="mt-3 text-sm text-muted-foreground">
+        {CALENDAR_MESSAGES.openNotShown}{" "}
+        <Link href={taskOverviewHref({ tab: "open" })} className="underline underline-offset-4">
+          {CALENDAR_MESSAGES.toOpenTasks}
+        </Link>
+      </p>
 
       {calendar.columns.length === 0 ? (
         <NoTechnicians />

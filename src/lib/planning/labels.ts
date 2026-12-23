@@ -1,3 +1,9 @@
+/** Shown by the screens of the calendar when there is no technician. Dutch, for end users. */
+export const NO_TECHNICIANS_MESSAGES = {
+  none: "Er zijn nog geen techniekers.",
+  toTechnicians: "Naar Techniekers",
+} as const;
+
 /** Messages of the screen "Depot en startuur" (calendar design B9). Dutch, for end users. */
 export const DEPOT_SETTINGS_MESSAGES = {
   depotSaved: "Depot bewaard.",
@@ -15,18 +21,18 @@ export const DEPOT_SETTINGS_MESSAGES = {
   reload: "Pagina herladen",
   noDepot:
     "Stel het adres van het depot in. Zonder dat adres kan de kalender de rit van en naar het depot niet berekenen.",
-  noTechnicians: "Er zijn nog geen techniekers.",
-  toTechnicians: "Naar Techniekers",
   startTimeNotSet: "Nog niet ingesteld: deze technieker kan niet mee in een automatisch voorstel.",
 } as const;
 
 /** Texts of the calendar (design B8). Dutch, for end users. */
 export const CALENDAR_MESSAGES = {
   noTasksInColumn: "Geen taken",
-  noTasksInPeriod: (period: string) => `Er zijn geen taken ${period}.`,
+  noTasksInPeriod: (period: string) => `Er zijn geen toegewezen taken ${period}.`,
+  // Both until "Niet ingepland" is next to the calendar (BT-K05).
+  openNotShown: "Open taken (nog niet toegewezen) staan nog niet op de kalender.",
+  toOpenTasks: "Bekijk de open taken",
   newTaskFromEmpty: "Maak een nieuwe taak aan",
-  noTechnicians: "Er zijn nog geen techniekers. Voeg eerst een technieker toe.",
-  toTechnicians: "Naar Techniekers",
+  addTechnicianFirst: "Voeg eerst een technieker toe.",
   startTimeNotSet: "startuur niet ingesteld",
   startLine: (time: string) => `startuur depot ${time}`,
   startInList: (time: string) => `${time} vertrek depot (startuur)`,

@@ -31,7 +31,7 @@ stappen gebouwd: eerst kalender en slepen, dan de reistijd, dan de automatische 
 | [US-16](#us-16-reistijd-naar-elke-taak-berekenen-en-tonen-must-nieuw-in-versie-3-gewijzigd-in-31-en-32)       | Reistijd naar elke taak berekenen en tonen       | Must       | Deel 1: kalender              | Gepland       |
 | [US-17](#us-17-niet-ingeplande-taken-naast-de-kalender-should-nieuw-in-versie-3)                              | Niet-ingeplande taken naast de kalender          | Should     | Deel 1: kalender              | Gepland       |
 | [US-18](#us-18-overlap-en-een-te-volle-dag-zien-should-nieuw-in-versie-3-gewijzigd-in-31-en-32)               | Overlap en een te volle dag zien                 | Should     | Deel 1: kalender              | Gepland       |
-| [US-27](#us-27-startuur-van-een-technieker-op-het-depot-must-nieuw-in-versie-31-gewijzigd-in-32)              | Startuur van een technieker op het depot         | Must       | Deel 1: kalender              | Deels gebouwd |
+| [US-27](#us-27-startuur-van-een-technieker-op-het-depot-must-nieuw-in-versie-31-gewijzigd-in-32)              | Startuur van een technieker op het depot         | Must       | Deel 1: kalender              | Gepland       |
 | [US-19](#us-19-taak-verslepen-naar-een-ander-moment-must-nieuw-in-versie-3)                                   | Taak verslepen naar een ander moment             | Must       | Deel 2: slepen                | Gepland       |
 | [US-20](#us-20-taak-naar-een-andere-technieker-slepen-must-nieuw-in-versie-3-gewijzigd-in-31)                 | Taak naar een andere technieker slepen           | Must       | Deel 2: slepen                | Gepland       |
 | [US-21](#us-21-herplanning-wordt-vastgelegd-should-nieuw-in-versie-3-gewijzigd-in-32-en-34)                   | Herplanning wordt vastgelegd                     | Should     | Deel 2: slepen                | Gepland       |
@@ -60,17 +60,17 @@ gaat naar de basisanalyse. De onderdelen van dit bestand:
 
 ---
 
-## Wijzigingslog (kalender 3.0–3.5)
+## Wijzigingslog (kalender 3.0–3.6)
 
-| Versie       | Datum      | Issue               | Samenvatting                                                                                                                                                                        |
-| ------------ | ---------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| kalender 3.0 | 21/12/2026 | #235 (bouwen: #249) | Eerste versie van de kalenderplanning: kalender, slepen en automatische planning (US-15 tot US-26).                                                                                 |
-| kalender 3.5 | 23/12/2026 | #274                | BT-K04 gebouwd: US-15 AC-1, AC-4, AC-5, AC-6, US-27 AC-1 en US-06 AC-5. De markering Gepland van US-15 en US-27 staat nu per criterium; de tekst van de criteria is niet gewijzigd. |
-| kalender 3.1 | 21/12/2026 | #235                | Antwoorden op V25, V26, V29, V32, V33 en V34: depot en startuur (nieuwe US-27), standaardduur 45 minuten, alle drie de delen Must.                                                  |
-| kalender 3.2 | 21/12/2026 | #235                | Eerste review van PR #236: één model voor uur en reistijd (A25), US-21 wordt Should, KB-01 en KB-02 aangescherpt.                                                                   |
-| kalender 3.3 | 21/12/2026 | #235                | Antwoorden op V28 en V49: US-26 wordt Could, de automatische planning mag open taken toewijzen (US-22 AC-8).                                                                        |
-| kalender 3.4 | 21/12/2026 | #235                | Herreview van PR #236: kleine punten bij US-21, US-22 en US-23, nieuwe aanname A43.                                                                                                 |
-| kalender 3.5 | 21/12/2026 | #235                | Dit epic-bestand gemaakt: alles wat enkel de kalenderplanning betreft is ongewijzigd verplaatst uit `taakplanning.md`.                                                              |
+| Versie       | Datum      | Issue               | Samenvatting                                                                                                                                                                                                                      |
+| ------------ | ---------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| kalender 3.0 | 21/12/2026 | #235 (bouwen: #249) | Eerste versie van de kalenderplanning: kalender, slepen en automatische planning (US-15 tot US-26).                                                                                                                               |
+| kalender 3.1 | 21/12/2026 | #235                | Antwoorden op V25, V26, V29, V32, V33 en V34: depot en startuur (nieuwe US-27), standaardduur 45 minuten, alle drie de delen Must.                                                                                                |
+| kalender 3.2 | 21/12/2026 | #235                | Eerste review van PR #236: één model voor uur en reistijd (A25), US-21 wordt Should, KB-01 en KB-02 aangescherpt.                                                                                                                 |
+| kalender 3.3 | 21/12/2026 | #235                | Antwoorden op V28 en V49: US-26 wordt Could, de automatische planning mag open taken toewijzen (US-22 AC-8).                                                                                                                      |
+| kalender 3.4 | 21/12/2026 | #235                | Herreview van PR #236: kleine punten bij US-21, US-22 en US-23, nieuwe aanname A43.                                                                                                                                               |
+| kalender 3.5 | 21/12/2026 | #235                | Dit epic-bestand gemaakt: alles wat enkel de kalenderplanning betreft is ongewijzigd verplaatst uit `taakplanning.md`.                                                                                                            |
+| kalender 3.6 | 23/12/2026 | #274                | BT-K04 gebouwd: US-15 AC-1, AC-4, AC-5, AC-6 en US-06 AC-5. De markering Gepland van US-15 staat nu per criterium; de tekst van de criteria is niet gewijzigd. US-27 blijft volledig Gepland: AC-1 is pas met reistijd te testen. |
 
 ### Details bij kalender 3.0 tot en met 3.4
 
@@ -419,6 +419,8 @@ taak kan niet vroeger beginnen dan vertrek plus reistijd.
 
 ### US-27 Startuur van een technieker op het depot (Must) _nieuw in versie 3.1, gewijzigd in 3.2_
 
+**Status:** Gepland (issue #249).
+
 **Als** backoffice-medewerker **wil ik** per technieker het uur instellen vanaf wanneer hij op het depot kan vertrekken **zodat** de kalender en de automatische planning weten wanneer zijn dag ten vroegste begint.
 Bron: antwoord van Jurgen op V29, 21/12/2026 ("Startuur voor de technieker is het vertrek op depot/kantoor",
 `docs/input/taakplanning/2026-12-21-antwoorden-kalenderplanning.txt`); V26 (depot). Een afwijkend startuur per dag
@@ -431,10 +433,10 @@ gekoppeld aan aanname A42.
   **Wanneer** ik zijn standaard startuur instel (bv. 07:30)
   **Dan** staat bij elke werkdag van die technieker op de kalender "startuur depot 07:30", en vertrekt geen enkele rit
   van die dag eerder.
-- **US-27 AC-2 (Gepland #249):** _(aanname A42, te bevestigen)_ **Gegeven** Kevin vertrekt donderdag uitzonderlijk om 09:00
+- **US-27 AC-2:** _(aanname A42, te bevestigen)_ **Gegeven** Kevin vertrekt donderdag uitzonderlijk om 09:00
   **Wanneer** ik voor die dag een ander startuur instel
   **Dan** geldt 09:00 enkel voor donderdag, en worden de vroegste aankomsttijden van die dag opnieuw gecontroleerd.
-- **US-27 AC-3 (Gepland #249):** **Gegeven** het startuur van een dag wijzigt
+- **US-27 AC-3:** **Gegeven** het startuur van een dag wijzigt
   **Wanneer** er al taken op die dag gepland zijn
   **Dan** blijven hun geplande uren staan, en zie ik een waarschuwing als een taak daardoor niet meer haalbaar is
   (US-18 AC-3).
