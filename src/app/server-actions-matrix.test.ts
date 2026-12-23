@@ -395,6 +395,9 @@ const FORGED: Record<string, string> = {
   workedMinutes: "90",
   correctedMinutes: "120",
   fullName: ECHO,
+  // B9: one row of the start times, changed from "not set".
+  technicianId: UUID,
+  [`start-${UUID}`]: "07:30",
 };
 
 function forgedForm(): FormData {

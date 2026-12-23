@@ -80,7 +80,7 @@ draait OWASP ZAP als passieve scanner. Dat betekent dat ZAP alle antwoorden insp
 scan vindt dus geen SQL-injectie of XSS, enkel zichtbare problemen zoals ontbrekende headers, cookievlaggen en
 informatielekken. Een echte browser (Playwright, `zap/browse.spec.ts`) meldt de testgebruikers aan en opent de
 hoofdpagina's: publiek (`/login`, `/forgot-password`, een onbekend adres met doorverwijzing naar de login), als
-backoffice-gebruiker (`/tasks`, `/tasks/new`, `/tasks/export`, `/customers`, `/customers/new`, `/technicians`, een onbekend
+backoffice-gebruiker (`/tasks`, `/tasks/new`, `/tasks/export`, `/tasks/calendar/settings`, `/customers`, `/customers/new`, `/technicians`, een onbekend
 adres en een onbestaande taak) en als technieker (`/my-tasks`). Al dat verkeer loopt via ZAP. De test faalt als een
 pagina niet antwoordt zoals verwacht (status, geen doorverwijzing naar de login), en een tweede controle faalt als ZAP een
 adres dat de browser opende nooit zag. Het is dus bewezen dat de pagina's achter de login gescand zijn. Pagina's die een
@@ -409,6 +409,8 @@ Een leesscherm voor backoffice komt later, na analyse en ontwerp.
 | `task_created`, `task_updated`, `task_cancelled`, `task_reset`, `task_completed`, `hours_corrected` | wijzigingen aan taken (bij `task_updated` enkel de namen van de gewijzigde velden)                                                                                   | `success`                     |
 | `task_invoiced`, `task_invoice_undone`                                                              | gefactureerd, of die markering weggehaald (één rij per taak)                                                                                                         | `success`                     |
 | `customer_created`, `customer_updated`                                                              | klant aangemaakt of gewijzigd (enkel veldnamen, geen waarden)                                                                                                        | `success`                     |
+| `depot_updated`                                                                                     | het adres van het depot bewaard (enkel veldnamen, geen adres)                                                                                                        | `success`                     |
+| `technician_start_time_updated`                                                                     | het startuur van een technieker gewijzigd (`scope`: `default` of `day`; geen uren)                                                                                   | `success`                     |
 | `tasks_exported`                                                                                    | CSV-export (periode, soort en aantal rijen)                                                                                                                          | `success`, `failed`           |
 | `access_denied`                                                                                     | een aangemelde gebruiker met de verkeerde rol probeerde een actie of route                                                                                           | `refused`                     |
 
