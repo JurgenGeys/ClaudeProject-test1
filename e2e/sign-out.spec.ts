@@ -128,7 +128,9 @@ async function openWithCopy(page: Page, user: TestUser, token: string): Promise<
 const signOutButton = (page: Page) => page.getByRole("button", { name: "Uitloggen" });
 const signedOutHeading = (page: Page) =>
   page.getByRole("heading", { level: 1, name: "Je bent uitgelogd." });
-const loginForm = (page: Page) => page.getByRole("button", { name: "Aanmelden" });
+/** The button of a login form that may be used: before that the phone is not wiped yet. */
+const loginForm = (page: Page) =>
+  page.locator('form[data-hydrated="true"]').getByRole("button", { name: "Aanmelden" });
 
 async function expectNothingOf(page: Page, user: TestUser, token: string): Promise<void> {
   for (const text of [token, user.fullName, "Teststraat"]) {
