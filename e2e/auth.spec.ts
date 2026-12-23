@@ -45,7 +45,8 @@ test.describe("sign in", () => {
     });
 
     await test.step("the start page and the login page lead back to the own start page", async () => {
-      await page.goto("/");
+      // "/" redirects while it loads, which WebKit reports as an interrupted navigation.
+      await page.goto("/", { waitUntil: "commit" });
       await expect(page).toHaveURL("/tasks");
       await page.goto("/login");
       await expect(page).toHaveURL("/tasks");
@@ -87,7 +88,7 @@ test.describe("sign in", () => {
     });
 
     await test.step("the start page leads to Mijn taken", async () => {
-      await page.goto("/");
+      await page.goto("/", { waitUntil: "commit" });
       await expect(page).toHaveURL("/my-tasks");
     });
   });
