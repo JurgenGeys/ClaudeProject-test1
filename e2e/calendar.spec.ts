@@ -8,6 +8,7 @@ import { test as base } from "./support/test";
 import { BACKOFFICE, TECHNICIAN, type TestUser } from "./support/test-users";
 import {
   createCustomer,
+  createOpenTask,
   createTasksWithStatus,
   ensureUser,
   readProfileId,
@@ -30,6 +31,7 @@ const EMPTY_DAY = "2031-04-07";
 type Planning = {
   technician: TestUser & { id: string };
   customer: string;
+  customerId: string;
   /** Today, the Monday, the Tuesday, a cancelled task on the Monday and two that overlap. */
   numbers: {
     today: number;
@@ -74,6 +76,7 @@ const test = base.extend<{ planning: Planning }>({
     await run({
       technician: { ...user, id },
       customer,
+      customerId,
       numbers: {
         today: today!,
         monday: monday!,
@@ -210,18 +213,39 @@ test.describe("Kalender (B8)", () => {
     await expectNoViolations(page, "overlap");
   });
 
-  test("BT-K04: a day without tasks points to the open tasks and is accessible", async ({
+  test("US-17 AC-1: the open tasks are next to the calendar, under it on a phone", async ({
     page,
     planning,
   }) => {
+    const { technician, customer, customerId } = planning;
+    const [late, inPeriod, later] = await Promise.all(
+      ["2026-01-05", MONDAY, "2031-05-05"].map((day) =>
+        createOpenTask(BACKOFFICE.email, customerId, day),
+      ),
+    );
+    await signInAs(page, BACKOFFICE, `${PATH}?date=${MONDAY}&technician=${technician.id}`);
+    const list = page.getByRole("complementary", { name: /^Niet ingepland/ });
+
+    const block = taskLink(list, inPeriod!);
+    for (const part of [customer, "Gent", "Nazicht", "0u45", "ma 10/03", "09:00"]) {
+      await expect(block).toContainText(part);
+    }
+    await expect(taskLink(list.getByRole("list", { name: "Te laat" }), late!)).toBeVisible();
+    await expect(taskLink(page, later!)).toHaveCount(0);
+    await expect(
+      list.getByRole("link", { name: /^Nog \d+ open ta(ak|ken) later$/ }),
+    ).toHaveAttribute("href", "/tasks?status=open");
+    await expectNoViolations(page, "with open tasks");
+
+    await block.click();
+    await expect(page).toHaveURL(`/tasks/${inPeriod}`);
+  });
+
+  test("BT-K04: a day without tasks says so and is accessible", async ({ page, planning }) => {
     const { technician } = planning;
     await signInAs(page, BACKOFFICE, `${PATH}?date=${EMPTY_DAY}&technician=${technician.id}`);
-    await expect(
-      page.getByText(/^Er zijn geen toegewezen taken op ma 07\/04\/2031\./),
-    ).toBeVisible();
+    await expect(page.getByText(/^Er zijn geen taken op ma 07\/04\/2031\./)).toBeVisible();
     await expectNoViolations(page, "empty day");
-    await page.getByRole("link", { name: "Bekijk de open taken" }).click();
-    await expect(page).toHaveURL("/tasks?status=open");
   });
 
   test("the day of all technicians and the buttons of the screen", async ({ page, planning }) => {
