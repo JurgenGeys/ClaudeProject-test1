@@ -45,3 +45,12 @@ export async function signInAs(
     await page.goto(path);
   }
 }
+
+/**
+ * A technician who signed out is only done once G1 says so: before that the phone is still wiping,
+ * and leaving the page makes the app resume the sign-out.
+ */
+export async function expectSignedOutPhone(page: Page): Promise<void> {
+  await expect(page).toHaveURL("/login?reason=signed-out");
+  await expect(page.getByRole("status").filter({ hasText: "Je bent uitgelogd." })).toBeVisible();
+}

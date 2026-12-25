@@ -527,7 +527,7 @@ Bron: A15; nodig om taken te kunnen toewijzen.
 - **US-08 AC-3:** **Gegeven** een technieker met taken op "Toegewezen" of "Opgepikt"
   **Wanneer** ik die uitschakel
   **Dan** krijg ik een melding dat die taken eerst opnieuw toegewezen moeten worden.
-- **US-08 AC-4 (Gepland #250):** _Nieuw in versie 3._
+- **US-08 AC-4:** _Nieuw in versie 3._
   **Gegeven** een technieker die taken op zijn gsm bewaard heeft (US-40)
   **Wanneer** ik die technieker uitschakel
   **Dan** worden de bewaarde gegevens op zijn gsm gewist zodra die gsm nog eens contact maakt met de toepassing, en kan hij ze vanaf dan ook offline niet meer openen.

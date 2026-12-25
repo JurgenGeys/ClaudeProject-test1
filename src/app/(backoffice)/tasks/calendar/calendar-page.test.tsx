@@ -13,6 +13,7 @@ import {
   type CalendarTask,
   type CalendarTechnician,
 } from "@/lib/planning/calendar-view";
+import { groupUnplanned, type UnplannedTask } from "@/lib/planning/unplanned";
 import type { CalendarParams } from "@/lib/validation/calendar";
 
 import CalendarPage from "./page";
@@ -53,15 +54,18 @@ function show(
   params: Partial<CalendarParams> = {},
   tasks: CalendarTask[] = [],
   technicians = [KEVIN, SARAH, TOM],
+  open: UnplannedTask[] = [],
+  later = 0,
 ) {
-  getCalendar.mockResolvedValue(
-    buildCalendar(
+  getCalendar.mockResolvedValue({
+    ...buildCalendar(
       { view: "day", date: null, technician: null, ...params },
       TODAY,
       technicians,
       tasks,
     ),
-  );
+    unplanned: groupUnplanned(TODAY, open, later),
+  });
 }
 
 async function renderPage() {
@@ -165,15 +169,16 @@ describe("B8 Kalender", () => {
 
   it("BT-K07: writes another start time of the day on the line and in the list", async () => {
     const other = (day: string) => ({ technicianId: KEVIN.id, day, startTime: "09:00" });
-    getCalendar.mockResolvedValue(
-      buildCalendar(
+    getCalendar.mockResolvedValue({
+      ...buildCalendar(
         { view: "week", date: null, technician: KEVIN.id },
         TODAY,
         [KEVIN],
         [],
         [other(TODAY), other("2026-11-26")],
       ),
-    );
+      unplanned: groupUnplanned(TODAY, [], 0),
+    });
     await renderPage();
     const button = (day: string) => column(day).getByRole("button");
     expect(button("ma 23/11 · vandaag")).toHaveTextContent("startuur depot 09:00 (enkel vandaag)");
@@ -208,19 +213,48 @@ describe("B8 Kalender", () => {
     });
     expect(screen.getByRole("heading", { name: "week 30/11 tot 04/12" })).toBeVisible();
     expect(grid().getAllByText("Geen taken")).toHaveLength(5);
-    expect(
-      screen.getByText(/^Er zijn geen toegewezen taken in week 30\/11 tot 04\/12\./),
-    ).toBeVisible();
+    expect(screen.getByText(/^Er zijn geen taken in week 30\/11 tot 04\/12\./)).toBeVisible();
   });
 
-  it("BT-K04: says that open tasks are not on the calendar, with a link to them", async () => {
-    show({}, [task(1043)]);
+  it("US-17 AC-1: lists the open tasks with all their data, too late first", async () => {
+    const open = (number: number, day: string): UnplannedTask => ({
+      number,
+      day,
+      startTime: "13:00",
+      estimatedMinutes: 45,
+      workType: "repair",
+      customerName: "Fam. Peeters",
+      city: "Mol",
+    });
+    show({}, [], undefined, [open(1060, "2026-11-20"), open(1064, TODAY)], 3);
     await renderPage();
-    expect(screen.getByText(/^Open taken \(nog niet toegewezen\) staan nog niet/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Bekijk de open taken" })).toHaveAttribute(
+    const list = within(screen.getByRole("complementary", { name: "Niet ingepland 2" }));
+    expect(list.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Te laat",
+      "ma 23/11 (vandaag)",
+    ]);
+    expect(
+      within(list.getByRole("list", { name: "ma 23/11 (vandaag)" })).getByRole("link"),
+    ).toHaveAccessibleName("#1064 ma 23/11 · 13:00 · 0u45 Fam. Peeters Mol · Herstelling");
+    expect(list.getByRole("link", { name: /#1064/ })).toHaveAttribute("href", "/tasks/1064");
+    expect(list.getByRole("link", { name: "Nog 3 open taken later" })).toHaveAttribute(
       "href",
       "/tasks?status=open",
     );
+  });
+
+  it("US-17 AC-1: says that every task has a technician only without open tasks", async () => {
+    show();
+    await renderPage();
+    expect(screen.getByText("Alle taken hebben een technieker.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: /open ta/ })).not.toBeInTheDocument();
+  });
+
+  it("US-17 AC-1: only counts open tasks outside the period", async () => {
+    show({}, [], undefined, [], 1);
+    await renderPage();
+    expect(screen.getByRole("link", { name: "Nog 1 open taak later" })).toBeVisible();
+    expect(screen.queryByText("Alle taken hebben een technieker.")).not.toBeInTheDocument();
   });
 
   it("marks today in the week view", async () => {
@@ -238,7 +272,7 @@ describe("B8 Kalender", () => {
     expect(screen.getByText("Iets verplaatsen? Tik op de taak en kies Bewerken.")).toBeVisible();
   });
 
-  it("says that there are no technicians yet", async () => {
+  it("says that there are no technicians yet, next to the open tasks", async () => {
     show({}, [], []);
     await renderPage();
     expect(screen.getByText(/^Er zijn nog geen techniekers\./)).toBeVisible();
@@ -246,5 +280,6 @@ describe("B8 Kalender", () => {
       "href",
       "/technicians",
     );
+    expect(screen.getByRole("complementary", { name: "Niet ingepland 0" })).toBeVisible();
   });
 });

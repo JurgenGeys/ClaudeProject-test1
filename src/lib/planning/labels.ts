@@ -27,11 +27,13 @@ export const DEPOT_SETTINGS_MESSAGES = {
 /** Texts of the calendar (design B8). Dutch, for end users. */
 export const CALENDAR_MESSAGES = {
   noTasksInColumn: "Geen taken",
-  noTasksInPeriod: (period: string) => `Er zijn geen toegewezen taken ${period}.`,
-  // Both until "Niet ingepland" is next to the calendar (BT-K05).
-  openNotShown: "Open taken (nog niet toegewezen) staan nog niet op de kalender.",
-  toOpenTasks: "Bekijk de open taken",
+  noTasksInPeriod: (period: string) => `Er zijn geen taken ${period}.`,
   newTaskFromEmpty: "Maak een nieuwe taak aan",
+  unplanned: "Niet ingepland",
+  unplannedHint: "Taken zonder technieker.",
+  unplannedLate: "Te laat",
+  nothingUnplanned: "Alle taken hebben een technieker.",
+  openLater: (count: number) => `Nog ${count} open ${count === 1 ? "taak" : "taken"} later`,
   addTechnicianFirst: "Voeg eerst een technieker toe.",
   startTimeNotSet: "startuur niet ingesteld",
   startLine: (time: string) => `startuur depot ${time}`,

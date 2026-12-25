@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
+import { use, useActionState, useEffect, useRef } from "react";
 
+import { LoginReadyContext } from "@/components/offline/login-ready";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,9 +33,12 @@ export function LoginForm({ notice }: { notice?: string }) {
     state?.formError ?? (errorCount > 0 ? fieldSummary(errorCount) : (notice ?? undefined));
 
   // Tells the end-to-end tests that React is attached and the form is ready to be submitted.
+  const isReady = use(LoginReadyContext);
   useEffect(() => {
-    formRef.current?.setAttribute("data-hydrated", "true");
-  }, []);
+    if (isReady) {
+      formRef.current?.setAttribute("data-hydrated", "true");
+    }
+  }, [isReady]);
 
   // After a failed attempt the focus goes to the message, so a screen reader reads it
   // and a keyboard user can tab on to the first field.

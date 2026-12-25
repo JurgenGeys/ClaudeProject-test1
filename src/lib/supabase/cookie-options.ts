@@ -87,6 +87,14 @@ export function shouldUseSecureCookies(
   );
 }
 
+/** `shouldUseSecureCookies` for a request that the proxy or a route handler has at hand. */
+export function shouldUseSecureCookiesFor(request: {
+  headers: Headers;
+  nextUrl: { protocol: string };
+}): boolean {
+  return shouldUseSecureCookies(request.headers.get("x-forwarded-proto"), request.nextUrl.protocol);
+}
+
 const CHUNK_SUFFIX = /\.(0|[1-9][0-9]*)$/;
 
 /** `sb-x-auth-token.1` and `sb-x-auth-token` both belong to the item `sb-x-auth-token`. */

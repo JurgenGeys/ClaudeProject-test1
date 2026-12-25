@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, between, eq, inArray } from "drizzle-orm";
+import { and, asc, between, count, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
 
 import { getDb, type Database } from "@/db/client";
 import { customers, profiles, tasks } from "@/db/schema";
@@ -17,6 +17,7 @@ import {
   type CalendarTechnician,
 } from "./calendar-view";
 import { queryDayStarts } from "./day-starts";
+import { groupUnplanned, type Unplanned, type UnplannedTask } from "./unplanned";
 
 /** Open tasks have no technician and cancelled ones are not planned any more (US-15 AC-4). */
 const CALENDAR_STATUSES = [
@@ -76,22 +77,79 @@ export async function queryCalendarTasks(
 }
 
 /**
+ * The open tasks of the list "Niet ingepland": those of before `today` and those of the period,
+ * on planned day and start time.
+ */
+export async function queryUnplannedTasks(
+  db: Pick<Database, "select">,
+  today: string,
+  from: string,
+  to: string,
+): Promise<UnplannedTask[]> {
+  const rows = await db
+    .select({
+      number: tasks.number,
+      day: tasks.scheduledDate,
+      startTime: tasks.startTime,
+      estimatedMinutes: tasks.estimatedMinutes,
+      workType: tasks.workType,
+      customerName: customers.name,
+      city: tasks.locationCity,
+    })
+    .from(tasks)
+    .innerJoin(customers, eq(customers.id, tasks.customerId))
+    .where(
+      and(
+        eq(tasks.status, "open"),
+        or(lt(tasks.scheduledDate, today), between(tasks.scheduledDate, from, to)),
+      ),
+    )
+    .orderBy(asc(tasks.scheduledDate), asc(tasks.startTime), asc(tasks.number));
+  return rows.map((row) => ({ ...row, startTime: formatTimeOfDay(row.startTime) }));
+}
+
+/** How many open tasks `queryUnplannedTasks` leaves out: from `today` on, outside the period. */
+export async function countOtherOpenTasks(
+  db: Pick<Database, "select">,
+  today: string,
+  from: string,
+  to: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.status, "open"),
+        gte(tasks.scheduledDate, today),
+        or(lt(tasks.scheduledDate, from), gt(tasks.scheduledDate, to)),
+      ),
+    );
+  return row!.total;
+}
+
+/**
  * The calendar (B8). Checks the role itself, before anything is read (ADR-0002, rule 3): it
  * holds customer names, so it is for backoffice only. Invalid search parameters are ignored.
  */
 export async function getCalendar(
   searchParams: Record<string, string | string[] | undefined>,
-): Promise<Calendar> {
+): Promise<Calendar & { unplanned: Unplanned }> {
   await requireRole("backoffice");
   const params = parseCalendarParams(searchParams);
   const today = brusselsDayKey(new Date());
   const days = periodDays(params.view, params.date ?? today);
-  const db = getDb();
   const [from, to] = [days[0]!, days[days.length - 1]!];
-  const [technicians, rows, dayStarts] = await Promise.all([
+  const db = getDb();
+  const [technicians, rows, openTasks, otherOpen, dayStarts] = await Promise.all([
     queryCalendarTechnicians(db),
     queryCalendarTasks(db, from, to),
+    queryUnplannedTasks(db, today, from, to),
+    countOtherOpenTasks(db, today, from, to),
     queryDayStarts(db, from, to),
   ]);
-  return buildCalendar(params, today, technicians, rows, dayStarts);
+  return {
+    ...buildCalendar(params, today, technicians, rows, dayStarts),
+    unplanned: groupUnplanned(today, openTasks, otherOpen),
+  };
 }

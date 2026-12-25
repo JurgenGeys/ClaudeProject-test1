@@ -190,6 +190,9 @@ waarden `success` (gelukt), `refused` (geweigerd door een regel, bv. toegang, bl
 - `searchCustomers` en het bekijken van pagina's: lezen in kleine hoeveelheid; loggen zou veel ruis maken en de
   zoektermen (persoonsgegevens) in het logboek brengen. De export is wel gelogd, want dat is het massale lezen.
 - `signOut` en `cancelPasswordReset`: geen beveiligingsrelevante beslissing; geen gegevens veranderen.
+- `GET /auth/finish-sign-out`: dezelfde vrijwillige afmelding als `signOut`, afgerond op de gsm van een technieker.
+  Randgeval: **Uitloggen** met een sessie ouder dan 7 dagen geeft geen `session_expired`.
+  Uitzondering goedgekeurd door Jurgen op 25/12/2026, #325.
 - `pickUpTask`: de technieker neemt zijn eigen taak op; `tasks.picked_up_at` en `assignee_id` leggen het al vast en
   `resetTask` is wel gelogd. Makkelijk toe te voegen als je het wilt.
 - Geblokkeerde pogingen na de eerste (`login_blocked` komt eenmaal per blokkering, anders vult een aanvaller het logboek
@@ -397,7 +400,7 @@ Een guardtest `src/lib/audit/audit-guard.test.ts`, naar het model van `attempt-l
    met een `GET`, `POST`, `PUT`, `PATCH` of `DELETE`.
 2. Voor elke geëxporteerde functie in zulke bestanden eist hij een aanroep van `recordAuditEvent(` in de body, of de naam
    `(bestand, functie)` in een `EXCEPTIONS`-lijst met een verplichte `motivation` (de lijst hierboven: `searchCustomers`,
-   `signOut`, `cancelPasswordReset`, `pickUpTask`).
+   `signOut`, `cancelPasswordReset`, `pickUpTask`, en `GET /auth/finish-sign-out`, #325).
 3. Hij eist dat elke gebeurtenisnaam in de unie ten minste één keer in de code gebruikt wordt (geen dode namen) en dat elke
    gebeurtenis in de matrix van dit ADR en in de README voorkomt.
 4. Hij faalt als een uitzondering niet meer bestaat (geen verouderde lijst) en als een nieuwe uitzondering geen motivatie heeft.
@@ -491,6 +494,9 @@ wachten op de goedkeuring van Jurgen in de pull request.
 7. **Vier extra uitzonderingen in de guardtest**: de routes `src/app/auth/inactive`, `clear-session`, `reset-expired` en
    `invite-expired`. Ze beëindigen enkel een sessie en sturen door; iedereen kan ze aanroepen. De uitzonderingenlijst staat in
    `src/lib/audit/audit-guard.test.ts`, elk met een motivatie.
+   Later kwam `GET /auth/finish-sign-out` erbij (BT-O06). Die route rondt enkel een vrijwillige afmelding af. Randgeval:
+   tikt een technieker op **Uitloggen** terwijl zijn sessie ouder is dan 7 dagen, dan geldt dat als vrijwillig en komt er
+   geen `session_expired`. Uitzondering goedgekeurd door Jurgen op 25/12/2026, #325.
 8. **Opschoning**: een gewone `DELETE` door de app, hoogstens een keer per uur per serverproces, **na het antwoord** (`after()`) en op een
    eigen verbinding, nooit in de transactie van een actie: een trage of falende opschoning houdt die transactie niet open en
    draait haar niet terug. Buiten een request (een script) wordt niets ingepland; het volgende request doet het. De trigger staat een
@@ -588,7 +594,8 @@ De migratie maakt een nieuwe tabel aan en verwijdert of hernoemt niets; ze raakt
    - `access_denied` bij weigering door `requireRole` in acties en routes.
    - Per actie een test: juiste actor, object en resultaat; bij een fout geen gebeurtenis; nooit een IP-adres of e-mailadres.
 4. **Guardtest** `src/lib/audit/audit-guard.test.ts` zoals beschreven onder "Hoe het gegarandeerd wordt dat elke nieuwe Server
-   Action logt", met de uitzonderingenlijst `searchCustomers`, `signOut`, `cancelPasswordReset`, `pickUpTask`.
+   Action logt", met de uitzonderingenlijst `searchCustomers`, `signOut`, `cancelPasswordReset`, `pickUpTask` (later ook
+   `GET /auth/finish-sign-out`, #325).
 5. **README-sectie "Het auditlogboek raadplegen"** met vaste queries (laatste aanmeldingen en blokkeringen, acties van een
    profiel, geschiedenis van een taak, exports van de laatste maand, aantal `login_failed` per uur) en een databasetest
    (`*.db.test.ts`) die elke query tegen het schema uitvoert.

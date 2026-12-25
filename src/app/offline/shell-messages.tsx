@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { SafariReminder } from "@/components/offline/safari-reminder";
 import { Button } from "@/components/ui/button";
 
 /** A plain link on purpose: a full page load asks the server again. */
@@ -73,7 +74,23 @@ export function SessionExpired() {
   );
 }
 
-/** Nothing may be shown: this device keeps no data, or the technician is signing out. */
+/** After signing out without a connection (design offline 5.8). No name: it is wiped. */
+export function SignedOut() {
+  return (
+    <>
+      <h1 data-route-focus tabIndex={-1} className="text-2xl font-semibold tracking-tight">
+        Je bent uitgelogd.
+      </h1>
+      <p className="mt-2 text-slate-700">
+        Er staan geen taken of klantgegevens meer op deze gsm. Aanmelden kan zodra je weer
+        verbinding hebt.
+        <SafariReminder />
+      </p>
+    </>
+  );
+}
+
+/** Nothing may be shown: this device keeps no data. */
 export function NoCopy() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-start px-4 py-6">
