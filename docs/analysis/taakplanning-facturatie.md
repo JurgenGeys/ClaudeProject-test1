@@ -8,7 +8,7 @@
 | **Klantvragen**  | Issue #241                                                                                                                                                                                                                                                                                                           |
 | **Bouwen**       | Issue #251                                                                                                                                                                                                                                                                                                           |
 | **Basisanalyse** | [taakplanning.md](taakplanning.md): context, huidig proces, versie 1 en 2 en de bestaande stories US-01 tot US-14                                                                                                                                                                                                    |
-| **Datum**        | 21/12/2026                                                                                                                                                                                                                                                                                                           |
+| **Datum**        | 25/12/2026 (facturatie 3.8); 21/12/2026                                                                                                                                                                                                                                                                              |
 
 Dit bestand bevat alles wat enkel over de facturatie gaat. De hoofdstuknummers zijn dezelfde als in de basisanalyse,
 zodat verwijzingen als "hoofdstuk 5" kloppen. De bestaande stories die de facturatie wijzigt (US-05, US-12, US-13,
@@ -60,6 +60,7 @@ Dit is het log van wijziging 3 (facturatie 3.0 tot 3.7). Het log van het hele do
 | facturatie 3.6 | 21/12/2026 | Issue #251; formaat van `scripts/ci/ac-coverage.mts` (#234, #237) | **Omgezet naar het formaat van de AC-controle.** Alleen de vorm veranderde, de inhoud niet. Criteria hebben het id in de vorm `**US-xx AC-n:**`; de ids van US-01 tot US-14 zijn die van versie 2.1. US-60 tot US-76 staan op Gepland (issue #251); de nieuwe criteria van de gebouwde stories (US-05 AC-7, US-12 AC-4 tot AC-6, US-14 AC-4 tot AC-8) op `(Gepland #251)`. US-68, US-69, US-70 en US-73 staan als Vervallen sinds 21/12/2026 (issue #241) en de vervallen criteria hebben die datum. US-13 heeft in de kop nu de prioriteit Should die de tekst al noemde. |
 | facturatie 3.6.1 | 21/12/2026 | PR #242, commit 7b0c2e7 | **Correctie.** US-64 (klantspecifieke tarieven en kortingen) en US-75 (betalingen opvolgen) staan niet meer op Gepland: ze zitten niet in de eerste versie (Could). Hun criteria worden gerapporteerd maar niet gecontroleerd door de test. |
 | facturatie 3.7 | 21/12/2026 | PR #242 | **Afgesplitst van `taakplanning.md`** tot een eigen epic-bestand, zodat alle stories van deze wijziging samen te lezen zijn. Alleen de plaats veranderde: de tekst die enkel over de facturatie gaat, is letterlijk verplaatst; de basisanalyse verwijst ernaar. Nieuw: de leeswijzer en de sectie "Wijzigingen aan bestaande stories". |
+| facturatie 3.8 | 25/12/2026 | #270 (beslissing: #266) | **Materialen offline.** Aandachtspunt 9 bijgewerkt: materialen kunnen ook zonder verbinding ingegeven worden (details en criteria in het offline-epic, versie offline 3.11). Geen criterium van de facturatie gewijzigd. |
 
 ---
 
@@ -1269,8 +1270,12 @@ vroegere punten 3 (pdf-generatie) en 4 (nummering zonder gaten) zijn **vervallen
    exportbestand staat naast de bestaande taakexport (B4), en kan dezelfde CSV-opbouw hergebruiken (let op: het voorvoegsel
    tegen injectie enkel voor tekstcellen, getallen als getal; Bijlage A). _Versie 3.3_: "Markeer als gefactureerd" moet taken
    in een voorstel weigeren (US-14 AC-7).
-9. **Afmelden op de gsm.** Materialen toevoegen moet snel blijven met één hand en zonder in te zoomen; de toepassing werkt niet
-   offline (V17). Ingevulde materialen mogen niet verloren gaan bij een slechte verbinding.
+9. **Afmelden op de gsm.** Materialen toevoegen moet snel blijven met één hand en zonder in te zoomen. Ingevulde materialen
+   mogen niet verloren gaan bij een slechte verbinding. _Facturatie 3.8_ (beslissing van Jurgen in #266, verwerkt via #270):
+   materialen kunnen ook **zonder verbinding** ingegeven worden, in dezelfde afmelding als uren en notities; een offline
+   afmelding met een intussen uitgeschakeld materiaal wordt als geheel geweigerd, en voor de prijs telt de dag op de gsm als
+   de klokcontrole slaagt (zie [taakplanning-offline.md](taakplanning-offline.md), US-44 AC-9 en AC-10, US-46 AC-12, US-47 AC-5
+   en AC-6). De vroegere zin "de toepassing werkt niet offline (V17)" vervalt.
 10. **Nieuwe dependencies en diensten** _(gewijzigd in 3.2)_: met een generiek CSV-bestand is waarschijnlijk **geen** nieuwe
     dependency nodig (de taakexport gebruikt er ook geen, ontwerp K3). Vraagt het pakket later een ander formaat (bv. Excel of
     XML), dan kan dat wel een dependency vragen, met goedkeuring van Jurgen. Pdf, e-mail naar klanten, Peppol en een API van
