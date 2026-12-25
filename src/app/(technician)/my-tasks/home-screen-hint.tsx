@@ -33,7 +33,7 @@ function AndroidTip() {
 
   useEffect(() => {
     let isActive = true;
-    isHomeScreenTipHidden(new Date())
+    void isHomeScreenTipHidden(new Date())
       // Without storage the tip is simply shown.
       .catch(() => false)
       .then((hidden) => {
