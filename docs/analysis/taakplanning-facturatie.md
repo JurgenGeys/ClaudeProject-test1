@@ -48,7 +48,7 @@ De bestaande stories US-05, US-12, US-13 en US-14 staan in de basisanalyse; zie 
 
 ## Wijzigingslog
 
-Dit is het log van wijziging 3 (facturatie 3.0 tot 3.7). Het log van het hele document staat in [taakplanning.md](taakplanning.md). De versies hebben de prefix "facturatie", omdat de kalender- en de offline-epic dezelfde nummers 3, 3.1 enzovoort gebruiken.
+Dit is het log van wijziging 3 (facturatie 3.0 tot 3.8). Het log van het hele document staat in [taakplanning.md](taakplanning.md). De versies hebben de prefix "facturatie", omdat de kalender- en de offline-epic dezelfde nummers 3, 3.1 enzovoort gebruiken.
 
 | Versie | Datum | Bron | Wat is er veranderd |
 | facturatie 3.0 | 21/12/2026 | Wijziging 3 (Jurgen, 21/12/2026: `2026-12-21-wijziging-facturatie.txt`, letterlijk) | **Facturatie**: materialen registreren bij het afmelden, een prijsberekening in de backend, en dagelijks automatisch facturen opmaken op basis van gepresteerde tijd en materialen. Nieuwe user stories **US-60 tot US-75**, aannames **A60 tot A77**, open vragen **V60 tot V86**. Gewijzigd: US-05, US-12, US-13, US-14, hoofdstuk 5, 6, 8, 9, 10. Nieuw: Bijlage A (kwaliteits- en beveiligingseisen) en Bijlage B (aandachtspunten voor ontwerp). |
