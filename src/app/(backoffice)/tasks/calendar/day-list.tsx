@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { isLocked, shortDay } from "@/lib/planning/block-text";
 import type { Calendar, CalendarColumn, CalendarTask } from "@/lib/planning/calendar-view";
 import { formatClock, type PlannedTask } from "@/lib/planning/day-plan";
-import { CALENDAR_MESSAGES } from "@/lib/planning/labels";
+import { CALENDAR_MESSAGES, DAY_START_MESSAGES } from "@/lib/planning/labels";
 import { formatTaskNumber, workTypeLabel } from "@/lib/tasks/labels";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +43,8 @@ function ListedTask({ task }: { task: PlannedTask<CalendarTask> }) {
   );
 }
 
-function ListedDay({ column }: { column: CalendarColumn }) {
-  const { day, plan, technician } = column;
+function ListedDay({ column, today }: { column: CalendarColumn; today: string }) {
+  const { day, plan, technician, dayStart } = column;
   const name = technician.isActive
     ? technician.fullName
     : `${technician.fullName} ${CALENDAR_MESSAGES.switchedOff}`;
@@ -52,9 +52,12 @@ function ListedDay({ column }: { column: CalendarColumn }) {
   return (
     <section aria-label={heading} className="rounded-lg border border-border bg-card p-4">
       <h3 className="font-semibold">{heading}</h3>
-      {technician.startTime !== null ? (
+      {dayStart.time !== null ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          {CALENDAR_MESSAGES.startInList(technician.startTime)}
+          {CALENDAR_MESSAGES.startInList(
+            dayStart.time,
+            dayStart.deviation ? DAY_START_MESSAGES.onlyThisDay(day === today) : undefined,
+          )}
         </p>
       ) : technician.isActive ? (
         <Link
@@ -83,7 +86,7 @@ export function DayList({ calendar }: { calendar: Calendar }) {
   return (
     <div className="mt-4 space-y-3 md:hidden">
       {columns.map((column) => (
-        <ListedDay key={column.day} column={column} />
+        <ListedDay key={column.day} column={column} today={calendar.today} />
       ))}
       <p className="text-sm text-muted-foreground">{CALENDAR_MESSAGES.moveHint}</p>
     </div>

@@ -521,6 +521,7 @@ const TASKS = "app/(backoffice)/tasks";
 const CUSTOMERS = "app/(backoffice)/customers";
 const TECHNICIANS = "app/(backoffice)/technicians";
 const SETTINGS = "app/(backoffice)/tasks/calendar/settings";
+const CALENDAR = "app/(backoffice)/tasks/calendar";
 
 // What the empty forged form of a caller who got through is answered with.
 const STREET_REQUIRED = "Vul de straat en het huisnummer in.";
@@ -570,6 +571,18 @@ export const ACTIONS: ActionEntry[] = [
     `${SETTINGS}/actions.ts#saveTechnicianStartTimes`,
     "state-form",
     "/tasks/calendar/settings",
+    MESSAGES.settingsChanged,
+  ),
+  backofficeAction(
+    `${CALENDAR}/actions.ts#setDayStartTime`,
+    "state-form",
+    "/tasks/calendar",
+    MESSAGES.settingsChanged,
+  ),
+  backofficeAction(
+    `${CALENDAR}/actions.ts#clearDayStartTime`,
+    "state-form",
+    "/tasks/calendar",
     MESSAGES.settingsChanged,
   ),
   // The search text is the token of the test, so the customers of the test come back.

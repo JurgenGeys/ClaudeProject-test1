@@ -5,8 +5,10 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb, type Database } from "@/db/client";
 import { profiles } from "@/db/schema";
 import { requireRole } from "@/lib/auth/session";
-import { formatTimeOfDay } from "@/lib/time/format";
+import { brusselsDayKey, formatTimeOfDay } from "@/lib/time/format";
 import type { StartTimeChange } from "@/lib/validation/start-times-form";
+
+import { queryDayStartsFrom, type DayStart } from "./day-starts";
 
 /** One line of the table "Startuur per technieker" (B9). */
 export type TechnicianStartTime = {
@@ -18,7 +20,7 @@ export type TechnicianStartTime = {
   startTime: string | null;
 };
 
-const activeTechnician = and(eq(profiles.role, "technician"), eq(profiles.isActive, true));
+export const activeTechnician = and(eq(profiles.role, "technician"), eq(profiles.isActive, true));
 
 /** The query behind `listTechnicianStartTimes`. Exported for the database test. */
 export async function queryTechnicianStartTimes(
@@ -39,10 +41,25 @@ export async function queryTechnicianStartTimes(
     .sort((a, b) => a.fullName.localeCompare(b.fullName, "nl-BE", { sensitivity: "base" }));
 }
 
-/** The active technicians (also the invited ones) with their start time. Backoffice only. */
-export async function listTechnicianStartTimes(): Promise<TechnicianStartTime[]> {
+/** A line of the table with the days from today on that have another start time. */
+export type TechnicianStartTimes = TechnicianStartTime & {
+  deviations: Pick<DayStart, "day" | "startTime">[];
+};
+
+/** The active technicians (also the invited ones) with their start times. Backoffice only. */
+export async function listTechnicianStartTimes(): Promise<TechnicianStartTimes[]> {
   await requireRole("backoffice");
-  return queryTechnicianStartTimes(getDb());
+  const db = getDb();
+  const [technicians, dayStarts] = await Promise.all([
+    queryTechnicianStartTimes(db),
+    queryDayStartsFrom(db, brusselsDayKey(new Date())),
+  ]);
+  return technicians.map((technician) => ({
+    ...technician,
+    deviations: dayStarts
+      .filter(({ technicianId }) => technicianId === technician.id)
+      .map(({ day, startTime }) => ({ day, startTime })),
+  }));
 }
 
 /**

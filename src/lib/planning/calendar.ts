@@ -16,6 +16,7 @@ import {
   type CalendarTask,
   type CalendarTechnician,
 } from "./calendar-view";
+import { queryDayStarts } from "./day-starts";
 import { groupUnplanned, type Unplanned, type UnplannedTask } from "./unplanned";
 
 /** Open tasks have no technician and cancelled ones are not planned any more (US-15 AC-4). */
@@ -140,14 +141,15 @@ export async function getCalendar(
   const days = periodDays(params.view, params.date ?? today);
   const [from, to] = [days[0]!, days[days.length - 1]!];
   const db = getDb();
-  const [technicians, rows, openTasks, otherOpen] = await Promise.all([
+  const [technicians, rows, openTasks, otherOpen, dayStarts] = await Promise.all([
     queryCalendarTechnicians(db),
     queryCalendarTasks(db, from, to),
     queryUnplannedTasks(db, today, from, to),
     countOtherOpenTasks(db, today, from, to),
+    queryDayStarts(db, from, to),
   ]);
   return {
-    ...buildCalendar(params, today, technicians, rows),
+    ...buildCalendar(params, today, technicians, rows, dayStarts),
     unplanned: groupUnplanned(today, openTasks, otherOpen),
   };
 }

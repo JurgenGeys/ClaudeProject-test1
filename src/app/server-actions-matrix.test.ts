@@ -398,6 +398,8 @@ const FORGED: Record<string, string> = {
   // B9: one row of the start times, changed from "not set".
   technicianId: UUID,
   [`start-${UUID}`]: "07:30",
+  // B8: the start time of one day (`technicianId` and `startTime` are above).
+  day: "2031-05-05",
 };
 
 function forgedForm(): FormData {

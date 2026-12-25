@@ -5,9 +5,11 @@ import { StatusBadge } from "@/components/status-badge";
 import { isLocked, shortDay } from "@/lib/planning/block-text";
 import type { Calendar, CalendarColumn, CalendarTask } from "@/lib/planning/calendar-view";
 import { formatClock, gridRange, minutesOfDay, type PlannedTask } from "@/lib/planning/day-plan";
-import { CALENDAR_MESSAGES } from "@/lib/planning/labels";
+import { CALENDAR_MESSAGES, DAY_START_MESSAGES } from "@/lib/planning/labels";
 import { formatTaskNumber, workTypeLabel } from "@/lib/tasks/labels";
 import { cn } from "@/lib/utils";
+
+import { DayStartLine } from "./day-start-line";
 
 const PIXELS_PER_MINUTE = 1.6;
 /** Room above the first hour, for the label of a start line at the very top. */
@@ -120,7 +122,7 @@ function ColumnHead({ column, title }: { column: CalendarColumn; title: string }
           {CALENDAR_MESSAGES.warnings(plan.warnings)}
         </p>
       ) : null}
-      {technician.startTime === null && technician.isActive ? (
+      {column.dayStart.time === null && technician.isActive ? (
         <Link href="/tasks/calendar/settings" className="underline underline-offset-4">
           {CALENDAR_MESSAGES.startTimeNotSet}
         </Link>
@@ -129,18 +131,52 @@ function ColumnHead({ column, title }: { column: CalendarColumn; title: string }
   );
 }
 
+/** The line of the start time of this day; only an active technician can get another one. */
+function StartLine({ column, today, top }: { column: CalendarColumn; today: string; top: Scale }) {
+  const { technician, day, dayStart } = column;
+  const { time, deviation } = dayStart;
+  const offset = time === null ? 0 : top(minutesOfDay(time));
+  const suffix = deviation ? ` (${DAY_START_MESSAGES.onlyThisDay(day === today)})` : "";
+  const text = time === null ? "" : `${CALENDAR_MESSAGES.startLine(time)}${suffix}`;
+  if (technician.isActive) {
+    return (
+      <DayStartLine
+        technician={technician}
+        day={day}
+        dayLabel={shortDay(day)}
+        time={time}
+        deviation={deviation}
+        text={text}
+        top={offset}
+      />
+    );
+  }
+  return time === null ? null : (
+    <p
+      className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-foreground/50"
+      style={{ top: offset }}
+    >
+      <span className="absolute bottom-0.5 left-1 rounded border border-input bg-card px-1.5 text-[11px] leading-4 font-medium">
+        {text}
+      </span>
+    </p>
+  );
+}
+
 function Column({
   column,
   title,
+  today,
   top,
   height,
 }: {
   column: CalendarColumn;
   title: string;
+  today: string;
   top: Scale;
   height: number;
 }) {
-  const { startTime, isActive } = column.technician;
+  const { isActive } = column.technician;
   return (
     <section
       aria-label={title}
@@ -164,16 +200,7 @@ function Column({
             <Block key={task.number} task={task} top={top} />
           ))}
         </ul>
-        {startTime === null ? null : (
-          <p
-            className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-foreground/50"
-            style={{ top: top(minutesOfDay(startTime)) }}
-          >
-            <span className="absolute bottom-0.5 left-1 rounded border border-input bg-card px-1.5 text-[11px] leading-4 font-medium">
-              {CALENDAR_MESSAGES.startLine(startTime)}
-            </span>
-          </p>
-        )}
+        <StartLine column={column} today={today} top={top} />
       </div>
     </section>
   );
@@ -210,8 +237,8 @@ function TimeAxis({ hours, top, height }: { hours: number[]; top: Scale; height:
 /** The calendar of a wide screen: a column per technician (day) or per day (week). */
 export function CalendarGrid({ calendar }: { calendar: Calendar }) {
   const { columns } = calendar;
-  const startTimes = columns.flatMap(({ technician }) =>
-    technician.startTime === null ? [] : [minutesOfDay(technician.startTime)],
+  const startTimes = columns.flatMap(({ dayStart }) =>
+    dayStart.time === null ? [] : [minutesOfDay(dayStart.time)],
   );
   const range = gridRange(
     columns.map((column) => column.plan),
@@ -240,6 +267,7 @@ export function CalendarGrid({ calendar }: { calendar: Calendar }) {
               key={`${column.technician.id} ${column.day}`}
               column={column}
               title={columnTitle(column, calendar)}
+              today={calendar.today}
               top={top}
               height={height}
             />

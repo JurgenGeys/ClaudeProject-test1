@@ -3,6 +3,7 @@ import {
   CANCELLATION_REASON_MAX_LENGTH,
   CORRECTION_REASON_MAX_LENGTH,
   EARLIEST_DEPOT_START,
+  LATEST_DAY_START,
   LATEST_DEPOT_START,
   MAX_CORRECTED_MINUTES,
   MAX_ESTIMATED_MINUTES,
@@ -60,6 +61,7 @@ export const START_TIME_MESSAGES = {
   required: "Kies een startuur, bv. 07:30.",
   notQuarter: "Kies een uur per kwartier, bv. 07:30 of 07:45.",
   outOfRange: `Dit uur kan niet: kies een uur tussen ${EARLIEST_DEPOT_START} en ${LATEST_DEPOT_START}.`,
+  outOfRangeForDay: `Dit uur kan niet: kies een uur tussen ${EARLIEST_DEPOT_START} en ${LATEST_DAY_START}.`,
 } as const;
 
 /** Error messages of the "Technieker toevoegen" dialog (design B7). */
