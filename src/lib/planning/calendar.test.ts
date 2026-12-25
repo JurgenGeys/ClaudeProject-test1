@@ -12,14 +12,24 @@ vi.mock("@/db/client", () => ({ getDb: () => getDb() }));
 import { getCalendar } from "./calendar";
 
 /**
- * A stand-in for the four queries: technicians are filtered, the planned and the open tasks are
- * joined with their customer (only the open ones are ordered), and the rest is counted.
+ * A stand-in for the five queries: technicians are filtered, the planned and the open tasks are
+ * joined with their customer (only the open ones are ordered), the rest is counted and the other
+ * start times of a day are sorted.
  */
-function fakeDb(technicians: unknown[], tasks: unknown[], open: unknown[] = [], other = 0) {
+function fakeDb(
+  technicians: unknown[],
+  tasks: unknown[],
+  open: unknown[] = [],
+  other = 0,
+  dayStarts: unknown[] = [],
+) {
   return {
     select: (columns: object) => ({
       from: () => ({
-        where: async () => ("total" in columns ? [{ total: other }] : technicians),
+        where: () =>
+          "total" in columns
+            ? Promise.resolve([{ total: other }])
+            : Object.assign(Promise.resolve(technicians), { orderBy: async () => dayStarts }),
         innerJoin: () => ({
           where: () => Object.assign(Promise.resolve(tasks), { orderBy: async () => open }),
         }),
@@ -83,5 +93,27 @@ describe("getCalendar", () => {
     expect(unplanned.groups.flatMap((group) => group.tasks)).toEqual([
       { ...open, startTime: "13:00" },
     ]);
+  });
+
+  it("BT-K07: a day with another start time differs from the default, only that day", async () => {
+    getDb.mockReturnValue(
+      fakeDb(
+        [{ id: "1", fullName: "Kevin Wouters", isActive: true, startTime: "07:30:00" }],
+        [],
+        [],
+        0,
+        [{ technicianId: "1", day: "2026-11-26", startTime: "09:00:00" }],
+      ),
+    );
+    const calendar = await getCalendar({ view: "week", date: "2026-11-23" });
+    expect(calendar.columns.map(({ day, dayStart }) => [day, dayStart.time])).toEqual([
+      ["2026-11-23", "07:30"],
+      ["2026-11-24", "07:30"],
+      ["2026-11-25", "07:30"],
+      ["2026-11-26", "09:00"],
+      ["2026-11-27", "07:30"],
+    ]);
+    expect(calendar.columns[3]!.dayStart.deviation).toBe(true);
+    expect(calendar.columns[3]!.technician.startTime).toBe("07:30");
   });
 });

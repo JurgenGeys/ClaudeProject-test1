@@ -13,6 +13,7 @@ import {
   queryCalendarTasks,
   queryUnplannedTasks,
 } from "@/lib/planning/calendar";
+import { queryDayStarts } from "@/lib/planning/day-starts";
 import { queryTaskDetail } from "@/lib/tasks/detail";
 import { queryMyTasks } from "@/lib/tasks/my-tasks";
 import { querySnapshotTasks } from "@/lib/tasks/offline-snapshot";
@@ -252,6 +253,11 @@ function otherScenarios(): Scenario[] {
         countOtherOpenTasks(db, subject.week.from, subject.week.from, subject.week.to).then(
           (total) => ({ rows: total }),
         ),
+    },
+    {
+      name: "calendar, other start times of one week",
+      work: (db) =>
+        queryDayStarts(db, subject.week.from, subject.week.to).then((r) => ({ rows: r.length })),
     },
     {
       name: "my tasks, todo (busiest technician)",

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { FieldError, describedBy } from "@/components/field-error";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,16 +12,39 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DEPOT_SETTINGS_MESSAGES } from "@/lib/planning/labels";
-import type { TechnicianStartTime } from "@/lib/planning/start-times";
+import { shortDay } from "@/lib/planning/block-text";
+import { DAY_START_MESSAGES, DEPOT_SETTINGS_MESSAGES } from "@/lib/planning/labels";
+import type { TechnicianStartTimes } from "@/lib/planning/start-times";
 import { EARLIEST_DEPOT_START, LATEST_DEPOT_START } from "@/lib/tasks/limits";
+import { calendarHref } from "@/lib/validation/calendar";
 import { previousStartTimeField, startTimeField } from "@/lib/validation/start-times-form";
 
 import { saveTechnicianStartTimes } from "./actions";
 import { SettingsForm } from "./settings-form";
 
+/** The days with another start time, each with a link to that day on the calendar. */
+function Deviations({ technician }: { technician: TechnicianStartTimes }) {
+  if (technician.deviations.length === 0) {
+    return <span className="text-muted-foreground">{DAY_START_MESSAGES.noDeviations}</span>;
+  }
+  return (
+    <ul>
+      {technician.deviations.map(({ day, startTime }) => (
+        <li key={day}>
+          <Link
+            href={calendarHref({ date: day, technician: technician.id })}
+            className="inline-flex min-h-6 items-center underline underline-offset-4"
+          >
+            {shortDay(day)}: {startTime}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The block "Startuur per technieker" of B9: one button for the whole table. */
-export function StartTimesForm({ technicians }: { technicians: TechnicianStartTime[] }) {
+export function StartTimesForm({ technicians }: { technicians: TechnicianStartTimes[] }) {
   const version = technicians.map((t) => `${t.id}=${t.startTime ?? ""}`).join();
   return (
     <SettingsForm
@@ -37,6 +62,7 @@ export function StartTimesForm({ technicians }: { technicians: TechnicianStartTi
               <TableRow>
                 <TableHead scope="col">Technieker</TableHead>
                 <TableHead scope="col">Standaard startuur</TableHead>
+                <TableHead scope="col">{DAY_START_MESSAGES.deviations}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -80,6 +106,9 @@ export function StartTimesForm({ technicians }: { technicians: TechnicianStartTi
                         </p>
                       ) : null}
                     </TableCell>
+                    <TableCell>
+                      <Deviations technician={technician} />
+                    </TableCell>
                   </TableRow>
                 );
               })}
@@ -88,7 +117,7 @@ export function StartTimesForm({ technicians }: { technicians: TechnicianStartTi
           <p className="mt-3 text-sm text-muted-foreground">
             Het startuur is het vroegste moment waarop de technieker op het depot vertrekt. De
             kalender waarschuwt als een rit vroeger zou moeten vertrekken. Een afwijking voor één
-            dag stel je in op de kalender.
+            dag stel je in op de kalender, met een klik op &quot;startuur depot&quot;.
           </p>
         </>
       )}

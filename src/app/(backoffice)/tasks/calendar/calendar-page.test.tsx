@@ -167,6 +167,26 @@ describe("B8 Kalender", () => {
     ).toBeVisible();
   });
 
+  it("BT-K07: writes another start time of the day on the line and in the list", async () => {
+    const other = (day: string) => ({ technicianId: KEVIN.id, day, startTime: "09:00" });
+    getCalendar.mockResolvedValue({
+      ...buildCalendar(
+        { view: "week", date: null, technician: KEVIN.id },
+        TODAY,
+        [KEVIN],
+        [],
+        [other(TODAY), other("2026-11-26")],
+      ),
+      unplanned: groupUnplanned(TODAY, [], 0),
+    });
+    await renderPage();
+    const button = (day: string) => column(day).getByRole("button");
+    expect(button("ma 23/11 · vandaag")).toHaveTextContent("startuur depot 09:00 (enkel vandaag)");
+    expect(button("do 26/11")).toHaveTextContent("startuur depot 09:00 (enkel deze dag)");
+    expect(button("di 24/11")).toHaveTextContent(/^startuur depot 07:30 ,/);
+    expect(screen.getByText("09:00 vertrek depot (startuur, enkel vandaag)")).toBeInTheDocument();
+  });
+
   it("US-15 AC-5: names a switched-off technician as such, with no link to set a start time", async () => {
     show({ technician: TOM.id }, [task(1, { technicianId: TOM.id })]);
     await renderPage();

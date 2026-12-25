@@ -11,12 +11,19 @@ vi.mock("@/db/client", () => ({ getDb: () => getDb() }));
 
 import { listTechnicianStartTimes, updateStartTimes } from "./start-times";
 
-/** A stand-in for the queries: `rows` is what the select finds (and locks). */
-function fakeDb(rows: unknown[]) {
+/**
+ * A stand-in for the queries: `rows` is what the select finds (and locks), `dayStarts` what the
+ * query of the other start times finds (the only one that selects a `day`).
+ */
+function fakeDb(rows: unknown[], dayStarts: unknown[] = []) {
   const set = vi.fn(() => ({ where: async () => undefined }));
   const found = Object.assign(Promise.resolve(rows), { for: async () => rows });
   const db = {
-    select: vi.fn(() => ({ from: () => ({ where: () => ({ orderBy: () => found }) }) })),
+    select: vi.fn((fields: Record<string, unknown>) => ({
+      from: () => ({
+        where: () => ({ orderBy: () => ("day" in fields ? Promise.resolve(dayStarts) : found) }),
+      }),
+    })),
     update: () => ({ set }),
   };
   return { db: db as unknown as Parameters<typeof updateStartTimes>[0], set, select: db.select };
@@ -42,9 +49,23 @@ describe("listTechnicianStartTimes", () => {
       ]).db,
     );
     expect(await listTechnicianStartTimes()).toEqual([
-      { id: "1", fullName: "bram Claes", invited: true, startTime: "08:00" },
-      { id: "2", fullName: "Sarah Aerts", invited: false, startTime: null },
+      { id: "1", fullName: "bram Claes", invited: true, startTime: "08:00", deviations: [] },
+      { id: "2", fullName: "Sarah Aerts", invited: false, startTime: null, deviations: [] },
     ]);
+  });
+
+  it("BT-K07: adds the other start times to their own technician", async () => {
+    getDb.mockReturnValue(
+      fakeDb(
+        [{ id: "1", fullName: "Kevin Wouters", invited: false, startTime: "07:30:00" }],
+        [
+          { technicianId: "1", day: "2026-11-26", startTime: "09:00:00" },
+          { technicianId: "9", day: "2026-11-27", startTime: "10:00:00" },
+        ],
+      ).db,
+    );
+    const [kevin] = await listTechnicianStartTimes();
+    expect(kevin!.deviations).toEqual([{ day: "2026-11-26", startTime: "09:00" }]);
   });
 });
 
