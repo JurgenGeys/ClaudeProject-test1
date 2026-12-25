@@ -90,13 +90,17 @@ describe("proxy matcher", () => {
 });
 
 describe("BT-O06: while a phone is signing out (design offline 8.5)", () => {
-  const MARKER = "__Host-sign_out_pending=1";
+  const MARKER = "sign_out_pending=1";
+  const SECURE_MARKER = "__Host-sign_out_pending=1";
   const FINISH = "http://localhost:3000/auth/finish-sign-out";
 
   const marked = (path: string, headers: Record<string, string> = {}, method = "GET") =>
     new NextRequest(`http://localhost:3000${path}`, {
       method,
-      headers: { cookie: MARKER, ...headers },
+      headers: {
+        cookie: headers["x-forwarded-proto"] === "https" ? SECURE_MARKER : MARKER,
+        ...headers,
+      },
     });
 
   it.each([
@@ -188,6 +192,25 @@ describe("BT-O06: while a phone is signing out (design offline 8.5)", () => {
     const response = await proxy(marked("/my-tasks", { "x-forwarded-proto": "https", ...headers }));
     expect(response.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
     expect(response.headers.get("Strict-Transport-Security")).toBe("max-age=63072000");
+  });
+
+  it.each([
+    ["without the prefix over https", MARKER, { "x-forwarded-proto": "https" }],
+    ["with the prefix on plain http", SECURE_MARKER, {}],
+  ] as [string, string, Record<string, string>][])(
+    "does not take a marker %s",
+    async (_case, cookie, headers) => {
+      await proxy(marked("/my-tasks", { cookie, "sec-fetch-mode": "cors", ...headers }));
+      expect(updateSession).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("takes only the `__Host-` marker when `SITE_URL` is https", async () => {
+    vi.stubEnv("SITE_URL", "https://planning.example.com");
+    const response = await proxy(
+      marked("/my-tasks", { cookie: SECURE_MARKER, "sec-fetch-mode": "cors" }),
+    );
+    expect(response.status).toBe(401);
   });
 
   it("does nothing without the marker", async () => {

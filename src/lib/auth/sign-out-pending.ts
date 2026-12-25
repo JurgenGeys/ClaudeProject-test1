@@ -6,6 +6,8 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 
+import { shouldUseSecureCookiesFor } from "@/lib/supabase/cookie-options";
+
 import {
   FINISH_SIGN_OUT_PATH,
   FINISH_SIGN_OUT_RETRY_PARAM,
@@ -13,7 +15,7 @@ import {
   LOGIN_PATH,
   LOGIN_REASON_SIGNED_OUT,
 } from "./routes";
-import { SIGN_OUT_COOKIE } from "./sign-out-marker";
+import { signOutCookie } from "./sign-out-marker";
 
 /** Headers of requests that Next.js makes from within the app. */
 const APP_REQUEST_HEADERS = ["rsc", "next-action", "next-router-prefetch"];
@@ -36,7 +38,7 @@ function isNavigation(request: NextRequest): boolean {
 
 /** `null` when no sign-out is pending: the request continues as usual. */
 export function signOutPendingResponse(request: NextRequest): NextResponse | null {
-  if (!request.cookies.has(SIGN_OUT_COOKIE)) {
+  if (!request.cookies.has(signOutCookie(shouldUseSecureCookiesFor(request)).name)) {
     return null;
   }
   const { pathname, searchParams } = request.nextUrl;

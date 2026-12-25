@@ -54,7 +54,8 @@ test.beforeEach(({ isMobile }) => {
   test.skip(!isMobile, "Signing out with a saved copy is for the technician's phone");
 });
 
-const MARKER = "__Host-sign_out_pending";
+/** The tests run on plain http, where the marker has no `__Host-` prefix and is not `Secure`. */
+const MARKER = "sign_out_pending";
 const SIGNED_OUT_G1 = "/login?reason=signed-out";
 const SIGNED_OUT_SHELL = "/offline?signed-out";
 const SIGNED_OUT_NOTICE =
@@ -112,8 +113,8 @@ const cookieNames = async (context: BrowserContext) =>
 /** As `document.cookie` of the app sets it, but without telling the tabs that are open. */
 const setMarker = (context: BrowserContext) =>
   context.addCookies([
-    // A host name without a dot in front: a cookie for this host only, as `__Host-` requires.
-    { name: MARKER, value: "1", domain: "localhost", path: "/", secure: true, sameSite: "Lax" },
+    // A host name without a dot in front: a cookie for this host only, as the app sets it.
+    { name: MARKER, value: "1", domain: "localhost", path: "/", secure: false, sameSite: "Lax" },
   ]);
 
 /** Signs in and opens "Mijn taken" so that the phone holds the copy and the shell. */

@@ -20,14 +20,20 @@ import { GET } from "./route";
 
 const request = ({ isMarked = true, query = "" } = {}) =>
   new NextRequest(`http://localhost:3000/auth/finish-sign-out${query}`, {
-    headers: isMarked ? { cookie: "__Host-sign_out_pending=1" } : {},
+    headers: isMarked ? { cookie: "sign_out_pending=1" } : {},
   });
 
 const MARKER_REMOVAL = [
-  "__Host-sign_out_pending",
+  "sign_out_pending",
   "",
-  { path: "/", secure: true, sameSite: "lax", maxAge: 0 },
+  { path: "/", secure: false, sameSite: "lax", maxAge: 0 },
 ];
+
+/** As it arrives on Vercel: http behind the load balancer, https for the visitor. */
+const httpsRequest = (cookie: string) =>
+  new NextRequest("http://localhost:3000/auth/finish-sign-out", {
+    headers: { cookie, "x-forwarded-proto": "https" },
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -56,6 +62,22 @@ describe("BT-O06: GET /auth/finish-sign-out", () => {
     );
     expect(setCookie).toHaveBeenCalledExactlyOnceWith(...MARKER_REMOVAL);
     expect(response.headers.get("location")).toBe("http://localhost:3000/login?reason=signed-out");
+  });
+
+  it("removes the `__Host-` marker as Secure over https", async () => {
+    await GET(httpsRequest("__Host-sign_out_pending=1"));
+    expect(setCookie).toHaveBeenCalledExactlyOnceWith("__Host-sign_out_pending", "", {
+      path: "/",
+      secure: true,
+      sameSite: "lax",
+      maxAge: 0,
+    });
+  });
+
+  it("ignores a marker without the `__Host-` prefix over https", async () => {
+    await GET(httpsRequest("sign_out_pending=1"));
+    expect(signOut).not.toHaveBeenCalled();
+    expect(setCookie).not.toHaveBeenCalled();
   });
 
   it("removes the cookies also when Auth cannot be reached", async () => {

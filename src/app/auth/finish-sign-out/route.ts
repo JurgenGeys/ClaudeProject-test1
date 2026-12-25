@@ -7,9 +7,10 @@ import {
   FINISH_SIGN_OUT_RETRY_VALUE,
   LOGIN_SIGNED_OUT_PATH,
 } from "@/lib/auth/routes";
-import { SIGN_OUT_COOKIE, SIGN_OUT_COOKIE_ATTRIBUTES } from "@/lib/auth/sign-out-marker";
+import { signOutCookie } from "@/lib/auth/sign-out-marker";
 import { stuckSignOutPage } from "@/lib/auth/stuck-sign-out-page";
 import { getCompanyName, getCompanyPhone } from "@/lib/company";
+import { shouldUseSecureCookiesFor } from "@/lib/supabase/cookie-options";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -20,12 +21,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * With `?retry=1` (the marker survived the first time) it never redirects again.
  */
 export async function GET(request: NextRequest) {
-  if (!request.cookies.has(SIGN_OUT_COOKIE)) {
+  const marker = signOutCookie(shouldUseSecureCookiesFor(request));
+  if (!request.cookies.has(marker.name)) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
   await endLocalSession(await createSupabaseServerClient());
-  (await cookies()).set(SIGN_OUT_COOKIE, "", { ...SIGN_OUT_COOKIE_ATTRIBUTES, maxAge: 0 });
+  (await cookies()).set(marker.name, "", { ...marker.attributes, maxAge: 0 });
 
   const retry = request.nextUrl.searchParams.get(FINISH_SIGN_OUT_RETRY_PARAM);
   if (retry !== FINISH_SIGN_OUT_RETRY_VALUE) {

@@ -6,7 +6,7 @@ import { accessRedirect } from "@/lib/auth/routes";
 import {
   sessionCookieOptions,
   sessionCookiesToWrite,
-  shouldUseSecureCookies,
+  shouldUseSecureCookiesFor,
 } from "./cookie-options";
 import { getSupabasePublicEnv } from "./env";
 
@@ -27,10 +27,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   let cacheHeaders: Record<string, string> = {};
 
   const { url, publishableKey } = getSupabasePublicEnv();
-  const secure = shouldUseSecureCookies(
-    request.headers.get("x-forwarded-proto"),
-    request.nextUrl.protocol,
-  );
+  const secure = shouldUseSecureCookiesFor(request);
   const supabase = createServerClient(url, publishableKey, {
     cookieOptions: sessionCookieOptions(secure),
     cookies: {

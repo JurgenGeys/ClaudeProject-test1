@@ -296,9 +296,8 @@ describe("the page as it is served", () => {
 
 describe("BT-O06: signing out in the shell", () => {
   const SIGNED_OUT = { level: 1, name: "Je bent uitgelogd." } as const;
-  const clearMarker = () =>
-    (document.cookie = "__Host-sign_out_pending=; Secure; Max-Age=0; Path=/");
-  const setMarker = () => (document.cookie = "__Host-sign_out_pending=1; Secure; Path=/");
+  const clearMarker = () => (document.cookie = "sign_out_pending=; Max-Age=0; Path=/");
+  const setMarker = () => (document.cookie = "sign_out_pending=1; Path=/");
 
   beforeEach(() => {
     finishSignOut.mockResolvedValue({ isWiped: true });
