@@ -229,7 +229,12 @@ test("US-41 AC-5: when updating fails, the saved tasks stay usable with the same
   context,
   kevin,
   token,
+  browserName,
 }) => {
+  test.skip(
+    browserName === "webkit",
+    "Playwright's WebKit does not route requests of a page that a service worker controls",
+  );
   const { assigned } = await makeTasks(kevin, token);
   await openWithConnection(page, kevin);
   await context.route(SNAPSHOT, (route) =>

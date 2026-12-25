@@ -45,10 +45,11 @@ const test = base.extend<Fixtures>({
     await removeCustomersNamed(token);
   },
   day: async ({}, run, testInfo) => {
-    // Desktop and mobile run side by side, and so do workers: every combination has its own day,
-    // and the day after it (used for a task outside the period) is nobody else's.
-    const offset = testInfo.project.name === "mobile" ? 12 : 10;
-    await run(addDays("2032-03-01", offset + testInfo.parallelIndex * 4));
+    // The projects run side by side, and so do workers: every combination has its own day, and the
+    // day after it (used for a task outside the period) is nobody else's. WebKit counts from May.
+    const start = testInfo.project.name.endsWith("webkit") ? "2032-05-01" : "2032-03-01";
+    const offset = testInfo.project.name.startsWith("mobile") ? 12 : 10;
+    await run(addDays(start, offset + testInfo.parallelIndex * 4));
   },
 });
 

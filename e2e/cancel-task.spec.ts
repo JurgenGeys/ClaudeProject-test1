@@ -194,6 +194,7 @@ test.describe("Taak annuleren (B3)", () => {
 
     await test.step("the technician no longer sees it in his list, and its page says it was cancelled", async () => {
       await page.getByRole("button", { name: "Uitloggen" }).click();
+      await expect(page).toHaveURL("/login");
       await signIn(page, kevin);
       await expect(page).toHaveURL("/my-tasks");
       await expect(page.getByText(`#${number}`)).toHaveCount(0);

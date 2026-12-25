@@ -215,7 +215,8 @@ test.describe("the audit log", () => {
       { status: "completed", scheduledDate: "2032-03-01", workedMinutes: 75 },
     ]);
     // A day of its own per project: the export of one test must not hold the task of the other.
-    const day = test.info().project.name === "mobile" ? "2032-07-22" : "2032-07-20";
+    const month = test.info().project.name.endsWith("webkit") ? "08" : "07";
+    const day = `2032-${month}-${test.info().project.name.startsWith("mobile") ? "22" : "20"}`;
     await setTaskCompletedAt(number!, new Date(`${day}T10:00:00Z`));
     const officeId = await readProfileId(BACKOFFICE.email);
 

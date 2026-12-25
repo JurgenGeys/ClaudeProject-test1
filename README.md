@@ -829,7 +829,7 @@ er geen profiel bij hoort, bv. een handmatig aangemaakte gebruiker of een misluk
 
 ### End-to-end tests
 
-`pnpm test:e2e` bouwt de toepassing, start ze en draait Playwright (desktop en gsm). De tests melden echt aan,
+`pnpm test:e2e` bouwt de toepassing, start ze en draait Playwright in Chromium en WebKit (Safari), telkens op laptop- en gsm-formaat. De tests melden echt aan,
 dus ze hebben een draaiende Supabase nodig (Docker en de Supabase CLI), met gemigreerde database:
 
 ```bash
@@ -837,7 +837,7 @@ supabase start
 pnpm db:migrate
 supabase status -o env       # zet NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
                              # SUPABASE_SECRET_KEY en DATABASE_URL in .env.local (zie .env.example)
-pnpm exec playwright install chromium   # eenmalig
+pnpm exec playwright install chromium webkit   # eenmalig
 pnpm test:e2e
 ```
 
