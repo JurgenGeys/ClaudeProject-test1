@@ -292,6 +292,12 @@ export const ROUTES: RouteEntry[] = [
     outcomes: roleBound("technician", { text: "Mijn taken" }),
   },
   {
+    pattern: "/my-tasks/beginscherm",
+    kind: "page",
+    access: "technician",
+    outcomes: roleBound("technician", { text: "Werken zonder verbinding" }),
+  },
+  {
     pattern: "/my-tasks/[number]",
     kind: "page",
     access: "technician",

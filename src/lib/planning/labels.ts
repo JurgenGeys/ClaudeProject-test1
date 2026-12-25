@@ -36,7 +36,7 @@ export const CALENDAR_MESSAGES = {
   unplannedDragHint: "Sleep een taak op een technieker en een uur.",
   unplannedLate: "Te laat",
   nothingUnplanned: "Alle taken hebben een technieker.",
-  openLater: (count: number) => `Nog ${count} open ${count === 1 ? "taak" : "taken"} later`,
+  openLater: (count: number) => `Nog ${count} andere open ${count === 1 ? "taak" : "taken"}`,
   addTechnicianFirst: "Voeg eerst een technieker toe.",
   startTimeNotSet: "startuur niet ingesteld",
   startLine: (time: string) => `startuur depot ${time}`,
