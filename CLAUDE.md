@@ -147,6 +147,7 @@ Vóór een pull request klaar is:
   onderdeel van de eerste controle); bij een grote wijziging is de specificatie (analyse, ontwerp en wijzigingslog) bijgewerkt.
 - Er is een review door de **reviewer**, met de beveiligingschecklist (skill `security-review`).
 - Elk open punt is een issue (zie Backlog); geen merge door een agent.
+- Elk werk van een agent aan deze pull request heeft een blok "⏱ Tijdsregistratie" (zie Tijdsregistratie).
 
 Vóór een eerste klantlevering ook:
 
@@ -155,6 +156,40 @@ Vóór een eerste klantlevering ook:
 - De instellingen van een nieuw project nagelopen (skill `new-project-setup`).
 
 Sjablonen staan in `docs/quality/templates/`; de details staan in de skills onder `.claude/skills/`.
+
+## Tijdsregistratie
+
+Beslist door Jurgen (25/12/2026). Tijd en verbruik worden per klant volledig bijgehouden, want ze zijn de basis
+voor de facturatie. Niets hangt af van het geheugen van één sessie.
+
+- **Bron is GitHub.** Zodra een agent klaar is, zet de hoofdsessie meteen een commentaar met een blok
+  "⏱ Tijdsregistratie" op de pull request van dat werk (of op het issue als er geen pull request is). Dat gebeurt
+  vóór de hoofdsessie iets anders met het resultaat doet. Ook werk van de hoofdsessie zelf krijgt een blok, met
+  een geschatte duur, gemarkeerd als "geschat".
+- Het blok heeft altijd deze vorm (één regel per veld, deze namen, leeg laten wat niet bekend is):
+
+  ```
+  ⏱ Tijdsregistratie
+  - Klant: <klant, of "Elmija proces" voor intern werk>
+  - Aanrekenen: ja | nee
+  - Wijziging: <omschrijving met issue- en PR-nummers>
+  - Fase: Vooronderzoek | Analyse | Ontwerp | Bouw | Review | Test | Coördinatie
+  - Wie: <agenttype, of "Claude hoofdsessie">
+  - Datum: <JJJJ-MM-DD>
+  - Start: <UU:MM>
+  - Einde: <UU:MM>
+  - Duur agent (min): <getal>
+  - Tokens agent: <getal>
+  - Acties: <getal>
+  - Opmerking: <bv. "tokens cumulatief", "geschat">
+  ```
+
+- De **reviewer** controleert dat elk agentwerk aan de pull request zo'n blok heeft; ontbreekt er een, dan meldt hij
+  dat als Belangrijk.
+- Een **dagelijkse geplande taak** zet de blokken van die dag in de spreadsheet "Tijd- en verbruiksregistratie
+  Elmija", maakt een lege rij voor de minuten van Jurgen per klant waaraan die dag gewerkt is, en meldt een
+  gemergede pull request zonder blok als issue met het label `opvolgpunt`.
+- De **minuten van Jurgen** vult Jurgen zelf in; agents schatten ze niet meer.
 
 ## Conventies
 

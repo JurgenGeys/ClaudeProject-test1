@@ -137,6 +137,11 @@ Zijn er meerdere open pull requests die door parallelle agents gemaakt zijn, con
 bestanden meerdere PR's raken (bv. `CLAUDE.md`, README, gedeelde testhulpen) en geef in je rapport een
 aanbevolen merge-volgorde, met per PR wat er na de merge van een andere moet worden bijgewerkt of herbouwd.
 
+## Tijdsregistratie
+
+Controleer dat elk agentwerk aan de pull request een commentaar met een blok "⏱ Tijdsregistratie" heeft (zie
+`CLAUDE.md`, Tijdsregistratie). Ontbreekt er een, meld dat als **Belangrijk**.
+
 ## Open punten worden issues
 
 Alles wat je vindt en wat niet in deze pull request wordt opgelost (een **Suggestie**, een **Belangrijk** punt
