@@ -9,6 +9,7 @@ import { queryCustomerDetail, queryCustomerList } from "@/lib/customers/list";
 import { findCustomers } from "@/lib/customers/search";
 import { queryExportRows } from "@/lib/export/query";
 import { queryCalendarTasks } from "@/lib/planning/calendar";
+import { queryDayStarts } from "@/lib/planning/day-starts";
 import { queryTaskDetail } from "@/lib/tasks/detail";
 import { queryMyTasks } from "@/lib/tasks/my-tasks";
 import { querySnapshotTasks } from "@/lib/tasks/offline-snapshot";
@@ -232,6 +233,11 @@ function otherScenarios(): Scenario[] {
         queryCalendarTasks(db, subject.week.from, subject.week.to).then((r) => ({
           rows: r.length,
         })),
+    },
+    {
+      name: "calendar, other start times of one week",
+      work: (db) =>
+        queryDayStarts(db, subject.week.from, subject.week.to).then((r) => ({ rows: r.length })),
     },
     {
       name: "my tasks, todo (busiest technician)",

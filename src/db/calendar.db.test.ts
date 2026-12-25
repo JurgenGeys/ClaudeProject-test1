@@ -8,6 +8,7 @@ import * as schema from "@/db/schema";
 vi.mock("server-only", () => ({}));
 
 import { queryCalendarTasks, queryCalendarTechnicians } from "@/lib/planning/calendar";
+import { changeDayStart, queryDayStarts, queryDayStartsFrom } from "@/lib/planning/day-starts";
 
 // The queries behind the calendar (B8) against the real database. Everything is rolled back.
 const url = process.env.DATABASE_URL;
@@ -107,6 +108,37 @@ describe("the queries of the calendar", () => {
         expect(ids).not.toContain(invited);
         expect(ids).not.toContain(office);
         expect(technicians.find((row) => row.id === technician)?.startTime).toBe("07:30");
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+  });
+
+  it("BT-K07: keeps one other start time per technician and day, and removes it", async () => {
+    await expect(
+      db.transaction(async (tx) => {
+        const office = await createProfile(tx, "backoffice");
+        const technician = await createProfile(tx, "technician");
+        const switchedOff = await createProfile(tx, "technician", { active: false });
+        const day = "2090-03-09";
+        const change = (technicianId: string, startTime: string | null) =>
+          changeDayStart(tx, office, { technicianId, day, startTime });
+        const stored = async () =>
+          (await queryDayStarts(tx, day, day)).filter((row) => row.technicianId === technician);
+
+        expect(await change(technician, "09:00")).toMatchObject({ kind: "saved", changed: true });
+        await change(technician, "10:15");
+        expect(await stored()).toEqual([{ technicianId: technician, day, startTime: "10:15" }]);
+        expect(await queryDayStartsFrom(tx, day)).toEqual(expect.arrayContaining(await stored()));
+        expect(await queryDayStarts(tx, "2090-03-10", "2090-03-12")).toEqual([]);
+
+        // The default start time of `createProfile` is 07:30: that is no deviation.
+        expect(await change(technician, "07:30")).toMatchObject({ changed: true });
+        expect(await stored()).toEqual([]);
+        expect(await change(technician, null)).toMatchObject({ changed: false });
+
+        for (const other of [office, switchedOff]) {
+          expect(await change(other, "09:00")).toEqual({ kind: "unavailable" });
+        }
         throw new Rollback();
       }),
     ).rejects.toBeInstanceOf(Rollback);

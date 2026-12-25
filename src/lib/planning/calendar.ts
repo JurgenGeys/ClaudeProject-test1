@@ -16,6 +16,7 @@ import {
   type CalendarTask,
   type CalendarTechnician,
 } from "./calendar-view";
+import { queryDayStarts } from "./day-starts";
 
 /** Open tasks have no technician and cancelled ones are not planned any more (US-15 AC-4). */
 const CALENDAR_STATUSES = [
@@ -86,9 +87,11 @@ export async function getCalendar(
   const today = brusselsDayKey(new Date());
   const days = periodDays(params.view, params.date ?? today);
   const db = getDb();
-  const [technicians, rows] = await Promise.all([
+  const [from, to] = [days[0]!, days[days.length - 1]!];
+  const [technicians, rows, dayStarts] = await Promise.all([
     queryCalendarTechnicians(db),
-    queryCalendarTasks(db, days[0]!, days[days.length - 1]!),
+    queryCalendarTasks(db, from, to),
+    queryDayStarts(db, from, to),
   ]);
-  return buildCalendar(params, today, technicians, rows);
+  return buildCalendar(params, today, technicians, rows, dayStarts);
 }

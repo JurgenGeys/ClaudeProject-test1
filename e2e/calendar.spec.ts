@@ -238,6 +238,54 @@ test.describe("Kalender (B8)", () => {
     await expect(page).toHaveURL(PATH);
   });
 
+  test("BT-K07: another start time for one day, and back to the default", async ({
+    page,
+    planning,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the start time of a day is set on the grid, not in the day list");
+    const { technician } = planning;
+    const address = `${PATH}?date=${MONDAY}&technician=${technician.id}`;
+    await signInAs(page, BACKOFFICE, address);
+    const column = dayOf(page, planning, "ma 10/03", isMobile);
+    const line = column.getByRole("button", { name: /^startuur depot/ });
+    const dialog = page.getByRole("dialog", {
+      name: `Startuur van ${technician.fullName} op ma 10/03`,
+    });
+    const field = dialog.getByLabel("Startuur voor deze dag");
+    const confirmation = page.getByRole("status").filter({ hasText: technician.fullName });
+
+    await line.click();
+    await expect(field).toHaveValue("07:30");
+    await expectNoViolations(page, "dialog");
+    await field.fill("09:10");
+    await field.press("Enter");
+    await expect(field).toHaveAccessibleDescription(/Kies een uur per kwartier/);
+    await expectNoViolations(page, "dialog with a mistake");
+
+    await field.fill("09:00");
+    await field.press("Enter");
+    await expect(confirmation).toContainText("is 09:00.");
+    await expect(line).toContainText("startuur depot 09:00 (enkel deze dag)");
+    await expectNoViolations(page, "with another start time");
+
+    await page.goto(`${PATH}?date=2031-03-11&technician=${technician.id}`);
+    await expect(
+      dayOf(page, planning, "di 11/03", isMobile).getByRole("button", { name: /^startuur depot/ }),
+    ).toContainText("startuur depot 07:30");
+
+    await page.goto(`${PATH}/settings`);
+    await expectNoViolations(page, "B9 with a deviation");
+    await page.getByRole("link", { name: "ma 10/03: 09:00" }).click();
+    await expect(page).toHaveURL(address);
+
+    await line.click();
+    await dialog.getByRole("button", { name: "Terug naar standaard" }).click();
+    await expect(confirmation).toContainText("standaard startuur, 07:30.");
+    await expect(line).not.toContainText("enkel deze dag");
+    await expect(line).toContainText("startuur depot 07:30");
+  });
+
   test("a technician does not get the screen", async ({ page }) => {
     await signInAs(page, TECHNICIAN, PATH);
     await expect(page.getByText("Deze pagina is niet voor jou bedoeld")).toBeVisible();

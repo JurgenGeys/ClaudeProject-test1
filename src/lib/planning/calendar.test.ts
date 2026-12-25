@@ -11,12 +11,16 @@ vi.mock("@/db/client", () => ({ getDb: () => getDb() }));
 
 import { getCalendar } from "./calendar";
 
-/** A stand-in for the two queries: technicians are filtered, tasks are joined with their customer. */
-function fakeDb(technicians: unknown[], tasks: unknown[]) {
+/**
+ * A stand-in for the three queries: technicians are filtered, tasks are joined with their
+ * customer, the other start times of a day are sorted.
+ */
+function fakeDb(technicians: unknown[], tasks: unknown[], dayStarts: unknown[] = []) {
   return {
     select: () => ({
       from: () => ({
-        where: async () => technicians,
+        where: () =>
+          Object.assign(Promise.resolve(technicians), { orderBy: async () => dayStarts }),
         innerJoin: () => ({ where: async () => tasks }),
       }),
     }),
@@ -60,5 +64,25 @@ describe("getCalendar", () => {
     const calendar = await getCalendar({ date: "2026-11-23" });
     expect(calendar.columns.map(({ technician }) => technician.startTime)).toEqual(["07:30", null]);
     expect(calendar.columns[0]!.plan.tasks[0]).toMatchObject({ start: 600, end: 645 });
+  });
+
+  it("BT-K07: a day with another start time differs from the default, only that day", async () => {
+    getDb.mockReturnValue(
+      fakeDb(
+        [{ id: "1", fullName: "Kevin Wouters", isActive: true, startTime: "07:30:00" }],
+        [],
+        [{ technicianId: "1", day: "2026-11-26", startTime: "09:00:00" }],
+      ),
+    );
+    const calendar = await getCalendar({ view: "week", date: "2026-11-23" });
+    expect(calendar.columns.map(({ day, dayStart }) => [day, dayStart.time])).toEqual([
+      ["2026-11-23", "07:30"],
+      ["2026-11-24", "07:30"],
+      ["2026-11-25", "07:30"],
+      ["2026-11-26", "09:00"],
+      ["2026-11-27", "07:30"],
+    ]);
+    expect(calendar.columns[3]!.dayStart.deviation).toBe(true);
+    expect(calendar.columns[3]!.technician.startTime).toBe("07:30");
   });
 });

@@ -10,6 +10,7 @@ import { authAttempts } from "../../src/db/schema/auth-attempts";
 import { customers } from "../../src/db/schema/customers";
 import { profiles } from "../../src/db/schema/profiles";
 import { recoverySessions } from "../../src/db/schema/recovery-sessions";
+import { technicianDayStarts } from "../../src/db/schema/planning";
 import { taskCompletions, tasks } from "../../src/db/schema/tasks";
 
 import { TEST_PASSWORD, type TestUser } from "./test-users";
@@ -137,6 +138,7 @@ export async function removeUserById(id: string, label = id): Promise<void> {
   );
   await withDb(async (db) => {
     await db.delete(recoverySessions).where(eq(recoverySessions.userId, id));
+    await db.delete(technicianDayStarts).where(eq(technicianDayStarts.technicianId, id));
     await db.delete(profiles).where(eq(profiles.id, id));
   });
   const { error } = await admin.auth.admin.deleteUser(id);

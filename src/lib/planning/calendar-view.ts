@@ -3,6 +3,7 @@ import type { TaskStatus, WorkType } from "@/lib/tasks/types";
 import type { CalendarParams, CalendarView } from "@/lib/validation/calendar";
 
 import { planDay, type DayPlan, type DayTask } from "./day-plan";
+import type { DayStart } from "./day-starts";
 
 /**
  * What the calendar shows for the chosen view, date and technician (design B8): pure functions
@@ -33,6 +34,11 @@ export type CalendarColumn = {
   day: string;
   technician: CalendarTechnician;
   plan: DayPlan<CalendarTask>;
+  /**
+   * The start time of this day: the deviation, else the default, else `null` (rule 5 of design
+   * chapter 4). `technician.startTime` stays the default.
+   */
+  dayStart: { time: string | null; deviation: boolean };
 };
 
 export type Calendar = {
@@ -63,9 +69,21 @@ function column(
   day: string,
   technician: CalendarTechnician,
   tasks: CalendarTask[],
+  dayStarts: DayStart[],
 ): CalendarColumn {
   const own = tasks.filter((task) => task.day === day && task.technicianId === technician.id);
-  return { day, technician, plan: planDay(own) };
+  const deviation = dayStarts.find(
+    (start) => start.day === day && start.technicianId === technician.id,
+  );
+  return {
+    day,
+    technician,
+    plan: planDay(own),
+    dayStart: {
+      time: deviation?.startTime ?? technician.startTime,
+      deviation: deviation !== undefined,
+    },
+  };
 }
 
 /** Week view: Monday to Friday, Saturday and Sunday only with a task (assumption AO-K1). */
@@ -73,12 +91,13 @@ function weekColumns(
   date: string,
   technician: CalendarTechnician | undefined,
   tasks: CalendarTask[],
+  dayStarts: DayStart[],
 ): CalendarColumn[] {
   if (!technician) {
     return [];
   }
   return periodDays("week", date)
-    .map((day) => column(day, technician, tasks))
+    .map((day) => column(day, technician, tasks, dayStarts))
     .filter(({ plan }, index) => index < WORKING_DAYS || plan.tasks.length > 0);
 }
 
@@ -91,6 +110,7 @@ export function buildCalendar(
   today: string,
   technicians: CalendarTechnician[],
   tasks: CalendarTask[],
+  dayStarts: DayStart[] = [],
 ): Calendar {
   const date = params.date ?? today;
   const busy = new Set(tasks.map((task) => task.technicianId));
@@ -103,12 +123,14 @@ export function buildCalendar(
     return {
       ...shared,
       technicianId: technician?.id ?? null,
-      columns: weekColumns(date, technician, tasks),
+      columns: weekColumns(date, technician, tasks, dayStarts),
     };
   }
   return {
     ...shared,
     technicianId: chosen?.id ?? null,
-    columns: (chosen ? [chosen] : choices).map((technician) => column(date, technician, tasks)),
+    columns: (chosen ? [chosen] : choices).map((technician) =>
+      column(date, technician, tasks, dayStarts),
+    ),
   };
 }

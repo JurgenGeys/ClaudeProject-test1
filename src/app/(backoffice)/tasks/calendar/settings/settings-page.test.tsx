@@ -26,12 +26,14 @@ const DRIES = {
   fullName: "Dries Vermeulen",
   invited: false,
   startTime: "07:30",
+  deviations: [],
 };
 const YANA = {
   id: "22222222-2222-4222-8222-222222222222",
   fullName: "Yana Willems",
   invited: true,
   startTime: null,
+  deviations: [],
 };
 const DEPOT = {
   street: "Industriepark 7",
@@ -63,6 +65,21 @@ describe("B9 Depot en startuur", () => {
     const yana = screen.getByRole("rowheader", { name: "Yana Willems (uitgenodigd)" });
     expect(within(yana.closest("tr")!).getByText(/^Nog niet ingesteld/)).toBeInTheDocument();
     expect(screen.queryByText(NO_DEPOT)).not.toBeInTheDocument();
+  });
+
+  it("BT-K07: lists the days with another start time, with a link to that day", async () => {
+    listTechnicianStartTimes.mockResolvedValue([
+      { ...DRIES, deviations: [{ day: "2026-11-26", startTime: "09:00" }] },
+      YANA,
+    ]);
+    render(await DepotSettingsPage());
+    expect(screen.getByRole("columnheader", { name: "Afwijkingen" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "do 26/11: 09:00" })).toHaveAttribute(
+      "href",
+      `/tasks/calendar?date=2026-11-26&technician=${DRIES.id}`,
+    );
+    const yana = screen.getByRole("rowheader", { name: "Yana Willems (uitgenodigd)" });
+    expect(within(yana.closest("tr")!).getByText("geen")).toBeInTheDocument();
   });
 
   it("asks for the depot when there is none and links to Techniekers when nobody is there", async () => {
