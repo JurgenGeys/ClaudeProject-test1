@@ -217,7 +217,7 @@ describe("B8 Kalender", () => {
       within(list.getByRole("list", { name: "ma 23/11 (vandaag)" })).getByRole("link"),
     ).toHaveAccessibleName("#1064 ma 23/11 · 13:00 · 0u45 Fam. Peeters Mol · Herstelling");
     expect(list.getByRole("link", { name: /#1064/ })).toHaveAttribute("href", "/tasks/1064");
-    expect(list.getByRole("link", { name: "Nog 3 open taken later" })).toHaveAttribute(
+    expect(list.getByRole("link", { name: "Nog 3 andere open taken" })).toHaveAttribute(
       "href",
       "/tasks?status=open",
     );
@@ -233,7 +233,7 @@ describe("B8 Kalender", () => {
   it("US-17 AC-1: only counts open tasks outside the period", async () => {
     show({}, [], undefined, [], 1);
     await renderPage();
-    expect(screen.getByRole("link", { name: "Nog 1 open taak later" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Nog 1 andere open taak" })).toBeVisible();
     expect(screen.queryByText("Alle taken hebben een technieker.")).not.toBeInTheDocument();
   });
 
