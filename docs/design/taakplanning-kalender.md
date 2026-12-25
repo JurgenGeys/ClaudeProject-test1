@@ -56,6 +56,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | kalender 3.6 | 25/12/2026 | #275       | BT-K05 gebouwd: Niet ingepland naast B8; de tijdelijke tekst van BT-K04 is weg. Zie 3.2.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | kalender 3.6 | 25/12/2026 | #277       | BT-K07 gebouwd: startuur voor één dag (B8) en de kolom Afwijkingen (B9), zie 3.2. US-27 AC-2 blijft Gepland tot BT-K10 (de nieuwe controle van de aankomsttijden vraagt reistijd).                                                                                                                                                                                                                                                                                                       |
 | kalender 3.6 | 25/12/2026 | #331       | Beslissing Jurgen: een startuur voor één dag mag tot 18:00; het standaard startuur blijft 05:00 tot 12:00 (AO-K5).                                                                                                                                                                                                                                                                                                                                                                       |
+| kalender 3.6 | 25/12/2026 | #335       | De link onder Niet ingepland is "Nog n andere open taken" (was "… later"); de telling is ongewijzigd (beslist door Jurgen, #335).                                                                                                                                                                                                                                                                                                                                                        |
 
 ---
 
@@ -226,8 +227,8 @@ venster **Reistijd in detail** (US-16 AC-4):
 **Niet ingepland** (US-17): een kolom rechts naast de kalender (op gsm onder de daglijst).
 
 - Kop: "Niet ingepland" met het aantal. Uitleg: "Taken zonder technieker. Sleep een taak op een technieker en een uur."
-- Groepen: **Te laat** (geplande datum vóór vandaag), daarna de dag of dagen van de getoonde periode. Open taken met
-  een latere datum staan er niet; onderaan "Nog 3 open taken later" met een link naar B1 (tab Open) (aanname AO-K4).
+- Groepen: **Te laat** (geplande datum vóór vandaag), daarna de dag of dagen van de getoonde periode. Andere open
+  taken vanaf vandaag staan er niet; onderaan "Nog 3 andere open taken" met een link naar B1 (tab Open) (aanname AO-K4).
 - Per taak (US-17 AC-1): `#1064`, klant, gemeente, soort werk, geschatte duur, geplande datum en uur
   ("ma 23/11 · 13:00 · 0u45").
 - Klik opent B3. Slepen op een kolom: zie hieronder.
@@ -314,7 +315,7 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
   "Sleep een taak op een technieker en een uur."
 - De kolom staat rechts vanaf 1024 px breed; daaronder onder de kalender. Het filter Technieker geldt niet voor de lijst
   (open taken hebben geen technieker).
-- "Nog n open taken later" telt alle open taken vanaf vandaag die buiten de getoonde periode vallen, ook die vóór een
+- "Nog n andere open taken" telt alle open taken vanaf vandaag die buiten de getoonde periode vallen, ook die vóór een
   periode in de toekomst, zodat geen open taak stil wegvalt.
 - "Alle taken hebben een technieker." staat er enkel als er helemaal geen open taak is. De lijst staat er ook als er
   nog geen techniekers zijn.
@@ -1213,8 +1214,8 @@ Waar de analyse zwijgt, kiest het ontwerp het eenvoudigste. Elke aanname is te v
 - **AO-K2** Het raster loopt van 07:00 tot 19:00 en groeit mee als iets daarbuiten valt.
 - **AO-K3** Een technieker zonder standaard startuur heeft "startuur niet ingesteld": geen controle "niet haalbaar", en
   hij kan niet mee in een automatisch voorstel tot het ingesteld is. Er is geen standaardwaarde (zie OV-K3).
-- **AO-K4** De lijst "Niet ingepland" toont open taken die te laat zijn of in de getoonde periode vallen; latere open
-  taken enkel als aantal met een link naar B1.
+- **AO-K4** De lijst "Niet ingepland" toont open taken die te laat zijn of in de getoonde periode vallen; de andere open
+  taken vanaf vandaag (ook die vóór een periode in de toekomst) enkel als aantal met een link naar B1.
 - **AO-K5** Een standaard startuur ligt tussen 05:00 en 12:00, per kwartier. Voor één dag is de grens 05:00 tot 18:00
   (beslist door Jurgen, 25/12/2026, #331).
 - **AO-K6** Een voorstel gaat over hoogstens 7 dagen, vanaf vandaag; hoogstens één voorstel tegelijk wordt berekend, en
