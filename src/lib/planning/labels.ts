@@ -27,10 +27,13 @@ export const DEPOT_SETTINGS_MESSAGES = {
 /** Texts of the calendar (design B8). Dutch, for end users. */
 export const CALENDAR_MESSAGES = {
   noTasksInColumn: "Geen taken",
-  noTasksInPeriod: (period: string) => `Er zijn geen taken ${period}.`,
-  newTaskFromEmpty: "Maak een nieuwe taak aan",
+  noTasksInPeriod: (period: string) =>
+    `Er zijn geen taken ${period}. Sleep een taak uit 'Niet ingepland' of`,
+  newTaskFromEmpty: "maak een nieuwe taak aan",
   unplanned: "Niet ingepland",
   unplannedHint: "Taken zonder technieker.",
+  /** Only on a wide screen: there is no dragging on a phone. */
+  unplannedDragHint: "Sleep een taak op een technieker en een uur.",
   unplannedLate: "Te laat",
   nothingUnplanned: "Alle taken hebben een technieker.",
   openLater: (count: number) => `Nog ${count} open ${count === 1 ? "taak" : "taken"} later`,
@@ -45,7 +48,7 @@ export const CALENDAR_MESSAGES = {
   overlap: (minutes: number) =>
     `overlapt: ${minutes} ${minutes === 1 ? "minuut" : "minuten"} te weinig tijd`,
   openHint:
-    "Klik op een taak om ze te openen. Datum, uur en technieker wijzig je daar met Bewerken.",
+    "Klik op een taak om ze te openen. Sleep ze om ze te verplaatsen, of neem ze op met de spatiebalk en schuif met de pijltjestoetsen. Datum, uur en technieker wijzig je ook met Bewerken op de taak.",
   moveHint: "Iets verplaatsen? Tik op de taak en kies Bewerken.",
 } as const;
 
@@ -72,4 +75,32 @@ export const DAY_START_MESSAGES = {
   /** The column of B9. */
   deviations: "Afwijkingen",
   noDeviations: "geen",
+} as const;
+
+/** Moving a task by dragging it on the calendar (design B8, US-19 and US-20). Dutch. */
+export const MOVE_MESSAGES = {
+  moved: (task: string, day: string, time: string, technician: string) =>
+    `Taak ${task} verplaatst naar ${day} om ${time} bij ${technician}.`,
+  assigned: (task: string, technician: string, day: string, time: string) =>
+    `Taak ${task} toegewezen aan ${technician}, ${day} om ${time}.`,
+  unassigned: (task: string) => `Taak ${task} staat weer bij 'Niet ingepland'.`,
+  today: (technician: string) =>
+    `Deze taak is voor vandaag. Laat ${technician} het weten: hij krijgt geen melding.`,
+  pickedUp: (task: string, technician: string) =>
+    `Taak ${task} is opgepikt door ${technician} en ligt vast. Zet de taak eerst terug op de taakpagina als je ze wilt verplaatsen.`,
+  finished: (task: string) => `Taak ${task} is afgewerkt en ligt vast.`,
+  undo: "Ongedaan maken",
+  toTask: "Naar de taak",
+  reload: "Kalender herladen",
+  close: "Melding sluiten",
+  saving: "Bezig met bewaren…",
+  /** For screen readers. */
+  instructions:
+    "Druk op spatie om de taak op te nemen. Verschuif met de pijltjestoetsen: omhoog en omlaag per kwartier, links en rechts naar een andere kolom. Druk op spatie om neer te zetten, of op Escape om te annuleren. Druk op Enter om de taak te openen.",
+  pickedUpForDrag: (task: string, time: string, place: string) =>
+    `Taak ${task} opgenomen. ${time}, ${place}.`,
+  unplannedPlace: "niet ingepland",
+  over: (time: string, place: string) => `${time}, ${place}.`,
+  dropped: (task: string, time: string) => `Taak ${task} neergezet om ${time}.`,
+  cancelled: (task: string) => `Verplaatsen van taak ${task} afgebroken.`,
 } as const;

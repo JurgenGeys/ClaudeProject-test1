@@ -18,6 +18,7 @@ const technician = (id: string, isActive = true): CalendarTechnician => ({
   startTime: "07:30",
 });
 const task = (number: number, technicianId: string, day = TODAY): CalendarTask => ({
+  version: "2026-11-23T09:00:00.000000Z",
   number,
   technicianId,
   day,

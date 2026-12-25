@@ -69,6 +69,10 @@ function validRequest(from: TransitionFrom, to: TaskStatus, action: TransitionAc
         return { ...base, currentAssigneeId: KEVIN };
       }
       return { ...base, currentAssigneeId: KEVIN, newAssignee: bram };
+    case "moveTask":
+      return to === "open"
+        ? { ...base, currentAssigneeId: KEVIN }
+        : { ...base, currentAssigneeId: from === "open" ? null : KEVIN, newAssignee: kevin };
     case "pickUpTask":
       return { ...base, currentAssigneeId: KEVIN };
     case "resetTask":
@@ -100,6 +104,9 @@ describe("TRANSITIONS", () => {
       "invoiced -> completed (backoffice, unmarkInvoiced)",
       "open -> cancelled (backoffice, cancelTask)",
       "assigned -> cancelled (backoffice, cancelTask)",
+      "open -> assigned (backoffice, moveTask)",
+      "assigned -> assigned (backoffice, moveTask)",
+      "assigned -> open (backoffice, moveTask)",
     ]);
   });
 
@@ -116,6 +123,7 @@ describe("TRANSITIONS", () => {
         "correctHours",
         "createTask",
         "markInvoiced",
+        "moveTask",
         "pickUpTask",
         "resetTask",
         "unmarkInvoiced",
@@ -174,8 +182,8 @@ describe("matrix: every combination of from, to, action and role", () => {
     }
   }
 
-  it("covers 7 origins x 6 targets x 9 actions x 2 roles = 756 combinations, 15 allowed", () => {
-    expect([total, allowedCount]).toEqual([756, 15]);
+  it("covers 7 origins x 6 targets x 10 actions x 2 roles = 840 combinations, 18 allowed", () => {
+    expect([total, allowedCount]).toEqual([840, 18]);
   });
 
   it("never lets a task leave Geannuleerd", () => {
@@ -626,8 +634,19 @@ describe("transitionsFrom", () => {
     const actions = (from: TransitionFrom, role: UserRole) =>
       transitionsFrom(from, role).map((t) => t.action);
 
-    expect(actions("open", "backoffice")).toEqual(["updateTask", "updateTask", "cancelTask"]);
-    expect(actions("assigned", "backoffice")).toEqual(["updateTask", "updateTask", "cancelTask"]);
+    expect(actions("open", "backoffice")).toEqual([
+      "updateTask",
+      "updateTask",
+      "cancelTask",
+      "moveTask",
+    ]);
+    expect(actions("assigned", "backoffice")).toEqual([
+      "updateTask",
+      "updateTask",
+      "cancelTask",
+      "moveTask",
+      "moveTask",
+    ]);
     expect(actions("picked_up", "backoffice")).toEqual(["updateTask", "resetTask"]);
     expect(actions("completed", "backoffice")).toEqual(["correctHours", "markInvoiced"]);
     expect(actions("invoiced", "backoffice")).toEqual(["unmarkInvoiced"]);
@@ -651,5 +670,46 @@ describe("editing", () => {
   it("can change the technician in the form for Open and Toegewezen only", () => {
     const changeable = taskStatuses.filter((status) => canChangeAssigneeInEditForm(status));
     expect(changeable).toEqual(["open", "assigned"]);
+  });
+});
+
+describe("moving on the calendar (moveTask)", () => {
+  const move = (from: TransitionFrom, to: TaskStatus, facts: Facts = {}) =>
+    checkTransition(ask("moveTask", from, to, facts));
+
+  it("US-17 AC-2, US-20 AC-1: assigns an open task and moves an assigned one", () => {
+    expect(move("open", "assigned", { newAssignee: kevin })).toEqual({ allowed: true });
+    expect(move("assigned", "assigned", { currentAssigneeId: KEVIN, newAssignee: bram })).toEqual({
+      allowed: true,
+    });
+  });
+
+  it("US-19 AC-3, US-04 AC-4: nothing moves from picked up, finished or cancelled", () => {
+    for (const from of ["picked_up", "completed", "invoiced", "cancelled"] as const) {
+      for (const to of taskStatuses) {
+        expect(move(from, to, { currentAssigneeId: KEVIN, newAssignee: kevin }).allowed).toBe(
+          false,
+        );
+      }
+    }
+  });
+
+  it("US-20 AC-2: refuses a switched-off technician", () => {
+    expect(
+      move("assigned", "assigned", {
+        currentAssigneeId: KEVIN,
+        newAssignee: { ...bram, isActive: false },
+      }),
+    ).toEqual({ allowed: false, reason: "assignee_inactive" });
+  });
+
+  it("differs from the edit form only for a picked up task (A29)", () => {
+    const pairs = (action: TransitionAction) =>
+      TRANSITIONS.filter((t) => t.action === action && t.from !== t.to).map(
+        (t) => `${t.from}>${t.to}`,
+      );
+    expect(pairs("moveTask")).toEqual(pairs("updateTask"));
+    expect(canTransition(validRequest("picked_up", "picked_up", "updateTask"))).toBe(true);
+    expect(findTransition("picked_up", "picked_up", "moveTask")).toBeUndefined();
   });
 });
