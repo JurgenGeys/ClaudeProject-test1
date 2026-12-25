@@ -53,6 +53,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | kalender 3.5 | 22/12/2026 | #259       | Review van de kalender in B11: een dag met een onbekende plaats blijft zoals nu en onbekende ritten tellen aan geen kant mee (6.3, tests 5 en 6); afronding per rit; `estimated_minutes` per item en `travel_minutes_return` per dag bewaard; velden per uitkomst met check constraint; één set URL-parameters; "nieuw ingepland" overal; `scroll-padding-top` bij de vaste balk; kost P-K2 bijgesteld. Voorbeeld herrekend: 6u35 nu, 5u35 met voorstel (1u00 minder); #1077 duurt 8u00. |
 | kalender 3.5 | 22/12/2026 | #259       | Herreview: reden `address_unchecked` (adres nog niet nagekeken) in datamodel, tabel per uitkomst, check constraint (ook de toegelaten redenen per uitkomst), B10 en B11, met test (7); vaste taken op een dag die blijft staan houden `fixed`; "(do: 2 ritten onbekend)" bij Jens in B11.                                                                                                                                                                                                |
 | kalender 3.6 | 23/12/2026 | #274       | BT-K04 gebouwd: kalender lezen (B8), schakelaar Lijst/Kalender in B1, knop naar B9. Wat nog volgt, staat onderaan 3.2. Tijdelijk tot BT-K05, goedgekeurd door Jurgen 23/12/2026: de regel "Open taken (nog niet toegewezen) staan nog niet op de kalender." met "Bekijk de open taken", en "Er zijn geen toegewezen taken op …" als lege melding.                                                                                                                                        |
+| kalender 3.6 | 25/12/2026 | #277       | BT-K07 gebouwd: startuur voor één dag (B8) en de kolom Afwijkingen (B9), zie 3.2. US-27 AC-2 blijft Gepland tot BT-K10 (de nieuwe controle van de aankomsttijden vraagt reistijd).                                                                                                                                                                                                                                                                                                       |
 
 ---
 
@@ -300,7 +301,7 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 - De kolomkop toont "eerste taak 08:00 · einde 16:30"; vertrek en terugkeer op het depot komen met de reistijd (BT-K09).
   Er is nog geen controle "niet haalbaar" (BT-K10).
 - Nog niet op het scherm: **Niet ingepland** (BT-K05; open taken staan tot dan enkel in de lijst), slepen (BT-K06), de
-  dialoog en "(enkel vandaag)" voor één dag (BT-K07), **Automatisch plannen** en de meldingen over een voorstel (BT-K13).
+  **Automatisch plannen** en de meldingen over een voorstel (BT-K13).
   De teksten die naar slepen of "Niet ingepland" verwijzen, zijn daarom ingekort.
 - Het filter Technieker werkt zoals in B1, met de knop **Filteren**. Op gsm kiest een eigen keuzelijst zonder "Alle
   techniekers" de technieker van de daglijst; in de weekweergave toont de daglijst elke dag van de week.
@@ -309,6 +310,15 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 - De naam van de link is haar tekst, in de volgorde van het scherm ("Taak #1043 · 13:30, Toegewezen, klant, gemeente ·
   soort, tot 14:30"), niet de zin uit 3.2. Een eigen naam in een andere volgorde voldoet niet aan WCAG 2.5.3
   (zichtbare tekst maakt deel uit van de naam); de axe-controle keurde ze af.
+
+**Gebouwd in BT-K07** (startuur voor één dag):
+
+- De dialoog opent op het brede scherm; de daglijst op gsm toont het afwijkende uur, maar past het niet aan (zoals de
+  mockup). Op een andere dag dan vandaag staat er "(enkel deze dag)" (zoals de mockup).
+- Het uur volgt dezelfde grenzen als in B9 (05:00 tot 12:00, AO-K5); het voorbeeld "13:00" hierboven valt daarbuiten.
+- De hulptekst is "Per kwartier. De geplande uren van de taken blijven staan." De controle "niet haalbaar" en de zin
+  over de waarschuwingen komen met BT-K10.
+- Het standaard startuur als waarde bewaren verwijdert de afwijking. Een uitgeschakelde technieker krijgt geen knop.
 
 ### 3.3 B9 Depot en startuur
 
@@ -341,7 +351,7 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
   vergeleken en dan pas wordt geschreven; is er één intussen
   anders (of de technieker niet meer actief), dan wordt niets bewaard. Zo is geen migratie nodig.
 - **Sinds de kalender er is** (BT-K04): de terugknop is "← Kalender" en B8 heeft de knop **Depot en startuur**. De
-  kolom **Afwijkingen** komt met BT-K07. Het adres wordt nog niet op de kaart gezocht (BT-K08).
+  kolom **Afwijkingen** is er sinds BT-K07 (dagen vanaf vandaag). Het adres wordt nog niet op de kaart gezocht (BT-K08).
 
 ### 3.4 B10 Automatisch plannen
 
