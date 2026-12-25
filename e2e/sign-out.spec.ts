@@ -111,10 +111,10 @@ const cookieNames = async (context: BrowserContext) =>
   (await context.cookies()).map((cookie) => cookie.name);
 
 /** As `document.cookie` of the app sets it, but without telling the tabs that are open. */
-const setMarker = (context: BrowserContext) =>
+const setMarker = (context: BrowserContext, path = "/") =>
   context.addCookies([
     // A host name without a dot in front: a cookie for this host only, as the app sets it.
-    { name: MARKER, value: "1", domain: "localhost", path: "/", secure: false, sameSite: "Lax" },
+    { name: MARKER, value: "1", domain: "localhost", path, secure: false, sameSite: "Lax" },
   ]);
 
 /** Signs in and opens "Mijn taken" so that the phone holds the copy and the shell. */
@@ -417,9 +417,12 @@ test("BT-O06: when the session is over by the clock of the phone, the saved task
   await taskToday(kevin, token);
   await openWithCopy(page, kevin, token);
 
+  // Away from the open app, which would otherwise leave on its own while the test navigates.
+  await page.goto("about:blank");
   await page.clock.setFixedTime(Date.now() + 8 * 24 * 60 * 60 * 1000);
   await context.setOffline(true);
-  await page.goto("/my-tasks");
+  // The app leaves for the message while it loads, which WebKit reports as an interrupted navigation.
+  await page.goto("/my-tasks", { waitUntil: "commit" });
 
   await expect(
     page.getByRole("heading", { name: "Je sessie is verlopen. Meld je opnieuw aan." }),
@@ -458,7 +461,7 @@ test("US-08 AC-4: a deactivated technician loses the saved tasks at the next con
 });
 
 test.describe("a marker cookie that the browser does not remove", () => {
-  // The route below must see the requests.
+  // Every request goes straight to the server.
   test.use({ serviceWorkers: "block" });
 
   test("BT-O06: no loop, at most two requests to the route and then the fixed page", async ({
@@ -467,21 +470,12 @@ test.describe("a marker cookie that the browser does not remove", () => {
     technicians: { kevin },
   }) => {
     await signInAs(page, kevin);
-    // Played by the test, not by the app: the removal of the marker never reaches the browser.
-    await context.route("**/auth/finish-sign-out**", async (route) => {
-      const response = await route.fetch({ maxRedirects: 0 });
-      // Fetching stored the removal in the cookies of the context already: put the marker back.
-      await setMarker(context);
-      const headers: Record<string, string> = response.headers();
-      headers["set-cookie"] = response
-        .headersArray()
-        .filter(
-          ({ name, value }) => name.toLowerCase() === "set-cookie" && !value.startsWith(MARKER),
-        )
-        .map(({ value }) => value)
-        .join("\n");
-      await route.fulfill({ response, headers });
-    });
+    // The route removes the marker of `Path=/`. These two are other cookies to the browser, so the
+    // marker stays for the route and for the login page, the two addresses of the loop.
+    const setStuckMarker = async () => {
+      await setMarker(context, "/auth");
+      await setMarker(context, "/login");
+    };
     let attempts = 0;
     page.on("request", (request) => {
       if (request.isNavigationRequest() && request.url().includes("/auth/finish-sign-out")) {
@@ -492,7 +486,7 @@ test.describe("a marker cookie that the browser does not remove", () => {
 
     // Away from the app, which would otherwise react to the marker itself.
     await page.goto("about:blank");
-    await setMarker(context);
+    await setStuckMarker();
     await page.goto("/auth/finish-sign-out");
 
     await expect(stuck).toBeVisible();
@@ -501,7 +495,6 @@ test.describe("a marker cookie that the browser does not remove", () => {
     await scan(page);
 
     attempts = 0;
-    await setMarker(context);
     await page.getByRole("link", { name: "Opnieuw proberen" }).click();
     await expect(stuck).toBeVisible();
     expect(attempts).toBeLessThanOrEqual(2);
