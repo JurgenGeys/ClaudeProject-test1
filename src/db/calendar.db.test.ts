@@ -7,7 +7,12 @@ import * as schema from "@/db/schema";
 
 vi.mock("server-only", () => ({}));
 
-import { queryCalendarTasks, queryCalendarTechnicians } from "@/lib/planning/calendar";
+import {
+  countOtherOpenTasks,
+  queryCalendarTasks,
+  queryCalendarTechnicians,
+  queryUnplannedTasks,
+} from "@/lib/planning/calendar";
 
 // The queries behind the calendar (B8) against the real database. Everything is rolled back.
 const url = process.env.DATABASE_URL;
@@ -107,6 +112,60 @@ describe("the queries of the calendar", () => {
         expect(ids).not.toContain(invited);
         expect(ids).not.toContain(office);
         expect(technicians.find((row) => row.id === technician)?.startTime).toBe("07:30");
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+  });
+
+  it("US-17 AC-1: reads the open tasks of before today and of the period, and counts the rest", async () => {
+    await expect(
+      db.transaction(async (tx) => {
+        const office = await createProfile(tx, "backoffice");
+        const technician = await createProfile(tx, "technician");
+        const [customer] = await tx
+          .insert(schema.customers)
+          .values({ name: "Kalenderklant", createdBy: office })
+          .returning({ id: schema.customers.id });
+        const open = {
+          customerId: customer!.id,
+          locationStreet: "Teststraat 1",
+          locationPostalCode: "2440",
+          locationCity: "Geel",
+          workType: "repair" as const,
+          instructions: "Test",
+          startTime: "10:00",
+          status: "open" as const,
+          createdBy: office,
+          updatedBy: office,
+        };
+        // Today is 2090-03-06 and the period is the week after; other tests may have open tasks.
+        const [today, from, to] = ["2090-03-06", "2090-03-13", "2090-03-19"];
+        const otherBefore = await countOtherOpenTasks(tx, today, from, to);
+        const inserted = await tx
+          .insert(schema.tasks)
+          .values([
+            { ...open, scheduledDate: "2090-03-13" },
+            { ...open, scheduledDate: "2090-03-05" },
+            { ...open, scheduledDate: "2090-03-19" },
+            { ...open, scheduledDate: "2090-03-06" },
+            { ...open, scheduledDate: "2090-03-20" },
+            { ...open, scheduledDate: "2090-03-13", status: "assigned", assigneeId: technician },
+          ])
+          .returning({ number: schema.tasks.number });
+        const [first, late, last] = inserted.map((row) => row.number);
+
+        const rows = await queryUnplannedTasks(tx, today, from, to);
+        const own = rows.filter((row) => inserted.some(({ number }) => number === row.number));
+        expect(own.map((row) => row.number)).toEqual([late, first, last]);
+        expect(own[0]).toMatchObject({
+          day: "2090-03-05",
+          startTime: "10:00",
+          estimatedMinutes: 45,
+          customerName: "Kalenderklant",
+          city: "Geel",
+        });
+        // The task of today (before the period) and the one after it.
+        expect(await countOtherOpenTasks(tx, today, from, to)).toBe(otherBefore + 2);
         throw new Rollback();
       }),
     ).rejects.toBeInstanceOf(Rollback);

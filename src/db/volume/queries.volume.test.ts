@@ -8,7 +8,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { queryCustomerDetail, queryCustomerList } from "@/lib/customers/list";
 import { findCustomers } from "@/lib/customers/search";
 import { queryExportRows } from "@/lib/export/query";
-import { queryCalendarTasks } from "@/lib/planning/calendar";
+import {
+  countOtherOpenTasks,
+  queryCalendarTasks,
+  queryUnplannedTasks,
+} from "@/lib/planning/calendar";
 import { queryTaskDetail } from "@/lib/tasks/detail";
 import { queryMyTasks } from "@/lib/tasks/my-tasks";
 import { querySnapshotTasks } from "@/lib/tasks/offline-snapshot";
@@ -232,6 +236,22 @@ function otherScenarios(): Scenario[] {
         queryCalendarTasks(db, subject.week.from, subject.week.to).then((r) => ({
           rows: r.length,
         })),
+    },
+    {
+      name: "calendar, not planned",
+      work: (db) =>
+        queryUnplannedTasks(db, subject.week.from, subject.week.from, subject.week.to).then(
+          (r) => ({
+            rows: r.length,
+          }),
+        ),
+    },
+    {
+      name: "calendar, open tasks outside the week",
+      work: (db) =>
+        countOtherOpenTasks(db, subject.week.from, subject.week.from, subject.week.to).then(
+          (total) => ({ rows: total }),
+        ),
     },
     {
       name: "my tasks, todo (busiest technician)",

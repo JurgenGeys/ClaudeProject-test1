@@ -8,12 +8,12 @@ import { periodTitle } from "@/lib/planning/block-text";
 import { getCalendar } from "@/lib/planning/calendar";
 import type { Calendar } from "@/lib/planning/calendar-view";
 import { CALENDAR_MESSAGES, NO_TECHNICIANS_MESSAGES } from "@/lib/planning/labels";
-import { taskOverviewHref } from "@/lib/validation/task-overview";
 
 import { TaskViewSwitch } from "../view-switch";
 import { CalendarGrid } from "./calendar-grid";
 import { CalendarToolbar } from "./calendar-toolbar";
 import { DayList } from "./day-list";
+import { UnplannedList } from "./unplanned-list";
 
 export const metadata: Metadata = { title: "Kalender" };
 
@@ -77,23 +77,21 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
         </div>
       </div>
 
-      <p className="mt-3 text-sm text-muted-foreground">
-        {CALENDAR_MESSAGES.openNotShown}{" "}
-        <Link href={taskOverviewHref({ tab: "open" })} className="underline underline-offset-4">
-          {CALENDAR_MESSAGES.toOpenTasks}
-        </Link>
-      </p>
-
-      {calendar.columns.length === 0 ? (
-        <NoTechnicians />
-      ) : (
-        <>
-          <CalendarToolbar calendar={calendar} />
-          {hasTasks ? null : <NoTasks calendar={calendar} />}
-          <CalendarGrid calendar={calendar} />
-          <DayList calendar={calendar} />
-        </>
-      )}
+      {calendar.columns.length === 0 ? null : <CalendarToolbar calendar={calendar} />}
+      <div className="lg:flex lg:items-start lg:gap-4">
+        <div className="min-w-0 flex-1">
+          {calendar.columns.length === 0 ? (
+            <NoTechnicians />
+          ) : (
+            <>
+              {hasTasks ? null : <NoTasks calendar={calendar} />}
+              <CalendarGrid calendar={calendar} />
+              <DayList calendar={calendar} />
+            </>
+          )}
+        </div>
+        <UnplannedList unplanned={calendar.unplanned} today={calendar.today} />
+      </div>
     </>
   );
 }
