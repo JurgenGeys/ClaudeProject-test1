@@ -497,7 +497,7 @@ facturatie en export (A24).
 - **US-06 AC-4:** **Gegeven** een afgewerkte taak
   **Wanneer** ik ze open
   **Dan** zie ik de gewerkte uren, de notities, wie afmeldde, wanneer de taak opgepikt en afgemeld werd, en of de uren gecorrigeerd zijn.
-- **US-06 AC-5 (Gepland #249):** _(nieuw)_ **Gegeven** ik ben in het takenoverzicht
+- **US-06 AC-5:** _(nieuw)_ **Gegeven** ik ben in het takenoverzicht
   **Wanneer** ik "Kalender" kies
   **Dan** zie ik dezelfde taken op de kalender (US-15), en kom ik met "Lijst" terug in het overzicht.
 

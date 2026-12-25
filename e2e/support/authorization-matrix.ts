@@ -243,6 +243,12 @@ export const ROUTES: RouteEntry[] = [
     outcomes: roleBound("backoffice", { pattern: /bewerken$/ }),
   },
   {
+    pattern: "/tasks/calendar",
+    kind: "page",
+    access: "backoffice",
+    outcomes: roleBound("backoffice", { text: "Taken" }),
+  },
+  {
     pattern: "/tasks/calendar/settings",
     kind: "page",
     access: "backoffice",

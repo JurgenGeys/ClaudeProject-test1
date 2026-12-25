@@ -1179,6 +1179,17 @@ export async function removeDepot(): Promise<void> {
   await withDb((db) => db.execute(sql`delete from depot`));
 }
 
+/** Sets the default start time of a technician (`07:30`), as B9 does. */
+export async function setDefaultStartTime(email: string, startTime: string): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb(async (db) => {
+    await db
+      .update(profiles)
+      .set({ defaultStartTime: startTime })
+      .where(eq(profiles.email, email.toLowerCase()));
+  });
+}
+
 /** The default start time of a user as `HH:MM:SS`, or `null` when not set. */
 export async function readDefaultStartTime(email: string): Promise<string | null> {
   assertLocalSupabase(process.env);
