@@ -1,14 +1,17 @@
 import type { NextRequest } from "next/server";
 
+import { signOutPendingResponse } from "@/lib/auth/sign-out-pending";
 import { contentSecurityPolicy, STRICT_TRANSPORT_SECURITY } from "@/lib/security-headers";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /**
  * Next.js 16 name for what used to be `middleware.ts`. See `src/lib/supabase/proxy.ts` for the
  * session work; this adds the request-dependent security headers (see `src/lib/security-headers.ts`).
+ * While a phone is signing out, `signOutPendingResponse` answers instead: before the session work,
+ * which would otherwise refresh the session cookie once more (design offline 8.5).
  */
 export async function proxy(request: NextRequest) {
-  const response = await updateSession(request);
+  const response = signOutPendingResponse(request) ?? (await updateSession(request));
   response.headers.set(
     "Content-Security-Policy",
     contentSecurityPolicy({ isDevelopment: process.env.NODE_ENV === "development" }),

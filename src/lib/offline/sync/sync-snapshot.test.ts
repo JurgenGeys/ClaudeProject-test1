@@ -200,3 +200,42 @@ describe("what the phone already holds", () => {
     await expect(held()).resolves.toBe("signing-out");
   });
 });
+
+describe("BT-O06: telling the screen that the phone may no longer show data", () => {
+  it.each([
+    [401, "signed_out"],
+    [401, "session_expired"],
+    [403, "account_inactive"],
+    [403, "forbidden"],
+  ])("passes on %i %s, after the wipe", async (status, error) => {
+    await filledPhone();
+    answer({ error }, status);
+    const onEnded = vi.fn();
+
+    await syncSnapshot(store, ACCOUNT, onEnded);
+
+    expect(onEnded).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
+  it("says nothing for an answer that is not one of ours", async () => {
+    await filledPhone();
+    answer({}, 401);
+    const onEnded = vi.fn();
+
+    await syncSnapshot(store, ACCOUNT, onEnded);
+
+    expect(onEnded).not.toHaveBeenCalled();
+  });
+
+  it("says when the session ran out by the clock of the phone, also without a connection", async () => {
+    await filledPhone();
+    vi.setSystemTime(new Date("2026-12-31T00:00:00.000Z"));
+    request.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const onEnded = vi.fn();
+
+    await syncSnapshot(store, ACCOUNT, onEnded);
+
+    expect(onEnded).toHaveBeenCalledExactlyOnceWith("expired_on_phone");
+    await expect(held()).resolves.toBe("empty");
+  });
+});

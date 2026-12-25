@@ -183,6 +183,16 @@ async function expireSession(page: Page, user: TestUser): Promise<void> {
   await makeRecoverySession(user.email, await sessionIdOf(page), confirmed);
 }
 
+/**
+ * Signed in, with no page of the app running. A technician's page syncs in the background and leaves
+ * by itself as soon as the server refuses (design offline 8.5), which ends the session that the
+ * requests of a test still need.
+ */
+async function signInAndClosePage(page: Page, user: TestUser): Promise<void> {
+  await signInAs(page, user);
+  await page.goto("about:blank");
+}
+
 // ---------------------------------------------------------------------------------------------
 // Pages and route handlers
 // ---------------------------------------------------------------------------------------------
@@ -352,7 +362,7 @@ test.describe("pages and route handlers", () => {
         const context = await newContext({ baseURL });
         try {
           const page = await context.newPage();
-          await signInAs(page, user);
+          await signInAndClosePage(page, user);
           // Switched off while signed in: the session is still valid, the account is not.
           await setProfileActive(user.email, false);
           await test.step(route.pattern, () =>
@@ -380,7 +390,7 @@ test.describe("pages and route handlers", () => {
         const context = await newContext({ baseURL });
         try {
           const page = await context.newPage();
-          await signInAs(page, user);
+          await signInAndClosePage(page, user);
           // The recovery session was confirmed more than 24 hours ago.
           await expireSession(page, user);
           await test.step(route.pattern, () =>
@@ -805,7 +815,7 @@ test.describe("Server Actions, called directly with forged forms", () => {
     const user = loneUser(testInfo.project.name, "authz-act-disabled", "Bram Uitgeschakeld");
     await ensureUser(user);
     try {
-      await signInAs(page, user);
+      await signInAndClosePage(page, user);
       await setProfileActive(user.email, false);
       await runAllActions({ page, user }, "disabled", world, baseURL!);
     } finally {
@@ -822,7 +832,7 @@ test.describe("Server Actions, called directly with forged forms", () => {
     const user = loneUser(testInfo.project.name, "authz-act-expired", "Rik Verlopen");
     await ensureUser(user);
     try {
-      await signInAs(page, user);
+      await signInAndClosePage(page, user);
       await expireSession(page, user);
       await runAllActions({ page, user }, "reset-expired", world, baseURL!);
     } finally {

@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { LocalDataGuard } from "@/components/offline/local-data-guard";
+
 import { pathForSignedOutVisitor } from "@/lib/auth/login-redirect";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import {
@@ -10,6 +12,7 @@ import {
   INVITE_EXPIRED_PATH,
   LOGIN_REASON_DISABLED,
   LOGIN_REASON_SESSION_EXPIRED,
+  LOGIN_REASON_SIGNED_OUT,
   RESET_EXPIRED_PATH,
   SESSION_EXPIRED_PATH,
   SET_PASSWORD_INVITE_PATH,
@@ -17,6 +20,7 @@ import {
   homePathForRole,
 } from "@/lib/auth/routes";
 import { getAuthState } from "@/lib/auth/session";
+import { getCompanyPhone } from "@/lib/company";
 
 import { LoginForm } from "./login-form";
 
@@ -77,5 +81,14 @@ export async function LoginContent({
         : reason === LOGIN_REASON_SESSION_EXPIRED
           ? LOGIN_MESSAGES.sessionExpired
           : undefined;
-  return <LoginForm notice={notice} />;
+  return (
+    <LocalDataGuard
+      isAfterSignOut={reason === LOGIN_REASON_SIGNED_OUT}
+      // An outage of Auth is no proof that nobody is signed in on this phone.
+      hasNoSession={state.status !== "unavailable"}
+      companyPhone={getCompanyPhone()}
+    >
+      <LoginForm notice={notice} />
+    </LocalDataGuard>
+  );
 }

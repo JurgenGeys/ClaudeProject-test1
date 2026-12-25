@@ -1,4 +1,5 @@
 /** When the copy on the phone is updated and checked (design offline 8.4 and 8.6). Client only. */
+import type { EndedReason } from "../sign-out/leave-ended-session";
 import type { OfflineStore, ReadResult } from "../store/offline-store";
 import { SYNC_REQUEST_EVENT } from "./request-sync";
 import { syncSnapshot, type SyncResult } from "./sync-snapshot";
@@ -42,6 +43,7 @@ export type SyncListeners = {
   onSync?: (result: SyncResult) => void;
   /** The end of the session was checked; `read` is what may be shown now. */
   onCheck?: (read: ReadResult) => void;
+  onEnded?: (reason: EndedReason) => void;
 };
 
 /**
@@ -51,13 +53,13 @@ export type SyncListeners = {
 export function startSyncSchedule(
   store: OfflineStore,
   accountId: string,
-  { onSync, onCheck }: SyncListeners = {},
+  { onSync, onCheck, onEnded }: SyncListeners = {},
 ): () => void {
   let stopped = false;
   const sync = oneAtATime(async () => {
     if (!stopped) {
       // Not inside the call of the listener: without one the update would then not run at all.
-      const result = await syncSnapshot(store, accountId);
+      const result = await syncSnapshot(store, accountId, onEnded);
       onSync?.(result);
     }
   });

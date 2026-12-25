@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { ConnectionBar } from "@/components/offline/connection-bar";
 import { useSavedCopy } from "@/components/offline/use-saved-copy";
+import { markTechnicianDocument } from "@/lib/offline/sign-out/leave";
 import { requestSync } from "@/lib/offline/sync/request-sync";
 
 /**
@@ -16,6 +17,8 @@ export function OfflineProvider({ accountId }: { accountId: string }) {
   const pathname = usePathname();
   const { copy, checkedAt, connection } = useSavedCopy({ accountId, initialConnection: "ok" });
   const snapshot = copy.status === "ready" ? copy.snapshot : null;
+
+  useEffect(markTechnicianDocument, []);
 
   // Opening a page of the technician. After the hook above, which listens for the request.
   useEffect(() => {
