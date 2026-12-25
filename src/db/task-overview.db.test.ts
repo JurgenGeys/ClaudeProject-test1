@@ -49,6 +49,16 @@ async function inRolledBackTransaction(
   ).rejects.toBeInstanceOf(Rollback);
 }
 
+/**
+ * For a test that compares counts over the whole database before and after making its own tasks.
+ * The database may hold other tasks, and tests in other files commit and remove tasks while this
+ * one runs. A repeatable read transaction takes its snapshot at its first query and keeps it, so
+ * the difference is exactly the tasks of the test.
+ */
+function inSnapshotTransaction(work: (tx: Tx) => Promise<void>): Promise<void> {
+  return inRolledBackTransaction(work, { isolationLevel: "repeatable read" });
+}
+
 const CUSTOMER = "Overzicht-testklant";
 
 async function createProfile(
@@ -190,34 +200,27 @@ async function seed(tx: Tx) {
 
 describe("queryTaskOverview", () => {
   it("counts per tab: Actief without Gefactureerd and Geannuleerd, Alle with everything", async () => {
-    await inRolledBackTransaction(
-      async (tx) => {
-        // The database may hold other tasks, so measure before and after the seed. The snapshot of
-        // a repeatable read transaction is taken at the first query (this one) and does not change
-        // afterwards, so tasks that a test in another file commits in the meantime (the race tests
-        // do) do not count: the difference is exactly the tasks of this test.
-        const before = (await queryTaskOverview(tx as unknown as Database, noFilters)).counts;
-        await seed(tx);
-        const after = (await queryTaskOverview(tx as unknown as Database, noFilters)).counts;
-        const added = Object.fromEntries(
-          Object.keys(after).map((tab) => [
-            tab,
-            after[tab as keyof typeof after] - before[tab as keyof typeof before],
-          ]),
-        );
-        expect(added).toEqual({
-          active: 7, // 1 open + 3 assigned + 1 picked up + 2 completed
-          open: 1,
-          assigned: 3,
-          picked_up: 1,
-          completed: 2,
-          invoiced: 1,
-          cancelled: 2,
-          all: 10,
-        });
-      },
-      { isolationLevel: "repeatable read" },
-    );
+    await inSnapshotTransaction(async (tx) => {
+      const before = (await queryTaskOverview(tx as unknown as Database, noFilters)).counts;
+      await seed(tx);
+      const after = (await queryTaskOverview(tx as unknown as Database, noFilters)).counts;
+      const added = Object.fromEntries(
+        Object.keys(after).map((tab) => [
+          tab,
+          after[tab as keyof typeof after] - before[tab as keyof typeof before],
+        ]),
+      );
+      expect(added).toEqual({
+        active: 7, // 1 open + 3 assigned + 1 picked up + 2 completed
+        open: 1,
+        assigned: 3,
+        picked_up: 1,
+        completed: 2,
+        invoiced: 1,
+        cancelled: 2,
+        all: 10,
+      });
+    });
   });
 
   it("shows the tasks of each tab", async () => {
@@ -672,7 +675,7 @@ describe("queryTaskOverview", () => {
   });
 
   it("counts Gefactureerd the same with and without a filter, also with a completion on a task of another status", async () => {
-    await inRolledBackTransaction(async (tx) => {
+    await inSnapshotTransaction(async (tx) => {
       const before = await queryTaskOverview(tx as unknown as Database, noFilters);
       const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
       const kevin = await createProfile(tx, "Kevin Wouters");
@@ -702,7 +705,7 @@ describe("queryTaskOverview", () => {
   });
 
   it("gives the same counts without a filter, from the cheaper count of all completions", async () => {
-    await inRolledBackTransaction(async (tx) => {
+    await inSnapshotTransaction(async (tx) => {
       const before = await queryTaskOverview(tx as unknown as Database, noFilters);
       const office = await createProfile(tx, "Sofie Peeters", { role: "backoffice" });
       const kevin = await createProfile(tx, "Kevin Wouters");
