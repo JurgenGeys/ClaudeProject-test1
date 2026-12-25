@@ -13,10 +13,23 @@ import { BACKOFFICE, TECHNICIAN, type TestUser } from "../e2e/support/test-users
  * browser really got them.
  */
 
+/** Notes an address in ZAP_VISITED_FILE (when set), so the workflow checks that ZAP saw it. */
+function record(path: string, status: number, finalPath: string): void {
+  if (process.env.ZAP_VISITED_FILE) {
+    appendFileSync(process.env.ZAP_VISITED_FILE, `${path}\t${status}\t${finalPath}\n`);
+  }
+}
+
+/** Asks for something that is not a page, from the page that is open. */
+async function fetchFile(page: Page, path: string): Promise<void> {
+  const status = await page.evaluate(async (file) => (await fetch(file)).status, path);
+  record(path, status, path);
+  expect(status, `status of ${path}`).toBe(200);
+}
+
 /**
  * Opens `path` and checks that it answered with `status` and ended on `finalPath` (default: the
- * same address, so not redirected elsewhere). The path, status and final address are appended to
- * the file in ZAP_VISITED_FILE (when set); the workflow checks that ZAP saw every path.
+ * same address, so not redirected elsewhere).
  */
 async function visit(
   page: Page,
@@ -25,12 +38,7 @@ async function visit(
 ): Promise<void> {
   const response = await page.goto(path);
   const actualFinalPath = new URL(page.url()).pathname;
-  if (process.env.ZAP_VISITED_FILE) {
-    appendFileSync(
-      process.env.ZAP_VISITED_FILE,
-      `${path}\t${response?.status() ?? 0}\t${actualFinalPath}\n`,
-    );
-  }
+  record(path, response?.status() ?? 0, actualFinalPath);
   expect(response?.status(), `status of ${path}`).toBe(status);
   expect(actualFinalPath, `final address of ${path}`).toBe(finalPath);
 }
@@ -47,8 +55,7 @@ test("public pages", async ({ page }) => {
   // that ZAP sees them. They are fetched from a page: the manifest would start a download.
   await visit(page, "/offline");
   for (const path of ["/sw.js", "/manifest.webmanifest", "/apple-icon/192"]) {
-    const status = await page.evaluate(async (file) => (await fetch(file)).status, path);
-    expect(status, `status of ${path}`).toBe(200);
+    await fetchFile(page, path);
   }
   // A visitor who is not signed in is sent to the login page for every unknown address (the
   // proxy does that before the router looks for the page). So no 404 here, and that is right:
@@ -85,4 +92,6 @@ test("technician pages", async ({ page }) => {
     await visit(page, path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
+  // What the phone keeps for working without a connection (ADR-0013): customer data.
+  await fetchFile(page, "/api/offline/v1/snapshot");
 });
