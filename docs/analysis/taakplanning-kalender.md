@@ -71,6 +71,7 @@ gaat naar de basisanalyse. De onderdelen van dit bestand:
 | kalender 3.4 | 21/12/2026 | #235                | Herreview van PR #236: kleine punten bij US-21, US-22 en US-23, nieuwe aanname A43.                                                                                                                                               |
 | kalender 3.5 | 21/12/2026 | #235                | Dit epic-bestand gemaakt: alles wat enkel de kalenderplanning betreft is ongewijzigd verplaatst uit `taakplanning.md`.                                                                                                            |
 | kalender 3.6 | 23/12/2026 | #274                | BT-K04 gebouwd: US-15 AC-1, AC-4, AC-5, AC-6 en US-06 AC-5. De markering Gepland van US-15 staat nu per criterium; de tekst van de criteria is niet gewijzigd. US-27 blijft volledig Gepland: AC-1 is pas met reistijd te testen. |
+| kalender 3.6 | 25/12/2026 | #331                | Bij A42 (en AO-K5 van het ontwerp): een afwijkend startuur voor één dag mag tot 18:00, beslist door Jurgen; het standaard startuur blijft 05:00 tot 12:00.                                                                        |
 
 ### Details bij kalender 3.0 tot en met 3.4
 
@@ -858,6 +859,8 @@ bevestigt of vervangt.
   techniekers mag, staat niet letterlijk in de input. Het antwoord op V34 ging over de automatische planning.
 - **A42** _(nieuw in 3.2)_ Het startuur van een technieker kan voor één dag afwijken van zijn standaard startuur
   (US-27 AC-2), bv. bij een doktersafspraak. Niet gevraagd; te bevestigen samen met de werkuren (V27).
+  _Grens (beslist door Jurgen, 25/12/2026, #331):_ een afwijkend startuur voor één dag ligt tussen 05:00 en **18:00**.
+  Het standaard startuur blijft tussen 05:00 en 12:00 (aanname AO-K5 van het ontwerp).
 - **A43** _(nieuw in 3.4)_ Een toegewezen taak die de automatische planning niet in de gekozen periode krijgt (bv.
   door het einduur, US-22 AC-7), blijft op haar huidige plaats: dezelfde technieker, dag en uur. Ze staat in het
   voorstel als "niet ingepland". Een open taak die niet past, blijft Open. Voorstel van de review van PR #236, te

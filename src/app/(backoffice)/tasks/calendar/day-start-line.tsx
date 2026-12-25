@@ -26,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DAY_START_MESSAGES, DEPOT_SETTINGS_MESSAGES } from "@/lib/planning/labels";
-import { EARLIEST_DEPOT_START, LATEST_DEPOT_START } from "@/lib/tasks/limits";
+import { EARLIEST_DEPOT_START, LATEST_DAY_START } from "@/lib/tasks/limits";
 import { QUARTER_MINUTES } from "@/lib/time/format";
 
 import { clearDayStartTime, setDayStartTime, type DayStartState } from "./actions";
@@ -192,7 +192,7 @@ function DayStartForm({
           type="time"
           step={QUARTER_MINUTES * 60}
           min={EARLIEST_DEPOT_START}
-          max={LATEST_DEPOT_START}
+          max={LATEST_DAY_START}
           defaultValue={time ?? ""}
           aria-invalid={failed?.fieldError ? true : undefined}
           aria-describedby={describedBy("day-start-hint", failed?.fieldError && "day-start-error")}

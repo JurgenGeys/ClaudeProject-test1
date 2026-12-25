@@ -1,6 +1,6 @@
 import { z } from "@/lib/zod";
 
-import { startTimeSchema } from "./start-time";
+import { dayStartTimeSchema } from "./start-time";
 import { dayParam } from "./task-overview";
 
 /** The dialog "Startuur voor één dag" (B8): which technician on which day, and the new time. */
@@ -30,7 +30,7 @@ export function parseDayStartForm(
   if (target.kind !== "ok") {
     return target;
   }
-  const time = startTimeSchema.safeParse(formData.get("startTime") ?? "");
+  const time = dayStartTimeSchema.safeParse(formData.get("startTime") ?? "");
   return time.success
     ? { kind: "ok", data: { ...target.data, startTime: time.data } }
     : { kind: "invalid", fieldError: time.error.issues[0].message };

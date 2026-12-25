@@ -132,10 +132,18 @@ describe("setDayStartTime", () => {
   it.each([
     ["", "Kies een startuur, bv. 07:30."],
     ["07:40", "Kies een uur per kwartier, bv. 07:30 of 07:45."],
-    ["13:00", "Dit uur kan niet: kies een uur tussen 05:00 en 12:00."],
+    ["04:45", "Dit uur kan niet: kies een uur tussen 05:00 en 18:00."],
+    ["18:15", "Dit uur kan niet: kies een uur tussen 05:00 en 18:00."],
   ])("BT-K07: refuses the time %j and writes nothing", async (startTime, fieldError) => {
     expect(await setDayStartTime(null, form({ startTime }))).toEqual({ ok: false, fieldError });
     expect(changeDayStart).not.toHaveBeenCalled();
+  });
+});
+
+describe("the bounds of one day (#331)", () => {
+  it.each(["05:00", "12:15", "18:00"])("BT-K07: accepts %s", async (startTime) => {
+    expect(await setDayStartTime(null, form({ startTime }))).toMatchObject({ ok: true });
+    expect(changeDayStart).toHaveBeenCalledWith(tx, "s1", expect.objectContaining({ startTime }));
   });
 });
 

@@ -42,7 +42,10 @@ describe("Startuur voor één dag (B8)", () => {
       dialog.getByRole("heading", { name: "Startuur van Dries Vermeulen op ma 23/11" }),
     ).toBeInTheDocument();
     expect(dialog.getByText("Standaard vertrekt Dries om 07:30 op het depot.")).toBeVisible();
-    expect(dialog.getByLabelText("Startuur voor deze dag")).toHaveValue("07:30");
+    const field = dialog.getByLabelText("Startuur voor deze dag");
+    expect(field).toHaveValue("07:30");
+    expect(field).toHaveAttribute("min", "05:00");
+    expect(field).toHaveAttribute("max", "18:00");
     expect(dialog.queryByRole("button", { name: "Terug naar standaard" })).toBeNull();
   });
 

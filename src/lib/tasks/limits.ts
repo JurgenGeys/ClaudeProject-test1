@@ -51,6 +51,12 @@ export const CORRECTION_REASON_MAX_LENGTH = 500;
 export const EARLIEST_DEPOT_START = "05:00";
 export const LATEST_DEPOT_START = "12:00";
 
+/**
+ * Latest start time for one day only (US-27 AC-2): an exception can begin later than a default.
+ * Decided by Jurgen on 25/12/2026 (#331).
+ */
+export const LATEST_DAY_START = "18:00";
+
 // ---- 2. Technical safety limits ------------------------------------------------------------
 
 /**

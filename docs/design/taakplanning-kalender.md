@@ -54,6 +54,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | kalender 3.5 | 22/12/2026 | #259       | Herreview: reden `address_unchecked` (adres nog niet nagekeken) in datamodel, tabel per uitkomst, check constraint (ook de toegelaten redenen per uitkomst), B10 en B11, met test (7); vaste taken op een dag die blijft staan houden `fixed`; "(do: 2 ritten onbekend)" bij Jens in B11.                                                                                                                                                                                                |
 | kalender 3.6 | 23/12/2026 | #274       | BT-K04 gebouwd: kalender lezen (B8), schakelaar Lijst/Kalender in B1, knop naar B9. Wat nog volgt, staat onderaan 3.2. Tijdelijk tot BT-K05, goedgekeurd door Jurgen 23/12/2026: de regel "Open taken (nog niet toegewezen) staan nog niet op de kalender." met "Bekijk de open taken", en "Er zijn geen toegewezen taken op …" als lege melding.                                                                                                                                        |
 | kalender 3.6 | 25/12/2026 | #277       | BT-K07 gebouwd: startuur voor één dag (B8) en de kolom Afwijkingen (B9), zie 3.2. US-27 AC-2 blijft Gepland tot BT-K10 (de nieuwe controle van de aankomsttijden vraagt reistijd).                                                                                                                                                                                                                                                                                                       |
+| kalender 3.6 | 25/12/2026 | #331       | Beslissing Jurgen: een startuur voor één dag mag tot 18:00; het standaard startuur blijft 05:00 tot 12:00 (AO-K5).                                                                                                                                                                                                                                                                                                                                                                       |
 
 ---
 
@@ -315,7 +316,8 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 
 - De dialoog opent op het brede scherm; de daglijst op gsm toont het afwijkende uur, maar past het niet aan (zoals de
   mockup). Op een andere dag dan vandaag staat er "(enkel deze dag)" (zoals de mockup).
-- Het uur volgt dezelfde grenzen als in B9 (05:00 tot 12:00, AO-K5); het voorbeeld "13:00" hierboven valt daarbuiten.
+- Een startuur voor één dag ligt tussen **05:00 en 18:00** (beslist door Jurgen, 25/12/2026, #331); het standaard
+  startuur in B9 blijft tussen 05:00 en 12:00. Buiten de grens: "Dit uur kan niet: kies een uur tussen 05:00 en 18:00."
 - De hulptekst is "Per kwartier. De geplande uren van de taken blijven staan." De controle "niet haalbaar" en de zin
   over de waarschuwingen komen met BT-K10.
 - Het standaard startuur als waarde bewaren verwijdert de afwijking. Een uitgeschakelde technieker krijgt geen knop.
@@ -733,7 +735,7 @@ erDiagram
 - **Depot als tabel met één rij** (`check (id = 1)`): één adres voor het bedrijf (kalender A40), met dezelfde versiecontrole als
   klanten (trigger `depot_set_updated_at`). Geen `created_*`: er is maar één rij.
 - **Startuur op het profiel**: `profiles.default_start_time`, met een check constraint
-  `check (role = 'technician' or default_start_time is null)` en een veelvoud van 15 minuten. Leeg = niet ingesteld (AO-K3). Grenzen (05:00 tot 12:00) staan in Zod, niet in de
+  `check (role = 'technician' or default_start_time is null)` en een veelvoud van 15 minuten. Leeg = niet ingesteld (AO-K3). Grenzen (05:00 tot 12:00, voor één dag tot 18:00) staan in Zod, niet in de
   database (zoals K8).
 - **Afwijkend startuur** in een eigen tabel met primaire sleutel (technieker, dag). Terug naar standaard = de rij
   wissen. Rijen van voorbije dagen worden mee opgeschoond met de cache (ze hebben geen nut meer).
@@ -1033,7 +1035,7 @@ label en "was …"; dat vraagt een Client Component, ook voor een scherm dat enk
   technieker-id (uuid), `confirmPinned` (boolean, standaard false).
 - `proposalRequestSchema`: van, tot (tot ≥ van, hoogstens 7 dagen, van ≥ vandaag in Belgische tijd), technieker-id's
   (1 tot 20, uniek), einduur (veelvoud van 15, tussen 12:00 en 22:00).
-- `startTimeSchema`: uur veelvoud van 15, tussen 05:00 en 12:00 (AO-K5). `depotSchema`: zoals de locatie van een taak.
+- `startTimeSchema`: uur veelvoud van 15, tussen 05:00 en 12:00 (AO-K5); `dayStartTimeSchema` (één dag): tot 18:00 (#331). `depotSchema`: zoals de locatie van een taak.
 - Searchparams van B8: `view` (`day`, `week`), `date`, `technician`; ongeldig = genegeerd.
 - Searchparams van B11: `display` (`calendar`, standaard, of `list`), `view` (`day`, `week`), `date` (enkel een dag
   van het voorstel), `technician` (enkel een technieker van het voorstel); ongeldig = genegeerd.
@@ -1206,7 +1208,8 @@ Waar de analyse zwijgt, kiest het ontwerp het eenvoudigste. Elke aanname is te v
   hij kan niet mee in een automatisch voorstel tot het ingesteld is. Er is geen standaardwaarde (zie OV-K3).
 - **AO-K4** De lijst "Niet ingepland" toont open taken die te laat zijn of in de getoonde periode vallen; latere open
   taken enkel als aantal met een link naar B1.
-- **AO-K5** Een startuur ligt tussen 05:00 en 12:00, per kwartier.
+- **AO-K5** Een standaard startuur ligt tussen 05:00 en 12:00, per kwartier. Voor één dag is de grens 05:00 tot 18:00
+  (beslist door Jurgen, 25/12/2026, #331).
 - **AO-K6** Een voorstel gaat over hoogstens 7 dagen, vanaf vandaag; hoogstens één voorstel tegelijk wordt berekend, en
   hoogstens **3 per dag per bedrijf** (KB-11). Met de eerdere grens van 20 per dag kon een kleine klant in het
   slechtste geval ongeveer $3.400 per maand aan Tour Planning uitgeven (ADR-0012, "Kost in het slechtste geval"). De
