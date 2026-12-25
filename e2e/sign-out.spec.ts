@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 
+import { openWithCopy, phoneContents, EMPTY_PHONE } from "./support/phone";
 import { openLoginPage, signIn, signInAs } from "./support/sign-in";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import { expect, test as base } from "./support/test";
@@ -75,38 +76,6 @@ async function taskToday(user: TestUser, token: string): Promise<number> {
   return number;
 }
 
-/** How many records each store of the phone holds, and whether the sign-out flag is set. */
-function phoneContents(page: Page) {
-  return page.evaluate(
-    () =>
-      new Promise<{ records: number; isSigningOut: boolean }>((resolve, reject) => {
-        const open = indexedDB.open("planning-offline");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const database = open.result;
-          const stores = [...database.objectStoreNames];
-          if (!stores.includes("control")) {
-            database.close();
-            return resolve({ records: 0, isSigningOut: false });
-          }
-          const transaction = database.transaction(stores);
-          let records = 0;
-          for (const name of stores.filter((store) => store !== "control")) {
-            const count = transaction.objectStore(name).count();
-            count.onsuccess = () => (records += count.result);
-          }
-          const flag = transaction.objectStore("control").get("signOutPending");
-          transaction.oncomplete = () => {
-            database.close();
-            resolve({ records, isSigningOut: flag.result === true });
-          };
-        };
-      }),
-  );
-}
-
-const EMPTY = { records: 0, isSigningOut: false };
-
 const cookieNames = async (context: BrowserContext) =>
   (await context.cookies()).map((cookie) => cookie.name);
 
@@ -116,15 +85,6 @@ const setMarker = (context: BrowserContext, path = "/") =>
     // A host name without a dot in front: a cookie for this host only, as the app sets it.
     { name: MARKER, value: "1", domain: "localhost", path, secure: false, sameSite: "Lax" },
   ]);
-
-/** Signs in and opens "Mijn taken" so that the phone holds the copy and the shell. */
-async function openWithCopy(page: Page, user: TestUser, token: string): Promise<void> {
-  await signInAs(page, user);
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  await page.reload();
-  await expect(page.getByText(`${token} klant`)).toBeVisible();
-  await expect.poll(async () => (await phoneContents(page)).records).toBeGreaterThan(0);
-}
 
 const signOutButton = (page: Page) => page.getByRole("button", { name: "Uitloggen" });
 const signedOutHeading = (page: Page) =>
@@ -160,7 +120,7 @@ test("US-43 AC-6: after signing out, the next technician on the phone sees nothi
   await expect(page).toHaveURL(SIGNED_OUT_G1);
   await expect(page.getByText(SIGNED_OUT_NOTICE)).toBeVisible();
   await expect(loginForm(page)).toBeVisible();
-  expect(await phoneContents(page)).toEqual(EMPTY);
+  expect(await phoneContents(page)).toEqual(EMPTY_PHONE);
   expect((await cookieNames(context)).filter((name) => /^sb-|sign_out/.test(name))).toEqual([]);
   await expect
     .poll(() =>
@@ -212,7 +172,7 @@ test("BT-O06: signing out without a connection from a task, then back: nothing i
   await context.setOffline(false);
   await expect(page).toHaveURL(SIGNED_OUT_G1, { timeout: 15_000 });
   await expect(loginForm(page)).toBeVisible();
-  expect(await phoneContents(page)).toEqual(EMPTY);
+  expect(await phoneContents(page)).toEqual(EMPTY_PHONE);
   expect((await cookieNames(context)).filter((name) => /^sb-|sign_out/.test(name))).toEqual([]);
 
   await page.goto("/my-tasks");
@@ -282,7 +242,7 @@ test("BT-O06: signing out in one tab empties the other one", async ({
   await expect(other).toHaveURL(/\/login/);
   await expectNothingOf(other, kevin, token);
   await expect(loginForm(other)).toBeVisible();
-  await expect.poll(() => phoneContents(page)).toEqual(EMPTY);
+  await expect.poll(() => phoneContents(page)).toEqual(EMPTY_PHONE);
 });
 
 test("BT-O06: a tab that missed the message leaves as soon as it is visible again", async ({
@@ -301,7 +261,7 @@ test("BT-O06: a tab that missed the message leaves as soon as it is visible agai
   // The form only appears once the phone is clean.
   await expect(loginForm(page)).toBeVisible();
   await expectNothingOf(page, kevin, token);
-  expect(await phoneContents(page)).toEqual(EMPTY);
+  expect(await phoneContents(page)).toEqual(EMPTY_PHONE);
 });
 
 test("BT-O06: with the marker the server runs nothing and gives nothing", async ({
@@ -369,7 +329,7 @@ test("BT-O06: a sign-out that stopped halfway is completed on the next opening",
     await page.goto("/my-tasks");
     await expect(page).toHaveURL(SIGNED_OUT_G1);
     await expect(loginForm(page)).toBeVisible();
-    expect(await phoneContents(page)).toEqual(EMPTY);
+    expect(await phoneContents(page)).toEqual(EMPTY_PHONE);
   });
 
   await test.step("with the flag but without the marker", async () => {
@@ -390,7 +350,7 @@ test("BT-O06: a sign-out that stopped halfway is completed on the next opening",
     await page.goto("/login");
     await expect(page).toHaveURL(SIGNED_OUT_G1);
     await expect(loginForm(page)).toBeVisible();
-    expect(await phoneContents(page)).toEqual(EMPTY);
+    expect(await phoneContents(page)).toEqual(EMPTY_PHONE);
   });
 });
 
@@ -450,7 +410,7 @@ test("US-08 AC-4: a deactivated technician loses the saved tasks at the next con
     page.getByText("Je account is uitgeschakeld. Neem contact op met kantoor."),
   ).toBeVisible();
   await expect(loginForm(page)).toBeVisible();
-  expect(await phoneContents(page)).toEqual(EMPTY);
+  expect(await phoneContents(page)).toEqual(EMPTY_PHONE);
 
   await context.setOffline(true);
   await page.goto("/my-tasks");
