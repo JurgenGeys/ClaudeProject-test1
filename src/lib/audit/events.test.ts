@@ -65,6 +65,7 @@ describe("the list of audit events", () => {
         "task_created",
         "task_invoice_undone",
         "task_invoiced",
+        "task_moved",
         "task_reset",
         "task_updated",
         "tasks_exported",

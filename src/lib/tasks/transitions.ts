@@ -30,6 +30,7 @@ export const transitionActions = [
   "markInvoiced",
   "unmarkInvoiced",
   "cancelTask",
+  "moveTask",
 ] as const;
 export type TransitionAction = (typeof transitionActions)[number];
 
@@ -63,6 +64,10 @@ export const TRANSITIONS: readonly Transition[] = [
   { from: "invoiced", to: "completed", role: "backoffice", action: "unmarkInvoiced" },
   { from: "open", to: "cancelled", role: "backoffice", action: "cancelTask" },
   { from: "assigned", to: "cancelled", role: "backoffice", action: "cancelTask" },
+  // Dragging on the calendar (US-19, US-20, US-17 AC-2). Back to Open is only "Ongedaan maken".
+  { from: "open", to: "assigned", role: "backoffice", action: "moveTask" },
+  { from: "assigned", to: "assigned", role: "backoffice", action: "moveTask" },
+  { from: "assigned", to: "open", role: "backoffice", action: "moveTask" },
 ];
 
 /**
@@ -202,6 +207,9 @@ export function checkTransition(request: TransitionRequest): TransitionDecision 
       // Open to Toegewezen, or Toegewezen with the same or another technician.
       return checkAssignee(request);
     }
+
+    case "moveTask":
+      return request.to === "open" ? checkNoAssignee(request) : checkAssignee(request);
 
     case "pickUpTask":
       // Other picked up tasks do not matter (K5).

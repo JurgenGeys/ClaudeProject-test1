@@ -5,15 +5,15 @@ import { StatusBadge } from "@/components/status-badge";
 import { isLocked, shortDay } from "@/lib/planning/block-text";
 import type { Calendar, CalendarColumn, CalendarTask } from "@/lib/planning/calendar-view";
 import { formatClock, gridRange, minutesOfDay, type PlannedTask } from "@/lib/planning/day-plan";
+import { PIXELS_PER_MINUTE, TOP_PADDING, topOfMinutes } from "@/lib/planning/drag";
 import { CALENDAR_MESSAGES, DAY_START_MESSAGES } from "@/lib/planning/labels";
 import { formatTaskNumber, workTypeLabel } from "@/lib/tasks/labels";
 import { cn } from "@/lib/utils";
 
 import { DayStartLine } from "./day-start-line";
+import { DraggableTask } from "./draggable-task";
+import { DropColumn } from "./drop-column";
 
-const PIXELS_PER_MINUTE = 1.6;
-/** Room above the first hour, for the label of a start line at the very top. */
-const TOP_PADDING = 24;
 /** A block of at most half an hour has one line under its number (design B8). */
 const SHORT_BLOCK_MINUTES = 30;
 /** A block of a quarter only has room for the line with its number. */
@@ -70,7 +70,15 @@ function BlockDetails({ task }: { task: PlannedTask<CalendarTask> }) {
  * The name of the link is its text, so what is visible is part of it (WCAG 2.5.3). What is only
  * read aloud comes before or after the visible text, never in between.
  */
-function Block({ task, top }: { task: PlannedTask<CalendarTask>; top: Scale }) {
+function Block({
+  task,
+  technicianName,
+  top,
+}: {
+  task: PlannedTask<CalendarTask>;
+  technicianName: string;
+  top: Scale;
+}) {
   return (
     <li
       className="absolute px-0.5"
@@ -81,7 +89,16 @@ function Block({ task, top }: { task: PlannedTask<CalendarTask>; top: Scale }) {
         width: `${100 / task.lanes}%`,
       }}
     >
-      <Link
+      <DraggableTask
+        task={{
+          number: task.number,
+          version: task.version,
+          status: task.status,
+          customerName: task.customerName,
+          start: task.start,
+          duration: task.end - task.start,
+          from: { day: task.day, technicianId: task.technicianId, technicianName },
+        }}
         href={`/tasks/${task.number}`}
         className={cn(
           "relative block h-full overflow-hidden rounded-md border bg-card px-1.5 text-xs leading-4 shadow-xs outline-none hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50",
@@ -100,7 +117,7 @@ function Block({ task, top }: { task: PlannedTask<CalendarTask>; top: Scale }) {
           <StatusBadge status={task.status} className="px-1.5 py-0 text-[10px] leading-4" />
         </span>{" "}
         <BlockDetails task={task} /> <span className="sr-only">tot {formatClock(task.end)}</span>
-      </Link>
+      </DraggableTask>
     </li>
   );
 }
@@ -168,13 +185,13 @@ function Column({
   title,
   today,
   top,
-  height,
+  range,
 }: {
   column: CalendarColumn;
   title: string;
   today: string;
   top: Scale;
-  height: number;
+  range: { start: number; end: number };
 }) {
   const { isActive } = column.technician;
   return (
@@ -186,10 +203,17 @@ function Column({
       )}
     >
       <ColumnHead column={column} title={title} />
-      <div
-        className="relative"
+      <DropColumn
+        target={{
+          day: column.day,
+          technicianId: column.technician.id,
+          technicianName: column.technician.fullName,
+          label: title,
+          rangeStart: range.start,
+          rangeEnd: range.end,
+        }}
         style={{
-          height,
+          height: top(range.end),
           // A faint line per hour.
           backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${60 * PIXELS_PER_MINUTE}px)`,
           backgroundPositionY: TOP_PADDING,
@@ -197,11 +221,16 @@ function Column({
       >
         <ul>
           {column.plan.tasks.map((task) => (
-            <Block key={task.number} task={task} top={top} />
+            <Block
+              key={task.number}
+              task={task}
+              technicianName={column.technician.fullName}
+              top={top}
+            />
           ))}
         </ul>
         <StartLine column={column} today={today} top={top} />
-      </div>
+      </DropColumn>
     </section>
   );
 }
@@ -244,7 +273,7 @@ export function CalendarGrid({ calendar }: { calendar: Calendar }) {
     columns.map((column) => column.plan),
     startTimes,
   );
-  const top: Scale = (minutes) => (minutes - range.start) * PIXELS_PER_MINUTE + TOP_PADDING;
+  const top: Scale = (minutes) => topOfMinutes(minutes, range.start);
   const height = top(range.end);
   const hours = Array.from(
     { length: (range.end - range.start) / 60 },
@@ -269,7 +298,7 @@ export function CalendarGrid({ calendar }: { calendar: Calendar }) {
               title={columnTitle(column, calendar)}
               today={calendar.today}
               top={top}
-              height={height}
+              range={range}
             />
           ))}
         </div>

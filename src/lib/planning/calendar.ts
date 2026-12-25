@@ -6,6 +6,7 @@ import { getDb, type Database } from "@/db/client";
 import { customers, profiles, tasks } from "@/db/schema";
 import { requireRole } from "@/lib/auth/session";
 import type { TaskStatus } from "@/lib/tasks/types";
+import { taskVersion } from "@/lib/tasks/version";
 import { brusselsDayKey, formatTimeOfDay } from "@/lib/time/format";
 import { parseCalendarParams } from "@/lib/validation/calendar";
 
@@ -54,6 +55,7 @@ export async function queryCalendarTasks(
   const rows = await db
     .select({
       number: tasks.number,
+      version: taskVersion,
       day: tasks.scheduledDate,
       startTime: tasks.startTime,
       estimatedMinutes: tasks.estimatedMinutes,
@@ -89,6 +91,7 @@ export async function queryUnplannedTasks(
   const rows = await db
     .select({
       number: tasks.number,
+      version: taskVersion,
       day: tasks.scheduledDate,
       startTime: tasks.startTime,
       estimatedMinutes: tasks.estimatedMinutes,
