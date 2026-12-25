@@ -429,7 +429,7 @@ laatste bijwerking is gelukt, niet enkel dat de gsm een verbinding meldt.
   fase 2).
 - **Offline-schil**: geen tip en geen link "Werken zonder verbinding", want T6 zelf wordt niet bewaard.
 - **Kleuren**: banner, tip en kaders gebruiken de tokens van het thema, niet de blauwe en amberkleurige vlakken van de mockups.
-- **"Niet nu"**: 30 dagen (N-5), bewaard in de store `control`; wissen en uitloggen brengen de tip niet terug.
+- **"Niet nu"**: 30 dagen (N-5, beslist door Jurgen op 25/12/2026), bewaard in de store `control`; wissen en uitloggen brengen de tip niet terug.
 
 ### 5.8 Uitloggen (dialoog, nieuw) en gedeelde gsm
 
@@ -1497,7 +1497,7 @@ Elke vraag hieronder staat op zichzelf (één issue per vraag), met advies en de
 - **N-4 Tweede toestel, andere uren (aanname AO-1).** Meldt dezelfde technieker een taak opnieuw af met andere uren (bv. op een
   tweede gsm), wordt dat dan een geweigerde afmelding die kantoor beoordeelt? A46 regelt dit geval niet. _Advies:_ ja, zodat er
   geen uren stil verloren gaan (KO-7). _Nodig vóór:_ BT-O10.
-- **N-5 "Niet nu" bij de Android-tip.** Hoe lang blijft de tip verborgen na "Niet nu"? _Advies (voorstel):_ 30 dagen. _Nodig
+- **N-5 "Niet nu" bij de Android-tip.** Hoe lang blijft de tip verborgen na "Niet nu"? _Advies (voorstel):_ 30 dagen. _Nodig **Beslist door Jurgen (25/12/2026, #268): 30 dagen.**
   vóór:_ BT-O07.
 
 ---
