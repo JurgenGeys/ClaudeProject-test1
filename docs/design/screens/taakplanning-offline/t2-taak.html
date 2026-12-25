@@ -28,6 +28,9 @@
         <a href="?state=niet-aanvaard" class="underline">afmelding niet aanvaard</a>
         <a href="?state=oppikking-geweigerd" class="underline">oppikking niet aanvaard</a>
         <a href="?state=niet-bewaard" class="underline">taak niet bewaard</a>
+        <a href="?state=niet-bewaard-online" class="underline">niet bewaard, verbinding terug</a>
+        <a href="?state=fase1" class="underline">fase 1: enkel lezen</a>
+        <a href="?state=fase1-online" class="underline">fase 1: verbinding terug</a>
       </span>
     </div>
 
@@ -35,6 +38,14 @@
       <div class="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
         <a
           href="t1-mijn-taken.html?state=wachtrij"
+          data-unless="fase1-online niet-bewaard-online"
+          class="text-sm font-medium underline-offset-4 hover:underline"
+          >← Mijn taken</a
+        >
+        <a
+          href="../taakplanning/t-mijn-taken.html"
+          data-when="fase1-online niet-bewaard-online"
+          hidden
           class="text-sm font-medium underline-offset-4 hover:underline"
           >← Mijn taken</a
         >
@@ -42,8 +53,13 @@
       </div>
     </header>
 
+    <!-- In de schil blijft "Offline" staan tot een bijwerking lukt; daarna geen balk (#311). -->
     <div role="status" aria-live="polite" class="max-w-md mx-auto px-4">
+      <p data-when="fase1-online niet-bewaard-online" hidden class="sr-only">
+        Je bent weer online. Je taken zijn bijgewerkt.
+      </p>
       <div
+        data-unless="fase1-online niet-bewaard-online"
         class="mt-3 flex items-start gap-3 rounded-md border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-900"
       >
         <span
@@ -63,26 +79,43 @@
       </a>
     </div>
 
-    <!-- Taak niet bewaard (US-40 AC-4) -->
-    <main data-when="niet-bewaard" hidden class="max-w-md mx-auto px-4 pb-10">
+    <!-- Taak niet bewaard (US-40 AC-4); met verbinding terug een link naar de gewone pagina (#311) -->
+    <main data-when="niet-bewaard niet-bewaard-online" hidden class="max-w-md mx-auto px-4 pb-10">
       <div
         class="mt-8 rounded-lg border border-slate-300 bg-white px-6 py-8 text-center"
         tabindex="-1"
       >
-        <h1 class="text-lg font-semibold">Deze taak is niet beschikbaar zonder verbinding.</h1>
-        <p class="mt-2 text-sm text-slate-600">
-          Op deze gsm staan enkel je taken van vandaag en je opgepikte taken. Probeer opnieuw als je
-          weer bereik hebt.
-        </p>
-        <a
-          href="t1-mijn-taken.html"
-          class="mt-5 inline-flex h-11 items-center rounded-md bg-slate-900 px-5 text-sm font-semibold text-white"
-          >Terug naar mijn taken</a
-        >
+        <div data-when="niet-bewaard" hidden>
+          <h1 class="text-lg font-semibold">Deze taak is niet beschikbaar zonder verbinding.</h1>
+          <p class="mt-2 text-sm text-slate-600">
+            Op deze gsm staan enkel je taken van vandaag en je opgepikte taken. Probeer opnieuw als
+            je weer bereik hebt.
+          </p>
+          <a
+            href="t1-mijn-taken.html"
+            class="mt-5 inline-flex h-11 items-center rounded-md bg-slate-900 px-5 text-sm font-semibold text-white"
+            >Terug naar mijn taken</a
+          >
+        </div>
+        <div data-when="niet-bewaard-online" hidden>
+          <h1 class="text-lg font-semibold">Je bent weer online.</h1>
+          <a
+            href="../taakplanning/t-taak-toegewezen.html"
+            class="mt-5 inline-flex h-11 items-center rounded-md bg-slate-900 px-5 text-sm font-semibold text-white"
+            >Openen</a
+          >
+          <p class="mt-3">
+            <a
+              href="t1-mijn-taken.html?state=online"
+              class="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+              >Terug naar mijn taken</a
+            >
+          </p>
+        </div>
       </div>
     </main>
 
-    <main data-unless="niet-bewaard" class="max-w-md mx-auto px-4 pb-36">
+    <main data-unless="niet-bewaard niet-bewaard-online" class="max-w-md mx-auto px-4 pb-36">
       <!-- Afmelding niet aanvaard (US-44 AC-4, US-46 AC-6) -->
       <div
         data-when="niet-aanvaard"
@@ -146,7 +179,7 @@
 
       <div class="mt-5 flex flex-wrap items-center gap-2">
         <span
-          data-when="standaard oppikking-geweigerd"
+          data-when="standaard oppikking-geweigerd fase1 fase1-online"
           hidden
           class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
           >Toegewezen</span
@@ -163,43 +196,48 @@
           class="rounded-full bg-red-100 text-red-800 px-2.5 py-0.5 text-xs font-medium"
           >Niet aanvaard</span
         >
-        <span class="text-sm text-slate-600" data-when="standaard oppikking-geweigerd" hidden
+        <span
+          class="text-sm text-slate-600"
+          data-when="standaard oppikking-geweigerd fase1 fase1-online"
+          hidden
           >Taak #1043</span
         >
-        <span class="text-sm text-slate-600" data-unless="standaard oppikking-geweigerd"
+        <span
+          class="text-sm text-slate-600"
+          data-unless="standaard oppikking-geweigerd fase1 fase1-online"
           >Taak #1048</span
         >
       </div>
       <h1
         class="mt-2 text-2xl font-semibold tracking-tight"
-        data-when="standaard oppikking-geweigerd"
+        data-when="standaard oppikking-geweigerd fase1 fase1-online"
         hidden
       >
         Fam. Van Dyck
       </h1>
       <h1
         class="mt-2 text-2xl font-semibold tracking-tight"
-        data-unless="standaard oppikking-geweigerd"
+        data-unless="standaard oppikking-geweigerd fase1 fase1-online"
       >
         Brasserie De Kroon
       </h1>
       <p
         class="mt-1 text-base font-medium text-slate-800"
-        data-when="standaard oppikking-geweigerd"
+        data-when="standaard oppikking-geweigerd fase1 fase1-online"
         hidden
       >
         Nazicht
       </p>
       <p
         class="mt-1 text-base font-medium text-slate-800"
-        data-unless="standaard oppikking-geweigerd"
+        data-unless="standaard oppikking-geweigerd fase1 fase1-online"
       >
         Herstelling
       </p>
       <p class="mt-1 text-lg">
         Vandaag, ma 23/11 om
-        <strong data-when="standaard oppikking-geweigerd" hidden>13:30</strong
-        ><strong data-unless="standaard oppikking-geweigerd">10:30</strong>
+        <strong data-when="standaard oppikking-geweigerd fase1 fase1-online" hidden>13:30</strong
+        ><strong data-unless="standaard oppikking-geweigerd fase1 fase1-online">10:30</strong>
       </p>
       <p class="text-sm text-slate-600">Geschatte duur: 1u00</p>
 
@@ -209,10 +247,13 @@
           href="https://www.google.com/maps/search/?api=1&amp;query=Markt+7%2C+2460+Kasterlee"
           class="mt-1 flex items-center justify-between gap-3 rounded-md py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
         >
-          <span class="text-base" data-when="standaard oppikking-geweigerd" hidden
+          <span
+            class="text-base"
+            data-when="standaard oppikking-geweigerd fase1 fase1-online"
+            hidden
             >Lierseweg 112<br />2200 Herentals</span
           >
-          <span class="text-base" data-unless="standaard oppikking-geweigerd"
+          <span class="text-base" data-unless="standaard oppikking-geweigerd fase1 fase1-online"
             >Markt 7<br />2460 Kasterlee</span
           >
           <span
@@ -251,14 +292,33 @@
         aria-labelledby="h-instr"
       >
         <h2 id="h-instr" class="text-sm font-semibold text-slate-500">Instructies</h2>
-        <p class="mt-1 text-base leading-relaxed" data-when="standaard oppikking-geweigerd" hidden>
+        <p
+          class="mt-1 text-base leading-relaxed"
+          data-when="standaard oppikking-geweigerd fase1 fase1-online"
+          hidden
+        >
           Nazicht airco slaapkamer: maakt lawaai bij opstarten. Ventilator binnenunit nakijken.
         </p>
-        <p class="mt-1 text-base leading-relaxed" data-unless="standaard oppikking-geweigerd">
+        <p
+          class="mt-1 text-base leading-relaxed"
+          data-unless="standaard oppikking-geweigerd fase1 fase1-online"
+        >
           Koelcel keuken bereikt temperatuur niet. Verdamper en ventilator nakijken, koelmiddel
           meten.
         </p>
       </section>
+
+      <!-- Fase 1 (tot #312): enkel lezen. Met verbinding terug: link naar de gewone pagina (#311). -->
+      <p data-when="fase1" hidden class="mt-4 text-sm text-slate-600">
+        Oppikken en afmelden kan enkel met verbinding.
+      </p>
+      <a
+        href="../taakplanning/t-taak-toegewezen.html"
+        data-when="fase1-online"
+        hidden
+        class="mt-4 inline-flex h-11 items-center rounded-md bg-slate-900 px-5 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
+        >Taak openen om op te pikken of af te melden</a
+      >
     </main>
 
     <!-- Vaste knop onderaan -->

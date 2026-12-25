@@ -3,7 +3,7 @@
 |                    |                                                                                                                                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Onderwerp**      | taakplanning, wijziging 2: offline raadplegen, oppikken en afmelden door de technieker                                                                                                                                                                                                     |
-| **Status**         | Ontwerp offline 3.6, ter goedkeuring door Jurgen (eventueel samen met de klant). BT-O01 tot BT-O05 zijn gebouwd (#280 tot #284), de rest niet; US-40, US-41, US-42 en US-43 AC-4 zijn af, de rest staat op Gepland (#250).                                                                 |
+| **Status**         | Ontwerp offline 3.9, ter goedkeuring door Jurgen (eventueel samen met de klant). BT-O01 tot BT-O05 zijn gebouwd (#280 tot #284), de rest niet; US-40, US-41, US-42 en US-43 AC-4 zijn af, de rest staat op Gepland (#250).                                                                 |
 | **Gebaseerd op**   | [`docs/analysis/taakplanning-offline.md`](../analysis/taakplanning-offline.md) offline 3.6 (goedgekeurd met de merge van PR #239), met de beslissingen van 21/12/2026 19:39 (V48, V50, V57, V58a); de gewijzigde criteria in [`taakplanning.md`](../analysis/taakplanning.md) (US-08 AC-4) |
 | **Basisontwerp**   | [`docs/design/taakplanning.md`](taakplanning.md): schermen G1 tot B7, datamodel, bouwtaken BT-01 tot BT-22. Wat daar verandert, staat in hoofdstuk 11.                                                                                                                                     |
 | **Vooronderzoek**  | [`docs/research/2026-12-21-offline-onderzoek.md`](../research/2026-12-21-offline-onderzoek.md) (ter info; geen beslissing)                                                                                                                                                                 |
@@ -11,7 +11,7 @@
 | **Issues**         | Epic en bouwen: #250. Klantvragen: #238. Huisstijl: #227 (nog niet goedgekeurd: standaard shadcn-thema).                                                                                                                                                                                   |
 | **Mockups**        | [`docs/design/screens/taakplanning-offline/index.html`](screens/taakplanning-offline/index.html)                                                                                                                                                                                           |
 | **Klantprototype** | [Claude Design-canvas](https://claude.ai/artifact/J68NmoJ3odb5L7LCWDVv3w) (privé: enkel Jurgen ziet het; hij beslist of hij het met de klant deelt). De HTML-schetsen hierboven blijven de werkspecificatie.                                                                               |
-| **Datum**          | 21/12/2026 (offline 3.6, dezelfde versie en datum als de analyse)                                                                                                                                                                                                                          |
+| **Datum**          | 23/12/2026 (offline 3.9; de analyse is offline 3.6)                                                                                                                                                                                                                                        |
 
 ## Leeswijzer
 
@@ -57,6 +57,7 @@ elk als korte vraag met advies.
 
 | Versie                               | Datum      | Issue | Wat veranderde                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------ | ---------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offline 3.9 (beslissing #311)        | 23/12/2026 | #311  | Beslissing Jurgen 23/12/2026, #311: de drie keuzes uit BT-O05 (PR #309) staan nu in de tekst. (a) Onder een taak in de schil staat in fase 1 "Oppikken en afmelden kan enkel met verbinding." (verdwijnt in fase 2, #312). (b) Is de verbinding terug, dan linkt de schil naar de gewone pagina's, want dan gaat de server voor. (c) In de schil blijft "Offline" staan tot een bijwerking lukt; "Bijwerken lukt nu niet" staat enkel op de online pagina's. Bijgewerkt: 4.1, 5.1, 5.2, 5.3, 8.3; mockups `t1-mijn-taken.html` en `t2-taak.html` (varianten voor fase 1 en "verbinding terug", ook in `index.html`).                                                                                                                                                                                                                                                   |
 | offline 3.9 (bouw BT-O05)            | 23/12/2026 | #284  | Uit de bouw van de schil. 5.1: de schil toont "Offline" tot een bijwerking lukt; "Bijwerken lukt nu niet" staat op de online pagina's. 5.2 en 5.3, fase 1: onder een taak staat "Oppikken en afmelden kan enkel met verbinding."; is de verbinding terug, dan linken de kaarten, tabs en knoppen van de schil naar de gewone pagina's ("Openen", "Taak openen om op te pikken of af te melden"). De kop van de schil heeft nog geen **Uitloggen** (BT-O06). 8.3: `/my-tasks/<nr>/complete` gaat naar `#/taak/<nr>` en `?tab=done` naar `#/afgewerkt`.                                                                                                                                                                                                                                                                                                                  |
 | offline 3.8 (bouw BT-O04)            | 23/12/2026 | #283  | 8.6, fase 1: de provider werkt de kopie bij en wist ze bij 401 `signed_out`, 401 `session_expired`, 403 `account_inactive` en 403 `forbidden`; een antwoord zonder onze foutcode wist niets. De doorverwijzing naar G1, het `BroadcastChannel` en het wissen bij uitloggen komen met BT-O06. Hoofdstuk 9 en 10: US-41 AC-5 is pas volledig met BT-O05, dat de bewaarde kopie toont.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | offline 3.7 (bouw BT-O03)            | 23/12/2026 | #282  | 7.3: terugval bij een mislukt wissen en wisteller. Hoofdstuk 10: US-43 AC-8 komt vrij na AC-1 tot AC-5.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -166,14 +167,21 @@ stateDiagram-v2
     Gewist --> [*]
 ```
 
-| Toestand          | Wat de technieker ziet (verbindingsbalk)                                                                                                        | Bron         |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Actueel (online)  | Geen balk (US-42 AC-4). De pagina's zijn de gewone online pagina's; de server gaat voor (US-41 AC-4).                                           | US-41, US-42 |
-| Bijwerken mislukt | Grijze balk: "Bijwerken lukt nu niet · bijgewerkt om 07:45. We proberen het opnieuw." Het tijdstip verandert niet (US-41 AC-5).                 | US-41 AC-5   |
-| Offline           | Grijze balk: "**Offline** · bijgewerkt vandaag om 07:45" en "Wijzigingen van kantoor zie je pas als je weer verbinding hebt."                   | US-42 AC-1   |
-| Verouderd         | Amber balk: "**Offline** · Deze gegevens zijn van gisteren 21:10. Ze kloppen mogelijk niet meer. Maak verbinding of bel kantoor: 014 00 00 00." | US-42 AC-2   |
-| Leeg (offline)    | Geen lijst, wel: "Er staan nog geen taken op deze gsm. Open de app een keer met verbinding…"                                                    | US-40 AC-5   |
-| Verbinding terug  | De balk verdwijnt; een verborgen `role="status"`-zone zegt "Je bent weer online. Je taken zijn bijgewerkt." (geen focuswissel)                  | US-42 AC-3   |
+| Toestand          | Wat de technieker ziet (verbindingsbalk)                                                                                                                                                                                                                                                                          | Bron         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Actueel (online)  | Geen balk (US-42 AC-4). De pagina's zijn de gewone online pagina's; de server gaat voor (US-41 AC-4).                                                                                                                                                                                                             | US-41, US-42 |
+| Bijwerken mislukt | Enkel op de online pagina's (de gsm meldt een verbinding, maar de bijwerking mislukt): grijze balk "Bijwerken lukt nu niet · bijgewerkt om 07:45. We proberen het opnieuw." Het tijdstip verandert niet (US-41 AC-5). In de offline-schil komt deze tekst niet: daar blijft "Offline" staan (zie onder de tabel). | US-41 AC-5   |
+| Offline           | Grijze balk: "**Offline** · bijgewerkt vandaag om 07:45" en "Wijzigingen van kantoor zie je pas als je weer verbinding hebt."                                                                                                                                                                                     | US-42 AC-1   |
+| Verouderd         | Amber balk: "**Offline** · Deze gegevens zijn van gisteren 21:10. Ze kloppen mogelijk niet meer. Maak verbinding of bel kantoor: 014 00 00 00."                                                                                                                                                                   | US-42 AC-2   |
+| Leeg (offline)    | Geen lijst, wel: "Er staan nog geen taken op deze gsm. Open de app een keer met verbinding…"                                                                                                                                                                                                                      | US-40 AC-5   |
+| Verbinding terug  | Pas na een geslaagde bijwerking verdwijnt de balk; een verborgen `role="status"`-zone zegt "Je bent weer online. Je taken zijn bijgewerkt." (geen focuswissel). In de offline-schil linken de kaarten, tabs en knoppen dan naar de gewone pagina's (5.2, 5.3).                                                    | US-42 AC-3   |
+
+**In de offline-schil** (beslissing Jurgen 23/12/2026, #311): de schil wordt enkel getoond omdat een pagina niet geladen kon
+worden. Ze toont daarom "Offline" (of "verouderd") tot een bijwerking van de bewaarde kopie lukt, ook als de gsm al een
+verbinding meldt; een mislukte bijwerking houdt de balk op "Offline". "Bijwerken lukt nu niet" staat enkel op de online
+pagina's, waar de pagina zelf wel geladen is. Lukt de bijwerking, dan is de toestand "Verbinding terug": de balk verdwijnt en
+de schil linkt naar de gewone pagina's, omdat met verbinding de server voorgaat (US-41 AC-4). Meldt de gsm dat de verbinding
+weg is (gebeurtenis `offline`), dan staat er op elk scherm meteen "Offline".
 
 "Niet van vandaag" = de laatste geslaagde bijwerking was vóór 00:00 van de huidige kalenderdag (Belgische tijd, klok van
 de gsm), zoals US-42 AC-2. "Vandaag" in de lijst is de dag van de laatste bijwerking (A40).
@@ -228,7 +236,9 @@ Volgorde als er meerdere dingen tegelijk gelden (één balk, hoogstens drie rege
 
 1. **Aanmelding verloopt binnen 24 uur en er staat iets klaar** (US-44 AC-8, A55), amber: "Je aanmelding verloopt morgen om
    08:12. Maak vóór dan verbinding, anders worden 2 handelingen niet doorgestuurd."
-2. **Offline / verouderd / bijwerken mislukt** (4.1).
+2. **Offline / verouderd / bijwerken mislukt** (4.1). "Bijwerken lukt nu niet" enkel op de online pagina's; in de
+   offline-schil blijft "Offline" (of de amber balk "verouderd") staan tot een bijwerking lukt (beslissing Jurgen 23/12/2026,
+   #311).
 3. **Teller** (US-49 AC-1), als knop naar T4: "**2 nog niet doorgestuurd** · Bekijk". Daaronder: "Wordt doorgestuurd zodra
    je verbinding hebt." Op een iPhone (app op het beginscherm): "Wordt enkel doorgestuurd terwijl de app open is. Open de
    app als je weer bereik hebt." (US-49 AC-5).
@@ -236,7 +246,8 @@ Volgorde als er meerdere dingen tegelijk gelden (één balk, hoogstens drie rege
 4. **Alles doorgestuurd** (US-49 AC-3), groen, eenmalig na de laatste aanvaarde handeling: "Alles is doorgestuurd naar
    kantoor." Verdwijnt bij de volgende navigatie.
 
-Met verbinding, actuele gegevens en een lege wachtrij is er geen balk.
+Met verbinding, actuele gegevens en een lege wachtrij is er geen balk. In de offline-schil betekent "met verbinding": de
+laatste bijwerking is gelukt, niet enkel dat de gsm een verbinding meldt.
 
 ### 5.2 T1 Mijn taken (offline-toestanden)
 
@@ -253,6 +264,18 @@ Met verbinding, actuele gegevens en een lege wachtrij is er geen balk.
     tekst) of "Afgemeld, nog niet doorgestuurd" (groene omlijning en tekst), of "Niet aanvaard · bel kantoor" (rood).
     Een offline afgemelde taak blijft in de lijst staan tot de volgende bijwerking na het aanvaarden (dan staat ze in de tab
     Afgewerkt, zoals online).
+  - **Fase 1** (zolang oppikken en afmelden offline niet gebouwd zijn, #312): een opgepikte kaart toont offline enkel
+    "Opgepikt om 07:48", zonder "tik om af te melden".
+- **Verbinding terug, in de offline-schil** (beslissing Jurgen 23/12/2026, #311): zodra een bijwerking lukt (4.1), verdwijnt de
+  balk en linkt de schil naar de gewone pagina's, want dan gaat de server voor (US-41 AC-4). Gewone links, dus een volledige
+  paginalading:
+  - een kaart opent `/my-tasks/<nr>` in plaats van `#/taak/<nr>`, en toont weer "tik om af te melden";
+  - de tab **Afgewerkt** is een gewone tab naar `/my-tasks?tab=done`, zonder "(niet zonder verbinding)";
+  - de bedrijfsnaam in de kop gaat naar `/my-tasks`;
+  - "Taken voor morgen en later zie je als je weer verbinding hebt." en "Nieuwe taken zie je als je weer verbinding hebt."
+    verdwijnen;
+  - stond de melding "Niet beschikbaar zonder verbinding" (tab Afgewerkt), dan wordt ze "**Je bent weer online.**" met de knop
+    **Openen** naar `/my-tasks?tab=done`.
 - **Lege toestanden**:
   - Nog niets bewaard (US-40 AC-5): "Er staan nog geen taken op deze gsm. Open de app een keer met verbinding, dan kan je je
     taken van vandaag ook zonder bereik bekijken."
@@ -266,7 +289,13 @@ Met verbinding, actuele gegevens en een lege wachtrij is er geen balk.
 - **Inhoud**: dezelfde blokken als online (statuslabel, `Taak #1042`, klantnaam, soort werk, datum en startuur, geschatte
   duur, locatie met **Open in kaarten**, klant met **Bellen** en opmerking, instructies), uit de bewaarde kopie (US-40 AC-2).
   De links naar kaarten en bellen werken zoals online (US-40 AC-6); of de kaarten-app offline werkt, valt erbuiten.
-- **Toegewezen, offline**: grote knop **Oppikken**. De bevestiging zegt: "Taak oppikken? Je hebt geen verbinding. Je oppikking
+- **Fase 1, offline** (beslissing Jurgen 23/12/2026, #311): enkel lezen. Onder de taak staat "Oppikken en afmelden kan enkel
+  met verbinding." Geen knop **Oppikken** of **Afmelden**. Een opgepikte taak toont bovenaan het amber blok "Opgepikt om
+  08:12". Die tekst geldt tot fase 2 en verdwijnt dan (#312); vanaf dan gelden de toestanden hieronder.
+- **Verbinding terug, in de offline-schil** (beslissing Jurgen 23/12/2026, #311): zodra een bijwerking lukt (4.1), staat onder
+  de taak in de plaats van die tekst de knop **Taak openen om op te pikken of af te melden**, een gewone link naar
+  `/my-tasks/<nr>` (volledige paginalading, de server gaat voor). **← Mijn taken** gaat dan naar `/my-tasks`.
+- **Toegewezen, offline** (fase 2): grote knop **Oppikken**. De bevestiging zegt: "Taak oppikken? Je hebt geen verbinding. Je oppikking
   wordt op deze gsm bewaard en doorgestuurd zodra er verbinding is. Tot dan ziet kantoor de taak nog als Toegewezen." Knoppen
   **Ja, ik vertrek** en **Annuleren** (focus op Annuleren, zoals BT-12). Na bevestigen: label "Opgepikt, nog niet
   doorgestuurd" en de knop **Afmelden** (US-45 AC-1).
@@ -297,7 +326,8 @@ Met verbinding, actuele gegevens en een lege wachtrij is er geen balk.
     Bij een **afmelding** komt er altijd achter: "Kantoor ziet je uren en beslist. Bel kantoor: <nummer>." Bij een
     **oppikking**: "Bel kantoor als dit niet klopt: <nummer>." (zonder `COMPANY_PHONE` zonder nummer, zoals nu).
 - **Taak niet bewaard** (een oud adres, een taak van morgen): "Deze taak is niet beschikbaar zonder verbinding." met de knop
-  **Terug naar mijn taken** (US-40 AC-4).
+  **Terug naar mijn taken** (US-40 AC-4). Is de verbinding terug (4.1), dan wordt het "**Je bent weer online.**" met de knop
+  **Openen** naar `/my-tasks/<nr>` (#311); **Terug naar mijn taken** gaat dan naar `/my-tasks`.
 - **Rechten**: enkel taken uit de bewaarde kopie van dit account. Een ander nummer geeft dezelfde melding als een taak die
   niet bewaard is.
 
@@ -855,7 +885,9 @@ De gsm praat enkel met de eigen toepassing (`connect-src 'self'` blijft).
   Die gaan ongemoeid door (research D.5).
 - **Navigatie** (`mode: navigate`, GET), **enkel naar de schermen van de technieker** (`/my-tasks` en alles daaronder, beslist
   door Jurgen, #292): netwerk eerst, met een time-out van 5 seconden (constante). Mislukt het of duurt het te lang, dan antwoordt
-  hij met een redirect naar `/offline#<route>` (bv. `/my-tasks/1042` → `/offline#/taak/1042`). Zo toont een zwakke verbinding de
+  hij met een redirect naar `/offline#<route>`: `/my-tasks/1042` en `/my-tasks/1042/complete` → `/offline#/taak/1042` (het
+  afmeldformulier werkt in fase 1 niet zonder verbinding, dus toont de schil de taak), `/my-tasks?tab=done` →
+  `/offline#/afgewerkt`, al de rest onder `/my-tasks` → `/offline#/`. Zo toont een zwakke verbinding de
   bewaarde kopie met de offline-balk, en nooit een foutpagina van de browser (US-40 AC-4). Elke andere navigatie
   (kantoorpagina's, exports, downloads, aanmelden) gaat gewoon naar het netwerk, zonder time-out en zonder schil: offline werken
   is er enkel voor de technieker, voor kantoor gaan we uit van een verbinding.
@@ -868,6 +900,12 @@ De gsm praat enkel met de eigen toepassing (`connect-src 'self'` blijft).
   `signOutPending` staat. Zonder cookie en zonder vlag negeert de schil hem en toont ze haar gewone toestand. De toestand komt
   enkel uit cookie en vlag; de schil **wist nooit iets op basis van de parameter** (een link met `?signed-out` van buitenaf kan
   dus niets wissen of verbergen).
+- **De schil en de verbinding** (beslissing Jurgen 23/12/2026, #311): de schil leest enkel het deel na de `#` en toont T1 of T2
+  uit de bewaarde kopie, in fase 1 enkel om te lezen ("Oppikken en afmelden kan enkel met verbinding.", tot #312). Ze start
+  in de toestand "Offline" en blijft daar tot een bijwerking van de kopie lukt; een mislukte bijwerking geeft in de schil
+  nooit "Bijwerken lukt nu niet" (4.1). Lukt de bijwerking, dan worden de links van de schil gewone links naar de pagina's
+  onder `/my-tasks` (5.2, 5.3): een volledige paginalading, die weer langs de service worker en de server loopt. De service
+  worker zelf weet niets van die toestand.
 - **Bijwerken van de schil**: bij elke online opening van T1 vraagt de pagina de service worker om de schil opnieuw op te halen
   (`postMessage`). Hij bouwt een nieuwe cache en wisselt pas als alles binnen is; zo past de schil altijd bij een release en
   staat hij nooit half. `sw.js` zelf krijgt `Cache-Control: no-cache`, zodat een nieuwe versie (of een "kill switch" die zichzelf
@@ -1224,8 +1262,8 @@ markering "Gepland" van een criterium in de PR die het volledig afdekt (hoofdstu
 
 Totaal: **17 bouwtaken**, 8 in fase 1 en 9 in fase 2. Fase 1 kan zonder fase 2 in productie: er is dan niets om door te
 sturen, en offline werkt enkel raadplegen. In fase 1 blijven oppikken en afmelden zonder verbinding de bestaande melding
-geven ("Dat is niet gelukt. Controleer je internetverbinding…"); dat moet dan in de offline-schil als uitgeschakelde knop met
-uitleg ("Oppikken kan zodra je weer verbinding hebt"), zodat niets stil mislukt (KO-8).
+geven ("Dat is niet gelukt. Controleer je internetverbinding…"). In de offline-schil staat geen knop Oppikken of Afmelden,
+maar de tekst "Oppikken en afmelden kan enkel met verbinding." (zie 5.3, beslissing #311), zodat niets stil mislukt (KO-8).
 
 **Vóór fase 1, voor de analist**: US-43 en US-48 staan op Gepland op storyniveau, maar hun criteria vallen in twee fases
 (US-43 AC-2 en AC-3 worden pas in BT-O14 volledig, US-48 AC-2 pas in BT-O17). De analist zet die twee stories om naar
