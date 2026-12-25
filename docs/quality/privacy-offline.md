@@ -41,13 +41,24 @@ wachtwoorden. De app vraagt geen toegang tot contacten, foto's of locatie. De be
 
 ## Beveiliging
 
-De gegevens zijn versleuteld (AES-GCM) met een sleutel die niet uit de browser geëxporteerd kan worden, en gaan over
-https naar de gsm. De antwoorden van de server met klantgegevens krijgen `Cache-Control: no-store`.
+De gegevens zijn versleuteld (AES-GCM) en gaan over https naar de gsm. De antwoorden van de server met klantgegevens
+krijgen `Cache-Control: no-store`.
+
+De sleutel staat zelf in de opslag van de browser, op hetzelfde toestel als de gegevens. "Niet exporteerbaar" geldt
+enkel voor scripts: een script kan de sleutel gebruiken, maar er de inhoud niet van uitlezen. De versleuteling zorgt er
+vooral voor dat achtergebleven gegevens zonder sleutel onleesbaar zijn.
+
+De app vraagt de browser om deze opslag niet vanzelf te wissen (bv. bij plaatsgebrek). Mislukt het wissen, dan probeert
+de app enkel de sleutel weg te gooien; de rest wordt bij het volgende openen gewist. Mislukt ook dat, dan is het wissen
+niet gegarandeerd.
 
 ## Wat dit niet beschermt
 
 - Wie de ontgrendelde gsm in handen heeft terwijl de technieker aangemeld is, ziet de gegevens. De sleutel staat op
-  hetzelfde toestel. De app eist geen schermvergrendeling en meldt niet automatisch af (aanvaard, KO-2, KO-4).
+  hetzelfde toestel. De app eist geen schermvergrendeling en meldt niet af bij inactiviteit (aanvaard, KO-2, KO-4).
+- Kwaadaardig script dat in een pagina van de app terechtkomt, kan de sleutel gebruiken en de gegevens lezen. De CSP
+  houdt dat niet tegen: `'unsafe-inline'` is een aanvaard risico ([ADR-0009](../adr/0009-strenge-csp.md)).
+- Wie toegang heeft tot de opslag van het toestel, bv. via een back-up of op een geroote gsm, heeft ook de sleutel.
 - **De 7 dagen worden pas uitgevoerd als de app opent.** Wordt ze niet meer geopend, dan blijven de versleutelde
   gegevens op het toestel staan.
 - Een gsm die nooit meer verbinding maakt, krijgt het wissen na uitschakelen niet door. Wie de klok van de gsm

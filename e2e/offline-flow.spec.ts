@@ -77,7 +77,7 @@ const taskHeading = (page: Page, token: string) =>
   page.getByRole("heading", { level: 1, name: `${token} klant` });
 const text = (page: Page, value: string) => page.getByText(value).filter({ visible: true });
 
-test("BT-O08, US-40 AC-1, AC-2, US-41 AC-1, AC-3, AC-4, US-42 AC-1, AC-3: read without a connection, update, sign out", async ({
+test("BT-O08, US-40 AC-1, US-41 AC-1, AC-3, US-42 AC-1: read without a connection, update, sign out", async ({
   page,
   context,
   kevin,
