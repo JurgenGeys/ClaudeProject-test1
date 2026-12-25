@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { FlashNotice } from "@/components/flash-notice";
 import { cn } from "@/lib/utils";
 import { checkRoleAccess } from "@/lib/auth/role-access";
+import { HOME_SCREEN_PATH } from "@/lib/offline/platform";
 import { COMPLETE_MESSAGES } from "@/lib/tasks/messages";
 import { getMyTasks } from "@/lib/tasks/my-tasks";
 import { parseMyTasksTab } from "@/lib/validation/my-tasks";
 
+import { HomeScreenHint } from "./home-screen-hint";
 import { MyTaskTabs } from "./my-task-tabs";
 import { DoneList, TodoList } from "./my-task-lists";
 
@@ -32,6 +35,7 @@ export default async function MyTasksPage({ searchParams }: PageProps<"/my-tasks
 
   return (
     <>
+      <HomeScreenHint />
       {completed ? (
         // Design t-mijn-taken: the notice sits 16px below the header ("mt-4") and the title 20px below it.
         <FlashNotice param="completed" className="mt-4 mb-0">
@@ -47,6 +51,14 @@ export default async function MyTasksPage({ searchParams }: PageProps<"/my-tasks
       ) : (
         <DoneList tasks={result.tasks} now={now} />
       )}
+      <p className="mt-8 text-center text-sm">
+        <Link
+          href={HOME_SCREEN_PATH}
+          className="inline-flex min-h-11 items-center rounded-md underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          Werken zonder verbinding
+        </Link>
+      </p>
     </>
   );
 }

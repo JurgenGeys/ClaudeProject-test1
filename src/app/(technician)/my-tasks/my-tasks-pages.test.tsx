@@ -18,13 +18,14 @@ vi.mock("next/navigation", () => ({ notFound, useRouter: () => ({ refresh: vi.fn
 // The page renders the button Oppikken, which imports the Server Action; the action has its own tests.
 vi.mock("./actions", () => ({ pickUpTask: vi.fn() }));
 const { getCompanyPhone } = vi.hoisted(() => ({ getCompanyPhone: vi.fn() }));
-vi.mock("@/lib/company", () => ({ getCompanyPhone }));
+vi.mock("@/lib/company", () => ({ getCompanyPhone, getCompanyName: () => undefined }));
 
 import type { TaskDetail } from "@/lib/tasks/detail";
 
 import MyTasksPage from "./page";
 import MyTaskNotFound from "./[number]/not-found";
 import MyTaskPage from "./[number]/page";
+import HomeScreenPage from "./beginscherm/page";
 
 const kevin = { id: "k1", email: "k@x.be", fullName: "Kevin Wouters", role: "technician" as const };
 
@@ -197,5 +198,28 @@ describe("Mijn taken (T1) after finishing a task", () => {
     unmount();
     render(await listPage({}));
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+});
+
+describe("Werken zonder verbinding (T6)", () => {
+  it("US-48 AC-4: T1 always links to the explanation", async () => {
+    render(await listPage());
+    expect(screen.getByRole("link", { name: "Werken zonder verbinding" })).toHaveAttribute(
+      "href",
+      "/my-tasks/beginscherm",
+    );
+  });
+
+  it("checks the technician role first", async () => {
+    render(await HomeScreenPage());
+    expect(checkRoleAccess).toHaveBeenCalledWith("technician");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Werken zonder verbinding" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows nothing to somebody who is not a technician", async () => {
+    checkRoleAccess.mockResolvedValue({ kind: "wrong-role", user: kevin });
+    expect(await HomeScreenPage()).toBeNull();
   });
 });
