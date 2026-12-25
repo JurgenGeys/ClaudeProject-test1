@@ -233,7 +233,7 @@ test.describe("Kalender (B8)", () => {
     await expect(taskLink(list.getByRole("list", { name: "Te laat" }), late!)).toBeVisible();
     await expect(taskLink(page, later!)).toHaveCount(0);
     await expect(
-      list.getByRole("link", { name: /^Nog \d+ open ta(ak|ken) later$/ }),
+      list.getByRole("link", { name: /^Nog \d+ andere open ta(ak|ken)$/ }),
     ).toHaveAttribute("href", "/tasks?status=open");
     await expectNoViolations(page, "with open tasks");
 
