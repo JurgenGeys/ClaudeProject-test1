@@ -108,10 +108,14 @@ test.describe("limit on signing in", () => {
     });
 
     await test.step("the blocked state passes the accessibility scan", async () => {
+      // The button is half transparent while the answer is on its way and fades back in
+      // (`transition-all`). A scan during that fade measures a colour that does not stay.
+      await expect(page.getByRole("button", { name: "Aanmelden" })).toHaveCSS("opacity", "1");
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
-      expect(results.violations.map((violation) => violation.id)).toEqual([]);
+      // With the element, so a violation can be traced from the report.
+      expect(results.violations.map(({ id, nodes }) => ({ id, html: nodes[0]?.html }))).toEqual([]);
     });
 
     await test.step("the right password is refused as well, and nothing is signed in", async () => {
