@@ -52,6 +52,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | kalender 3.5 | 22/12/2026 | #259       | Feedback Jurgen 22/12/2026: voorstel op de kalender. B11 opent in een kalenderweergave (zoals B8, enkel lezen) met de labels "verplaatst" en "nieuw ingepland" in tekst en een vaste balk met aanvaarden en verwerpen; de lijst blijft als tweede weergave. Geen voor/na-schakelaar (motivatie in 3.5). Nieuw veld `travel_minutes_before` per item; voorbeeldgegevens van B11 consistent gemaakt (#1078, #1077).                                                                        |
 | kalender 3.5 | 22/12/2026 | #259       | Review van de kalender in B11: een dag met een onbekende plaats blijft zoals nu en onbekende ritten tellen aan geen kant mee (6.3, tests 5 en 6); afronding per rit; `estimated_minutes` per item en `travel_minutes_return` per dag bewaard; velden per uitkomst met check constraint; één set URL-parameters; "nieuw ingepland" overal; `scroll-padding-top` bij de vaste balk; kost P-K2 bijgesteld. Voorbeeld herrekend: 6u35 nu, 5u35 met voorstel (1u00 minder); #1077 duurt 8u00. |
 | kalender 3.5 | 22/12/2026 | #259       | Herreview: reden `address_unchecked` (adres nog niet nagekeken) in datamodel, tabel per uitkomst, check constraint (ook de toegelaten redenen per uitkomst), B10 en B11, met test (7); vaste taken op een dag die blijft staan houden `fixed`; "(do: 2 ritten onbekend)" bij Jens in B11.                                                                                                                                                                                                |
+| kalender 3.6 | 23/12/2026 | #274       | BT-K04 gebouwd: kalender lezen (B8), schakelaar Lijst/Kalender in B1, knop naar B9. Wat nog volgt, staat onderaan 3.2. Tijdelijk tot BT-K05, goedgekeurd door Jurgen 23/12/2026: de regel "Open taken (nog niet toegewezen) staan nog niet op de kalender." met "Bekijk de open taken", en "Er zijn geen toegewezen taken op …" als lege melding.                                                                                                                                        |
 
 ---
 
@@ -289,6 +290,26 @@ verplaatst en 1 open taak nieuw ingepland." Na verwerpen: "Voorstel verworpen. E
 **Rechten**: enkel backoffice en zaakvoerder (rol `backoffice`, A15). Technieker: "Deze pagina is niet voor jou
 bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol op de server (KB-06).
 
+**Gebouwd in BT-K04** (kalender lezen, zonder reistijd, zoals de variant `?state=stap1` van de mockup):
+
+- **Tijdelijk tot BT-K05, goedgekeurd door Jurgen 23/12/2026:** boven de kalender staat "Open taken (nog niet toegewezen)
+  staan nog niet op de kalender." met de link **Bekijk de open taken** (`/tasks?status=open`). De lege melding is
+  "Er zijn geen toegewezen taken op ma 23/11/2026." (week: "… in week 23/11 tot 27/11."), met de link **Maak een
+  nieuwe taak aan**.
+
+- De kolomkop toont "eerste taak 08:00 · einde 16:30"; vertrek en terugkeer op het depot komen met de reistijd (BT-K09).
+  Er is nog geen controle "niet haalbaar" (BT-K10).
+- Nog niet op het scherm: **Niet ingepland** (BT-K05; open taken staan tot dan enkel in de lijst), slepen (BT-K06), de
+  dialoog en "(enkel vandaag)" voor één dag (BT-K07), **Automatisch plannen** en de meldingen over een voorstel (BT-K13).
+  De teksten die naar slepen of "Niet ingepland" verwijzen, zijn daarom ingekort.
+- Het filter Technieker werkt zoals in B1, met de knop **Filteren**. Op gsm kiest een eigen keuzelijst zonder "Alle
+  techniekers" de technieker van de daglijst; in de weekweergave toont de daglijst elke dag van de week.
+- Blokken die elkaar overlappen, staan naast elkaar. Bij 0u15 toont het blok enkel nummer, uur en status (met een
+  waarschuwingsicoon); de volledige tekst staat in de naam van de link.
+- De naam van de link is haar tekst, in de volgorde van het scherm ("Taak #1043 · 13:30, Toegewezen, klant, gemeente ·
+  soort, tot 14:30"), niet de zin uit 3.2. Een eigen naam in een andere volgorde voldoet niet aan WCAG 2.5.3
+  (zichtbare tekst maakt deel uit van de naam); de axe-controle keurde ze af.
+
 ### 3.3 B9 Depot en startuur
 
 **Adres**: `/tasks/calendar/settings`. Bereikbaar via de knop in B8, de link bij "adres van het depot ontbreekt" en
@@ -319,9 +340,8 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
   gebruiker wijzigde, worden bewaard: de rijen worden vergrendeld (`FOR UPDATE`), de oude waarde wordt
   vergeleken en dan pas wordt geschreven; is er één intussen
   anders (of de technieker niet meer actief), dan wordt niets bewaard. Zo is geen migratie nodig.
-- **Tot de kalender er is** (BT-K03 gebouwd vóór BT-K04): de terugknop is "← Taken", er is nog geen knop "Terug
-  naar de kalender" en geen knop naar B9 (die komt in B8), en de kolom **Afwijkingen** komt met BT-K07. Het adres
-  wordt nog niet op de kaart gezocht (BT-K08).
+- **Sinds de kalender er is** (BT-K04): de terugknop is "← Kalender" en B8 heeft de knop **Depot en startuur**. De
+  kolom **Afwijkingen** komt met BT-K07. Het adres wordt nog niet op de kaart gezocht (BT-K08).
 
 ### 3.4 B10 Automatisch plannen
 
