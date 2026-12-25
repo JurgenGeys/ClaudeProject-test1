@@ -56,6 +56,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | kalender 3.6 | 25/12/2026 | #275       | BT-K05 gebouwd: Niet ingepland naast B8; de tijdelijke tekst van BT-K04 is weg. Zie 3.2.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | kalender 3.6 | 25/12/2026 | #277       | BT-K07 gebouwd: startuur voor één dag (B8) en de kolom Afwijkingen (B9), zie 3.2. US-27 AC-2 blijft Gepland tot BT-K10 (de nieuwe controle van de aankomsttijden vraagt reistijd).                                                                                                                                                                                                                                                                                                       |
 | kalender 3.6 | 25/12/2026 | #331       | Beslissing Jurgen: een startuur voor één dag mag tot 18:00; het standaard startuur blijft 05:00 tot 12:00 (AO-K5).                                                                                                                                                                                                                                                                                                                                                                       |
+| kalender 3.6 | 25/12/2026 | #276       | BT-K06 gebouwd: slepen met muis en toetsenbord, `moveTask`, `@dnd-kit/core` (ADR-0012 D2), zie 3.2.                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ---
 
@@ -297,8 +298,8 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 
 - De kolomkop toont "eerste taak 08:00 · einde 16:30"; vertrek en terugkeer op het depot komen met de reistijd (BT-K09).
   Er is nog geen controle "niet haalbaar" (BT-K10).
-- Nog niet op het scherm: slepen (BT-K06), **Automatisch plannen** en de meldingen over een voorstel (BT-K13).
-  De teksten die naar slepen verwijzen, zijn daarom ingekort.
+- Nog niet op het scherm: **Automatisch plannen** en de meldingen over een voorstel (BT-K13). Slepen is er sinds
+  BT-K06.
 - Het filter Technieker werkt zoals in B1, met de knop **Filteren**. Op gsm kiest een eigen keuzelijst zonder "Alle
   techniekers" de technieker van de daglijst; in de weekweergave toont de daglijst elke dag van de week.
 - Blokken die elkaar overlappen, staan naast elkaar. Bij 0u15 toont het blok enkel nummer, uur en status (met een
@@ -328,6 +329,23 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 - De hulptekst is "Per kwartier. De geplande uren van de taken blijven staan." De controle "niet haalbaar" en de zin
   over de waarschuwingen komen met BT-K10.
 - Het standaard startuur als waarde bewaren verwijdert de afwijking. Een uitgeschakelde technieker krijgt geen knop.
+
+**Gebouwd in BT-K06** (slepen):
+
+- Na loslaten staat op de nieuwe plaats een gestreept blok met "Bezig met bewaren…" tot de server antwoordt; het oude
+  blok is dan vaag. Bij een weigering verdwijnt het gestreepte blok en staat alles zoals voorheen.
+- **Ongedaan maken** van een toegewezen open taak zet ze terug bij "Niet ingepland" (status Open), met de melding "Taak
+  #1064 staat weer bij 'Niet ingepland'.". Daarvoor kent `moveTask` ook Toegewezen naar Open, enkel met
+  `source = undo`. Na "Ongedaan maken" is er geen tweede knop "Ongedaan maken".
+- Met de muis begint het slepen na 5 pixels, zodat een klik de taak opent. Er is geen slepen met de vinger, ook niet op
+  een tablet: tikken opent de taak.
+- Met het toetsenbord: Spatie neemt op en zet neer (ook Enter zet neer), de pijlen verschuiven, Escape breekt af. Enter
+  op een blok opent de taak. Een taak uit "Niet ingepland" komt bij de eerste pijl in de eerste kolom op haar geplande
+  uur. Na het neerzetten krijgt het verplaatste blok de focus.
+- Een blok neerzetten waar het al stond, bewaart en logt niets.
+- De knop **Kalender herladen** verdwijnt samen met de melding pas als de nieuwe kalender er staat.
+- De melding van een weigering heeft gewone tekst met een rode rand (rode tekst haalt het contrast niet).
+- De tip "Sleep een taak op een technieker en een uur." staat enkel op een breed scherm (zoals de mockup).
 
 ### 3.3 B9 Depot en startuur
 
@@ -820,16 +838,16 @@ requested_at)` (één berekening tegelijk, grens per dag), `planning_proposal_it
 
 Nieuwe gebeurtenissen in de unie, elk met een strikt Zod-schema, zonder adressen, namen of vrije tekst (KB-07):
 
-| Gebeurtenis (`action`)          | Waar                                          | Object  | Details (vaste sleutels)                                                                                                     |
-| ------------------------------- | --------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `task_moved`                    | `moveTask` (slepen en ongedaan maken)         | taak    | `changed_fields` (`scheduled_date`, `start_time`, `assignee_id`), `source`: `calendar` of `undo`, `from_status`, `to_status` |
-| `task_moved`                    | `acceptProposal`, één rij per gewijzigde taak | taak    | idem, `source`: `proposal`, `proposal_id`                                                                                    |
-| `planning_proposal_requested`   | `requestProposal`                             | leeg    | `proposal_id`, `day_count`, `technician_count`                                                                               |
-| `planning_proposal_accepted`    | `acceptProposal`                              | leeg    | `proposal_id`, `moved_count`, `assigned_count`                                                                               |
-| `planning_proposal_rejected`    | `rejectProposal`                              | leeg    | `proposal_id`                                                                                                                |
-| `technician_start_time_updated` | `saveTechnicianStartTimes`, `setDayStartTime` | profiel | `scope`: `default` of `day`                                                                                                  |
-| `depot_updated`                 | `saveDepot`                                   | leeg    | `changed_fields`                                                                                                             |
-| `task_pinned`, `task_unpinned`  | `setTaskPinned` (Could)                       | taak    | leeg                                                                                                                         |
+| Gebeurtenis (`action`)          | Waar                                          | Object  | Details (vaste sleutels)                                                                                                                            |
+| ------------------------------- | --------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `task_moved`                    | `moveTask` (slepen en ongedaan maken)         | taak    | `changed_fields` (`scheduled_date`, `start_time`, `assignee`, zoals bij `task_updated`), `source`: `calendar` of `undo`, `from_status`, `to_status` |
+| `task_moved`                    | `acceptProposal`, één rij per gewijzigde taak | taak    | idem, `source`: `proposal`, `proposal_id`                                                                                                           |
+| `planning_proposal_requested`   | `requestProposal`                             | leeg    | `proposal_id`, `day_count`, `technician_count`                                                                                                      |
+| `planning_proposal_accepted`    | `acceptProposal`                              | leeg    | `proposal_id`, `moved_count`, `assigned_count`                                                                                                      |
+| `planning_proposal_rejected`    | `rejectProposal`                              | leeg    | `proposal_id`                                                                                                                                       |
+| `technician_start_time_updated` | `saveTechnicianStartTimes`, `setDayStartTime` | profiel | `scope`: `default` of `day`                                                                                                                         |
+| `depot_updated`                 | `saveDepot`                                   | leeg    | `changed_fields`                                                                                                                                    |
+| `task_pinned`, `task_unpinned`  | `setTaskPinned` (Could)                       | taak    | leeg                                                                                                                                                |
 
 - Wie, wanneer en welke velden, geen oude of nieuwe waarden (A34, ADR-0007). Het vorige uur is dus niet terug te vinden
   (kalender V44).
@@ -1012,11 +1030,11 @@ met voorwaardelijke update, auditregel in dezelfde transactie, `revalidatePath`,
 
 ### 6.5 Kalendercomponent (ADR-0012 D2)
 
-| Optie                                          | Impact op dit ontwerp                                                                                                                                                                                                                                                                                                                |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **B. Eigen bouw met `@dnd-kit/core`** (advies) | `calendar-board.tsx` met `DndContext`, een `useDraggable` per blok en open taak, een `useDroppable` per kolom; snappen per kwartier in een modifier; `KeyboardSensor` met eigen coördinaten (kwartier en kolom) en Nederlandse `announcements`. Posities met inline `style` (top en hoogte), toegelaten door `style-src` (ADR-0009). |
-| A. FullCalendar Premium                        | Resourceweergave per technieker en de weekweergave uit de bibliotheek; de inhoud van een blok (reistijdstuk, waarschuwingen, slotje) via de eigen weergave per gebeurtenis; extra dependency `temporal-polyfill`; eerst een proef met de CSP. De Server Actions en rekenregels blijven gelijk.                                       |
-| C. Eigen bouw zonder dependency                | Zelfde opbouw als B, met pointer events in plaats van dnd-kit. Slepen met het toetsenbord vervalt (te veel eigen werk); toetsenbord en schermlezer gebruiken B3 en B2 (US-19 AC-6).                                                                                                                                                  |
+| Optie                                          | Impact op dit ontwerp                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **B. Eigen bouw met `@dnd-kit/core`** (advies) | `calendar-board.tsx` met `DndContext`, een `useDraggable` per blok en open taak, een `useDroppable` per kolom; snappen per kwartier in de botsingsdetectie; `KeyboardSensor` met eigen coördinaten (kwartier en kolom) en Nederlandse `announcements`. Posities met inline `style` (top en hoogte), toegelaten door `style-src` (ADR-0009). |
+| A. FullCalendar Premium                        | Resourceweergave per technieker en de weekweergave uit de bibliotheek; de inhoud van een blok (reistijdstuk, waarschuwingen, slotje) via de eigen weergave per gebeurtenis; extra dependency `temporal-polyfill`; eerst een proef met de CSP. De Server Actions en rekenregels blijven gelijk.                                              |
+| C. Eigen bouw zonder dependency                | Zelfde opbouw als B, met pointer events in plaats van dnd-kit. Slepen met het toetsenbord vervalt (te veel eigen werk); toetsenbord en schermlezer gebruiken B3 en B2 (US-19 AC-6).                                                                                                                                                         |
 
 In elke optie: de lijn met het uur tijdens het slepen, de optimistische weergave (`useOptimistic`) en het terugspringen
 bij een weigering.
@@ -1039,6 +1057,7 @@ label en "was …"; dat vraagt een Client Component, ook voor een scherm dat enk
 ### 6.7 Validatie (Zod, gedeeld door formulier en Server Action)
 
 - `moveTaskSchema`: taaknummer (zoals `parseTaskNumber`), versie, datum (`YYYY-MM-DD`), uur (`HH:MM`, veelvoud van 15),
+  `source` (`calendar` of `undo`; enkel bij `undo` mag de technieker leeg zijn),
   technieker-id (uuid), `confirmPinned` (boolean, standaard false).
 - `proposalRequestSchema`: van, tot (tot ≥ van, hoogstens 7 dagen, van ≥ vandaag in Belgische tijd), technieker-id's
   (1 tot 20, uniek), einduur (veelvoud van 15, tussen 12:00 en 22:00).

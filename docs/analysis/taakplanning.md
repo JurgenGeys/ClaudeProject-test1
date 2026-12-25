@@ -434,7 +434,7 @@ voor beide manieren gelijk zijn (A29).
 - **US-04 AC-3:** **Gegeven** een taak met status "Afgewerkt" of "Gefactureerd"
   **Wanneer** ik de toewijzing probeer te wijzigen
   **Dan** kan dat niet.
-- **US-04 AC-4 (Gepland #249):** _(nieuw)_ **Gegeven** een taak met status "Opgepikt" op de kalender
+- **US-04 AC-4:** _(nieuw)_ **Gegeven** een taak met status "Opgepikt" op de kalender
   **Wanneer** ik het blok probeer te verslepen
   **Dan** blijft het blok staan, en zie ik de uitleg dat ik de taak eerst moet terugzetten.
 
