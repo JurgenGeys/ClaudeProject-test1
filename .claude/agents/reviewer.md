@@ -140,7 +140,8 @@ aanbevolen merge-volgorde, met per PR wat er na de merge van een andere moet wor
 ## Tijdsregistratie
 
 Controleer dat elk agentwerk aan de pull request een commentaar met een blok "⏱ Tijdsregistratie" heeft (zie
-`CLAUDE.md`, Tijdsregistratie). Ontbreekt er een, meld dat als **Belangrijk**.
+`CLAUDE.md`, Tijdsregistratie). Ontbreekt er een, meld dat als **Blokkerend**. Je eigen lopende review valt
+hier niet onder.
 
 ## Open punten worden issues
 

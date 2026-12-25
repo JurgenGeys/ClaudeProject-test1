@@ -159,18 +159,20 @@ Sjablonen staan in `docs/quality/templates/`; de details staan in de skills onde
 
 ## Tijdsregistratie
 
-Beslist door Jurgen (25/12/2026). Tijd en verbruik worden per klant volledig bijgehouden, want ze zijn de basis
+Beslist door Jurgen (25/12/2026, #346). Tijd en verbruik worden per klant volledig bijgehouden, want ze zijn de basis
 voor de facturatie. Niets hangt af van het geheugen van één sessie.
 
 - **Bron is GitHub.** Zodra een agent klaar is, zet de hoofdsessie meteen een commentaar met een blok
   "⏱ Tijdsregistratie" op de pull request van dat werk (of op het issue als er geen pull request is). Dat gebeurt
-  vóór de hoofdsessie iets anders met het resultaat doet. Ook werk van de hoofdsessie zelf krijgt een blok, met
-  een geschatte duur, gemarkeerd als "geschat".
-- Het blok heeft altijd deze vorm (één regel per veld, deze namen, leeg laten wat niet bekend is):
+  vóór de hoofdsessie iets anders met het resultaat doet. Ook werk van de hoofdsessie zelf krijgt een blok, met een
+  geschatte duur en "Geschat: ja".
+- **Eén blok per commentaar**, als gewone tekst (geen codeblok), tussen "🤖 Claude:" en de voetregel. De regel
+  "⏱ Tijdsregistratie" mag overal in het commentaar staan; daarna volgt één regel per veld, met deze namen en in deze
+  volgorde. Laat leeg wat niet bekend is. Tijden in Europe/Brussels.
 
   ```
   ⏱ Tijdsregistratie
-  - Klant: <klant, of "Elmija proces" voor intern werk>
+  - Klant: <exact zoals in de spreadsheet, bv. "Testklant (airco)", of "Elmija proces" voor intern werk>
   - Aanrekenen: ja | nee
   - Wijziging: <omschrijving met issue- en PR-nummers>
   - Fase: Vooronderzoek | Analyse | Ontwerp | Bouw | Review | Test | Coördinatie
@@ -178,18 +180,24 @@ voor de facturatie. Niets hangt af van het geheugen van één sessie.
   - Datum: <JJJJ-MM-DD>
   - Start: <UU:MM>
   - Einde: <UU:MM>
-  - Duur agent (min): <getal>
-  - Tokens agent: <getal>
+  - Duur (min): <getal>
+  - Geschat: ja | nee
+  - Tokens: <getal>
   - Acties: <getal>
-  - Opmerking: <bv. "tokens cumulatief", "geschat">
+  - Vervangt: <link naar een eerder blok dat dit blok corrigeert, anders leeg>
+  - Opmerking: <bv. "tokens cumulatief">
   ```
 
-- De **reviewer** controleert dat elk agentwerk aan de pull request zo'n blok heeft; ontbreekt er een, dan meldt hij
-  dat als Belangrijk.
-- Een **dagelijkse geplande taak** zet de blokken van die dag in de spreadsheet "Tijd- en verbruiksregistratie
-  Elmija", maakt een lege rij voor de minuten van Jurgen per klant waaraan die dag gewerkt is, en meldt een
-  gemergede pull request zonder blok als issue met het label `opvolgpunt`.
-- De **minuten van Jurgen** vult Jurgen zelf in; agents schatten ze niet meer.
+- **Corrigeren**: een blok wordt nooit bewerkt of gewist. Een correctie is een nieuw blok met "Vervangt:" en de link
+  naar het oude commentaar.
+- Vóór een pull request klaar is, heeft elk werk van een agent eraan een blok. Uitzondering: de lopende review zelf
+  (het blok van de reviewer komt na zijn rapport). De **reviewer** meldt een ontbrekend blok als **Blokkerend**.
+- Een **dagelijkse geplande taak** (19:54) zet de blokken van die dag in de spreadsheet "Tijd- en verbruiksregistratie
+  Elmija" (een blok met "Vervangt:" markeert de oude rij als vervangen), maakt een lege rij voor de minuten van Jurgen
+  per klant waaraan die dag gewerkt is, en meldt een gemergede pull request zonder blok als issue met het label
+  `opvolgpunt` (een agent vult het blok dan achteraf aan).
+- De **minuten van Jurgen** vult Jurgen zelf in; agents schatten ze niet. Dat staat bij "Terugkerend" in de lijst
+  "📋 Mijn acties (Jurgen)", niet als dagelijkse actie in "▶ NU DOEN".
 
 ## Conventies
 
