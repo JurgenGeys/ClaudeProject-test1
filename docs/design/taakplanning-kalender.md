@@ -53,6 +53,7 @@ en A40 tot A43 ook in de offline-epic bestaan, staat bij die nummers "kalender" 
 | kalender 3.5 | 22/12/2026 | #259       | Review van de kalender in B11: een dag met een onbekende plaats blijft zoals nu en onbekende ritten tellen aan geen kant mee (6.3, tests 5 en 6); afronding per rit; `estimated_minutes` per item en `travel_minutes_return` per dag bewaard; velden per uitkomst met check constraint; één set URL-parameters; "nieuw ingepland" overal; `scroll-padding-top` bij de vaste balk; kost P-K2 bijgesteld. Voorbeeld herrekend: 6u35 nu, 5u35 met voorstel (1u00 minder); #1077 duurt 8u00. |
 | kalender 3.5 | 22/12/2026 | #259       | Herreview: reden `address_unchecked` (adres nog niet nagekeken) in datamodel, tabel per uitkomst, check constraint (ook de toegelaten redenen per uitkomst), B10 en B11, met test (7); vaste taken op een dag die blijft staan houden `fixed`; "(do: 2 ritten onbekend)" bij Jens in B11.                                                                                                                                                                                                |
 | kalender 3.6 | 23/12/2026 | #274       | BT-K04 gebouwd: kalender lezen (B8), schakelaar Lijst/Kalender in B1, knop naar B9. Wat nog volgt, staat onderaan 3.2. Tijdelijk tot BT-K05, goedgekeurd door Jurgen 23/12/2026: de regel "Open taken (nog niet toegewezen) staan nog niet op de kalender." met "Bekijk de open taken", en "Er zijn geen toegewezen taken op …" als lege melding.                                                                                                                                        |
+| kalender 3.6 | 25/12/2026 | #275       | BT-K05 gebouwd: Niet ingepland naast B8; de tijdelijke tekst van BT-K04 is weg. Zie 3.2.                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ---
 
@@ -292,16 +293,11 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 
 **Gebouwd in BT-K04** (kalender lezen, zonder reistijd, zoals de variant `?state=stap1` van de mockup):
 
-- **Tijdelijk tot BT-K05, goedgekeurd door Jurgen 23/12/2026:** boven de kalender staat "Open taken (nog niet toegewezen)
-  staan nog niet op de kalender." met de link **Bekijk de open taken** (`/tasks?status=open`). De lege melding is
-  "Er zijn geen toegewezen taken op ma 23/11/2026." (week: "… in week 23/11 tot 27/11."), met de link **Maak een
-  nieuwe taak aan**.
-
 - De kolomkop toont "eerste taak 08:00 · einde 16:30"; vertrek en terugkeer op het depot komen met de reistijd (BT-K09).
   Er is nog geen controle "niet haalbaar" (BT-K10).
-- Nog niet op het scherm: **Niet ingepland** (BT-K05; open taken staan tot dan enkel in de lijst), slepen (BT-K06), de
+- Nog niet op het scherm: slepen (BT-K06), de
   dialoog en "(enkel vandaag)" voor één dag (BT-K07), **Automatisch plannen** en de meldingen over een voorstel (BT-K13).
-  De teksten die naar slepen of "Niet ingepland" verwijzen, zijn daarom ingekort.
+  De teksten die naar slepen verwijzen, zijn daarom ingekort.
 - Het filter Technieker werkt zoals in B1, met de knop **Filteren**. Op gsm kiest een eigen keuzelijst zonder "Alle
   techniekers" de technieker van de daglijst; in de weekweergave toont de daglijst elke dag van de week.
 - Blokken die elkaar overlappen, staan naast elkaar. Bij 0u15 toont het blok enkel nummer, uur en status (met een
@@ -309,6 +305,18 @@ bedoeld." Elke actie (verplaatsen, startuur voor één dag) controleert de rol o
 - De naam van de link is haar tekst, in de volgorde van het scherm ("Taak #1043 · 13:30, Toegewezen, klant, gemeente ·
   soort, tot 14:30"), niet de zin uit 3.2. Een eigen naam in een andere volgorde voldoet niet aan WCAG 2.5.3
   (zichtbare tekst maakt deel uit van de naam); de axe-controle keurde ze af.
+
+**Gebouwd in BT-K05** (US-17 AC-1):
+
+- De tijdelijke regel over open taken is weg. De lege melding is "Er zijn geen taken op ma 23/11/2026." (week: "… in
+  week 23/11 tot 27/11."), met de link **Maak een nieuwe taak aan**; het deel over slepen komt met BT-K06, net als
+  "Sleep een taak op een technieker en een uur."
+- De kolom staat rechts vanaf 1024 px breed; daaronder onder de kalender. Het filter Technieker geldt niet voor de lijst
+  (open taken hebben geen technieker).
+- "Nog n open taken later" telt alle open taken vanaf vandaag die buiten de getoonde periode vallen, ook die vóór een
+  periode in de toekomst, zodat geen open taak stil wegvalt.
+- "Alle taken hebben een technieker." staat er enkel als er helemaal geen open taak is. De lijst staat er ook als er
+  nog geen techniekers zijn.
 
 ### 3.3 B9 Depot en startuur
 
