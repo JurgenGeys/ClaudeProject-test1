@@ -68,7 +68,9 @@ export const EXCEPTIONS: Exception[] = [
     name: "GET",
     motivation:
       "The same voluntary sign-out as `signOut`, completed for a technician's phone (design " +
-      "offline 8.5): it only ends the caller's own session and changes no data.",
+      "offline 8.5): it only ends the caller's own session and changes no data. Edge case: " +
+      "signing out with a session older than 7 days counts as voluntary and writes no " +
+      "`session_expired` (approved by Jurgen on 25/12/2026, #325).",
   },
   {
     file: "src/app/auth/inactive/route.ts",
