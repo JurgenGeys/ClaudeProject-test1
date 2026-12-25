@@ -62,7 +62,9 @@ afterAll(async () => {
   await Promise.all(clients.map((client) => client.end()));
 });
 
-async function setUp(status: "open" | "assigned" | "picked_up" = "assigned") {
+async function setUp(
+  status: "open" | "assigned" | "picked_up" | "completed" | "invoiced" = "assigned",
+) {
   const office = await createProfile("backoffice");
   const kevin = await createProfile("technician");
   const sarah = await createProfile("technician");
@@ -83,7 +85,9 @@ async function setUp(status: "open" | "assigned" | "picked_up" = "assigned") {
       startTime: "10:00",
       status,
       assigneeId: status === "open" ? null : kevin,
-      pickedUpAt: status === "picked_up" ? new Date() : null,
+      pickedUpAt: status === "open" || status === "assigned" ? null : new Date(),
+      invoicedAt: status === "invoiced" ? new Date() : null,
+      invoicedBy: status === "invoiced" ? office : null,
       createdBy: office,
       updatedBy: office,
     })
@@ -161,6 +165,16 @@ describe("moveTaskInTransaction", () => {
     expect(await move(db, actor, data)).toMatchObject({ kind: "locked", status: "picked_up" });
     expect(await read(data.number)).toMatchObject({ scheduledDate: "2090-03-06" });
   });
+
+  it.each(["completed", "invoiced"] as const)(
+    "US-19 AC-3: does not move a %s task",
+    async (status) => {
+      const { actor, data } = await setUp(status);
+      const before = await read(data.number);
+      expect(await move(db, actor, data)).toMatchObject({ kind: "locked", status });
+      expect(await read(data.number)).toEqual(before);
+    },
+  );
 
   it("US-20 AC-2: does not give a task to a switched-off technician", async () => {
     const { actor, data, kevin } = await setUp();

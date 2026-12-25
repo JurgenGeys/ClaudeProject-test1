@@ -285,7 +285,7 @@ describe("moveTask", () => {
   it("BT-K06: says to tell the technician about a task for today, who gets no message", async () => {
     expect(await moveTask(null, moveForm({ scheduledDate: "2026-11-23" }))).toMatchObject({
       message:
-        "Taak #1043 verplaatst naar ma 23/11 om 14:00 bij Sarah Aerts. Deze taak is voor vandaag. Laat Sarah Aerts het weten: hij krijgt geen melding.",
+        "Taak #1043 verplaatst naar ma 23/11 om 14:00 bij Sarah Aerts. Deze taak is voor vandaag. Laat Sarah Aerts het weten: er komt geen melding.",
     });
   });
 

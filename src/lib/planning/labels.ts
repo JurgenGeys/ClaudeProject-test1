@@ -85,7 +85,7 @@ export const MOVE_MESSAGES = {
     `Taak ${task} toegewezen aan ${technician}, ${day} om ${time}.`,
   unassigned: (task: string) => `Taak ${task} staat weer bij 'Niet ingepland'.`,
   today: (technician: string) =>
-    `Deze taak is voor vandaag. Laat ${technician} het weten: hij krijgt geen melding.`,
+    `Deze taak is voor vandaag. Laat ${technician} het weten: er komt geen melding.`,
   pickedUp: (task: string, technician: string) =>
     `Taak ${task} is opgepikt door ${technician} en ligt vast. Zet de taak eerst terug op de taakpagina als je ze wilt verplaatsen.`,
   finished: (task: string) => `Taak ${task} is afgewerkt en ligt vast.`,
