@@ -123,7 +123,7 @@ function CorrectForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <input type="hidden" name="taskNumber" value={taskNumber} />
       <input type="hidden" name="version" value={version} />
       <DialogHeader>
@@ -202,7 +202,7 @@ function CorrectForm({
           placeholder={CORRECT_HOURS_MESSAGES.reasonPlaceholder}
           aria-invalid={errors.reason ? true : undefined}
           aria-describedby={describedBy(errors.reason && "correct-reason-error")}
-          className="mt-1"
+          className="mt-1 max-h-40"
         />
         <FieldError id="correct-reason-error" message={errors.reason} />
       </div>

@@ -119,7 +119,7 @@ function CancelForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <input type="hidden" name="taskNumber" value={taskNumber} />
       <input type="hidden" name="version" value={version} />
       <DialogHeader>
@@ -175,7 +175,7 @@ function CancelForm({
           placeholder={CANCEL_MESSAGES.reasonPlaceholder}
           aria-invalid={reasonError ? true : undefined}
           aria-describedby={describedBy(reasonError && "cancel-reason-error")}
-          className="mt-1 min-h-20 placeholder:text-slate-600"
+          className="mt-1 max-h-40 min-h-20 placeholder:text-slate-600"
         />
         <FieldError id="cancel-reason-error" message={reasonError} />
       </div>

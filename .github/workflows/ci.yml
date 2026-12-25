@@ -57,7 +57,7 @@ jobs:
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40 # WebKit doubles the e2e run (#320); approved by Jurgen in #321
     env:
       # Test credentials of the local Supabase that only exists on this runner (K4).
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
@@ -108,8 +108,8 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$publishable_key"
             echo "SUPABASE_SECRET_KEY=$secret_key"
           } >> "$GITHUB_ENV"
-      - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
       - name: End-to-end tests
         run: pnpm test:e2e
       - name: Upload test report

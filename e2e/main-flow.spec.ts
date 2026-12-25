@@ -20,7 +20,7 @@ import {
 // technician (a phone) would walk it, side by side in two browser contexts. The screens have their
 // own tests; this file only checks that they work together, and only looks at what the next person
 // in the chain sees. Every test makes its own technician and customer, and removes them afterwards.
-// The tests open their own contexts, so they run on one project only.
+// The tests open their own contexts, so they run once per browser engine: on the desktop projects.
 
 const PASSWORD = "Een-nieuw-wachtwoord-2026";
 
@@ -34,7 +34,7 @@ type Fixtures = {
   traject: Traject;
   /** The office at a desktop browser, not signed in. */
   office: Page;
-  /** The technician at a phone (Pixel 7), not signed in. */
+  /** The technician at a phone (Pixel 7, or an iPhone in WebKit), not signed in. */
   phone: Page;
 };
 
@@ -69,16 +69,18 @@ const test = base.extend<Fixtures>({
       }
     }
   },
-  office: async ({ newContext, baseURL }, run) => {
-    const context = await newContext({ ...devices["Desktop Chrome"], baseURL });
+  office: async ({ newContext, baseURL, browserName }, run) => {
+    const device = browserName === "webkit" ? "Desktop Safari" : "Desktop Chrome";
+    const context = await newContext({ ...devices[device], baseURL });
     try {
       await run(await context.newPage());
     } finally {
       await context.close();
     }
   },
-  phone: async ({ newContext, baseURL }, run) => {
-    const context = await newContext({ ...devices["Pixel 7"], baseURL });
+  phone: async ({ newContext, baseURL, browserName }, run) => {
+    const device = browserName === "webkit" ? "iPhone 15" : "Pixel 7";
+    const context = await newContext({ ...devices[device], baseURL });
     try {
       await run(await context.newPage());
     } finally {
@@ -87,10 +89,10 @@ const test = base.extend<Fixtures>({
   },
 });
 
-test.beforeEach(({}, testInfo) => {
+test.beforeEach(({ isMobile }) => {
   test.skip(
-    testInfo.project.name !== "desktop",
-    "The tests open a desktop and a phone context themselves: run them once",
+    isMobile,
+    "The tests open a desktop and a phone context themselves: run them once per browser engine",
   );
 });
 

@@ -81,6 +81,9 @@ async function settle(page: Page): Promise<void> {
 
 /** Scans the page as it is now and records every violation that is not accepted. */
 async function scan(page: Page, screen: string): Promise<void> {
+  // Colours are judged at rest. A submit button fades in when React takes its form over, which can
+  // happen right after `settle`; without transitions it has its final colour at once (#317).
+  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
   await settle(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const unexpected = results.violations.filter(

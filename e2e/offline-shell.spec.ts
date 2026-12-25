@@ -74,13 +74,21 @@ test("without a connection the browser shows the offline shell instead of its ow
   await expect(page.getByRole("heading", SHELL_HEADING)).toBeVisible();
 });
 
-test("a page that is not for the technician never becomes the shell", async ({ page, context }) => {
+test("a page that is not for the technician never becomes the shell", async ({
+  page,
+  context,
+  browserName,
+}) => {
   await signInAs(page, TECHNICIAN);
   await waitForServiceWorker(page);
 
   // Also on a device with a worker, an office page needs the network (#292).
   await context.setOffline(true);
-  await expect(page.goto("/tasks")).rejects.toThrow("ERR_INTERNET_DISCONNECTED");
+  // Each engine has its own words for a navigation that fails without a connection.
+  const failure =
+    browserName === "webkit" ? "WebKit encountered an internal error" : "ERR_INTERNET_DISCONNECTED";
+  await expect(page.goto("/tasks")).rejects.toThrow(failure);
+  expect(page.url()).not.toContain("/offline");
 });
 
 test("the backoffice gets no service worker", async ({ page }) => {

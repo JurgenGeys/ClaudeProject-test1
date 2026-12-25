@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
+import { lockDepot } from "./support/depot-lock";
 import { PROBLEM } from "./support/problem";
 import { settle } from "./support/settle";
 import { signIn } from "./support/sign-in";
@@ -41,30 +42,36 @@ async function expectNoViolations(page: Page, where: string): Promise<void> {
 /**
  * A technician of this test only, on a database without a depot; both are removed afterwards.
  * A fixture and not `beforeEach`/`afterEach`: hooks also run around a skipped test, and would
- * then remove the depot while the other project is using it.
+ * then remove the depot while another project is using it.
  */
 const test = base.extend<{ technician: TestUser }>({
-  technician: async ({}, run, testInfo) => {
-    const random = Math.random().toString(36).slice(2, 8);
-    const user: TestUser = {
-      email: `e2e-depot-${testInfo.project.name}-${Date.now()}-${random}@example.com`,
-      fullName: `Dirk Depot ${random}`,
-      role: "technician",
-    };
-    await removeDepot();
-    await ensureUser(user);
-    await run(user);
-    await removeDepot();
-    await removeUser(user.email);
-  },
+  // Its own timeout: waiting for the depot of another project must not count against the test.
+  technician: [
+    async ({}, run, testInfo) => {
+      const releaseDepot = await lockDepot();
+      const random = Math.random().toString(36).slice(2, 8);
+      const user: TestUser = {
+        email: `e2e-depot-${testInfo.project.name}-${Date.now()}-${random}@example.com`,
+        fullName: `Dirk Depot ${random}`,
+        role: "technician",
+      };
+      await removeDepot();
+      await ensureUser(user);
+      await run(user);
+      await removeDepot();
+      await removeUser(user.email);
+      await releaseDepot();
+    },
+    { timeout: 120_000 },
+  ],
 });
 
 test.describe("Depot en startuur (B9)", () => {
-  // The depot is one row for the whole application: only one project may change it, one test at
-  // a time. The other project still scans the screen below.
+  // The depot is one row for the whole application: only the desktop projects change it, one test
+  // at a time (the fixture `technician` waits for it). The phone projects still scan the screen below.
   test.describe("changing", () => {
     test.describe.configure({ mode: "serial" });
-    test.skip(({ isMobile }) => isMobile, "the depot is shared by both projects");
+    test.skip(({ isMobile }) => isMobile, "the depot is shared by all projects");
 
     test("the office sets the depot and a start time, with messages for mistakes", async ({
       page,

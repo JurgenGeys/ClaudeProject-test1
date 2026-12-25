@@ -149,6 +149,7 @@ test.describe("Terugzetten (B3)", () => {
 
     await test.step("the new technician sees the task, the old one does not", async () => {
       await page.getByRole("button", { name: "Uitloggen" }).click();
+      await expect(page).toHaveURL("/login");
       await signIn(page, jens);
       await expect(page).toHaveURL("/my-tasks");
       await expect(visible(page.getByText(`#${number}`).first())).toBeVisible();
