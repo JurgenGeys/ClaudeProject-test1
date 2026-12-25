@@ -147,7 +147,8 @@ Vóór een pull request klaar is:
   onderdeel van de eerste controle); bij een grote wijziging is de specificatie (analyse, ontwerp en wijzigingslog) bijgewerkt.
 - Er is een review door de **reviewer**, met de beveiligingschecklist (skill `security-review`).
 - Elk open punt is een issue (zie Backlog); geen merge door een agent.
-- Elk werk van een agent aan deze pull request heeft een blok "⏱ Tijdsregistratie" (zie Tijdsregistratie).
+- Elk werk van een agent aan deze pull request heeft een blok "⏱ Tijdsregistratie", behalve de lopende review (zie
+  Tijdsregistratie).
 
 Vóór een eerste klantlevering ook:
 
@@ -168,7 +169,8 @@ voor de facturatie. Niets hangt af van het geheugen van één sessie.
   geschatte duur en "Geschat: ja".
 - **Eén blok per commentaar**, als gewone tekst (geen codeblok), tussen "🤖 Claude:" en de voetregel. De regel
   "⏱ Tijdsregistratie" mag overal in het commentaar staan; daarna volgt één regel per veld, met deze namen en in deze
-  volgorde. Laat leeg wat niet bekend is. Tijden in Europe/Brussels.
+  volgorde. Laat leeg wat niet bekend is. Tijden in Europe/Brussels; getallen zonder scheiding van duizendtallen en
+  met een punt als decimaalteken (bv. `40.9`, `160540`).
 
   ```
   ⏱ Tijdsregistratie
