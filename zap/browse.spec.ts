@@ -81,6 +81,8 @@ test("backoffice pages", async ({ page }) => {
 
 test("technician pages", async ({ page }) => {
   await signInAs(page, TECHNICIAN, "/my-tasks");
-  await visit(page, "/my-tasks");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  for (const path of ["/my-tasks", "/my-tasks/beginscherm"]) {
+    await visit(page, path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
 });

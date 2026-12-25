@@ -13,6 +13,8 @@ const KEY = "key";
 const SIGN_OUT_PENDING = "signOutPending";
 /** Counts the wipes, so a write that was prepared before one is recognised. */
 const WIPE_COUNT = "wipeCount";
+/** Until when the tip about the home screen stays away (in `control`: no personal data). */
+const HOME_SCREEN_TIP_HIDDEN_UNTIL = "homeScreenTipHiddenUntil";
 /** The record of the account itself; the other records are bound to its account id. */
 const META_CONTEXT = "meta";
 
@@ -48,6 +50,9 @@ export type OfflineStore = {
   isSignOutPending(): Promise<boolean>;
   /** Only when signing out has been completed. */
   clearSignOutPending(): Promise<void>;
+  /** Keeps the tip about the home screen away until then; a wipe does not bring it back. */
+  hideHomeScreenTip(until: Date): Promise<void>;
+  isHomeScreenTipHidden(now: Date): Promise<boolean>;
   /** Closes the connection; the store cannot be used afterwards. */
   close(): void;
 };
@@ -285,6 +290,15 @@ export function createOfflineStore(
     clearSignOutPending: () =>
       database.transaction("readwrite", async (transaction) => {
         transaction.delete("control", SIGN_OUT_PENDING);
+      }),
+    hideHomeScreenTip: (until) =>
+      database.transaction("readwrite", async (transaction) => {
+        transaction.put("control", HOME_SCREEN_TIP_HIDDEN_UNTIL, until.toISOString());
+      }),
+    isHomeScreenTipHidden: (now) =>
+      database.transaction("readonly", async (transaction) => {
+        const until = await transaction.get("control", HOME_SCREEN_TIP_HIDDEN_UNTIL);
+        return typeof until === "string" && now.getTime() < new Date(until).getTime();
       }),
     close: () => database.close(),
   };

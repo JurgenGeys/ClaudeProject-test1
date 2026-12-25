@@ -369,6 +369,23 @@ describe("wiping", () => {
   });
 });
 
+describe("the tip about the home screen", () => {
+  const UNTIL = new Date("2027-01-22T08:00:00.000Z");
+
+  it("is not hidden until somebody says so", async () => {
+    const { store } = setup();
+    expect(await store.isHomeScreenTipHidden(NOW)).toBe(false);
+  });
+
+  it("stays hidden until the moment given, also after a wipe", async () => {
+    const { store } = setup();
+    await store.hideHomeScreenTip(UNTIL);
+    await store.wipeForSignOut();
+    expect(await store.isHomeScreenTipHidden(NOW)).toBe(true);
+    expect(await store.isHomeScreenTipHidden(UNTIL)).toBe(false);
+  });
+});
+
 describe("persistent storage", () => {
   it("is asked once, after the first snapshot", async () => {
     const persist = vi.fn(async () => true);
