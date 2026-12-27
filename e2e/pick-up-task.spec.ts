@@ -357,23 +357,34 @@ test.describe("Oppikken (T2)", () => {
     expect((await readTaskPickUp(number)).status).toBe("picked_up");
   });
 
-  test("a technician who was switched off meanwhile cannot pick up, and nothing changes", async ({
-    page,
-    token,
-    technicians: { kevin },
-  }) => {
-    const customer = await customerOf(token, "Uitgeschakeld");
-    const [number] = await createTasksWithStatus(kevin.email, BACKOFFICE.email, customer, [
-      { status: "assigned", scheduledDate: brusselsToday(), startTime: "08:00" },
-    ]);
-    await signInAndOpen(page, kevin, number);
-    const dialog = await openDialog(page);
+  test.describe("without the background update of the copy", () => {
+    // WebKit does not route requests of a page that a service worker controls.
+    test.use({ serviceWorkers: "block" });
 
-    await setProfileActive(kevin.email, false);
-    await dialog.getByRole("button", { name: "Ja, ik vertrek" }).click();
+    test("a technician who was switched off meanwhile cannot pick up, and nothing changes", async ({
+      page,
+      token,
+      technicians: { kevin },
+    }) => {
+      const customer = await customerOf(token, "Uitgeschakeld");
+      const [number] = await createTasksWithStatus(kevin.email, BACKOFFICE.email, customer, [
+        { status: "assigned", scheduledDate: brusselsToday(), startTime: "08:00" },
+      ]);
+      // The app also updates its copy in the background. When that request reaches the server after
+      // the account is switched off, the app leaves for the login page (US-08 AC-4, tested in
+      // sign-out.spec.ts) and takes the dialog with it. This test is about the answer to "Oppikken".
+      await page.context().route("**/api/offline/v1/snapshot", (route) => route.abort());
+      await signInAndOpen(page, kevin, number);
+      const dialog = await openDialog(page);
 
-    await expect(dialog).toContainText("Je account is uitgeschakeld. Neem contact op met kantoor.");
-    expect(await readTaskPickUp(number)).toMatchObject({ status: "assigned", pickedUpAt: null });
+      await setProfileActive(kevin.email, false);
+      await dialog.getByRole("button", { name: "Ja, ik vertrek" }).click();
+
+      await expect(dialog).toContainText(
+        "Je account is uitgeschakeld. Neem contact op met kantoor.",
+      );
+      expect(await readTaskPickUp(number)).toMatchObject({ status: "assigned", pickedUpAt: null });
+    });
   });
 
   test("US-11 AC-3: a colleague's task number gives the same page as one that does not exist, without a button", async ({

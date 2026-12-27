@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -105,7 +105,8 @@ describe("B9 Depot en startuur", () => {
     fireEvent.click(screen.getByRole("button", { name: "Startuur bewaren" }));
 
     const summary = await screen.findByText("Er is niets bewaard. Kijk het gemarkeerde veld na.");
-    expect(summary.closest("[tabindex='-1']")).toHaveFocus();
+    // The focus moves in an effect, which React can run after the text is already on the page.
+    await waitFor(() => expect(summary.closest("[tabindex='-1']")).toHaveFocus());
     const field = screen.getByLabelText("Standaard startuur van Yana Willems");
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveAccessibleDescription(/per kwartier/);

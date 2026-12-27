@@ -335,6 +335,10 @@ test.describe("Afmelden (T2 and T3)", () => {
     await visible(page.getByRole("button", { name: "2u00", exact: true })).click();
     await notes(page).fill("Mijn notitie");
 
+    // The version of the task that the open form will send along.
+    const version = visible(page.locator("form[data-hydrated]")).locator('input[name="version"]');
+    const openedVersion = await version.inputValue();
+
     await changeTaskInstructions(number, "Nieuwe instructies");
     await send(page);
     const alert = problem(page, "Deze taak is intussen gewijzigd.");
@@ -343,6 +347,9 @@ test.describe("Afmelden (T2 and T3)", () => {
 
     await alert.getByRole("button", { name: "Pagina herladen" }).click();
     await expect(problem(page, "intussen gewijzigd")).toHaveCount(0);
+    // The message goes at once, the fresh data comes later: sending before it is there would send
+    // the old version again, and the server would rightly refuse.
+    await expect(version).not.toHaveValue(openedVersion);
     await expect(hoursValue(page)).toHaveText("2u00");
     await expect(notes(page)).toHaveValue("Mijn notitie");
 
