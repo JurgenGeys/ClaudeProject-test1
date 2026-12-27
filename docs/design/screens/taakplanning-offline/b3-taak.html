@@ -29,6 +29,9 @@
         <a href="?state=overgenomen" class="underline">na overnemen</a>
         <a href="?state=afgewezen" class="underline">na afwijzen</a>
         <a href="?state=offline-aanvaard" class="underline">offline afgemeld en aanvaard</a>
+        <a href="b3-taak-materiaal.html" class="underline"
+          >niet aanvaard: materiaal uitgeschakeld (eigen mockup)</a
+        >
       </span>
     </div>
 
@@ -157,7 +160,7 @@
             <h2 id="h-rej" class="font-semibold text-amber-950">Offline afmelding niet aanvaard</h2>
             <p class="mt-1 text-sm text-amber-950" data-unless="geannuleerd">
               Kevin Wouters meldde deze taak offline af, maar de taak was intussen aan Sarah
-              Janssens gegeven. Beslis wat er met zijn uren gebeurt.
+              Janssens gegeven. Beslis wat er met zijn uren en materialen gebeurt.
             </p>
             <p class="mt-1 text-sm text-amber-950" data-when="geannuleerd" hidden>
               Bram Claes meldde deze taak offline af, maar de taak was intussen geannuleerd. Er kan
@@ -183,6 +186,20 @@
                 <dd>ma 23/11 om 14:02</dd>
               </div>
               <div class="sm:col-span-2">
+                <dt class="text-slate-600">Telt voor prijs en facturatie</dt>
+                <dd>ma 23/11, de dag op de gsm (het tijdstip van de gsm klopte)</dd>
+              </div>
+              <div class="sm:col-span-2">
+                <dt class="text-slate-600">Materialen (zoals ingevuld op de gsm)</dt>
+                <dd data-unless="geannuleerd">
+                  <ul class="list-disc pl-5">
+                    <li>Koelmiddel R32 · 1,5 kg</li>
+                    <li>Reinigingsspray verdamper · 1 stuk</li>
+                  </ul>
+                </dd>
+                <dd data-when="geannuleerd" hidden>Geen materialen gebruikt.</dd>
+              </div>
+              <div class="sm:col-span-2">
                 <dt class="text-slate-600">Notities</dt>
                 <dd data-unless="geannuleerd">
                   Ventilator verdamper vervangen, koelcel weer op 3 °C.
@@ -204,13 +221,15 @@
             </p>
 
             <div class="mt-4 flex flex-wrap gap-2">
+              <!-- Knoptekst: "Uren en materialen overnemen" als er materialen zijn, anders "Uren overnemen" -->
               <button
                 type="button"
                 data-unless="opgepikt-collega"
                 onclick="document.getElementById('dlg-take').showModal()"
                 class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
               >
-                Uren overnemen
+                <span data-unless="geannuleerd">Uren en materialen overnemen</span
+                ><span data-when="geannuleerd" hidden>Uren overnemen</span>
               </button>
               <button
                 type="button"
@@ -220,7 +239,7 @@
                 aria-describedby="takeover-why"
                 class="h-10 rounded-md bg-slate-300 px-4 text-sm font-medium text-slate-700"
               >
-                Uren overnemen
+                Uren en materialen overnemen
               </button>
               <button
                 type="button"
@@ -243,6 +262,10 @@
             <p class="mt-2 text-3xl font-semibold" data-when="offline-aanvaard" hidden>1u30</p>
             <p class="mt-1 text-sm text-slate-700" data-when="overgenomen" hidden>
               Ventilator verdamper vervangen, koelcel weer op 3 °C.
+            </p>
+            <p class="mt-1 text-sm text-slate-700" data-when="overgenomen" hidden>
+              Materialen: Koelmiddel R32 · 1,5 kg; Reinigingsspray verdamper · 1 stuk (door Kevin
+              Wouters). Prijzen en correcties staan in het blok Materialen.
             </p>
             <p class="mt-1 text-sm text-slate-700" data-when="offline-aanvaard" hidden>
               Filters gereinigd, condensafvoer atelier ontstopt.
@@ -331,14 +354,15 @@
     >
       <div class="p-6">
         <h2 id="t-take" class="text-lg font-semibold" data-unless="geannuleerd">
-          Uren van Kevin Wouters overnemen?
+          Uren en materialen van Kevin Wouters overnemen?
         </h2>
         <h2 class="text-lg font-semibold" data-when="geannuleerd" hidden>
           Uren van Bram Claes overnemen?
         </h2>
         <p class="mt-2 text-sm text-slate-700" data-unless="geannuleerd">
-          De taak krijgt status Afgewerkt, met 1u15 van Kevin Wouters, afgemeld op ma 23/11 om
-          11:47. Ze is daarna klaar om te factureren. De toewijzing aan Sarah Janssens vervalt.
+          De taak krijgt status Afgewerkt, met 1u15 en 2 materialen van Kevin Wouters, afgemeld op
+          ma 23/11 om 11:47. Ze is daarna klaar om te factureren. De toewijzing aan Sarah Janssens
+          vervalt.
         </p>
         <p class="mt-2 text-sm text-slate-700" data-when="geannuleerd" hidden>
           De taak krijgt status Afgewerkt, met 0u45 van Bram Claes, afgemeld op ma 23/11 om 11:47.
@@ -356,7 +380,8 @@
           <a
             href="?state=overgenomen"
             class="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
-            >Uren overnemen</a
+            ><span data-unless="geannuleerd">Uren en materialen overnemen</span
+            ><span data-when="geannuleerd" hidden>Uren overnemen</span></a
           >
         </div>
       </div>

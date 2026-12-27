@@ -52,7 +52,30 @@
               >Takenoverzicht met de balk</a
             >
             → <a class="underline underline-offset-4" href="b3-taak.html">geweigerde afmelding</a> →
-            Uren overnemen of Afwijzen.
+            Uren en materialen overnemen of Afwijzen.
+          </li>
+          <li>
+            Materiaal intussen uitgeschakeld (nieuw, #348):
+            <a class="underline underline-offset-4" href="t3-afmelden.html"
+              >offline afmelden met materialen</a
+            >
+            → kantoor schakelt Condensafvoerpomp uit →
+            <a class="underline underline-offset-4" href="t2-taak.html?state=materiaal-uit"
+              >gsm: hele afmelding niet aanvaard</a
+            >
+            →
+            <a class="underline underline-offset-4" href="b1-taken.html?state=materiaal"
+              >kantoor: balk</a
+            >
+            →
+            <a class="underline underline-offset-4" href="b3-taak-materiaal.html"
+              >geweigerde afmelding</a
+            >
+            →
+            <a class="underline underline-offset-4" href="b3-taak-materiaal.html?state=overnemen"
+              >overnemen, met een keuze voor het uitgeschakelde materiaal</a
+            >
+            (voorstel K-O9).
           </li>
         </ol>
         <p class="mt-3 text-sm text-slate-600">
@@ -103,6 +126,13 @@
                 <a class="underline" href="t2-taak.html?state=niet-aanvaard"
                   >afmelding niet aanvaard</a
                 >,
+                <a class="underline" href="t2-taak.html?state=materiaal-uit"
+                  >niet aanvaard: materiaal uitgeschakeld</a
+                >
+                <span
+                  class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-medium"
+                  >nieuw</span
+                >,
                 <a class="underline" href="t2-taak.html?state=oppikking-geweigerd"
                   >oppikking niet aanvaard</a
                 >, <a class="underline" href="t2-taak.html?state=niet-bewaard">niet bewaard</a>,
@@ -114,7 +144,19 @@
             </li>
             <li>
               <a class="font-medium underline underline-offset-4" href="t3-afmelden.html"
-                >T3 Afmelden: offline</a
+                >T3 Afmelden: offline, met materialen</a
+              >
+              <span
+                class="ml-1 rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 text-xs font-medium"
+                >gewijzigd</span
+              ><br />
+              <span class="text-slate-600"
+                >Ook:
+                <a class="underline" href="t3-afmelden.html?state=leeg">nog niets ingevuld</a>,
+                <a class="underline" href="t3-afmelden.html?state=fout">foutmelding</a>,
+                <a class="underline" href="t3-afmelden.html?state=geen-lijst"
+                  >materiaallijst nog niet op de gsm</a
+                ></span
               >
             </li>
             <li>
@@ -193,6 +235,12 @@
             <li>
               <a class="font-medium underline underline-offset-4" href="b1-taken.html"
                 >B1 Takenoverzicht: geweigerde afmeldingen</a
+              ><br />
+              <span class="text-slate-600"
+                >Ook:
+                <a class="underline" href="b1-taken.html?state=materiaal"
+                  >afmelding met uitgeschakeld materiaal</a
+                >, <a class="underline" href="b1-taken.html?state=geen">niets te verwerken</a></span
               >
             </li>
             <li>
@@ -208,6 +256,32 @@
                 <a class="underline" href="b3-taak.html?state=afgewezen">na afwijzen</a>,
                 <a class="underline" href="b3-taak.html?state=offline-aanvaard"
                   >offline afgemeld en aanvaard</a
+                ></span
+              >
+            </li>
+            <li>
+              <a class="font-medium underline underline-offset-4" href="b3-taak-materiaal.html"
+                >B3 Taak: afmelding met uitgeschakeld materiaal</a
+              >
+              <span
+                class="ml-1 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-medium"
+                >nieuw, voorstel</span
+              ><br />
+              <span class="text-slate-600"
+                >Ook:
+                <a class="underline" href="b3-taak-materiaal.html?state=overnemen"
+                  >dialoog overnemen</a
+                >,
+                <a class="underline" href="b3-taak-materiaal.html?state=overnemen+intussen"
+                  >nog een materiaal intussen uitgeschakeld</a
+                >,
+                <a class="underline" href="b3-taak-materiaal.html?state=afwijzen"
+                  >dialoog afwijzen</a
+                >,
+                <a class="underline" href="b3-taak-materiaal.html?state=overgenomen">na overnemen</a
+                >,
+                <a class="underline" href="b3-taak-materiaal.html?state=afgewezen"
+                  >na afwijzen</a
                 ></span
               >
             </li>

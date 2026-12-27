@@ -26,6 +26,9 @@
         <a href="?state=opgepikt-wacht" class="underline">opgepikt, nog niet doorgestuurd</a>
         <a href="?state=afgemeld-wacht" class="underline">afgemeld, nog niet doorgestuurd</a>
         <a href="?state=niet-aanvaard" class="underline">afmelding niet aanvaard</a>
+        <a href="?state=materiaal-uit" class="underline"
+          >afmelding niet aanvaard: materiaal uitgeschakeld</a
+        >
         <a href="?state=oppikking-geweigerd" class="underline">oppikking niet aanvaard</a>
         <a href="?state=niet-bewaard" class="underline">taak niet bewaard</a>
         <a href="?state=niet-bewaard-online" class="underline">niet bewaard, verbinding terug</a>
@@ -125,17 +128,62 @@
       >
         <p class="font-semibold">Je afmelding is niet aanvaard.</p>
         <p class="mt-1">
-          Deze taak is niet meer aan jou toegewezen. Kantoor ziet je uren en notities en beslist.
-          Bel kantoor:
+          Deze taak is niet meer aan jou toegewezen. Kantoor ziet je uren, materialen en notities en
+          beslist. Bel kantoor:
           <a href="tel:+3214000000" class="font-medium underline">014 00 00 00</a>.
         </p>
         <div class="mt-3 rounded border border-red-200 bg-white px-3 py-2 text-slate-900">
           <p class="font-medium">Jouw afmelding</p>
           <p>1u15 · ma 23/11 om 11:47 op deze gsm</p>
-          <p class="text-slate-700">
+          <p class="mt-1 font-medium">Materialen</p>
+          <ul class="list-disc pl-5">
+            <li>Koelmiddel R32 · 1,5 kg</li>
+            <li>Reinigingsspray verdamper · 1 stuk</li>
+          </ul>
+          <p class="mt-1 text-slate-700">
             Notitie: Ventilator verdamper vervangen, koelcel weer op 3 °C.
           </p>
         </div>
+      </div>
+
+      <!-- Afmelding niet aanvaard: materiaal intussen uitgeschakeld (US-46 AC-12, US-44 AC-4) -->
+      <div
+        data-when="materiaal-uit"
+        hidden
+        tabindex="-1"
+        class="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950"
+      >
+        <p class="font-semibold">Je afmelding is niet aanvaard.</p>
+        <p class="mt-1">
+          Kantoor heeft intussen een materiaal uit de lijst gehaald:
+          <strong>Condensafvoerpomp</strong>. Daarom is je hele afmelding niet aanvaard, ook je uren
+          niet. Er gaat niets verloren: kantoor ziet je uren, materialen en notities en beslist. Bel
+          kantoor: <a href="tel:+3214000000" class="font-medium underline">014 00 00 00</a>.
+        </p>
+        <div class="mt-3 rounded border border-red-200 bg-white px-3 py-2 text-slate-900">
+          <p class="font-medium">Jouw afmelding</p>
+          <p>1u15 · ma 23/11 om 11:47 op deze gsm</p>
+          <p class="mt-1 font-medium">Materialen</p>
+          <ul class="list-disc pl-5">
+            <li>
+              Condensafvoerpomp · 1 stuk
+              <span
+                class="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800"
+                >niet meer in de lijst</span
+              >
+            </li>
+            <li>Condensafvoerslang 16 mm · 2,5 meter</li>
+            <li>
+              Koperen bocht 1/4 · 2 stuks
+              <span
+                class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+                >Ander materiaal</span
+              >
+            </li>
+          </ul>
+          <p class="mt-1 text-slate-700">Notitie: Condensafvoer vervangen, pomp hing los.</p>
+        </div>
+        <p class="mt-2">Opnieuw afmelden of iets wijzigen kan niet. Kantoor regelt het verder.</p>
       </div>
 
       <!-- Oppikking niet aanvaard (US-45 AC-4, US-46 AC-5) -->
@@ -171,7 +219,13 @@
           Afgemeld om 11:47 op deze gsm · nog niet doorgestuurd
         </p>
         <p class="mt-1">1u15 gewerkt</p>
-        <p class="text-slate-700">Notitie: Ventilator verdamper vervangen, koelcel weer op 3 °C.</p>
+        <p class="mt-1 font-medium">Materialen</p>
+        <ul class="list-disc pl-5">
+          <li>Condensafvoerpomp · 1 stuk</li>
+          <li>Condensafvoerslang 16 mm · 2,5 meter</li>
+          <li>Koperen bocht 1/4 · 2 stuks (ander materiaal)</li>
+        </ul>
+        <p class="mt-1 text-slate-700">Notitie: Condensafvoer vervangen, pomp hing los.</p>
         <p class="mt-1 text-slate-600">
           Wijzigen kan niet meer. Kantoor krijgt dit zodra je verbinding hebt.
         </p>
@@ -191,7 +245,7 @@
           >Opgepikt</span
         >
         <span
-          data-when="niet-aanvaard"
+          data-when="niet-aanvaard materiaal-uit"
           hidden
           class="rounded-full bg-red-100 text-red-800 px-2.5 py-0.5 text-xs font-medium"
           >Niet aanvaard</span
