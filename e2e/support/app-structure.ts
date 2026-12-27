@@ -32,7 +32,12 @@ function filesIn(dir: string): string[] {
   });
 }
 
-const GROUPS = { "(backoffice)": "backoffice", "(technician)": "technician" } as const;
+const GROUPS = {
+  "(backoffice)": "backoffice",
+  // The invoicing is for the back office too; it refuses differently (see the matrix).
+  "(invoicing)": "backoffice",
+  "(technician)": "technician",
+} as const;
 
 /** Every `page.tsx` and `route.ts` under `appDir` (`src/app`). */
 export function deriveRoutes(appDir: string): FoundRoute[] {

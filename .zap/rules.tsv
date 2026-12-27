@@ -82,7 +82,8 @@
 # Also /tasks/calendar/settings: B9 Depot en startuur, Server Action-formulieren (beslist door Jurgen, #304).
 # B8 Kalender: GET-filterformulieren en uitloggen (Server Action), beslist door Jurgen, #314
 # T6 Op het beginscherm zetten: enkel het uitlogformulier (Server Action), volgens de vaste regel uit #314.
-10202	INFO	^http://localhost:3000/(login|forgot-password|tasks|tasks/new|tasks/export|tasks/calendar|tasks/calendar/settings|tasks/[0-9]+|customers|customers/new|technicians|my-tasks|my-tasks/beginscherm)$	Absence of Anti-CSRF Tokens: Server Actions (Origin check) and GET forms
+# The screens of the invoicing (BT-F02): only the sign-out form (Server Action), the fixed rule of #314.
+10202	INFO	^http://localhost:3000/(login|forgot-password|tasks|tasks/new|tasks/export|tasks/calendar|tasks/calendar/settings|tasks/[0-9]+|customers|customers/new|technicians|my-tasks|my-tasks/beginscherm|invoicing|invoicing/proposals|invoicing/exports|invoicing/prices)$	Absence of Anti-CSRF Tokens: Server Actions (Origin check) and GET forms
 # 10031 User controllable HTML attribute: React escapes attribute values, proven by
 # src/lib/security/react-attribute-escaping.test.tsx; the app has no dangerouslySetInnerHTML.
 10031	INFO	-	User Controllable HTML Element Attribute (React escapes attribute values)

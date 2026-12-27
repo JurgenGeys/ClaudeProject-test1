@@ -27,6 +27,7 @@ describe("AppHeader for the backoffice", () => {
       ["Taken", "/tasks"],
       ["Klanten", "/customers"],
       ["Techniekers", "/technicians"],
+      ["Facturatie", "/invoicing"],
     ]);
     expect(screen.getByText("Sofie Peeters")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Uitloggen" })).toBeInTheDocument();
@@ -37,7 +38,14 @@ describe("AppHeader for the backoffice", () => {
     const names = [...screen.getByRole("banner").querySelectorAll("a, button")].map(
       (element) => element.textContent,
     );
-    expect(names).toEqual(["FrisAir", "Taken", "Klanten", "Techniekers", "Uitloggen"]);
+    expect(names).toEqual([
+      "FrisAir",
+      "Taken",
+      "Klanten",
+      "Techniekers",
+      "Facturatie",
+      "Uitloggen",
+    ]);
   });
 
   it("marks the current page, also on a sub page", () => {

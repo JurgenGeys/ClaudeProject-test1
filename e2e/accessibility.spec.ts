@@ -234,6 +234,20 @@ test.describe("invited, choosing a password (G2)", () => {
   });
 });
 
+test.describe("invoicing (route group)", () => {
+  test("the screens for the back office, and G4 for a technician", async ({ page, world }) => {
+    await signInAs(page, world.office);
+    await scanPage(page, "/invoicing", "Te factureren", "F2 to invoice");
+    await scanPage(page, "/invoicing/proposals", "Voorstellen", "F3 proposals");
+    await scanPage(page, "/invoicing/exports", "Exportbestanden", "F5 export files");
+    await scanPage(page, "/invoicing/prices", "Prijzen", "F1 prices");
+
+    await page.context().clearCookies();
+    await signInAs(page, world.technician);
+    await scanPage(page, "/invoicing", "Deze pagina bestaat (nog) niet", "G4 not found");
+  });
+});
+
 test.describe("technician (T1, T2, T3)", () => {
   test("my tasks, a task, the pick-up dialog and the completion form", async ({ page, world }) => {
     await signInAs(page, world.technician);

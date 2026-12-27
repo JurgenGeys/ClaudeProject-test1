@@ -9,9 +9,11 @@ import { afterAll, describe, expect, it } from "vitest";
  * navigation and does not stop the page from rendering), so every page and route handler in
  * a role-bound route group must check the role itself (ADR-0002, rule 3).
  */
-const GROUPS = ["(backoffice)", "(technician)"];
+const GROUPS = ["(backoffice)", "(invoicing)", "(technician)"];
 const APP_DIR = join(process.cwd(), "src", "app");
-const CHECKS = /\b(checkRoleAccess|requireRole)\s*\(/;
+const CHECKS = /\b(checkRoleAccess|requireRole|requireInvoicingAccess)\s*\(/;
+/** An invoicing page must not tell a technician that it exists (US-62 AC-6). */
+const INVOICING_PAGE_CHECK = /await requireInvoicingAccess\(\)/;
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -25,11 +27,12 @@ const guarded = GROUPS.flatMap((group) => filesIn(join(APP_DIR, group))).filter(
 );
 
 describe("authorization per page and route handler", () => {
-  it("finds the pages of both route groups", () => {
+  it("finds the pages of the route groups", () => {
     const names = guarded.map((file) => relative(APP_DIR, file).replaceAll("\\", "/"));
     expect(names).toContain("(backoffice)/tasks/page.tsx");
     expect(names).toContain("(backoffice)/technicians/page.tsx");
     expect(names).toContain("(technician)/my-tasks/page.tsx");
+    expect(names).toContain("(invoicing)/invoicing/prices/page.tsx");
   });
 
   it.each(guarded.map((file) => [relative(APP_DIR, file).replaceAll("\\", "/"), file]))(
@@ -38,6 +41,14 @@ describe("authorization per page and route handler", () => {
       expect(readFileSync(file, "utf8")).toMatch(CHECKS);
     },
   );
+
+  const invoicingPages = guarded
+    .map((file) => [relative(APP_DIR, file).replaceAll("\\", "/"), file])
+    .filter(([name]) => name.startsWith("(invoicing)/") && name.endsWith("page.tsx"));
+
+  it.each(invoicingPages)("%s answers another role with 'niet gevonden'", (_name, file) => {
+    expect(readFileSync(file, "utf8")).toMatch(INVOICING_PAGE_CHECK);
+  });
 });
 
 /**

@@ -74,6 +74,10 @@ test("backoffice pages", async ({ page }) => {
     "/customers",
     "/customers/new",
     "/technicians",
+    "/invoicing",
+    "/invoicing/proposals",
+    "/invoicing/exports",
+    "/invoicing/prices",
   ]) {
     await visit(page, path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

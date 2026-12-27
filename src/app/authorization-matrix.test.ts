@@ -75,7 +75,9 @@ describe("the matrix lists every page and route handler", () => {
       (route) => route.access !== "public" && route.kind === "page",
     )) {
       const other = entry.access === "backoffice" ? "technician" : "backoffice";
-      expect(entry.outcomes[other].type, `${entry.pattern} for ${other}`).toBe("not-for-you");
+      // The invoicing does not tell a technician that a page exists (US-62 AC-6).
+      const refusal = entry.pattern.startsWith("/invoicing") ? "not-found" : "not-for-you";
+      expect(entry.outcomes[other].type, `${entry.pattern} for ${other}`).toBe(refusal);
       expect(entry.outcomes[entry.access as "backoffice" | "technician"].type).toBe("page");
       for (const state of [
         "anonymous",

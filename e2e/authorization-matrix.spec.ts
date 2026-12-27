@@ -273,6 +273,13 @@ async function checkRoute(visitor: Visitor, route: RouteEntry, state: State, wor
       where,
     ).toBeVisible();
     expectNoLeak(await page.locator("body").innerText(), secrets, `${where} (visible text)`);
+  } else if (outcome.type === "not-found") {
+    await expect(page, where).toHaveURL(address);
+    await expect(
+      page.getByRole("heading", { level: 1, name: MESSAGES.notFound }),
+      where,
+    ).toBeVisible();
+    expectNoLeak(await page.locator("body").innerText(), secrets, `${where} (visible text)`);
   } else {
     throw new Error(`${where}: a page cannot have the outcome ${outcome.type}`);
   }

@@ -15,6 +15,7 @@ export const BACKOFFICE_NAV: readonly NavItem[] = [
   { href: "/tasks", label: "Taken" },
   { href: "/customers", label: "Klanten" },
   { href: "/technicians", label: "Techniekers" },
+  { href: "/invoicing", label: "Facturatie" },
 ];
 
 /** Shown when `NEXT_PUBLIC_COMPANY_NAME` is empty. */
