@@ -1,8 +1,8 @@
 # ADR-0014: Dagelijkse factuurvoorstellen: planner, beveiligde start, melding en bewaring
 
-- **Status**: Voorgesteld
+- **Status**: Beslist (Jurgen, 23/12/2026, #269: planner A, Vercel Cron; melding M2 tot #49 beslist is)
 - **Datum**: 2026-12-22
-- **Beslist door**: Jurgen (nog te beslissen)
+- **Beslist door**: Jurgen
 - **Issue**: #251 (epic facturatie), #241 (klantvragen); hangt samen met #49 / K6 (eigen mailprovider), ADR-0004 (Vercel),
   ADR-0007 (auditlogboek)
 - **Ontwerp**: `docs/design/taakplanning-facturatie.md`, hoofdstuk 6 ("De dagelijkse run")
