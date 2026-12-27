@@ -4,6 +4,7 @@ import { groupUnplanned, type UnplannedTask } from "./unplanned";
 
 const TODAY = "2026-11-23";
 const task = (number: number, day: string): UnplannedTask => ({
+  version: "2026-11-23T09:00:00.000000Z",
   number,
   day,
   startTime: "10:00",

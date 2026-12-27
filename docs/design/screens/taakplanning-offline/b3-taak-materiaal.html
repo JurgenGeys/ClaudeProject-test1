@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taak, afmelding met uitgeschakeld materiaal · FrisAir Planning (mockup)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgb(15 23 42 / 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div
+      class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span class="font-semibold">Mockup</span
+      ><span>Backoffice · B3 Taak (offline afmelding met uitgeschakeld materiaal)</span>
+      <a href="index.html" class="underline">Alle schermen</a>
+      <span class="flex flex-wrap gap-x-3"
+        >Variant:
+        <a href="?" class="underline">te verwerken</a>
+        <a href="?state=overnemen" class="underline">dialoog overnemen</a>
+        <a href="?state=overnemen+intussen" class="underline"
+          >dialoog: nog een materiaal intussen uitgeschakeld</a
+        >
+        <a href="?state=afwijzen" class="underline">dialoog afwijzen</a>
+        <a href="?state=overgenomen" class="underline">na overnemen</a>
+        <a href="?state=afgewezen" class="underline">na afwijzen</a>
+      </span>
+      <span class="text-amber-800"
+        >Voorstel ter goedkeuring van Jurgen (K-O9, K-O10). Zelfde geval als T2
+        ?state=materiaal-uit.</span
+      >
+    </div>
+
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="b1-taken.html?state=materiaal" class="font-semibold">FrisAir Planning</a>
+        <nav class="flex gap-1 text-sm font-medium" aria-label="Hoofdmenu">
+          <a
+            href="b1-taken.html?state=materiaal"
+            aria-current="page"
+            class="rounded-md bg-slate-100 px-3 py-2"
+            >Taken</a
+          >
+          <a
+            href="../taakplanning/b-klanten.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50"
+            >Klanten</a
+          >
+          <a
+            href="../taakplanning/b-techniekers.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50"
+            >Techniekers</a
+          >
+          <a
+            href="../taakplanning-facturatie/f-te-factureren.html"
+            class="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50"
+            >Facturatie</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Sofie Peeters</span>
+          <a href="../taakplanning/aanmelden.html" class="underline underline-offset-4"
+            >Uitloggen</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <div
+        data-when="overgenomen"
+        hidden
+        role="status"
+        class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      >
+        De uren en materialen van Kevin Wouters zijn overgenomen. De taak staat op Afgewerkt.
+      </div>
+      <div
+        data-when="afgewezen"
+        hidden
+        role="status"
+        class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
+      >
+        De afmelding van Kevin Wouters is afgewezen. De taak blijft Opgepikt bij Kevin Wouters.
+      </div>
+
+      <a
+        href="b1-taken.html?state=materiaal"
+        class="text-sm text-slate-700 underline-offset-4 hover:underline"
+        >← Taken</a
+      >
+
+      <div class="mt-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            data-unless="overgenomen"
+            class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-xs font-medium"
+            >Opgepikt</span
+          >
+          <span
+            data-when="overgenomen"
+            hidden
+            class="rounded-full bg-green-100 text-green-800 px-2.5 py-0.5 text-xs font-medium"
+            >Afgewerkt</span
+          >
+          <span class="text-sm text-slate-600">Taak #1048</span>
+        </div>
+        <h1 class="mt-2 text-2xl font-semibold tracking-tight">Brasserie De Kroon</h1>
+        <p class="mt-1 text-slate-700">
+          <span class="font-medium text-slate-900">Herstelling</span> · ma 23/11/2026 om 10:30 ·
+          technieker Kevin Wouters
+        </p>
+      </div>
+
+      <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
+        <div class="space-y-4">
+          <!-- Blok geweigerde afmelding, reden materiaal uitgeschakeld (US-46 AC-12, US-47 AC-4) -->
+          <section
+            data-unless="overgenomen afgewezen"
+            aria-labelledby="h-rej"
+            class="rounded-lg border-2 border-amber-400 bg-amber-50 p-5"
+          >
+            <h2 id="h-rej" class="font-semibold text-amber-950">Offline afmelding niet aanvaard</h2>
+            <p class="mt-1 text-sm text-amber-950">
+              Kevin Wouters meldde deze taak offline af, met een materiaal dat intussen
+              uitgeschakeld is: <strong>Condensafvoerpomp</strong>. Daarom is de hele afmelding niet
+              aanvaard en staat de taak nog op Opgepikt. Beslis wat er met zijn uren en materialen
+              gebeurt.
+            </p>
+            <dl class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2 text-sm">
+              <div>
+                <dt class="text-slate-600">Gewerkte uren</dt>
+                <dd class="text-2xl font-semibold">1u15</dd>
+              </div>
+              <div>
+                <dt class="text-slate-600">Reden</dt>
+                <dd class="font-medium">Materiaal intussen uitgeschakeld (Condensafvoerpomp)</dd>
+              </div>
+              <div>
+                <dt class="text-slate-600">Afgemeld op de gsm</dt>
+                <dd>ma 23/11 om 11:47</dd>
+              </div>
+              <div>
+                <dt class="text-slate-600">Ontvangen</dt>
+                <dd>ma 23/11 om 14:02</dd>
+              </div>
+              <div class="sm:col-span-2">
+                <dt class="text-slate-600">Telt voor prijs en facturatie</dt>
+                <dd>ma 23/11, de dag op de gsm (het tijdstip van de gsm klopte)</dd>
+              </div>
+              <div class="sm:col-span-2">
+                <dt class="text-slate-600">Notities</dt>
+                <dd>Condensafvoer vervangen, pomp hing los.</dd>
+              </div>
+            </dl>
+
+            <div class="mt-4 overflow-x-auto rounded-md border border-amber-200 bg-white">
+              <table class="w-full text-left text-sm">
+                <caption class="sr-only">
+                  Materialen van de afmelding, zoals ingevuld op de gsm
+                </caption>
+                <thead class="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th scope="col" class="px-3 py-2 font-medium">Materiaal (zoals op de gsm)</th>
+                    <th scope="col" class="px-3 py-2 font-medium">Aantal</th>
+                    <th scope="col" class="px-3 py-2 font-medium">In de lijst?</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="px-3 py-2 font-medium">Condensafvoerpomp</td>
+                    <td class="px-3 py-2">1 stuk</td>
+                    <td class="px-3 py-2">
+                      <span
+                        class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800"
+                        >Uitgeschakeld</span
+                      >
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2">Condensafvoerslang 16 mm</td>
+                    <td class="px-3 py-2">2,5 meter</td>
+                    <td class="px-3 py-2">Ja</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2">Koperen bocht 1/4</td>
+                    <td class="px-3 py-2">2 stuks</td>
+                    <td class="px-3 py-2">
+                      <span
+                        class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700"
+                        >Ander materiaal</span
+                      >
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="document.getElementById('dlg-take').showModal()"
+                class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
+              >
+                Uren en materialen overnemen
+              </button>
+              <button
+                type="button"
+                onclick="document.getElementById('dlg-dismiss').showModal()"
+                class="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium"
+              >
+                Afwijzen
+              </button>
+            </div>
+          </section>
+
+          <!-- Na overnemen: blok Afmelding en blok Materialen (facturatie-epic) -->
+          <section
+            data-when="overgenomen"
+            hidden
+            class="rounded-lg border border-slate-200 bg-white p-5"
+            aria-labelledby="h-afm"
+          >
+            <h2 id="h-afm" class="text-sm font-semibold text-slate-500">Afmelding</h2>
+            <p class="mt-2 text-3xl font-semibold">1u15</p>
+            <p class="mt-1 text-sm text-slate-700">Condensafvoer vervangen, pomp hing los.</p>
+            <p class="mt-2 text-sm text-slate-600">
+              Afgemeld door Kevin Wouters, offline op de gsm op ma 23/11 om 11:47 (ontvangen om
+              14:02; uren en materialen overgenomen door Sofie Peeters).
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a
+                href="../taakplanning-facturatie/b-taak-materialen.html"
+                class="inline-flex h-10 items-center rounded-md border border-slate-300 px-4 text-sm font-medium"
+                >Uren corrigeren</a
+              >
+            </div>
+          </section>
+          <section
+            data-when="overgenomen"
+            hidden
+            class="rounded-lg border border-slate-200 bg-white p-5"
+            aria-labelledby="h-mat"
+          >
+            <h2 id="h-mat" class="text-sm font-semibold text-slate-500">Materialen</h2>
+            <div class="mt-3 overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="text-slate-600">
+                  <tr>
+                    <th scope="col" class="py-2 pr-3 font-medium">Omschrijving</th>
+                    <th scope="col" class="py-2 pr-3 font-medium">Aantal</th>
+                    <th scope="col" class="py-2 pr-3 font-medium">Prijs excl. btw</th>
+                    <th scope="col" class="py-2 font-medium">Bedrag excl. btw</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="py-2 pr-3">
+                      Condensafvoerpomp
+                      <span
+                        class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+                        >Ander materiaal</span
+                      ><br /><span class="text-xs text-slate-600"
+                        >door Kevin Wouters · overgenomen als ander materiaal (uitgeschakeld)</span
+                      >
+                    </td>
+                    <td class="py-2 pr-3">1 stuk</td>
+                    <td class="py-2 pr-3 text-slate-600">nog geen prijs</td>
+                    <td class="py-2">
+                      <a
+                        href="../taakplanning-facturatie/f-voorstel.html"
+                        class="underline underline-offset-4"
+                        >Prijs invullen kan zodra het voorstel klaarstaat</a
+                      >
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 pr-3">
+                      Condensafvoerslang 16 mm<br /><span class="text-xs text-slate-600"
+                        >door Kevin Wouters</span
+                      >
+                    </td>
+                    <td class="py-2 pr-3">2,5 meter</td>
+                    <td class="py-2 pr-3">€ 4,80</td>
+                    <td class="py-2">€ 12,00</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 pr-3">
+                      Koperen bocht 1/4
+                      <span
+                        class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+                        >Ander materiaal</span
+                      ><br /><span class="text-xs text-slate-600">door Kevin Wouters</span>
+                    </td>
+                    <td class="py-2 pr-3">2 stuks</td>
+                    <td class="py-2 pr-3 text-slate-600">nog geen prijs</td>
+                    <td class="py-2 text-slate-600">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-3 text-xs text-slate-600">
+              Prijzen van de dag van het werk, ma 23/11 (de dag op de gsm). Materiaal toevoegen,
+              wijzigen of schrappen kan met Materialen corrigeren (facturatie-epic).
+            </p>
+          </section>
+
+          <section
+            data-when="afgewezen"
+            hidden
+            class="rounded-lg border border-slate-300 bg-white p-5 text-sm"
+            aria-labelledby="h-na"
+          >
+            <h2 id="h-na" class="font-semibold">De taak staat nog op Opgepikt</h2>
+            <p class="mt-1 text-slate-700">
+              Kevin Wouters kan de taak opnieuw afmelden, ook zonder verbinding. Moet het werk niet
+              meer gebeuren, zet de taak dan terug of annuleer ze daarna.
+            </p>
+          </section>
+
+          <section
+            class="rounded-lg border border-slate-200 bg-white p-5"
+            aria-labelledby="h-instr"
+          >
+            <h2 id="h-instr" class="text-sm font-semibold text-slate-500">Instructies</h2>
+            <p class="mt-2 leading-relaxed">
+              Condensafvoer keuken lekt. Pomp en slang nakijken, zo nodig vervangen.
+            </p>
+          </section>
+        </div>
+
+        <aside class="space-y-4">
+          <section class="rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="h-tl">
+            <h2 id="h-tl" class="text-sm font-semibold text-slate-500">Tijdlijn</h2>
+            <ol class="mt-3 space-y-3 text-sm">
+              <li>Aangemaakt door Sofie Peeters op vr 20/11 om 16:05</li>
+              <li>Toegewezen aan Kevin Wouters</li>
+              <li>Opgepikt door Kevin Wouters om 09:58</li>
+              <li data-unless="overgenomen afgewezen" class="font-medium text-amber-900">
+                Offline afmelding ontvangen om 14:02, niet aanvaard (materiaal uitgeschakeld)
+              </li>
+              <li data-when="overgenomen" hidden>
+                Offline afmelding van Kevin Wouters (1u15, 3 materialen) overgenomen door Sofie
+                Peeters op ma 23/11 om 17:55. Condensafvoerpomp overgenomen als ander materiaal.
+              </li>
+              <li data-when="afgewezen" hidden>
+                Offline afmelding van Kevin Wouters (1u15, 3 materialen) afgewezen door Sofie
+                Peeters op ma 23/11 om 17:55. Reden: Kevin meldt opnieuw af met de nieuwe pomp uit
+                de lijst.
+              </li>
+            </ol>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Dialoog overnemen, met een keuze per uitgeschakeld materiaal (voorstel K-O9) -->
+    <dialog
+      id="dlg-take"
+      aria-labelledby="t-take"
+      class="w-[calc(100%-2rem)] max-w-lg rounded-lg border border-slate-200 p-0 shadow-xl"
+    >
+      <form class="p-6" action="b3-taak-materiaal.html" method="get">
+        <input type="hidden" name="state" value="overgenomen" />
+        <h2 id="t-take" class="text-lg font-semibold">
+          Uren en materialen van Kevin Wouters overnemen?
+        </h2>
+        <p class="mt-2 text-sm text-slate-700">
+          De taak krijgt status Afgewerkt, met 1u15 van Kevin Wouters, afgemeld op ma 23/11 om
+          11:47. Ze is daarna klaar om te factureren.
+        </p>
+
+        <div
+          data-when="intussen"
+          hidden
+          role="alert"
+          class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"
+        >
+          Intussen is ook Condensafvoerslang 16 mm uitgeschakeld. Kies ook daarvoor wat er gebeurt.
+        </div>
+
+        <fieldset class="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4">
+          <legend class="px-1 text-sm font-semibold text-amber-950">
+            Condensafvoerpomp · 1 stuk is uitgeschakeld. Wat doe je ermee?
+          </legend>
+          <label class="mt-2 flex items-start gap-3 text-sm">
+            <input type="radio" name="m1" value="als-ander" checked class="mt-1 h-4 w-4" />
+            <span
+              ><span class="font-medium">Overnemen als ander materiaal</span><br /><span
+                class="text-slate-700"
+                >Met dezelfde omschrijving, eenheid en aantal. Je vult de prijs in het
+                factuurvoorstel in.</span
+              ></span
+            >
+          </label>
+          <label class="mt-3 flex items-start gap-3 text-sm">
+            <input type="radio" name="m1" value="niet" class="mt-1 h-4 w-4" />
+            <span
+              ><span class="font-medium">Niet overnemen</span><br /><span class="text-slate-700"
+                >Moet er een ander materiaal in de plaats komen? Voeg het daarna toe met Materialen
+                corrigeren.</span
+              ></span
+            >
+          </label>
+        </fieldset>
+
+        <fieldset
+          data-when="intussen"
+          hidden
+          class="mt-3 rounded-md border border-amber-300 bg-amber-50 p-4"
+        >
+          <legend class="px-1 text-sm font-semibold text-amber-950">
+            Condensafvoerslang 16 mm · 2,5 meter is uitgeschakeld. Wat doe je ermee?
+          </legend>
+          <label class="mt-2 flex items-start gap-3 text-sm">
+            <input type="radio" name="m2" value="als-ander" checked class="mt-1 h-4 w-4" />
+            <span class="font-medium">Overnemen als ander materiaal</span>
+          </label>
+          <label class="mt-3 flex items-start gap-3 text-sm">
+            <input type="radio" name="m2" value="niet" class="mt-1 h-4 w-4" />
+            <span class="font-medium">Niet overnemen</span>
+          </label>
+        </fieldset>
+
+        <p class="mt-4 text-sm font-medium">Wordt gewoon overgenomen:</p>
+        <ul class="mt-1 list-disc pl-5 text-sm text-slate-700">
+          <li data-unless="intussen">Condensafvoerslang 16 mm · 2,5 meter</li>
+          <li>Koperen bocht 1/4 · 2 stuks (ander materiaal)</li>
+        </ul>
+
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            autofocus
+            onclick="this.closest('dialog').close()"
+            class="h-10 rounded-md border border-slate-300 px-4 text-sm font-medium"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
+          >
+            Uren en materialen overnemen
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      id="dlg-dismiss"
+      aria-labelledby="t-dis"
+      class="w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 p-0 shadow-xl"
+    >
+      <form class="p-6" action="b3-taak-materiaal.html" method="get">
+        <input type="hidden" name="state" value="afgewezen" />
+        <h2 id="t-dis" class="text-lg font-semibold">Afmelding van Kevin Wouters afwijzen?</h2>
+        <p class="mt-2 text-sm text-slate-700">
+          Zijn uren en materialen worden dan niet bij de taak gezet en niet gefactureerd. De
+          afwijzing blijft zichtbaar in de tijdlijn.
+        </p>
+        <p class="mt-2 text-sm text-slate-700">
+          De taak blijft Opgepikt bij Kevin Wouters: hij kan ze daarna opnieuw afmelden. Bel hem om
+          af te spreken wat er gebeurt.
+        </p>
+        <label for="reason" class="mt-4 block text-sm font-medium">Reden *</label>
+        <textarea
+          id="reason"
+          rows="3"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          placeholder="Bv. Kevin meldt opnieuw af met de nieuwe pomp uit de lijst."
+        ></textarea>
+        <p class="mt-1 text-xs text-slate-600">Hoogstens 500 tekens.</p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            autofocus
+            onclick="this.closest('dialog').close()"
+            class="h-10 rounded-md border border-slate-300 px-4 text-sm font-medium"
+          >
+            Annuleren
+          </button>
+          <button
+            type="submit"
+            class="h-10 rounded-md bg-slate-900 px-4 text-sm font-medium text-white"
+          >
+            Afwijzen
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const raw = new URLSearchParams(location.search).get("state") || "standaard";
+      const states = raw.split(/[ +]/).filter(Boolean);
+      const has = (list) => list.split(" ").some((s) => states.includes(s));
+      document.querySelectorAll("[data-when]").forEach((el) => (el.hidden = !has(el.dataset.when)));
+      document.querySelectorAll("[data-unless]").forEach((el) => {
+        if (has(el.dataset.unless)) el.hidden = true;
+      });
+      if (states.includes("overnemen")) document.getElementById("dlg-take").showModal();
+      if (states.includes("afwijzen")) document.getElementById("dlg-dismiss").showModal();
+    </script>
+  </body>
+</html>

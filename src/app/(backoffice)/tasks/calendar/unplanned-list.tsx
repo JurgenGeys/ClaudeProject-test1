@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { shortDay } from "@/lib/planning/block-text";
+import { minutesOfDay } from "@/lib/planning/day-plan";
 import { CALENDAR_MESSAGES } from "@/lib/planning/labels";
 import type { Unplanned, UnplannedGroup, UnplannedTask } from "@/lib/planning/unplanned";
 import { formatTaskNumber, workTypeLabel } from "@/lib/tasks/labels";
@@ -8,10 +9,21 @@ import { formatHours } from "@/lib/time/format";
 import { cn } from "@/lib/utils";
 import { taskOverviewHref } from "@/lib/validation/task-overview";
 
+import { DraggableTask } from "./draggable-task";
+
 function UnplannedItem({ task }: { task: UnplannedTask }) {
   return (
     <li>
-      <Link
+      <DraggableTask
+        task={{
+          number: task.number,
+          version: task.version,
+          status: "open",
+          customerName: task.customerName,
+          start: minutesOfDay(task.startTime),
+          duration: task.estimatedMinutes,
+          from: null,
+        }}
         href={`/tasks/${task.number}`}
         className="block rounded-md border border-border p-3 text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
@@ -25,7 +37,7 @@ function UnplannedItem({ task }: { task: UnplannedTask }) {
         <span className="block text-xs">
           {task.city} · {workTypeLabel(task.workType)}
         </span>
-      </Link>
+      </DraggableTask>
     </li>
   );
 }
@@ -61,7 +73,10 @@ export function UnplannedList({ unplanned, today }: { unplanned: Unplanned; toda
         <h2 id="unplanned-title" className="font-semibold">
           {CALENDAR_MESSAGES.unplanned} <span className="font-normal">{total}</span>
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">{CALENDAR_MESSAGES.unplannedHint}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {CALENDAR_MESSAGES.unplannedHint}{" "}
+          <span className="hidden md:inline">{CALENDAR_MESSAGES.unplannedDragHint}</span>
+        </p>
         {total === 0 && later === 0 ? (
           <p className="mt-3 text-sm">{CALENDAR_MESSAGES.nothingUnplanned}</p>
         ) : null}

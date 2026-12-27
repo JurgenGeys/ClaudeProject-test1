@@ -54,6 +54,10 @@ export type CustomerChangedField = (typeof CUSTOMER_CHANGED_FIELDS)[number];
 export const DEPOT_CHANGED_FIELDS = ["street", "postal_code", "city"] as const;
 export type DepotChangedField = (typeof DEPOT_CHANGED_FIELDS)[number];
 
+/** Where a move on the calendar came from: a drag, or "Ongedaan maken". */
+export const TASK_MOVE_SOURCES = ["calendar", "undo"] as const;
+export type TaskMoveSource = (typeof TASK_MOVE_SOURCES)[number];
+
 /** A start time is changed as the default of a technician, or for one day (calendar B8 and B9). */
 export const START_TIME_SCOPES = ["default", "day"] as const;
 
@@ -145,6 +149,16 @@ export const AUDIT_EVENTS = {
     outcomes: ["success"],
     objectType: "task",
     details: z.strictObject({ changed_fields: z.array(z.enum(TASK_CHANGED_FIELDS)).max(20) }),
+  },
+  task_moved: {
+    outcomes: ["success"],
+    objectType: "task",
+    details: z.strictObject({
+      changed_fields: z.array(z.enum(TASK_CHANGED_FIELDS)).max(3),
+      source: z.enum(TASK_MOVE_SOURCES),
+      from_status: z.enum(taskStatuses),
+      to_status: z.enum(taskStatuses),
+    }),
   },
   task_cancelled: {
     outcomes: ["success"],

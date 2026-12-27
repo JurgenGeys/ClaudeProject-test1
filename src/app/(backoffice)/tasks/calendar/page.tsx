@@ -10,6 +10,7 @@ import type { Calendar } from "@/lib/planning/calendar-view";
 import { CALENDAR_MESSAGES, NO_TECHNICIANS_MESSAGES } from "@/lib/planning/labels";
 
 import { TaskViewSwitch } from "../view-switch";
+import { CalendarBoard } from "./calendar-board";
 import { CalendarGrid } from "./calendar-grid";
 import { CalendarToolbar } from "./calendar-toolbar";
 import { DayList } from "./day-list";
@@ -78,20 +79,22 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
       </div>
 
       {calendar.columns.length === 0 ? null : <CalendarToolbar calendar={calendar} />}
-      <div className="lg:flex lg:items-start lg:gap-4">
-        <div className="min-w-0 flex-1">
-          {calendar.columns.length === 0 ? (
-            <NoTechnicians />
-          ) : (
-            <>
-              {hasTasks ? null : <NoTasks calendar={calendar} />}
-              <CalendarGrid calendar={calendar} />
-              <DayList calendar={calendar} />
-            </>
-          )}
+      <CalendarBoard>
+        <div className="lg:flex lg:items-start lg:gap-4">
+          <div className="min-w-0 flex-1">
+            {calendar.columns.length === 0 ? (
+              <NoTechnicians />
+            ) : (
+              <>
+                {hasTasks ? null : <NoTasks calendar={calendar} />}
+                <CalendarGrid calendar={calendar} />
+                <DayList calendar={calendar} />
+              </>
+            )}
+          </div>
+          <UnplannedList unplanned={calendar.unplanned} today={calendar.today} />
         </div>
-        <UnplannedList unplanned={calendar.unplanned} today={calendar.today} />
-      </div>
+      </CalendarBoard>
     </>
   );
 }

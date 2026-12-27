@@ -11,6 +11,8 @@ import type { DayStart } from "./day-starts";
  */
 
 export type CalendarTask = DayTask & {
+  /** `updated_at` of the task, sent along when it is dragged (see `taskVersion`). */
+  version: string;
   /** `2026-11-23`. */
   day: string;
   technicianId: string;

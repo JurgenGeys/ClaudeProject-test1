@@ -1304,7 +1304,7 @@
           ? `Taak #${nr} toegewezen aan ${naam}, ${DAGNAAM[dag]} om ${hhmm(m)}.`
           : `Taak #${nr} verplaatst naar ${DAGNAAM[dag]} om ${hhmm(m)} bij ${naam}.`;
         if (dag === TODAY)
-          tekst += ` Deze taak is voor vandaag. Laat ${naam} het weten: hij krijgt geen melding.`;
+          tekst += ` Deze taak is voor vandaag. Laat ${naam} het weten: er komt geen melding.`;
         toast(tekst, "ok", {
           label: "Ongedaan maken",
           onclick: () => {
