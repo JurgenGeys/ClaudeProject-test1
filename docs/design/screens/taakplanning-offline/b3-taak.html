@@ -29,6 +29,10 @@
         <a href="?state=overgenomen" class="underline">na overnemen</a>
         <a href="?state=afgewezen" class="underline">na afwijzen</a>
         <a href="?state=offline-aanvaard" class="underline">offline afgemeld en aanvaard</a>
+        <a href="?state=klok" class="underline"
+          >niet aanvaard: tijdstip van de gsm onbetrouwbaar (overnemen vanuit Opgepikt: voorstel
+          K-O10)</a
+        >
         <a href="b3-taak-materiaal.html" class="underline"
           >niet aanvaard: materiaal uitgeschakeld (eigen mockup)</a
         >
@@ -86,15 +90,15 @@
 
       <!-- Kop per variant -->
       <div class="mt-2">
-        <div data-when="standaard opgepikt-collega fout afgewezen" hidden>
+        <div data-when="standaard opgepikt-collega fout afgewezen klok" hidden>
           <div class="flex flex-wrap items-center gap-2">
             <span
-              data-unless="opgepikt-collega"
+              data-unless="opgepikt-collega klok"
               class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-medium"
               >Toegewezen</span
             >
             <span
-              data-when="opgepikt-collega"
+              data-when="opgepikt-collega klok"
               hidden
               class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-xs font-medium"
               >Opgepikt</span
@@ -104,7 +108,8 @@
           <h1 class="mt-2 text-2xl font-semibold tracking-tight">Brasserie De Kroon</h1>
           <p class="mt-1 text-slate-700">
             <span class="font-medium text-slate-900">Herstelling</span> · ma 23/11/2026 om 10:30 ·
-            technieker Sarah Janssens
+            technieker <span data-unless="klok">Sarah Janssens</span
+            ><span data-when="klok" hidden>Kevin Wouters</span>
           </p>
         </div>
         <div data-when="overgenomen" hidden>
@@ -152,13 +157,18 @@
         <div class="space-y-4">
           <!-- Blok geweigerde afmelding (US-47 AC-4) -->
           <section
-            data-when="standaard geannuleerd opgepikt-collega fout"
+            data-when="standaard geannuleerd opgepikt-collega fout klok"
             hidden
             aria-labelledby="h-rej"
             class="rounded-lg border-2 border-amber-400 bg-amber-50 p-5"
           >
             <h2 id="h-rej" class="font-semibold text-amber-950">Offline afmelding niet aanvaard</h2>
-            <p class="mt-1 text-sm text-amber-950" data-unless="geannuleerd">
+            <p class="mt-1 text-sm text-amber-950" data-when="klok" hidden>
+              Kevin Wouters meldde deze taak offline af, maar het tijdstip op zijn gsm kan niet
+              kloppen (vroeger dan het oppikken om 09:58). De taak staat nog op Opgepikt. Beslis wat
+              er met zijn uren en materialen gebeurt.
+            </p>
+            <p class="mt-1 text-sm text-amber-950" data-unless="geannuleerd klok">
               Kevin Wouters meldde deze taak offline af, maar de taak was intussen aan Sarah
               Janssens gegeven. Beslis wat er met zijn uren en materialen gebeurt.
             </p>
@@ -174,20 +184,32 @@
               </div>
               <div>
                 <dt class="text-slate-600">Reden</dt>
-                <dd class="font-medium" data-unless="geannuleerd">Aan een collega gegeven</dd>
+                <dd class="font-medium" data-unless="geannuleerd klok">Aan een collega gegeven</dd>
                 <dd class="font-medium" data-when="geannuleerd" hidden>Geannuleerd</dd>
+                <dd class="font-medium" data-when="klok" hidden>
+                  Tijdstip van de gsm onbetrouwbaar
+                </dd>
               </div>
               <div>
                 <dt class="text-slate-600">Afgemeld op de gsm</dt>
-                <dd>ma 23/11 om 11:47</dd>
+                <dd data-unless="klok">ma 23/11 om 11:47</dd>
+                <dd data-when="klok" hidden>
+                  ma 23/11 om 06:30 <span class="text-slate-600">(klopt niet)</span>
+                </dd>
               </div>
               <div>
                 <dt class="text-slate-600">Ontvangen</dt>
-                <dd>ma 23/11 om 14:02</dd>
+                <dd data-unless="klok">ma 23/11 om 14:02</dd>
+                <dd data-when="klok" hidden>di 24/11 om 08:05</dd>
               </div>
               <div class="sm:col-span-2">
                 <dt class="text-slate-600">Telt voor prijs en facturatie</dt>
-                <dd>ma 23/11, de dag op de gsm (het tijdstip van de gsm klopte)</dd>
+                <dd data-unless="klok">
+                  ma 23/11, de dag op de gsm (het tijdstip van de gsm klopte)
+                </dd>
+                <dd data-when="klok" hidden>
+                  di 24/11, de dag van ontvangst (het tijdstip van de gsm klopte niet)
+                </dd>
               </div>
               <div class="sm:col-span-2">
                 <dt class="text-slate-600">Materialen (zoals ingevuld op de gsm)</dt>
@@ -315,6 +337,11 @@
                 Toegewezen aan Sarah Janssens (gewijzigd door Sofie Peeters op ma 23/11 om 10:50)
               </li>
               <li data-when="opgepikt-collega" hidden>Opgepikt door Sarah Janssens om 13:10</li>
+              <li data-when="klok" hidden>Opgepikt door Kevin Wouters om 09:58</li>
+              <li data-when="klok" hidden class="font-medium text-amber-900">
+                Offline afmelding ontvangen op di 24/11 om 08:05, niet aanvaard (tijdstip van de gsm
+                onbetrouwbaar)
+              </li>
               <li data-when="geannuleerd" hidden>
                 Geannuleerd door Sofie Peeters op ma 23/11 om 08:40. Reden: klant belde af.
               </li>
@@ -359,7 +386,12 @@
         <h2 class="text-lg font-semibold" data-when="geannuleerd" hidden>
           Uren van Bram Claes overnemen?
         </h2>
-        <p class="mt-2 text-sm text-slate-700" data-unless="geannuleerd">
+        <p class="mt-2 text-sm text-slate-700" data-when="klok" hidden>
+          De taak gaat van Opgepikt naar Afgewerkt, met 1u15 en 2 materialen van Kevin Wouters. Voor
+          de prijs en de facturatie telt di 24/11, de dag van ontvangst, omdat het tijdstip van de
+          gsm niet klopte. Ze is daarna klaar om te factureren.
+        </p>
+        <p class="mt-2 text-sm text-slate-700" data-unless="geannuleerd klok">
           De taak krijgt status Afgewerkt, met 1u15 en 2 materialen van Kevin Wouters, afgemeld op
           ma 23/11 om 11:47. Ze is daarna klaar om te factureren. De toewijzing aan Sarah Janssens
           vervalt.
