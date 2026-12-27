@@ -99,6 +99,13 @@
       "when": 1798015848122,
       "tag": "0013_depot_and_start_times",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798376864648,
+      "tag": "0014_price_list",
+      "breakpoints": true
     }
   ]
 }
