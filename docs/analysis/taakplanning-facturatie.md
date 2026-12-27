@@ -61,7 +61,7 @@ Dit is het log van wijziging 3 (facturatie 3.0 tot 3.9). Het log van het hele do
 | facturatie 3.6.1 | 21/12/2026 | PR #242, commit 7b0c2e7 | **Correctie.** US-64 (klantspecifieke tarieven en kortingen) en US-75 (betalingen opvolgen) staan niet meer op Gepland: ze zitten niet in de eerste versie (Could). Hun criteria worden gerapporteerd maar niet gecontroleerd door de test. |
 | facturatie 3.7 | 21/12/2026 | PR #242 | **Afgesplitst van `taakplanning.md`** tot een eigen epic-bestand, zodat alle stories van deze wijziging samen te lezen zijn. Alleen de plaats veranderde: de tekst die enkel over de facturatie gaat, is letterlijk verplaatst; de basisanalyse verwijst ernaar. Nieuw: de leeswijzer en de sectie "Wijzigingen aan bestaande stories". |
 | facturatie 3.8 | 25/12/2026 | #270 (beslissing: #266) | **Materialen offline.** Aandachtspunt 9 bijgewerkt: materialen kunnen ook zonder verbinding ingegeven worden (details en criteria in het offline-epic, versie offline 3.12). Geen criterium van de facturatie gewijzigd. |
-| facturatie 3.9 | 27/12/2026 | #367 (BT-F01) | **Rekenregels gebouwd.** US-63 AC-1 tot AC-6 staan niet meer op Gepland: ze zijn bewezen als pure berekening met unit tests; er is nog geen scherm of voorstel dat ze gebruikt. US-63 AC-7 en AC-8 blijven op Gepland (issue #251). |
+| facturatie 3.9 | 27/12/2026 | #367 (BT-F01) | **Rekenregels gebouwd.** US-63 AC-1, AC-2 en AC-4 tot AC-6 staan niet meer op Gepland; AC-3 blijft Gepland tot het bewijs in de run en F4 (#387): ze zijn bewezen als pure berekening met unit tests; er is nog geen scherm of voorstel dat ze gebruikt. US-63 AC-7 en AC-8 blijven op Gepland (issue #251). |
 
 ---
 
@@ -426,7 +426,7 @@ _Gewijzigd in versie 3.3_ (review #242): de berekening gebeurt **enkel op de ser
 - **US-63 AC-2:** _(gewijzigd in 3.2)_ **Gegeven** het voorbeeld van AC-1 (€ 115,00 exclusief btw)
   **Wanneer** de btw berekend wordt
   **Dan** rekent de toepassing **21 %** btw: € 24,15 btw, € 139,15 inclusief btw. Elke lijn en elke klant krijgt hetzelfde tarief.
-- **US-63 AC-3:** _(gewijzigd in 3.2)_ **Gegeven** een klant waarvoor in werkelijkheid een ander tarief of verlegging geldt
+- **US-63 AC-3 (Gepland #251):** _(gewijzigd in 3.2)_ **Gegeven** een klant waarvoor in werkelijkheid een ander tarief of verlegging geldt
   **Wanneer** het voorstel gemaakt wordt
   **Dan** rekent de toepassing toch 21 %; het tarief wordt in het boekhoudpakket aangepast (A82). De toepassing biedt geen keuze voor 6 % of verlegging.
 - **US-63 AC-4:** _(gewijzigd in 3.3)_ **Gegeven** een taak met 0u15 gewerkt aan een uurtarief van € 55,55 en 1,5 meter materiaal aan € 12,33 per meter

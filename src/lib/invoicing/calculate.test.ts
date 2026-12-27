@@ -141,7 +141,8 @@ describe("US-63 AC-1: one labour line and one line per material", () => {
   });
 });
 
-describe("US-63 AC-2, AC-3: always 21 % VAT on the total", () => {
+// US-63 AC-3 (always 21 % when the proposal is made) is proven in the run and in F4 (#387).
+describe("US-63 AC-2: always 21 % VAT on the total", () => {
   it("computes the VAT once on the sum, not per line", () => {
     // Three lines of € 0,02: per line the VAT would be 0, on the sum of € 0,06 it is 1 cent.
     const line = { quantityHundredths: 100, unitPriceCents: 2, isRemoved: false };
