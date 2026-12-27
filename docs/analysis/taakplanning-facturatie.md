@@ -27,7 +27,7 @@ Na een afgewerkte taak vult de technieker bij het afmelden ook in welke material
 | [US-60](#us-60-materialen-registreren-bij-het-afmelden-must-nieuw-in-versie-3)                                       | Materialen registreren bij het afmelden                      | Must       | Gepland (issue #251)             |
 | [US-61](#us-61-materialen-nakijken-en-corrigeren-must-nieuw-in-versie-3)                                             | Materialen nakijken en corrigeren                            | Must       | Gepland (issue #251)             |
 | [US-62](#us-62-uurtarieven-en-materiaallijst-beheren-must-nieuw-in-versie-3)                                         | Uurtarieven en materiaallijst beheren                        | Must       | Gepland (issue #251)             |
-| [US-63](#us-63-prijs-van-een-afgewerkte-taak-berekenen-must-nieuw-in-versie-3)                                       | Prijs van een afgewerkte taak berekenen                      | Must       | Gepland (issue #251)             |
+| [US-63](#us-63-prijs-van-een-afgewerkte-taak-berekenen-must-nieuw-in-versie-3)                                       | Prijs van een afgewerkte taak berekenen                      | Must       | Deels gebouwd (#367)             |
 | [US-64](#us-64-klantspecifieke-tarieven-en-kortingen-could-nieuw-in-versie-3)                                        | Klantspecifieke tarieven en kortingen                        | Could      | Later (niet in de eerste versie) |
 | [US-65](#us-65-facturatiegegevens-van-de-klant-must-nieuw-in-versie-3-gewijzigd-in-31)                               | Facturatiegegevens van de klant                              | Must       | Gepland (issue #251)             |
 | [US-66](#us-66-dagelijks-automatisch-factuurvoorstellen-opmaken-must-nieuw-in-versie-3-gewijzigd-in-31)              | Dagelijks automatisch factuurvoorstellen opmaken             | Must       | Gepland (issue #251)             |
@@ -48,7 +48,7 @@ De bestaande stories US-05, US-12, US-13 en US-14 staan in de basisanalyse; zie 
 
 ## Wijzigingslog
 
-Dit is het log van wijziging 3 (facturatie 3.0 tot 3.8). Het log van het hele document staat in [taakplanning.md](taakplanning.md). De versies hebben de prefix "facturatie", omdat de kalender- en de offline-epic dezelfde nummers 3, 3.1 enzovoort gebruiken.
+Dit is het log van wijziging 3 (facturatie 3.0 tot 3.9). Het log van het hele document staat in [taakplanning.md](taakplanning.md). De versies hebben de prefix "facturatie", omdat de kalender- en de offline-epic dezelfde nummers 3, 3.1 enzovoort gebruiken.
 
 | Versie | Datum | Bron | Wat is er veranderd |
 | facturatie 3.0 | 21/12/2026 | Wijziging 3 (Jurgen, 21/12/2026: `2026-12-21-wijziging-facturatie.txt`, letterlijk) | **Facturatie**: materialen registreren bij het afmelden, een prijsberekening in de backend, en dagelijks automatisch facturen opmaken op basis van gepresteerde tijd en materialen. Nieuwe user stories **US-60 tot US-75**, aannames **A60 tot A77**, open vragen **V60 tot V86**. Gewijzigd: US-05, US-12, US-13, US-14, hoofdstuk 5, 6, 8, 9, 10. Nieuw: Bijlage A (kwaliteits- en beveiligingseisen) en Bijlage B (aandachtspunten voor ontwerp). |
@@ -61,6 +61,7 @@ Dit is het log van wijziging 3 (facturatie 3.0 tot 3.8). Het log van het hele do
 | facturatie 3.6.1 | 21/12/2026 | PR #242, commit 7b0c2e7 | **Correctie.** US-64 (klantspecifieke tarieven en kortingen) en US-75 (betalingen opvolgen) staan niet meer op Gepland: ze zitten niet in de eerste versie (Could). Hun criteria worden gerapporteerd maar niet gecontroleerd door de test. |
 | facturatie 3.7 | 21/12/2026 | PR #242 | **Afgesplitst van `taakplanning.md`** tot een eigen epic-bestand, zodat alle stories van deze wijziging samen te lezen zijn. Alleen de plaats veranderde: de tekst die enkel over de facturatie gaat, is letterlijk verplaatst; de basisanalyse verwijst ernaar. Nieuw: de leeswijzer en de sectie "Wijzigingen aan bestaande stories". |
 | facturatie 3.8 | 25/12/2026 | #270 (beslissing: #266) | **Materialen offline.** Aandachtspunt 9 bijgewerkt: materialen kunnen ook zonder verbinding ingegeven worden (details en criteria in het offline-epic, versie offline 3.12). Geen criterium van de facturatie gewijzigd. |
+| facturatie 3.9 | 27/12/2026 | #367 (BT-F01) | **Rekenregels gebouwd.** US-63 AC-1, AC-2 en AC-4 tot AC-6 staan niet meer op Gepland; AC-3 blijft Gepland tot het bewijs in de run en F4 (#387): ze zijn bewezen als pure berekening met unit tests; er is nog geen scherm of voorstel dat ze gebruikt. US-63 AC-7 en AC-8 blijven op Gepland (issue #251). |
 
 ---
 
@@ -412,8 +413,6 @@ bewaard (A86), conceptvoorstellen worden automatisch herberekend (A65), en er zi
 
 ### US-63 Prijs van een afgewerkte taak berekenen (Must) _nieuw in versie 3_
 
-**Status:** Gepland (issue #251).
-
 **Als** backoffice-medewerker **wil ik** dat de toepassing per afgewerkte taak automatisch de prijs berekent **zodat** ik die niet zelf moet uitrekenen.
 Bron: wijziging 3 ("Daarvoor is dus ook een prijsberekening nodig in de backend"). Rekenregels: voorlopig A65; te bevestigen in V65 tot V73. Btw: **één tarief van 21 %** (V64, beslist door Jurgen op 21/12/2026 16:29; A82).
 
@@ -427,7 +426,7 @@ _Gewijzigd in versie 3.3_ (review #242): de berekening gebeurt **enkel op de ser
 - **US-63 AC-2:** _(gewijzigd in 3.2)_ **Gegeven** het voorbeeld van AC-1 (€ 115,00 exclusief btw)
   **Wanneer** de btw berekend wordt
   **Dan** rekent de toepassing **21 %** btw: € 24,15 btw, € 139,15 inclusief btw. Elke lijn en elke klant krijgt hetzelfde tarief.
-- **US-63 AC-3:** _(gewijzigd in 3.2)_ **Gegeven** een klant waarvoor in werkelijkheid een ander tarief of verlegging geldt
+- **US-63 AC-3 (Gepland #251):** _(gewijzigd in 3.2)_ **Gegeven** een klant waarvoor in werkelijkheid een ander tarief of verlegging geldt
   **Wanneer** het voorstel gemaakt wordt
   **Dan** rekent de toepassing toch 21 %; het tarief wordt in het boekhoudpakket aangepast (A82). De toepassing biedt geen keuze voor 6 % of verlegging.
 - **US-63 AC-4:** _(gewijzigd in 3.3)_ **Gegeven** een taak met 0u15 gewerkt aan een uurtarief van € 55,55 en 1,5 meter materiaal aan € 12,33 per meter
@@ -439,10 +438,10 @@ _Gewijzigd in versie 3.3_ (review #242): de berekening gebeurt **enkel op de ser
 - **US-63 AC-6:** **Gegeven** een verplaatsing
   **Wanneer** de prijs berekend wordt
   **Dan** wordt er geen verplaatsing aangerekend (A16), tenzij V67 anders beslist.
-- **US-63 AC-7:** _(nieuw in 3.3)_ **Gegeven** een scherm waarop een voorstel, een prijs of een aantal bewaard wordt
+- **US-63 AC-7 (Gepland #251):** _(nieuw in 3.3)_ **Gegeven** een scherm waarop een voorstel, een prijs of een aantal bewaard wordt
   **Wanneer** het formulier naar de server gaat
   **Dan** stuurt het enkel invoer (aantallen, eenheidsprijzen, omschrijvingen, reden), **nooit** lijnbedragen, btw of totalen. Stuurt een verzoek toch zulke waarden mee, dan negeert de server ze en berekent hij alles zelf; een test bewijst dat.
-- **US-63 AC-8:** _(nieuw in 3.3)_ **Gegeven** een uurtarief van € 60,00 geldig vanaf 01/01 en € 65,00 geldig vanaf 01/03, en een taak afgemeld op 28/02 die op 02/03 in een concept komt
+- **US-63 AC-8 (Gepland #251):** _(nieuw in 3.3)_ **Gegeven** een uurtarief van € 60,00 geldig vanaf 01/01 en € 65,00 geldig vanaf 01/03, en een taak afgemeld op 28/02 die op 02/03 in een concept komt
   **Wanneer** de prijs berekend wordt
   **Dan** gebruikt de toepassing € 60,00: de prijs die gold op de **dag van het werk** (dag van afmelden), niet die van de dag van berekenen (A65).
 
