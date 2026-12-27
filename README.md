@@ -234,6 +234,7 @@ Zie `.env.example`; de waarden komen in `.env.local` (nooit committen). Lokaal t
 | `SITE_URL`                             | Publiek adres van de toepassing; de link in de uitnodigingsmail wordt hieruit gebouwd                                                   | Enkel server   |
 | `NEXT_PUBLIC_COMPANY_NAME`             | Naam van het bedrijf van de klant, boven de titel op het aanmeldscherm (leeg = geen naam)                                               | Ook browser    |
 | `COMPANY_PHONE`                        | Telefoonnummer van het kantoor van de klant, voor "Bel kantoor op …" bij de technieker (leeg of ongeldig = die zinnen verschijnen niet) | Enkel server   |
+| `INVOICING_START_DATE`                 | Eerste dag van het werk dat via factuurvoorstellen gefactureerd wordt, `JJJJ-MM-DD` (leeg of ongeldig = facturatie uit)                 | Enkel server   |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publieke sleutel, enkel voor aanmelden en sessies                                                                                       | Ook browser    |
 | `SUPABASE_SECRET_KEY`                  | Geheime sleutel (omzeilt alle beveiliging per rij): enkel server en scripts                                                             | Enkel server   |
 | `SEED_BACKOFFICE_PASSWORD`             | Optioneel: wachtwoord voor de eerste backoffice-gebruiker (min. 12 tekens)                                                              | Enkel script   |
@@ -984,11 +985,18 @@ Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan
    | `SUPABASE_SECRET_KEY`                  | secret key                                            | **NEE, nooit**      |
    | `DATABASE_URL`                         | **Transaction pooler**-string (poort 6543) uit stap 2 | **NEE, nooit**      |
    | `COMPANY_PHONE`                        | telefoonnummer van het kantoor (optioneel)            | **NEE**             |
+   | `INVOICING_START_DATE`                 | startdatum van de facturatie (zie hieronder)          | **NEE**             |
    | `SITE_URL`                             | wordt in stap 5 ingevuld                              | **NEE**             |
 
    Alles met `NEXT_PUBLIC_` komt in de browser terecht en wordt bij het bouwen vastgelegd: wijzig je zo'n waarde, dan
    moet je opnieuw deployen. De andere variabelen worden bij elk verzoek op de server gelezen. Zet een geheime waarde
    (secret key, database-string) dus nooit achter een naam met `NEXT_PUBLIC_`.
+
+   **Startdatum van de facturatie (per klant, bij de ingebruikname).** Spreek met de klant de eerste dag af waarvan
+   het werk via factuurvoorstellen gefactureerd wordt, en zet die in `INVOICING_START_DATE` (bv. `2027-01-04`). Zonder
+   waarde staat de facturatie uit. Later zetten mag, **vroeger zetten niet**: werk van vóór de datum kan al op de oude
+   manier gefactureerd zijn. Een wijziging vraagt een nieuwe deploy en staat niet in het auditlogboek. De schermen van
+   de facturatie worden in latere bouwtaken gevuld; tot dan verandert deze waarde niets.
 
 4. Klik **Deploy**. Na een paar minuten toont Vercel het adres, bv. `https://planning-test.vercel.app`. Kopieer het
    (zonder `/` op het einde).
