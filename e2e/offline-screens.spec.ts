@@ -260,6 +260,11 @@ test("US-42 AC-2: data of a previous day comes with a warning", async ({
   await makeTasks(kevin, token);
   await openWithConnection(page, kevin);
 
+  // The clock is only changed with the app closed. On an open page an update can still be running
+  // (the copy of the first load already satisfies `waitForSavedCopy`), and Playwright installs its
+  // clock in steps: the page first reads 0 (1970) and then tomorrow. The update would save the copy
+  // with that time.
+  await page.goto("about:blank");
   await page.clock.setFixedTime(Date.now() + 24 * 60 * 60 * 1000);
   await openOffline(page, context);
 
