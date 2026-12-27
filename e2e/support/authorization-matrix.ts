@@ -591,6 +591,13 @@ export const ACTIONS: ActionEntry[] = [
     "/tasks/calendar",
     MESSAGES.settingsChanged,
   ),
+  // An empty form is not one of the calendar, so it says the task changed.
+  backofficeAction(
+    `${CALENDAR}/actions.ts#moveTask`,
+    "state-form",
+    "/tasks/calendar",
+    MESSAGES.taskChanged,
+  ),
   // The search text is the token of the test, so the customers of the test come back.
   backofficeAction(
     `${CUSTOMERS}/actions.ts#searchCustomers`,

@@ -38,6 +38,7 @@ const SARAH: CalendarTechnician = {
   startTime: null,
 };
 const task = (number: number, changes: Partial<CalendarTask> = {}): CalendarTask => ({
+  version: "2026-11-23T09:00:00.000000Z",
   number,
   technicianId: KEVIN.id,
   day: TODAY,
@@ -218,6 +219,7 @@ describe("B8 Kalender", () => {
 
   it("US-17 AC-1: lists the open tasks with all their data, too late first", async () => {
     const open = (number: number, day: string): UnplannedTask => ({
+      version: "2026-11-23T09:00:00.000000Z",
       number,
       day,
       startTime: "13:00",

@@ -7,6 +7,8 @@ import type { WorkType } from "@/lib/tasks/types";
 
 export type UnplannedTask = {
   number: number;
+  /** `updated_at` of the task, sent along when it is dragged (see `taskVersion`). */
+  version: string;
   /** `2026-11-23`, the planned day. */
   day: string;
   /** `HH:MM`. */
