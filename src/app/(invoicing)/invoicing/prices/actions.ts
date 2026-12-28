@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getDb } from "@/db/client";
-import { recordAccessDenied, recordAuditEvent } from "@/lib/audit";
+import { recordAccessDenied, recordAuditEvent, type AuditDb } from "@/lib/audit";
 import { authFailureMessage } from "@/lib/auth/action-errors";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
@@ -220,6 +220,38 @@ export async function updateMaterial(
   return saved(PRICE_LIST_MESSAGES.materialSaved);
 }
 
+/**
+ * Switches a material off or on. The caller writes its own event of the audit log, in the same
+ * transaction, so every action names what it logs (ADR-0007).
+ */
+async function switchMaterial(
+  formData: FormData,
+  isActive: boolean,
+  record: (tx: AuditDb, id: string) => Promise<void>,
+): Promise<PriceActionState> {
+  const id = priceItemIdOf(formData);
+  if (id === null) {
+    return notFound();
+  }
+  try {
+    const done = await getDb().transaction(async (tx) => {
+      const result = await setMaterialActive(tx, id, isActive);
+      if (result) {
+        await record(tx, id);
+      }
+      return result;
+    });
+    if (!done) {
+      return changed();
+    }
+  } catch (error) {
+    return failed(error);
+  }
+  return saved(
+    isActive ? PRICE_LIST_MESSAGES.materialReactivated : PRICE_LIST_MESSAGES.materialDeactivated,
+  );
+}
+
 /** "Uitschakelen" (US-62 AC-3). The material and its prices stay. */
 export async function deactivateMaterial(
   _previous: PriceActionState,
@@ -238,30 +270,14 @@ export async function deactivateMaterial(
     }
     throw error;
   }
-  const id = priceItemIdOf(formData);
-  if (id === null) {
-    return notFound();
-  }
-  try {
-    const done = await getDb().transaction(async (tx) => {
-      const result = await setMaterialActive(tx, id, false);
-      if (result) {
-        await recordAuditEvent(tx, {
-          action: "price_item_deactivated",
-          outcome: "success",
-          actorId: actor.id,
-          objectId: id,
-        });
-      }
-      return result;
-    });
-    if (!done) {
-      return changed();
-    }
-  } catch (error) {
-    return failed(error);
-  }
-  return saved(PRICE_LIST_MESSAGES.materialDeactivated);
+  return switchMaterial(formData, false, (tx, id) =>
+    recordAuditEvent(tx, {
+      action: "price_item_deactivated",
+      outcome: "success",
+      actorId: actor.id,
+      objectId: id,
+    }),
+  );
 }
 
 /** "Inschakelen" on the tab of the switched-off materials (P-F2). */
@@ -282,28 +298,12 @@ export async function reactivateMaterial(
     }
     throw error;
   }
-  const id = priceItemIdOf(formData);
-  if (id === null) {
-    return notFound();
-  }
-  try {
-    const done = await getDb().transaction(async (tx) => {
-      const result = await setMaterialActive(tx, id, true);
-      if (result) {
-        await recordAuditEvent(tx, {
-          action: "price_item_reactivated",
-          outcome: "success",
-          actorId: actor.id,
-          objectId: id,
-        });
-      }
-      return result;
-    });
-    if (!done) {
-      return changed();
-    }
-  } catch (error) {
-    return failed(error);
-  }
-  return saved(PRICE_LIST_MESSAGES.materialReactivated);
+  return switchMaterial(formData, true, (tx, id) =>
+    recordAuditEvent(tx, {
+      action: "price_item_reactivated",
+      outcome: "success",
+      actorId: actor.id,
+      objectId: id,
+    }),
+  );
 }

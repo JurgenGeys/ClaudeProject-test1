@@ -77,6 +77,8 @@ describe("parseEuroToCents", () => {
     [",50", "invalid"],
     ["1e3", "invalid"],
     ["12 50", "invalid"],
+    ["1\t250", "invalid"],
+    ["1\n250", "invalid"],
     ["1 2500", "invalid"],
     ["12 €", "invalid"],
     ["-1", "negative"],
@@ -96,6 +98,7 @@ describe("parseEuroToCents", () => {
     ["10 000,00", 1_000_000],
     ["€\u00a01\u00a0250,50", 125_050],
     ["1 250", 125_000],
+    ["1\u202f250", 125_000],
   ])("accepts thousands grouped with spaces: %j (#386)", (text, hundredths) => {
     expect(parseEuroToCents(text)).toEqual({ ok: true, hundredths });
   });

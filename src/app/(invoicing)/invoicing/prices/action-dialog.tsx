@@ -67,7 +67,8 @@ export function ActionDialog({ trigger, ...props }: ActionDialogProps) {
   );
 }
 
-function ActionForm({
+/** Exported for its test: the lock of the dialog around a Server Action. */
+export function ActionForm({
   title,
   description,
   action,
@@ -86,8 +87,13 @@ function ActionForm({
   const backRef = useRef<HTMLButtonElement>(null);
   const [state, dispatch, pending] = useActionState<PriceActionState, FormData>(
     async (previous, formData) => {
-      const result = await action(previous, formData);
-      pendingRef.current = false;
+      let result: PriceActionState;
+      try {
+        result = await action(previous, formData);
+      } finally {
+        // Also when the request itself fails: the dialog must not stay locked.
+        pendingRef.current = false;
+      }
       if (result?.ok) {
         close();
         onDone(result.message);

@@ -79,8 +79,11 @@ export function parseDecimalToHundredths(text: string): DecimalParse {
     : { ok: false, reason: "too_large" };
 }
 
-/** Thousands grouped with spaces (`"10 000"`), as `formatEuro` writes them. */
-const SPACE_GROUPED = /^-?\d{1,3}(?:\s\d{3})+(?=$|[.,])/;
+/**
+ * Thousands grouped with spaces (`"10 000"`), as `formatEuro` writes them. Only a space or a hard
+ * space: a tab or a line break does not group.
+ */
+const SPACE_GROUPED = /^-?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?=$|[.,])/;
 
 /** Thousands grouped with points (`"1.250"`): `"1.250,00"`, or `"1.250"` with 3 "decimals". */
 const POINT_GROUPED = /^-?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d*)?$/;
@@ -94,7 +97,7 @@ export function parseEuroToCents(text: string): DecimalParse {
     .trim()
     .replace(/^€/, "")
     .trim()
-    .replace(SPACE_GROUPED, (grouped) => grouped.replace(/\s/g, ""));
+    .replace(SPACE_GROUPED, (grouped) => grouped.replace(/[ \u00a0\u202f]/g, ""));
   return POINT_GROUPED.test(amount)
     ? { ok: false, reason: "thousands_point" }
     : parseDecimalToHundredths(amount);

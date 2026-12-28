@@ -63,6 +63,7 @@ test("US-62 AC-8: a wrong price is refused; US-74 AC-2: old and new price stay, 
 
   await materialRow(page, name).getByRole("button", { name: "Prijs wijzigen" }).click();
   const change = page.getByRole("dialog", { name: `Prijs wijzigen: ${name}` });
+  await expectNoViolations(page, "F1 change price");
   await change.getByLabel(/Nieuwe prijs/).fill("13,10");
   await change.getByLabel(/Geldig vanaf/).fill("2099-03-02");
   await change.getByRole("button", { name: "Bewaren" }).click();
@@ -96,6 +97,7 @@ test("US-62: a material is edited with a fixed unit, switched off and on again",
   const edit = page.getByRole("dialog", { name: "Materiaal bewerken" });
   await expect(edit.getByRole("radio")).toHaveCount(0);
   await expect(edit).toContainText("De eenheid kan niet wijzigen");
+  await expectNoViolations(page, "F1 edit material");
   await edit.getByLabel(/Artikelcode/).fill("E2E-01");
   await edit.getByRole("button", { name: "Bewaren" }).click();
   await expect(edit).toBeHidden();
@@ -111,7 +113,9 @@ test("US-62: a material is edited with a fixed unit, switched off and on again",
 
   await page.getByRole("tab", { name: /^Uitgeschakeld/ }).click();
   await materialRow(page, name).getByRole("button", { name: "Inschakelen" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Inschakelen" }).click();
+  const on = page.getByRole("dialog", { name: `${name} opnieuw inschakelen?` });
+  await expectNoViolations(page, "F1 switch on");
+  await on.getByRole("button", { name: "Inschakelen" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("tab", { name: /^Actief/ }).click();
   await expect(materialRow(page, name)).toBeVisible();
@@ -135,4 +139,41 @@ test("US-62 AC-9: an hourly rate of € 0,00 is only saved after the warning", a
   await dialog.getByRole("button", { name: "Toch bewaren" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("status").filter({ hasText: "Uurtarief bewaard:" })).toBeVisible();
+
+  // Now there is a rate for sure, so this is the dialog that changes it, without the warning.
+  await page.getByRole("button", { name: "Uurtarief wijzigen" }).click();
+  await expect(page.getByRole("dialog", { name: "Uurtarief wijzigen" })).toBeVisible();
+  await expectNoViolations(page, "F1 change rate");
+});
+
+test("US-62: an empty search, and a material that a colleague switched off meanwhile", async ({
+  page,
+}, testInfo) => {
+  const name = uniqueName(testInfo.project.name);
+  await openPrices(page);
+  await addMaterial(page, name, "9,75");
+
+  await page.getByLabel("Zoeken").fill(`${name} bestaat niet`);
+  await expect(page.getByText(/^Geen materiaal gevonden voor/)).toBeVisible();
+  await expectNoViolations(page, "F1 nothing found");
+  await page.getByLabel("Zoeken").fill(name);
+
+  await materialRow(page, name).getByRole("button", { name: "Bewerken" }).click();
+  const edit = page.getByRole("dialog", { name: "Materiaal bewerken" });
+
+  const colleague = await page.context().newPage();
+  await colleague.goto("/invoicing/prices");
+  await colleague.locator('[data-hydrated="true"]:visible').first().waitFor();
+  await materialRow(colleague, name).getByRole("button", { name: "Uitschakelen" }).click();
+  const off = colleague.getByRole("dialog", { name: `${name} uitschakelen?` });
+  await off.getByRole("button", { name: "Uitschakelen" }).click();
+  await expect(off).toBeHidden();
+  await colleague.close();
+
+  await edit.getByRole("button", { name: "Bewaren" }).click();
+  await expect(edit).toContainText("De prijslijst is intussen gewijzigd.");
+  await expect(edit.getByRole("button", { name: "Pagina herladen" })).toBeVisible();
+  await expectNoViolations(page, "F1 changed meanwhile");
+  await edit.getByRole("button", { name: "Pagina herladen" }).click();
+  await expect(page.getByRole("tab", { name: /^Uitgeschakeld/ })).toBeVisible();
 });
