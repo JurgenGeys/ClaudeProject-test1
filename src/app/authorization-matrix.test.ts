@@ -152,7 +152,9 @@ describe("the matrix lists every Server Action", () => {
 
   it("refuses every other role for the actions of a role-bound group", () => {
     for (const entry of ACTIONS) {
-      const group = /^app\/\((backoffice|technician)\)\//.exec(entry.key)?.[1];
+      const folder = /^app\/\((backoffice|invoicing|technician)\)\//.exec(entry.key)?.[1];
+      // The invoicing is a route group of its own for the back office.
+      const group = folder === "invoicing" ? "backoffice" : folder;
       if (!group) {
         expect(entry.access, entry.key).not.toMatch(/^(backoffice|technician)$/);
         continue;

@@ -16,6 +16,8 @@ export const MAX_QUANTITY_HUNDREDTHS = 99_999;
 // The messages (design facturatie F1 and F4) live here, next to the limits they name.
 const PRICE_MESSAGES = {
   required: "Vul een prijs in.",
+  invalid: "Vul een bedrag in, bv. 12,50.",
+  thousandsPoint: "Schrijf duizendtallen zonder punt, bv. 1250,00.",
   negative: "Een prijs kan niet negatief zijn.",
   tooManyDecimals: "Gebruik hoogstens 2 cijfers na de komma.",
   tooHigh: "De prijs mag hoogstens € 10 000,00 zijn.",
@@ -23,6 +25,8 @@ const PRICE_MESSAGES = {
 
 const QUANTITY_MESSAGES = {
   required: "Vul een aantal groter dan 0 in.",
+  invalid: "Vul een aantal groter dan 0 in.",
+  thousandsPoint: "Vul een aantal groter dan 0 in.",
   negative: "Vul een aantal groter dan 0 in.",
   tooManyDecimals: "Gebruik hoogstens 2 cijfers na de komma.",
   tooHigh: "Het aantal mag hoogstens 999,99 zijn.",
@@ -34,14 +38,15 @@ interface DecimalRules {
   parse: (text: string) => DecimalParse;
   min: number;
   max: number;
-  messages: Record<"required" | "negative" | "tooManyDecimals" | "tooHigh", string>;
+  messages: Record<keyof typeof PRICE_MESSAGES, string>;
 }
 
 /** A form field with at most 2 decimals, as hundredths within the bounds. */
 function decimalField({ parse, min, max, messages }: DecimalRules) {
   const reasonMessages = {
     empty: messages.required,
-    invalid: messages.required,
+    invalid: messages.invalid,
+    thousands_point: messages.thousandsPoint,
     negative: messages.negative,
     too_many_decimals: messages.tooManyDecimals,
     too_large: messages.tooHigh,

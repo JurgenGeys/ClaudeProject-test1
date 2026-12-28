@@ -402,6 +402,12 @@ const FORGED: Record<string, string> = {
   day: "2031-05-05",
   // B8: a move by dragging (the other fields are above).
   source: "calendar",
+  // F1: a price or a material.
+  description: ECHO,
+  unit: "piece",
+  price: "12,50",
+  validFrom: "2031-05-05",
+  articleCode: "A-1",
 };
 
 function forgedForm(): FormData {

@@ -579,6 +579,21 @@ async function forgedFields(
       return {};
     case "createCustomer":
       return customerForm;
+    case "savePriceVersion":
+      return { id: world.material.id, price: "9,99", validFrom: "2031-05-05" };
+    case "createMaterial":
+      return {
+        description: `${token} Vervalst`,
+        unit: "piece",
+        price: "9,99",
+        validFrom: "2031-05-05",
+        articleCode: "",
+      };
+    case "updateMaterial":
+      return { ...world.material, description: `${token} Gewijzigd`, articleCode: "" };
+    case "deactivateMaterial":
+    case "reactivateMaterial":
+      return { id: world.material.id };
     case "updateCustomer":
       return { ...customerForm, id: world.customerId, name: `${token} Gewijzigd` };
     case "inviteTechnician":

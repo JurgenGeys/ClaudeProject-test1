@@ -20,7 +20,7 @@ export const AUDIT_OUTCOMES = ["success", "refused", "failed"] as const;
 /** `success`: it worked. `refused`: a rule said no. `failed`: a technical failure the user saw. */
 export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];
 
-export const AUDIT_OBJECT_TYPES = ["task", "customer", "profile"] as const;
+export const AUDIT_OBJECT_TYPES = ["task", "customer", "profile", "price_item"] as const;
 export type AuditObjectType = (typeof AUDIT_OBJECT_TYPES)[number];
 
 /** The fields of a task whose names go in `changed_fields` (never their values). */
@@ -53,6 +53,10 @@ export type CustomerChangedField = (typeof CUSTOMER_CHANGED_FIELDS)[number];
 /** The fields of the depot whose names go in `changed_fields` (never their values). */
 export const DEPOT_CHANGED_FIELDS = ["street", "postal_code", "city"] as const;
 export type DepotChangedField = (typeof DEPOT_CHANGED_FIELDS)[number];
+
+/** The fields of a price item whose names go in `changed_fields` (never their values). */
+export const PRICE_ITEM_CHANGED_FIELDS = ["description", "article_code"] as const;
+export type PriceItemChangedField = (typeof PRICE_ITEM_CHANGED_FIELDS)[number];
 
 /** Where a move on the calendar came from: a drag, or "Ongedaan maken". */
 export const TASK_MOVE_SOURCES = ["calendar", "undo"] as const;
@@ -188,6 +192,16 @@ export const AUDIT_EVENTS = {
     objectType: "customer",
     details: z.strictObject({ changed_fields: z.array(z.enum(CUSTOMER_CHANGED_FIELDS)).max(10) }),
   },
+  price_item_created: { outcomes: ["success"], objectType: "price_item", details: none },
+  price_item_updated: {
+    outcomes: ["success"],
+    objectType: "price_item",
+    details: z.strictObject({ changed_fields: z.array(z.enum(PRICE_ITEM_CHANGED_FIELDS)).max(2) }),
+  },
+  price_item_deactivated: { outcomes: ["success"], objectType: "price_item", details: none },
+  price_item_reactivated: { outcomes: ["success"], objectType: "price_item", details: none },
+  // A new price version. No amounts: old and new price are the versions themselves (US-74 AC-2).
+  price_changed: { outcomes: ["success"], objectType: "price_item", details: none },
   technician_start_time_updated: {
     outcomes: ["success"],
     objectType: "profile",

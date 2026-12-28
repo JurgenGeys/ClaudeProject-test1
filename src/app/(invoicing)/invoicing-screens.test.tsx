@@ -11,6 +11,17 @@ vi.mock("@/lib/auth/invoicing-access", () => ({
   invoicingMetadata: (title: string) => async () => ({ title }),
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
+vi.mock("@/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("@/lib/invoicing/price-list", () => ({
+  queryPriceList: async () => ({ rate: null, materials: [] }),
+}));
+vi.mock("./invoicing/prices/actions", () => ({
+  savePriceVersion: vi.fn(),
+  createMaterial: vi.fn(),
+  updateMaterial: vi.fn(),
+  deactivateMaterial: vi.fn(),
+  reactivateMaterial: vi.fn(),
+}));
 // The real button posts to a Server Action, which cannot run in a unit test.
 vi.mock("@/components/auth/sign-out-button", () => ({
   SignOutButton: () => <button>Uitloggen</button>,

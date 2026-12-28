@@ -8,7 +8,7 @@
 | **Klantvragen**  | Issue #241                                                                                                                                                                                                                                                                                                           |
 | **Bouwen**       | Issue #251                                                                                                                                                                                                                                                                                                           |
 | **Basisanalyse** | [taakplanning.md](taakplanning.md): context, huidig proces, versie 1 en 2 en de bestaande stories US-01 tot US-14                                                                                                                                                                                                    |
-| **Datum**        | 25/12/2026 (facturatie 3.8); 21/12/2026                                                                                                                                                                                                                                                                              |
+| **Datum**        | 28/12/2026 (facturatie 3.11); 25/12/2026 (facturatie 3.8); 21/12/2026                                                                                                                                                                                                                                                |
 
 Dit bestand bevat alles wat enkel over de facturatie gaat. De hoofdstuknummers zijn dezelfde als in de basisanalyse,
 zodat verwijzingen als "hoofdstuk 5" kloppen. De bestaande stories die de facturatie wijzigt (US-05, US-12, US-13,
@@ -26,7 +26,7 @@ Na een afgewerkte taak vult de technieker bij het afmelden ook in welke material
 | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------- | -------------------------------- |
 | [US-60](#us-60-materialen-registreren-bij-het-afmelden-must-nieuw-in-versie-3)                                       | Materialen registreren bij het afmelden                      | Must       | Gepland (issue #251)             |
 | [US-61](#us-61-materialen-nakijken-en-corrigeren-must-nieuw-in-versie-3)                                             | Materialen nakijken en corrigeren                            | Must       | Gepland (issue #251)             |
-| [US-62](#us-62-uurtarieven-en-materiaallijst-beheren-must-nieuw-in-versie-3)                                         | Uurtarieven en materiaallijst beheren                        | Must       | Deels gebouwd (#368)             |
+| [US-62](#us-62-uurtarieven-en-materiaallijst-beheren-must-nieuw-in-versie-3)                                         | Uurtarieven en materiaallijst beheren                        | Must       | Deels gebouwd (#368, #369)       |
 | [US-63](#us-63-prijs-van-een-afgewerkte-taak-berekenen-must-nieuw-in-versie-3)                                       | Prijs van een afgewerkte taak berekenen                      | Must       | Deels gebouwd (#367)             |
 | [US-64](#us-64-klantspecifieke-tarieven-en-kortingen-could-nieuw-in-versie-3)                                        | Klantspecifieke tarieven en kortingen                        | Could      | Later (niet in de eerste versie) |
 | [US-65](#us-65-facturatiegegevens-van-de-klant-must-nieuw-in-versie-3-gewijzigd-in-31)                               | Facturatiegegevens van de klant                              | Must       | Gepland (issue #251)             |
@@ -38,7 +38,7 @@ Na een afgewerkte taak vult de technieker bij het afmelden ook in welke material
 | [US-71](#us-71-factuurvoorstellen-aanleveren-als-exportbestand-must-nieuw-in-versie-3-gewijzigd-in-31-32-en-33)      | Factuurvoorstellen aanleveren als exportbestand              | Must       | Gepland (issue #251)             |
 | [US-72](#us-72-factuurvoorstellen-raadplegen-must-nieuw-in-versie-3-gewijzigd-in-31)                                 | Factuurvoorstellen raadplegen                                | Must       | Gepland (issue #251)             |
 | [US-73](#us-73-gegevens-van-het-eigen-bedrijf-instellen-must-vervallen-in-versie-31)                                 | Gegevens van het eigen bedrijf instellen                     | Must       | Vervallen (issue #241)           |
-| [US-74](#us-74-spoor-van-facturatiehandelingen-en-prijswijzigingen-must-nieuw-in-versie-3-gewijzigd-in-31-en-33)     | Spoor van facturatiehandelingen en prijswijzigingen          | Must       | Gepland (issue #251)             |
+| [US-74](#us-74-spoor-van-facturatiehandelingen-en-prijswijzigingen-must-nieuw-in-versie-3-gewijzigd-in-31-en-33)     | Spoor van facturatiehandelingen en prijswijzigingen          | Must       | Deels gebouwd (#369)             |
 | [US-75](#us-75-betalingen-opvolgen-could-nieuw-in-versie-3-in-31-buiten-scope-in-33-enkel-verduidelijkt)             | Betalingen opvolgen                                          | Could      | Later (niet in de eerste versie) |
 | [US-76](#us-76-aangeleverde-voorstellen-handmatig-bevestigen-of-terugzetten-must-nieuw-in-versie-31-gewijzigd-in-32) | Aangeleverde voorstellen handmatig bevestigen of terugzetten | Must       | Gepland (issue #251)             |
 
@@ -63,6 +63,7 @@ Dit is het log van wijziging 3 (facturatie 3.0 tot 3.10). Het log van het hele d
 | facturatie 3.8 | 25/12/2026 | #270 (beslissing: #266) | **Materialen offline.** Aandachtspunt 9 bijgewerkt: materialen kunnen ook zonder verbinding ingegeven worden (details en criteria in het offline-epic, versie offline 3.12). Geen criterium van de facturatie gewijzigd. |
 | facturatie 3.9 | 27/12/2026 | #367 (BT-F01) | **Rekenregels gebouwd.** US-63 AC-1, AC-2 en AC-4 tot AC-6 staan niet meer op Gepland; AC-3 blijft Gepland tot het bewijs in de run en F4 (#387): ze zijn bewezen als pure berekening met unit tests; er is nog geen scherm of voorstel dat ze gebruikt. US-63 AC-7 en AC-8 blijven op Gepland (issue #251). |
 | facturatie 3.10 | 27/12/2026 | #368 (BT-F02) | **Prijslijst in de database en de facturatiegroep gebouwd.** US-62 AC-6 staat niet meer op Gepland; de andere criteria van US-62 kregen elk hun eigen markering (#251). US-67 AC-11 (er is nog geen voorstel om te openen) en US-63 AC-8 (de opzoekregel is gebouwd en getest, maar er komt nog geen prijs in een concept) blijven op Gepland. |
+| facturatie 3.11 | 28/12/2026 | #369 (BT-F03) | **Scherm Prijzen gebouwd.** US-62 AC-8 en AC-9 en US-74 AC-2 staan niet meer op Gepland; US-74 AC-1, AC-3 en AC-4 kregen elk hun eigen markering (#251). US-62 AC-1 tot AC-5 en AC-7 blijven op Gepland: het beheer van tarief, materialen en artikelcode werkt, maar wat de prijzen doen (voorstellen, keuzelijst bij het afmelden, herberekenen, exportbestand) volgt met BT-F05, BT-F07, BT-F09 en BT-F12. |
 
 ---
 
@@ -403,10 +404,10 @@ bewaard (A86), conceptvoorstellen worden automatisch herberekend (A65), en er zi
 - **US-62 AC-7 (Gepland #251):** _(nieuw in 3.1, gewijzigd in 3.2)_ **Gegeven** het boekhoudpakket werkt met eigen artikelcodes (V90)
   **Wanneer** ik een materiaal of het uurtarief beheer
   **Dan** kan ik de bijbehorende code van het pakket invullen, zodat die in het exportbestand komt. (Btw-codes vervallen: er is één tarief, A82.)
-- **US-62 AC-8 (Gepland #251):** _(nieuw in 3.3)_ **Gegeven** ik vul een uurtarief of materiaalprijs in
+- **US-62 AC-8:** _(nieuw in 3.3)_ **Gegeven** ik vul een uurtarief of materiaalprijs in
   **Wanneer** de prijs negatief is, hoger dan € 10 000,00, of meer dan 2 decimalen heeft (A85)
   **Dan** krijg ik een melding en wordt er niets bewaard; de server controleert dezelfde grenzen. Een prijs van **€ 0,00 mag** (bv. een gratis onderdeel bij garantie). _(Gewijzigd in 3.4: € 0,00 was eerst verboden.)_
-- **US-62 AC-9 (Gepland #251):** _(nieuw in 3.5)_ **Gegeven** ik bewaar een **uurtarief** van € 0,00
+- **US-62 AC-9:** _(nieuw in 3.5)_ **Gegeven** ik bewaar een **uurtarief** van € 0,00
   **Wanneer** ik op bewaren klik
   **Dan** krijg ik eerst de waarschuwing "Een uurtarief van € 0,00 betekent dat alle arbeid gratis aangerekend wordt. Toch bewaren?"; pas na bevestigen wordt het tarief bewaard (A91). Een materiaalprijs van € 0,00 geeft geen waarschuwing.
 
@@ -645,8 +646,6 @@ staan in het boekhoudpakket.
 
 ### US-74 Spoor van facturatiehandelingen en prijswijzigingen (Must) _nieuw in versie 3, gewijzigd in 3.1 en 3.3_
 
-**Status:** Gepland (issue #251).
-
 **Als** zaakvoerder **wil ik** dat elke belangrijke handeling op prijzen en factuurvoorstellen vastgelegd wordt **zodat** ik achteraf kan nagaan wie wat deed, bv. bij een vraag van de klant, de boekhouder of een controle.
 Bron: volgt uit wijziging 3 en ADR-0007 (auditlogboek); details in Bijlage A.
 _Gewijzigd in 3.3_ (review #242): er zijn **twee sporen**. (1) De **geschiedenis van voorstellen en prijzen** zit in de
@@ -655,16 +654,16 @@ en reden) en wordt bewaard volgens V77, voorlopig 7 jaar (A86). (2) Het **auditl
 voorschrijft (vaste gebeurtenissen, id's, geen oude en nieuwe waarden, geen vrije tekst, 12 maanden). Er is dus **geen
 afwijking van ADR-0007** nodig.
 
-- **US-74 AC-1:** _(gewijzigd in 3.3)_ **Gegeven** iemand maakt, wijzigt of verwijdert een voorstel, keurt het goed, zet het terug, downloadt een exportbestand, bevestigt een voorstel handmatig, duidt het aan als Gecrediteerd of Niet factureren, of kiest "Toch factureren" (het voorstel wordt Vervangen) _(Toch factureren toegevoegd in 3.5)_
+- **US-74 AC-1 (Gepland #251):** _(gewijzigd in 3.3)_ **Gegeven** iemand maakt, wijzigt of verwijdert een voorstel, keurt het goed, zet het terug, downloadt een exportbestand, bevestigt een voorstel handmatig, duidt het aan als Gecrediteerd of Niet factureren, of kiest "Toch factureren" (het voorstel wordt Vervangen) _(Toch factureren toegevoegd in 3.5)_
   **Wanneer** de handeling gelukt is
   **Dan** staat ze in de **geschiedenis van het voorstel** (wie, wanneer, welke handeling, reden, versie), en schrijft de toepassing in het **auditlogboek** een gebeurtenis met enkel id's, zonder bedragen of vrije tekst (ADR-0007).
 - **US-74 AC-2:** _(gewijzigd in 3.3)_ **Gegeven** iemand wijzigt een uurtarief of een materiaalprijs
   **Wanneer** de wijziging bewaard is
   **Dan** zijn de oude en de nieuwe prijs terug te vinden als **prijsversies** in de gegevens (met "geldig vanaf", wie en wanneer); het auditlogboek noteert enkel dat de prijs gewijzigd werd, zonder waarden.
-- **US-74 AC-3:** **Gegeven** de dagelijkse facturatie loopt
+- **US-74 AC-3 (Gepland #251):** **Gegeven** de dagelijkse facturatie loopt
   **Wanneer** ze klaar is (of mislukt)
   **Dan** is vastgelegd wanneer ze liep, hoeveel voorstellen ze maakte en of er een fout was.
-- **US-74 AC-4:** _(nieuw in 3.3)_ **Gegeven** een voorstel of prijsversie van 6 jaar oud
+- **US-74 AC-4 (Gepland #251):** _(nieuw in 3.3)_ **Gegeven** een voorstel of prijsversie van 6 jaar oud
   **Wanneer** de opschoning van het auditlogboek loopt (12 maanden, ADR-0007)
   **Dan** blijft de geschiedenis van het voorstel en de prijs bewaard; enkel het auditlogboek wordt opgeschoond.
 

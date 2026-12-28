@@ -413,6 +413,9 @@ Een leesscherm voor backoffice komt later, na analyse en ontwerp.
 | `task_moved`                                                                                        | een taak op de kalender verplaatst of dat ongedaan gemaakt (enkel veldnamen, statussen en `source`)                                                                  | `success`                     |
 | `task_invoiced`, `task_invoice_undone`                                                              | gefactureerd, of die markering weggehaald (één rij per taak)                                                                                                         | `success`                     |
 | `customer_created`, `customer_updated`                                                              | klant aangemaakt of gewijzigd (enkel veldnamen, geen waarden)                                                                                                        | `success`                     |
+| `price_item_created`, `price_item_updated`                                                          | materiaal toegevoegd, of omschrijving of artikelcode gewijzigd (enkel veldnamen)                                                                                     | `success`                     |
+| `price_item_deactivated`, `price_item_reactivated`                                                  | materiaal uitgeschakeld of opnieuw ingeschakeld                                                                                                                      | `success`                     |
+| `price_changed`                                                                                     | nieuw uurtarief of nieuwe materiaalprijs (geen bedragen; die staan in `price_versions`)                                                                              | `success`                     |
 | `depot_updated`                                                                                     | het adres van het depot bewaard (enkel veldnamen, geen adres)                                                                                                        | `success`                     |
 | `technician_start_time_updated`                                                                     | het startuur van een technieker gewijzigd (`scope`: `default` of `day`; geen uren)                                                                                   | `success`                     |
 | `tasks_exported`                                                                                    | CSV-export (periode, soort en aantal rijen)                                                                                                                          | `success`, `failed`           |
@@ -1030,7 +1033,8 @@ Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan
    het werk via factuurvoorstellen gefactureerd wordt, en zet die in `INVOICING_START_DATE` (bv. `2027-01-04`). Zonder
    waarde staat de facturatie uit. Later zetten mag, **vroeger zetten niet**: werk van vóór de datum kan al op de oude
    manier gefactureerd zijn. Een wijziging vraagt een nieuwe deploy en staat niet in het auditlogboek. De schermen van
-   de facturatie worden in latere bouwtaken gevuld; tot dan verandert deze waarde niets.
+   de facturatie worden in latere bouwtaken gevuld. In het scherm Prijzen bepaalt de waarde al vanaf wanneer een prijs
+   mag gelden: niet vóór de startdatum, en zolang die niet ingesteld is niet in het verleden.
 
 4. Klik **Deploy**. Na een paar minuten toont Vercel het adres, bv. `https://planning-test.vercel.app`. Kopieer het
    (zonder `/` op het einde).

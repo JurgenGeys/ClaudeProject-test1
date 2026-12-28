@@ -558,6 +558,7 @@ function everyone(
 
 const TASKS = "app/(backoffice)/tasks";
 const CUSTOMERS = "app/(backoffice)/customers";
+const PRICES = "app/(invoicing)/invoicing/prices";
 const TECHNICIANS = "app/(backoffice)/technicians";
 const SETTINGS = "app/(backoffice)/tasks/calendar/settings";
 const CALENDAR = "app/(backoffice)/tasks/calendar";
@@ -566,6 +567,8 @@ const CALENDAR = "app/(backoffice)/tasks/calendar";
 const STREET_REQUIRED = "Vul de straat en het huisnummer in.";
 const CUSTOMER_NAME_REQUIRED = "Vul de naam van de klant in.";
 const TECHNICIAN_NAME_REQUIRED = "Vul de naam in.";
+const MATERIAL_UNKNOWN = "Dit materiaal bestaat niet (meer). Laad de pagina opnieuw.";
+const MATERIAL_DESCRIPTION_REQUIRED = "Vul een omschrijving in.";
 
 export const ACTIONS: ActionEntry[] = [
   backofficeAction(`${TASKS}/actions.ts#createTask`, "state-form", "/tasks/new", STREET_REQUIRED),
@@ -637,6 +640,36 @@ export const ACTIONS: ActionEntry[] = [
     "text",
     "/tasks/new",
     "{token} Bakkerij",
+  ),
+  backofficeAction(
+    `${PRICES}/actions.ts#savePriceVersion`,
+    "state-form",
+    "/invoicing/prices",
+    MATERIAL_UNKNOWN,
+  ),
+  backofficeAction(
+    `${PRICES}/actions.ts#createMaterial`,
+    "state-form",
+    "/invoicing/prices",
+    MATERIAL_DESCRIPTION_REQUIRED,
+  ),
+  backofficeAction(
+    `${PRICES}/actions.ts#updateMaterial`,
+    "state-form",
+    "/invoicing/prices",
+    MATERIAL_UNKNOWN,
+  ),
+  backofficeAction(
+    `${PRICES}/actions.ts#deactivateMaterial`,
+    "state-form",
+    "/invoicing/prices",
+    MATERIAL_UNKNOWN,
+  ),
+  backofficeAction(
+    `${PRICES}/actions.ts#reactivateMaterial`,
+    "state-form",
+    "/invoicing/prices",
+    MATERIAL_UNKNOWN,
   ),
   backofficeAction(
     `${CUSTOMERS}/actions.ts#createCustomer`,

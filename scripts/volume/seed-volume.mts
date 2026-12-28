@@ -410,6 +410,32 @@ async function insertAuditEvents(db: VolumeDb): Promise<void> {
   }
 }
 
+/**
+ * A price list as a busy installer has one: 500 materials, each with 6 prices over the years, and
+ * the hourly rate. Prices are never removed (append-only trigger).
+ */
+async function insertPriceList(db: VolumeDb): Promise<void> {
+  const office = `(select id from public.profiles where role = 'backoffice' order by id limit 1)`;
+  await run(
+    db,
+    `
+    insert into public.price_items (kind, description, unit, article_code, is_active, created_by)
+    select 'material', 'Materiaal ' || lpad(g::text, 4, '0'),
+      (array['piece', 'meter', 'kilogram'])[1 + g % 3]::public.unit,
+      'ART-' || g, g % 10 <> 0, ${office}
+    from generate_series(1, 500) g
+  `,
+  );
+  await run(
+    db,
+    `
+    insert into public.price_versions (price_item_id, valid_from, unit_price_cents, created_by)
+    select i.id, current_date - (y * 365), 1000 + y * 25, ${office}
+    from public.price_items i cross join generate_series(0, 5) y
+  `,
+  );
+}
+
 /** Counts what was written, for the summary and for the tests of the seed. */
 export async function summarize(db: VolumeDb): Promise<VolumeSummary> {
   const perStatus = await db.execute<{ status: string; total: number }>(
@@ -452,10 +478,19 @@ export async function seedVolume(
   await step("plan", () => planTasks(db, options));
   await step("tasks and completions", () => insertTasksAndCompletions(db));
   await step("audit events", () => insertAuditEvents(db));
+  await step("price list", () => insertPriceList(db));
   await run(db, "drop table vt, vc, vtech, voffice");
   // Fresh statistics and a visibility map, as autovacuum would give a real database in time.
   await step("vacuum analyze", async () => {
-    for (const table of ["customers", "profiles", "tasks", "task_completions", "audit_events"]) {
+    for (const table of [
+      "customers",
+      "profiles",
+      "tasks",
+      "task_completions",
+      "audit_events",
+      "price_items",
+      "price_versions",
+    ]) {
       await run(db, `vacuum analyze public.${table}`);
     }
   });

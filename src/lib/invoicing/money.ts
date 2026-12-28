@@ -47,7 +47,11 @@ export function minutesToHundredths(minutes: number): number {
 
 export type DecimalParse =
   | { ok: true; hundredths: number }
-  | { ok: false; reason: "empty" | "invalid" | "negative" | "too_many_decimals" | "too_large" };
+  | {
+      ok: false;
+      reason:
+        "empty" | "invalid" | "negative" | "too_many_decimals" | "too_large" | "thousands_point";
+    };
 
 /**
  * Text with a decimal comma or point (`"1,5"`, `"12.50"`) as hundredths, read digit by digit
@@ -75,7 +79,36 @@ export function parseDecimalToHundredths(text: string): DecimalParse {
     : { ok: false, reason: "too_large" };
 }
 
-/** An amount as typed (`"12,50"`, `"12.50"`, `"€ 12,50"`) as cents. */
+/**
+ * Thousands grouped with spaces (`"10 000"`), as `formatEuro` writes them. Only a space or a hard
+ * space: a tab or a line break does not group.
+ */
+const SPACE_GROUPED = /^-?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?=$|[.,])/;
+
+/** Thousands grouped with points (`"1.250"`): `"1.250,00"`, or `"1.250"` with 3 "decimals". */
+const POINT_GROUPED = /^-?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d*)?$/;
+
+/**
+ * An amount as typed (`"12,50"`, `"12.50"`, `"€ 12,50"`, `"10 000,00"`) as cents. A point is the
+ * decimal sign, so points between thousands are refused with a reason of their own (#386).
+ */
 export function parseEuroToCents(text: string): DecimalParse {
-  return parseDecimalToHundredths(text.trim().replace(/^€/, ""));
+  const amount = text
+    .trim()
+    .replace(/^€/, "")
+    .trim()
+    .replace(SPACE_GROUPED, (grouped) => grouped.replace(/[ \u00a0\u202f]/g, ""));
+  return POINT_GROUPED.test(amount)
+    ? { ok: false, reason: "thousands_point" }
+    : parseDecimalToHundredths(amount);
+}
+
+const NO_BREAK_SPACE = "\u00a0";
+
+/** `€ 1 234,56`, with hard spaces (design facturatie chapter 3); never negative here. */
+export function formatEuro(cents: number): string {
+  assertAmount(cents, "cents");
+  const digits = String(cents).padStart(3, "0");
+  const euros = digits.slice(0, -2).replace(/\B(?=(\d{3})+$)/g, NO_BREAK_SPACE);
+  return `€${NO_BREAK_SPACE}${euros},${digits.slice(-2)}`;
 }

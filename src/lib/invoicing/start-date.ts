@@ -1,5 +1,6 @@
 import "server-only";
 
+import { brusselsDayKey } from "@/lib/time/format";
 import { z } from "@/lib/zod";
 
 const startDateSchema = z.iso.date();
@@ -12,4 +13,12 @@ const startDateSchema = z.iso.date();
 export function getInvoicingStartDate(): string | undefined {
   const parsed = startDateSchema.safeParse(process.env.INVOICING_START_DATE?.trim());
   return parsed.success ? parsed.data : undefined;
+}
+
+/**
+ * The first day from which a price may be valid: the start of the invoicing, or today (in
+ * Belgium) while that is not set. A day in the past that is after the start date stays allowed.
+ */
+export function earliestPriceDate(now: Date = new Date()): string {
+  return getInvoicingStartDate() ?? brusselsDayKey(now);
 }

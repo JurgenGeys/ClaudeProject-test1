@@ -76,6 +76,8 @@ describe("seedVolume", () => {
       "insert into public.tasks",
       "insert into public.task_completions",
       "insert into public.audit_events",
+      "insert into public.price_items",
+      "insert into public.price_versions",
       "vacuum analyze public.tasks",
     ].map((marker) => statements.findIndex((text) => text.includes(marker)));
     expect(order.every((index) => index >= 0)).toBe(true);
@@ -86,6 +88,7 @@ describe("seedVolume", () => {
       "plan",
       "tasks and completions",
       "audit events",
+      "price list",
       "vacuum analyze",
     ]);
     expect(summary.perStatus).toEqual({ invoiced: 5 });
