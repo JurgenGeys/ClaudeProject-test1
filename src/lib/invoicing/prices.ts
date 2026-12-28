@@ -15,16 +15,24 @@ function isLater(candidate: PriceVersion, current: PriceVersion): boolean {
 }
 
 /**
- * The price in cents on `day` (`YYYY-MM-DD`, the day of the work in Belgian time, not the day of
- * calculating): the version with the latest `validFrom` on or before that day, and of two with the
- * same date the one saved last. `null` when the item had no price yet on that day.
+ * The version that counts on `day` (`YYYY-MM-DD`): the one with the latest `validFrom` on or
+ * before that day, and of two with the same date the one saved last. `null` when the item had no
+ * price yet on that day.
  */
-export function priceOnDay(versions: readonly PriceVersion[], day: string): number | null {
-  let found: PriceVersion | null = null;
+export function versionOnDay<T extends PriceVersion>(
+  versions: readonly T[],
+  day: string,
+): T | null {
+  let found: T | null = null;
   for (const version of versions) {
     if (version.validFrom <= day && (!found || isLater(version, found))) {
       found = version;
     }
   }
-  return found?.unitPriceCents ?? null;
+  return found;
+}
+
+/** The price in cents of `versionOnDay`; the day is that of the work, not of calculating. */
+export function priceOnDay(versions: readonly PriceVersion[], day: string): number | null {
+  return versionOnDay(versions, day)?.unitPriceCents ?? null;
 }

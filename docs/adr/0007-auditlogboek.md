@@ -570,6 +570,22 @@ index toe en raakt de Row Level Security, de rechten en de triggers niet.
 index leest die query op termijn de hele tabel: de tabel groeit tot de rijen van 12 maanden, dus het blijft beperkt, maar het is een
 beheerderstaak zonder tijdsdruk. De volumetest faalt als de index ontbreekt.
 
+## Aanvulling: prijslijst van de facturatie (28/12/2026)
+
+- **Status van de aanvulling**: Voorgesteld door Claude; Jurgen keurt ze goed met de merge van de pull request van BT-F03
+- **Issue**: #369 (ontwerp facturatie, "Auditlogboek")
+
+Voor het scherm Prijzen komt er een nieuw `object_type`, `price_item` (het uurtarief of een materiaal), met deze
+gebeurtenissen, telkens `success`, door een backoffice-gebruiker en in dezelfde transactie als de wijziging:
+
+| Gebeurtenis              | Waar                                  | Details                                                        |
+| ------------------------ | ------------------------------------- | -------------------------------------------------------------- |
+| `price_item_created`     | `createMaterial`                      | leeg                                                           |
+| `price_item_updated`     | `updateMaterial`, `savePriceVersion`  | `changed_fields`: `description`, `article_code` (geen waarden) |
+| `price_item_deactivated` | `deactivateMaterial`                  | leeg                                                           |
+| `price_item_reactivated` | `reactivateMaterial` (ontwerp, P-F2)  | leeg                                                           |
+| `price_changed`          | `savePriceVersion` (een nieuwe prijs) | leeg: oude en nieuwe prijs staan in `price_versions` (US-74)   |
+
 ## Implementatie
 
 Een developer kan met deze stappen starten. Elke stap is een eigen kleine pull request, zonder extra dependency, met tests.

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { queryCustomerDetail, queryCustomerList } from "@/lib/customers/list";
 import { findCustomers } from "@/lib/customers/search";
 import { queryExportRows } from "@/lib/export/query";
+import { queryPriceList } from "@/lib/invoicing/price-list";
 import {
   countOtherOpenTasks,
   queryCalendarTasks,
@@ -322,6 +323,11 @@ function otherScenarios(): Scenario[] {
     {
       name: "task detail (a task with a correction)",
       work: (db) => queryTaskDetail(db, subject.taskNumber).then((r) => ({ rows: r ? 1 : 0 })),
+    },
+    {
+      name: "price list (F1)",
+      work: (db) =>
+        queryPriceList(db, brusselsDayKey(new Date())).then((r) => ({ rows: r.materials.length })),
     },
     {
       name: "export, one month, all",

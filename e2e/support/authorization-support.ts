@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { assertLocalSupabase } from "../../src/lib/supabase/local-only";
 import { authAttempts } from "../../src/db/schema/auth-attempts";
 import { customers } from "../../src/db/schema/customers";
+import { priceItems } from "../../src/db/schema/prices";
 import { profiles } from "../../src/db/schema/profiles";
 import { recoverySessions } from "../../src/db/schema/recovery-sessions";
 import { tasks } from "../../src/db/schema/tasks";
@@ -16,6 +17,7 @@ import {
   createCustomer,
   createTasksWithStatus,
   ensureUser,
+  readProfileId,
   removeCustomersNamed,
   removeTasksOf,
   removeUser,
@@ -192,7 +194,13 @@ export async function snapshotWorld(token: string, emails: string[]): Promise<un
         ),
       )
       .orderBy(authAttempts.email, authAttempts.attemptedAt, authAttempts.kind);
+    const materials = await db.execute(sql`
+      select i.id, i.description, i.article_code, i.is_active, i.updated_at,
+             (select count(*) from price_versions v where v.price_item_id = i.id) as prices
+      from price_items i where i.description like ${token + "%"} order by i.description
+    `);
     return {
+      materials: [...materials],
       customers: customerRows,
       tasks: [...taskRows],
       people,
@@ -249,6 +257,8 @@ export type World = {
   customerId: string;
   customerName: string;
   secretCustomerName: string;
+  /** A material without a price (a price version could never be removed again). */
+  material: { id: string; version: string };
   tasks: {
     /** Toegewezen, of `technician`. */
     assigned: number;
@@ -266,6 +276,23 @@ export type World = {
   /** Everybody the world made, with the e-mail addresses to remove. */
   emails: string[];
 };
+
+async function createMaterialWithoutPrice(
+  description: string,
+  officeEmail: string,
+): Promise<World["material"]> {
+  const createdBy = await readProfileId(officeEmail);
+  return withDb(async (db) => {
+    const [row] = await db
+      .insert(priceItems)
+      .values({ kind: "material", description, unit: "piece", createdBy })
+      .returning({
+        id: priceItems.id,
+        version: sql<string>`to_char(${priceItems.updatedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      });
+    return row;
+  });
+}
 
 /** Makes the people, customers and tasks of one test. */
 export async function createWorld(project: string, prefix: string): Promise<World> {
@@ -337,8 +364,11 @@ export async function createWorld(project: string, prefix: string): Promise<Worl
     ],
   );
 
+  const material = await createMaterialWithoutPrice(`${token} Filter`, office.email);
+
   return {
     token,
+    material,
     office,
     technician,
     other,
@@ -356,6 +386,9 @@ export async function createWorld(project: string, prefix: string): Promise<Worl
 /** Removes what `createWorld` made, tasks and customers first (profiles cannot go while tasks refer to them). */
 export async function removeWorld(world: World): Promise<void> {
   await removeCustomersNamed(world.token);
+  await withDb(async (db) => {
+    await db.delete(priceItems).where(sql`${priceItems.description} like ${world.token + "%"}`);
+  });
   for (const user of [world.technician, world.other, world.spare, world.dormant]) {
     await removeTasksOf(user.email);
   }
