@@ -391,9 +391,10 @@ Eén formulier in drie blokken. Verplichte velden met een sterretje en de legend
 
 ### B6 Klant aanmaken / bewerken (backoffice)
 
-- **Facturatie (Gepland #251)**: een blok **Facturatie** met soort klant (particulier of onderneming), ondernemingsnummer,
-  een apart facturatieadres en het klantnummer in het boekhoudpakket (US-65), en onder de taken de **factuurvoorstellen** van
-  de klant (US-72 AC-3). Mockup `b-klant-facturatie.html` in de map van de epic.
+- **Facturatie (gebouwd in BT-F04, #370)**: een blok **Facturatie** met soort klant (particulier of onderneming),
+  ondernemingsnummer, een apart facturatieadres en het klantnummer in het boekhoudpakket (US-65). Mockup
+  `b-klant-facturatie.html` in de map van de epic.
+- **Facturatie (Gepland #251)**: onder de taken de **factuurvoorstellen** van de klant (US-72 AC-3).
 - **Inhoud**: Naam *, Straat en nummer, Postcode, Gemeente, Telefoon, E-mail, Opmerkingen (bv. "Sleutel bij de buren op nr. 14"). Bij bewerken eronder: lijst van de taken van deze klant (taaknummer, datum, soort werk, technieker, status, ook geannuleerde), klik → B3. Knop **Nieuwe taak voor deze klant** → B2 met de klant ingevuld.
 - **Knoppen**: **Klant bewaren**, Annuleren.
 - **Foutmeldingen**: "Vul de naam van de klant in." / "Dit e-mailadres is niet geldig. Controleer het of laat het leeg." / "Vul een geldige postcode in (4 cijfers)."

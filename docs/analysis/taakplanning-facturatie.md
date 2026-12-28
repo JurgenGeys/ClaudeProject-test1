@@ -8,7 +8,7 @@
 | **Klantvragen**  | Issue #241                                                                                                                                                                                                                                                                                                           |
 | **Bouwen**       | Issue #251                                                                                                                                                                                                                                                                                                           |
 | **Basisanalyse** | [taakplanning.md](taakplanning.md): context, huidig proces, versie 1 en 2 en de bestaande stories US-01 tot US-14                                                                                                                                                                                                    |
-| **Datum**        | 28/12/2026 (facturatie 3.11); 25/12/2026 (facturatie 3.8); 21/12/2026                                                                                                                                                                                                                                                |
+| **Datum**        | 28/12/2026 (facturatie 3.12); 28/12/2026 (facturatie 3.11); 25/12/2026 (facturatie 3.8); 21/12/2026                                                                                                                                                                                                                  |
 
 Dit bestand bevat alles wat enkel over de facturatie gaat. De hoofdstuknummers zijn dezelfde als in de basisanalyse,
 zodat verwijzingen als "hoofdstuk 5" kloppen. De bestaande stories die de facturatie wijzigt (US-05, US-12, US-13,
@@ -29,7 +29,7 @@ Na een afgewerkte taak vult de technieker bij het afmelden ook in welke material
 | [US-62](#us-62-uurtarieven-en-materiaallijst-beheren-must-nieuw-in-versie-3)                                         | Uurtarieven en materiaallijst beheren                        | Must       | Deels gebouwd (#368, #369)       |
 | [US-63](#us-63-prijs-van-een-afgewerkte-taak-berekenen-must-nieuw-in-versie-3)                                       | Prijs van een afgewerkte taak berekenen                      | Must       | Deels gebouwd (#367)             |
 | [US-64](#us-64-klantspecifieke-tarieven-en-kortingen-could-nieuw-in-versie-3)                                        | Klantspecifieke tarieven en kortingen                        | Could      | Later (niet in de eerste versie) |
-| [US-65](#us-65-facturatiegegevens-van-de-klant-must-nieuw-in-versie-3-gewijzigd-in-31)                               | Facturatiegegevens van de klant                              | Must       | Gepland (issue #251)             |
+| [US-65](#us-65-facturatiegegevens-van-de-klant-must-nieuw-in-versie-3-gewijzigd-in-31)                               | Facturatiegegevens van de klant                              | Must       | Deels gebouwd (#370)             |
 | [US-66](#us-66-dagelijks-automatisch-factuurvoorstellen-opmaken-must-nieuw-in-versie-3-gewijzigd-in-31)              | Dagelijks automatisch factuurvoorstellen opmaken             | Must       | Gepland (issue #251)             |
 | [US-67](#us-67-factuurvoorstel-nakijken-aanpassen-en-goedkeuren-must-nieuw-in-versie-3-gewijzigd-in-31-en-33)        | Factuurvoorstel nakijken, aanpassen en goedkeuren            | Must       | Gepland (issue #251)             |
 | [US-68](#us-68-definitieve-factuur-met-doorlopend-nummer-must-vervallen-in-versie-31)                                | Definitieve factuur met doorlopend nummer                    | Must       | Vervallen (issue #241)           |
@@ -64,6 +64,7 @@ Dit is het log van wijziging 3 (facturatie 3.0 tot 3.10). Het log van het hele d
 | facturatie 3.9 | 27/12/2026 | #367 (BT-F01) | **Rekenregels gebouwd.** US-63 AC-1, AC-2 en AC-4 tot AC-6 staan niet meer op Gepland; AC-3 blijft Gepland tot het bewijs in de run en F4 (#387): ze zijn bewezen als pure berekening met unit tests; er is nog geen scherm of voorstel dat ze gebruikt. US-63 AC-7 en AC-8 blijven op Gepland (issue #251). |
 | facturatie 3.10 | 27/12/2026 | #368 (BT-F02) | **Prijslijst in de database en de facturatiegroep gebouwd.** US-62 AC-6 staat niet meer op Gepland; de andere criteria van US-62 kregen elk hun eigen markering (#251). US-67 AC-11 (er is nog geen voorstel om te openen) en US-63 AC-8 (de opzoekregel is gebouwd en getest, maar er komt nog geen prijs in een concept) blijven op Gepland. |
 | facturatie 3.11 | 28/12/2026 | #369 (BT-F03) | **Scherm Prijzen gebouwd.** US-62 AC-8 en AC-9 en US-74 AC-2 staan niet meer op Gepland; US-74 AC-1, AC-3 en AC-4 kregen elk hun eigen markering (#251). US-62 AC-1 tot AC-5 en AC-7 blijven op Gepland: het beheer van tarief, materialen en artikelcode werkt, maar wat de prijzen doen (voorstellen, keuzelijst bij het afmelden, herberekenen, exportbestand) volgt met BT-F05, BT-F07, BT-F09 en BT-F12. |
+| facturatie 3.12 | 28/12/2026 | #370 (BT-F04) | **Facturatiegegevens van de klant gebouwd.** US-65 AC-1 en AC-4 staan niet meer op Gepland. AC-2, AC-5 en AC-6 blijven op Gepland (issue #251): het facturatieadres en het klantnummer worden bewaard, maar wat ze in een voorstel en het exportbestand doen volgt met BT-F07, BT-F10 en BT-F12. |
 
 ---
 
@@ -459,8 +460,6 @@ Bron: niet in de input; enkel als de klant dit nodig heeft (V71, V72). Niet in d
 
 ### US-65 Facturatiegegevens van de klant (Must) _nieuw in versie 3, gewijzigd in 3.1_
 
-**Status:** Gepland (issue #251).
-
 **Als** backoffice-medewerker **wil ik** bij een klant de gegevens bijhouden die het boekhoudpakket nodig heeft om te factureren **zodat** het voorstel juist is en in het pakket bij de juiste klant terechtkomt.
 Bron: volgt uit wijziging 3. _Gewijzigd in 3.1_: welke gegevens nodig zijn, bepaalt vooral het pakket (V90, V83); V62 is vervallen. Voorlopig: A76.
 
@@ -469,17 +468,17 @@ _Versie 3.1, verduidelijkt in 3.3_: AC-3 (facturatie-e-mailadres) is **vervallen
 - **US-65 AC-1:** **Gegeven** een klant
   **Wanneer** ik de klant bewerk
   **Dan** kan ik aanduiden of het een **particulier** of een **onderneming** is, en bij een onderneming het ondernemingsnummer (btw-nummer) invullen.
-- **US-65 AC-2:** **Gegeven** een klant waarbij het facturatieadres verschilt van het werkadres (bv. eigenaar en huurder, V74)
+- **US-65 AC-2 (Gepland #251):** **Gegeven** een klant waarbij het facturatieadres verschilt van het werkadres (bv. eigenaar en huurder, V74)
   **Wanneer** ik een apart facturatieadres invul
   **Dan** komt dat adres in het voorstel en blijft het werkadres bij de taak.
 - **US-65 AC-3 (Vervallen 21/12/2026):** ~~facturatie-e-mailadres om de factuur te versturen~~ _Vervallen in 3.1_ (versturen gebeurt in het pakket).
 - **US-65 AC-4:** **Gegeven** een onderneming
   **Wanneer** ik een ondernemingsnummer invul in een verkeerde vorm
   **Dan** krijg ik een melding en wordt er niets bewaard.
-- **US-65 AC-5:** **Gegeven** een klant zonder de verplichte facturatiegegevens
+- **US-65 AC-5 (Gepland #251):** **Gegeven** een klant zonder de verplichte facturatiegegevens
   **Wanneer** de dagelijkse facturatie loopt
   **Dan** komt zijn taak in een conceptvoorstel met de melding welk gegeven ontbreekt, en kan het voorstel niet goedgekeurd worden.
-- **US-65 AC-6:** _(nieuw in 3.1)_ **Gegeven** een klant die ook in het boekhoudpakket bestaat
+- **US-65 AC-6 (Gepland #251):** _(nieuw in 3.1)_ **Gegeven** een klant die ook in het boekhoudpakket bestaat
   **Wanneer** ik de klant bewerk
   **Dan** kan ik het klantnummer van het pakket invullen (V83), zodat het in het exportbestand komt en het voorstel bij de juiste klant in het pakket terechtkomt. _(Gewijzigd in 3.2: niet via een koppeling.)_
 - _Versie 3.2_: een **btw-keuze per klant** is er niet (één tarief van 21 %, A82). Of het pakket weet dat een klant een onderneming is, volgt uit soort klant en ondernemingsnummer (AC-1).
