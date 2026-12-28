@@ -943,14 +943,15 @@ in het dashboard in; een agent wijzigt geen instellingen.
 
 1. _Authentication, Emails, SMTP Settings_: zet **Enable Custom SMTP** aan en vul de velden in.
 
-   | Veld             | Waarde in de testomgeving                                                                         |
-   | ---------------- | ------------------------------------------------------------------------------------------------- |
-   | **Sender email** | het afzenderadres; gebruik een adres waarvoor de mailbox mag verzenden                            |
-   | **Sender name**  | de naam die de ontvanger als afzender ziet                                                        |
-   | **Host**         | `smtp-auth.mailprotect.be`                                                                        |
-   | **Port**         | `587` (STARTTLS)                                                                                  |
-   | **Username**     | het volledige e-mailadres van de mailbox                                                          |
-   | **Password**     | het wachtwoord van de mailbox: **enkel hier**, nooit in de repository, een issue, chat of logboek |
+   | Veld                                | Waarde in de testomgeving                                                                         |
+   | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+   | **Sender email**                    | het afzenderadres; gebruik een adres waarvoor de mailbox mag verzenden                            |
+   | **Sender name**                     | de naam die de ontvanger als afzender ziet                                                        |
+   | **Host**                            | `smtp-auth.mailprotect.be`                                                                        |
+   | **Port**                            | `587` (STARTTLS)                                                                                  |
+   | **Username**                        | het volledige e-mailadres van de mailbox                                                          |
+   | **Password**                        | het wachtwoord van de mailbox: **enkel hier**, nooit in de repository, een issue, chat of logboek |
+   | **Minimum interval between emails** | laat op 60 seconden (één mail per minuut per adres)                                               |
 
 2. Plak daarna de twee mailsjablonen onder _Authentication, Email Templates_: **Invite user**
    (`supabase/templates/invite.html`) en **Reset password** (`supabase/templates/recovery.html`), met de onderwerpen uit
@@ -966,9 +967,9 @@ aankomt. SPF, DKIM en DMARC van het afzenderdomein stel je niet in Supabase in; 
 
 ### Een technieker aanmaken zonder mail (terugvaloptie)
 
-In de testomgeving werken de uitnodiging ("Technieker toevoegen") en "Wachtwoord vergeten" nu wel, via de eigen
-SMTP-server (zie [hierboven](#eigen-smtp-instellen-in-een-supabase-project)). Gebruik deze weg enkel nog als mail niet
-werkt, bv. in een Supabase-project zonder eigen SMTP-server of bij een storing van de mailserver. Ze is **enkel voor de
+In de testomgeving is een eigen SMTP-server ingesteld (#49, zie [hierboven](#eigen-smtp-instellen-in-een-supabase-project)).
+Zodra ook de mailsjablonen geplakt zijn, horen de uitnodiging ("Technieker toevoegen") en "Wachtwoord vergeten" te werken;
+controleer dat één keer met een echte uitnodiging. Gebruik deze weg enkel als mail niet werkt, bv. in een Supabase-project zonder eigen SMTP-server of bij een storing van de mailserver. Ze is **enkel voor de
 testomgeving**; in productie nodig je techniekers uit via de app. Een technieker maak je dan rechtstreeks met een
 wachtwoord aan:
 
