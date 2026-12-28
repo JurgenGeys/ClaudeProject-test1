@@ -241,12 +241,16 @@ een vraag aan de klant of een jurist), staat op één plaats, gescheiden van het
   en **Advies:** met één zin waarom. Een handeling krijgt de stappen en "**Klaar als:**". Een vraag aan de klant krijgt
   de vraag zoals Jurgen ze stelt en wat er nu geldt. Geen interne codes zonder uitleg, geen verwijzing naar vragen die
   enkel in een issue staan.
-- Jurgen antwoordt in de chat met nummer en keuze (bv. "3: a"). Wat beantwoord of gedaan is, verdwijnt **in dezelfde
-  stap** uit de lijst; de beslissing komt als commentaar op het issue. Een beslissingsissue met veel historie krijgt een
-  opruimcommentaar dat de lijst de plaats is waar het nog open is.
-- Ook in de chat staat wat Jurgen moet doen apart en genummerd in volgorde, en nooit verstopt in een lopende tekst.
-- Is een actie klaar (Jurgen meldt het of vinkt af), dan wordt het onderliggende issue bijgewerkt of gesloten
-  en verdwijnt de regel uit de lijst.
+- Jurgen antwoordt in de chat met nummer en keuze (bv. "3: a", of "5.2: a" voor een deelvraag). De nummers zijn altijd die
+  van de lijst; Claude herhaalt bij het noteren het issue ter controle ("3 (#241): a genoteerd"). Wat beantwoord of gedaan
+  is, verdwijnt **in dezelfde stap** uit de lijst (de nummering schuift dan op); de beslissing komt als commentaar op het
+  issue en het issue wordt bijgewerkt of gesloten. Een beslissingsissue met veel historie krijgt een opruimcommentaar dat
+  de lijst de plaats is waar het nog open is.
+- Codes als V70, A85 of K-O1 mogen enkel als verwijzing tussen haakjes; de vraag zelf is zonder die code begrijpelijk.
+  Heeft Claude geen onderbouwd advies, dan staat er "Advies: geen; jouw keuze". Onderaan staat een blok **Terugkerend**
+  (dagelijkse, wekelijkse en maandelijkse handelingen), buiten de nummering.
+- Ook in de chat staat wat Jurgen moet doen apart en in volgorde, en nooit verstopt in een lopende tekst; verwijst een
+  punt naar de lijst, dan met het nummer uit de lijst.
 - In de chat eindigt een bericht met een blok **Jouw acties** (met de link) als die lijst veranderde. Moet Jurgen nu iets
   doen, dan staat dat altijd apart en genummerd in het bericht, ook als de lijst niet veranderde.
 - Alles wat Claude of een agent op GitHub schrijft, gebeurt via het account van Jurgen. Daarom begint elk
