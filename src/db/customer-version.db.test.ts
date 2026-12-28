@@ -76,6 +76,12 @@ function customerData(overrides: Partial<CustomerInput> = {}): CustomerInput {
     phone: null,
     email: null,
     notes: null,
+    customerKind: null,
+    enterpriseNumber: null,
+    billingStreet: null,
+    billingPostalCode: null,
+    billingCity: null,
+    packageCustomerNumber: null,
     ...overrides,
   };
 }

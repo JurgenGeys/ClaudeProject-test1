@@ -1,4 +1,4 @@
-import { customerSchema, type CustomerInput } from "./customer";
+import { customerContactSchema, type CustomerContactInput } from "./customer";
 import { taskSchema, type TaskInput } from "./task";
 
 /**
@@ -30,7 +30,7 @@ export type CreateTaskFieldErrors = Partial<Record<CreateTaskField, string>>;
 
 /** The customer of the new task: one that exists, or one that is saved together with the task. */
 export type CreateTaskCustomer =
-  { kind: "existing"; id: string } | { kind: "new"; data: CustomerInput };
+  { kind: "existing"; id: string } | { kind: "new"; data: CustomerContactInput };
 
 export type CreateTaskData = {
   customer: CreateTaskCustomer;
@@ -57,7 +57,7 @@ export function readCreateTaskForm(formData: FormData): CreateTaskRaw {
   return raw;
 }
 
-/** The fields of the "Nieuwe klant" block and the `customerSchema` field each one is checked by. */
+/** The fields of the "Nieuwe klant" block and the `customerContactSchema` field each one is checked by. */
 const NEW_CUSTOMER_FIELDS: Record<string, CreateTaskField> = {
   name: "newCustomerName",
   phone: "newCustomerPhone",
@@ -65,7 +65,7 @@ const NEW_CUSTOMER_FIELDS: Record<string, CreateTaskField> = {
   notes: "newCustomerNotes",
 };
 
-const customerFieldsSchema = customerSchema.pick({
+const customerFieldsSchema = customerContactSchema.pick({
   name: true,
   phone: true,
   email: true,
@@ -95,7 +95,7 @@ const taskFieldOf = (key: string) =>
 
 /**
  * Validates the form on the server (design chapter 6): the task with `taskSchema`, and for a
- * new customer the name, phone, e-mail and remarks with `customerSchema`. The address of the new
+ * new customer the name, phone, e-mail and remarks with `customerContactSchema`. The address of the new
  * customer is the location of the task (design B2, block 1): it is checked once, as the location.
  * Reports every wrong field at once, one message per field.
  */

@@ -1,7 +1,11 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+import { CUSTOMER_KINDS, PACKAGE_CUSTOMER_NUMBER_MAX_LENGTH } from "@/lib/customers/kinds";
 
 import { profiles } from "./profiles";
+
+export const customerKind = pgEnum("customer_kind", CUSTOMER_KINDS);
 
 /**
  * Customers of the client (design chapter 5). Everything except the name is optional: a
@@ -19,6 +23,16 @@ export const customers = pgTable(
     phone: text("phone"),
     email: text("email"),
     notes: text("notes"),
+    // What the invoicing needs (US-65, design facturatie B6); all optional.
+    customerKind: customerKind("customer_kind"),
+    /** 10 digits, only for a business. */
+    enterpriseNumber: text("enterprise_number"),
+    // Only when it differs from the address above: all three or none.
+    billingStreet: text("billing_street"),
+    billingPostalCode: text("billing_postal_code"),
+    billingCity: text("billing_city"),
+    /** The number of the customer in the accounting package. */
+    packageCustomerNumber: text("package_customer_number"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     createdBy: uuid("created_by")
       .notNull()
@@ -35,6 +49,20 @@ export const customers = pgTable(
   (table) => [
     // Customer search by name (B2, B5), case insensitive.
     index("customers_lower_name_idx").on(sql`lower(${table.name})`),
+    // `is not distinct from`: without a kind, `= 'business'` is null and a check would pass.
+    check(
+      "customers_enterprise_number_valid",
+      sql`${table.enterpriseNumber} is null or (${table.customerKind} is not distinct from 'business' and ${table.enterpriseNumber} ~ '^[01][0-9]{9}$')`,
+    ),
+    check(
+      "customers_billing_address_complete",
+      sql`num_nulls(${table.billingStreet}, ${table.billingPostalCode}, ${table.billingCity}) in (0, 3)`,
+    ),
+    check("customers_billing_postal_code_valid", sql`${table.billingPostalCode} ~ '^[0-9]{4}$'`),
+    check(
+      "customers_package_customer_number_length",
+      sql`char_length(${table.packageCustomerNumber}) <= ${sql.raw(String(PACKAGE_CUSTOMER_NUMBER_MAX_LENGTH))}`,
+    ),
   ],
   // Row Level Security without policies: the public Supabase API can do nothing with this table.
 ).enableRLS();

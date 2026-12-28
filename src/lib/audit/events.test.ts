@@ -7,6 +7,7 @@ import {
   AuditEventError,
   checkAuditEvent,
   type AuditEvent,
+  CUSTOMER_CHANGED_FIELDS,
 } from "./events";
 
 const actor = "11111111-1111-4111-8111-111111111111";
@@ -242,6 +243,17 @@ describe("checkAuditEvent", () => {
         details: { rule: "ip" },
       }),
     ).toThrow(/no object/);
+  });
+
+  it("US-65 AC-1: accepts a save of a customer that changed every field, by name only", () => {
+    expect(
+      checkAuditEvent({
+        action: "customer_updated",
+        outcome: "success",
+        objectId: object,
+        details: { changed_fields: [...CUSTOMER_CHANGED_FIELDS] },
+      }),
+    ).toMatchObject({ action: "customer_updated" });
   });
 
   it("refuses field names that are not on the list in changed_fields", () => {

@@ -2,7 +2,7 @@
  * Limits on the input of prices and lines (assumption A85) and their Zod schemas. The database
  * checks of the later build tasks use the same numbers as a safety net.
  */
-import { requiredText } from "@/lib/validation/fields";
+import { CONTROL_CHARACTERS, requiredText } from "@/lib/validation/fields";
 import { z } from "@/lib/zod";
 
 import { DESCRIPTION_MAX_LENGTH, MAX_UNIT_PRICE_CENTS } from "./constants";
@@ -31,8 +31,6 @@ const QUANTITY_MESSAGES = {
   tooManyDecimals: "Gebruik hoogstens 2 cijfers na de komma.",
   tooHigh: "Het aantal mag hoogstens 999,99 zijn.",
 };
-
-const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/;
 
 interface DecimalRules {
   parse: (text: string) => DecimalParse;

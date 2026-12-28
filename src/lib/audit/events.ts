@@ -47,6 +47,12 @@ export const CUSTOMER_CHANGED_FIELDS = [
   "phone",
   "email",
   "notes",
+  "customer_kind",
+  "enterprise_number",
+  "billing_street",
+  "billing_postal_code",
+  "billing_city",
+  "package_customer_number",
 ] as const;
 export type CustomerChangedField = (typeof CUSTOMER_CHANGED_FIELDS)[number];
 
@@ -190,7 +196,9 @@ export const AUDIT_EVENTS = {
   customer_updated: {
     outcomes: ["success"],
     objectType: "customer",
-    details: z.strictObject({ changed_fields: z.array(z.enum(CUSTOMER_CHANGED_FIELDS)).max(10) }),
+    details: z.strictObject({
+      changed_fields: z.array(z.enum(CUSTOMER_CHANGED_FIELDS)).max(CUSTOMER_CHANGED_FIELDS.length),
+    }),
   },
   price_item_created: { outcomes: ["success"], objectType: "price_item", details: none },
   price_item_updated: {

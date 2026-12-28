@@ -472,6 +472,12 @@ describe("an event and the change it belongs to stand or fall together", () => {
     phone: null,
     email: null,
     notes: null,
+    customerKind: null,
+    enterpriseNumber: null,
+    billingStreet: null,
+    billingPostalCode: null,
+    billingCity: null,
+    packageCustomerNumber: null,
   };
 
   it("rolls the change back when the event does not follow the list", async () => {

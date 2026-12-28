@@ -32,6 +32,12 @@ const customer: CustomerDetail = {
   phone: "014 41 22 87",
   email: null,
   notes: "Ingang via de achterdeur.",
+  customerKind: null,
+  enterpriseNumber: null,
+  billingStreet: null,
+  billingPostalCode: null,
+  billingCity: null,
+  packageCustomerNumber: null,
   version: "2026-12-17T20:18:36.123456Z",
   tasks: [
     {

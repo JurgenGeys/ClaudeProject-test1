@@ -13,6 +13,12 @@ describe("customerSchema", () => {
       phone: null,
       email: null,
       notes: null,
+      customerKind: null,
+      enterpriseNumber: null,
+      billingStreet: null,
+      billingPostalCode: null,
+      billingCity: null,
+      packageCustomerNumber: null,
     });
     expect(
       customerSchema.parse({
