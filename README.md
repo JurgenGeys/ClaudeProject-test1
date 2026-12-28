@@ -735,7 +735,11 @@ mails per uur en het aantal tokencontroles (`email_sent`, `token_verifications`,
    echt project moet je zelf nakijken.
 
 5. _Mail versturen_: de ingebouwde mailserver van Supabase is enkel om te testen (zeer weinig mails per uur, en enkel
-   naar teamleden van het project). Voor echt gebruik is een eigen SMTP-dienst nodig (keuze K6, nog open).
+   naar teamleden van het project). Stel daarom een eigen SMTP-server in: zie
+   [Eigen SMTP instellen](#eigen-smtp-instellen-in-een-supabase-project). Doe dit vóór punt 2: op een gratis project
+   laat Supabase de mailsjablonen enkel aanpassen met een eigen SMTP-server. De testomgeving gebruikt de
+   Combell-mailserver van Jurgen (beslist door Jurgen, 28/12/2026, issue #49); de keuze per klant voor productie volgt
+   in issue #394.
 6. De omgevingsvariabele `SITE_URL` op de hosting van de applicatie, met hetzelfde adres als de Site URL.
 7. _Databaserol_: de rol in `DATABASE_URL` moet `auth.users` kunnen lezen (`SELECT`); het uitnodigen zoekt daar het
    adres op (`findAuthUserByEmail`). Controleer het met dezelfde verbinding:
@@ -814,8 +818,8 @@ Instellingen voor een echt Supabase-project (naast de punten hierboven):
   uitnodiging; er komt geen extra adres bij. Staat hij er niet in, dan valt Supabase terug op de Site URL en werkt de
   link niet.
 - De geldigheid van de link is de **Email OTP Expiration** (standaard 1 uur); de herstelsessie zelf duurt daarna nog 24
-  uur. Supabase laat per adres maximaal één mail per minuut toe en kent een limiet per uur voor het hele project (zie K6
-  voor een eigen SMTP-dienst); de gebruiker merkt dat niet aan het scherm.
+  uur. Supabase laat per adres maximaal één mail per minuut toe en kent een limiet per uur voor het hele project (zie
+  [Eigen SMTP instellen](#eigen-smtp-instellen-in-een-supabase-project)); de gebruiker merkt dat niet aan het scherm.
 
 **Auth-account zonder profiel (uitnodigen zegt "Er bestaat al een gebruiker met dit e-mailadres.").** Dit gebeurt als
 er een account in Supabase Auth staat dat de applicatie niet zelf aanmaakte (geen `invited_by_app` in `app_metadata`) en
@@ -932,13 +936,43 @@ of zet in Vercel (_Deployments_) de vorige deployment terug met **Instant Rollba
 Gaat er iets mis ("permission denied for table users")? Zie punt 7 van de checklist in
 [Een echt Supabase-project](#techniekers-uitnodigen), hierboven.
 
-### Een technieker aanmaken zonder mail (zolang er geen eigen SMTP is)
+### Eigen SMTP instellen in een Supabase-project
 
-Zonder eigen SMTP-server kan Supabase de mailsjablonen niet aanpassen (beslissing K6, issue #49, nog open). De
-uitnodiging en "wachtwoord vergeten" werken in de testomgeving dus nog niet. **De knop "Technieker toevoegen" in de
-app verstuurt zonder SMTP geen werkende uitnodiging**: gebruik die dus nog niet om te testen. Maak een technieker
-voorlopig rechtstreeks met een wachtwoord aan. Dit is **enkel voor de testomgeving**; in productie nodig je
-techniekers uit via de app.
+De testomgeving gebruikt de Combell-mailserver van Jurgen (beslist door Jurgen, 28/12/2026, issue #49). Welke
+mailserver of verzenddienst een klant in productie gebruikt, wordt per klant beslist (issue #394). Jurgen stelt dit
+in het dashboard in; een agent wijzigt geen instellingen.
+
+1. _Authentication, Emails, SMTP Settings_: zet **Enable Custom SMTP** aan en vul de velden in.
+
+   | Veld                                | Waarde in de testomgeving                                                                         |
+   | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+   | **Sender email**                    | het afzenderadres; gebruik een adres waarvoor de mailbox mag verzenden                            |
+   | **Sender name**                     | de naam die de ontvanger als afzender ziet                                                        |
+   | **Host**                            | `smtp-auth.mailprotect.be`                                                                        |
+   | **Port**                            | `587` (STARTTLS)                                                                                  |
+   | **Username**                        | het volledige e-mailadres van de mailbox                                                          |
+   | **Password**                        | het wachtwoord van de mailbox: **enkel hier**, nooit in de repository, een issue, chat of logboek |
+   | **Minimum interval between emails** | laat op 60 seconden (één mail per minuut per adres)                                               |
+
+2. Plak daarna de twee mailsjablonen onder _Authentication, Email Templates_: **Invite user**
+   (`supabase/templates/invite.html`) en **Reset password** (`supabase/templates/recovery.html`), met de onderwerpen uit
+   punt 2 van de checklist in [Een echt Supabase-project](#techniekers-uitnodigen).
+3. Controleer onder _Authentication, URL Configuration_ dat bij **Redirect URLs** exact `<SITE_URL>/auth/confirm` staat.
+4. Kijk onder _Authentication, Rate Limits_ de limiet voor mails per uur na (standaard 30 per uur met een eigen
+   SMTP-server).
+5. Test met "Technieker toevoegen" of "Wachtwoord vergeten" en controleer onder _Logs, Auth_ dat er geen fout bij het
+   versturen staat. De app toont een mislukte herstelmail bewust niet op het scherm.
+
+Een mail zonder fout in de logs is nog niet noodzakelijk afgeleverd: kijk in de mailbox (ook bij ongewenste mail) of ze
+aankomt. SPF, DKIM en DMARC van het afzenderdomein stel je niet in Supabase in; die controle valt buiten deze stappen.
+
+### Een technieker aanmaken zonder mail (terugvaloptie)
+
+In de testomgeving is een eigen SMTP-server ingesteld (#49, zie [hierboven](#eigen-smtp-instellen-in-een-supabase-project)).
+Zodra ook de mailsjablonen geplakt zijn, horen de uitnodiging ("Technieker toevoegen") en "Wachtwoord vergeten" te werken;
+controleer dat één keer met een echte uitnodiging. Gebruik deze weg enkel als mail niet werkt, bv. in een Supabase-project zonder eigen SMTP-server of bij een storing van de mailserver. Ze is **enkel voor de
+testomgeving**; in productie nodig je techniekers uit via de app. Een technieker maak je dan rechtstreeks met een
+wachtwoord aan:
 
 1. Voeg in de GitHub-environment `test` (zie stap 3) de secret `SEED_TECHNICIAN_PASSWORD` toe: een wachtwoord naar
    keuze, minstens 12 tekens. Het verschilt bewust van het backoffice-wachtwoord.
@@ -954,7 +988,7 @@ techniekers uit via de app.
    ontbrekende profiel aan, als openstaande uitnodiging, en meldt dat de technieker nog geen wachtwoord heeft; start
    dan opnieuw met **reset_password** (stap 5).
 5. **Heeft iemand al op "Technieker toevoegen" geklikt?** Dan bestaat die technieker al, zonder wachtwoord: de
-   uitnodigingsmail komt niet aan, dus hij kan niet inloggen, en stap 2 weigert met de melding dat hij nog geen
+   uitnodigingsmail is niet aangekomen, dus hij kan niet inloggen, en stap 2 weigert met de melding dat hij nog geen
    wachtwoord heeft (er verandert niets). Start de workflow dan opnieuw met dezelfde naam en hetzelfde e-mailadres en
    vink ook **reset_password** aan. Het script zet dan het wachtwoord uit `SEED_TECHNICIAN_PASSWORD`, beëindigt de
    openstaande uitnodiging en heft een eventuele blokkade op. Dit gebeurt enkel op uitdrukkelijke vraag, enkel voor een
@@ -1007,15 +1041,16 @@ Lokaal kan hetzelfde met `SEED_TECHNICIAN_PASSWORD=... pnpm seed:technician "Jan
    _Deployments_, open de laatste deployment, kies **Redeploy**.
 2. Stel in het Supabase-dashboard de punten uit de checklist hierboven in ([Een echt Supabase-project](#techniekers-uitnodigen),
    punten 1 tot 4): **Site URL** = hetzelfde adres; bij **Redirect URLs** komt `<adres>/auth/confirm`; controleer dat **Allow new
-   users to sign up** uit staat (stap 1); plak de mailsjablonen uit `supabase/templates/invite.html` en `recovery.html` (de uitleg staat bij de
+   users to sign up** uit staat (stap 1); stel eerst [eigen SMTP](#eigen-smtp-instellen-in-een-supabase-project) in; plak de mailsjablonen uit `supabase/templates/invite.html` en `recovery.html` (de uitleg staat bij de
    punten). Zet ook **Enforce SSL on incoming connections** aan (punt 8 van die checklist) en kijk de Supabase-Auth-limieten na (punt 9).
 3. Open het adres in je browser en meld je aan met het e-mailadres en het wachtwoord van de backoffice-gebruiker
    uit stap 3. Voeg daarna een technieker toe om de uitnodigingsmail te testen.
 
 ### Goed om te weten
 
-- **Mails**: de ingebouwde mailserver van Supabase is enkel om te testen (keuze K6): zeer weinig mails per uur, en
-  enkel naar teamleden van het Supabase-project. Nodig voor je test dus enkel iemand uit die teamlid is van het project, of wacht op een eigen SMTP-dienst.
+- **Mails**: de testomgeving verstuurt via een eigen SMTP-server (zie
+  [Eigen SMTP instellen](#eigen-smtp-instellen-in-een-supabase-project)). Zonder eigen SMTP-server verstuurt Supabase zeer
+  weinig mails per uur, en enkel naar teamleden van het Supabase-project.
 - **`SITE_URL` en previews**: Vercel maakt voor elke pull request een eigen preview-adres. `SITE_URL` staat vast: de link in een
   uitnodigings- of herstelmail wijst **altijd** naar dat ene adres (de testomgeving), niet naar de preview, ook als de
   mail vanuit een preview verstuurd werd. Dat is bewust (anders kan iemand met een vervalste `Host`-header een mail met een link naar een andere site uitlokken).

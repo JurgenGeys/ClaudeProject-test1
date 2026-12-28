@@ -117,8 +117,10 @@ Elke klant krijgt een **eigen Supabase-project** (zie ADR-0002).
 - [ ] Wachtwoord- en e-mailinstellingen (Secure password change, minimale lengte en samenstelling, Secure email
       change, Confirm email): exact zoals de README voorschrijft.
 - [ ] Site URL en Redirect URLs: exact `<SITE_URL>/auth/confirm`, **geen wildcards**. Mailsjablonen uit
-      `supabase/templates/` (in huisstijl, Nederlands; ingesteld in dit project, zie sectie 0a). Email OTP-geldigheid ingesteld. Eigen SMTP voor echt gebruik (de ingebouwde
-      mailserver is enkel voor testen).
+      `supabase/templates/` (in huisstijl, Nederlands; ingesteld in dit project, zie sectie 0a). Email OTP-geldigheid ingesteld.
+- [ ] **Eigen SMTP** (de ingebouwde mailserver is enkel voor testen): Jurgen beslist per klant welke mailserver of
+      verzenddienst (issue #394); stappen in de README, "Eigen SMTP instellen in een Supabase-project". Het wachtwoord
+      staat enkel in Supabase.
 - [ ] Rol in `DATABASE_URL` kan `auth.users` lezen (controle uit de README).
 - [ ] Migraties enkel via de GitHub-workflow "Deploy database", nooit met de hand in het dashboard.
 - [ ] Controleer RLS op elke tabel (in dezelfde migratie als de tabel) en dat de Data API geen tabellen
