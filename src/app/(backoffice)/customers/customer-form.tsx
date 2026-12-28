@@ -21,9 +21,10 @@ import { CUSTOMER_ACTION_MESSAGES } from "@/lib/customers/messages";
 import type { CustomerFormField } from "@/lib/validation/customer-form";
 
 import { createCustomer, updateCustomer, type CustomerFormState } from "./actions";
+import { BillingFields, type BillingDetails } from "./billing-fields";
 
 /** The customer as saved, when an existing customer is edited. Without it the form makes a new one. */
-export type CustomerFormEdit = {
+export type CustomerFormEdit = BillingDetails & {
   id: string;
   name: string;
   street: string | null;
@@ -240,6 +241,8 @@ export function CustomerForm({ customer }: { customer?: CustomerFormEdit }) {
           <FieldError id="customer-notes-error" message={errors.notes} />
         </div>
       </div>
+
+      <BillingFields customer={customer} errors={errors} invalid={invalid} />
 
       {customer ? (
         <p className="mt-4 text-xs text-muted-foreground">

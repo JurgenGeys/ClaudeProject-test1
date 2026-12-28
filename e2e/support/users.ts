@@ -649,6 +649,12 @@ export async function readCustomersNamed(prefix: string) {
         phone: customers.phone,
         email: customers.email,
         notes: customers.notes,
+        customerKind: customers.customerKind,
+        enterpriseNumber: customers.enterpriseNumber,
+        billingStreet: customers.billingStreet,
+        billingPostalCode: customers.billingPostalCode,
+        billingCity: customers.billingCity,
+        packageCustomerNumber: customers.packageCustomerNumber,
         createdByEmail: profiles.email,
       })
       .from(customers)

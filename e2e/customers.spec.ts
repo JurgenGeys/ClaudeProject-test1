@@ -374,6 +374,76 @@ test.describe("phone numbers in the customer picker of the task form", () => {
 
 const CUSTOMER_CHANGED = "Deze klant is intussen gewijzigd. Bekijk de klant opnieuw.";
 
+test.describe("the invoicing details of a customer (B6)", () => {
+  const NUMBER = "Ondernemingsnummer (btw-nummer)";
+  const DIFFERS = "Het facturatieadres verschilt van het klantadres";
+
+  test("US-65 AC-1, AC-4: a business is saved with a valid enterprise number only", async ({
+    page,
+    token,
+  }) => {
+    const id = await createCustomer(`${token} Bakkerij`, BACKOFFICE.email, {
+      street: "Voorbeeldstraat 1",
+      postalCode: "2300",
+      city: "Turnhout",
+    });
+    await signInAsBackoffice(page);
+    await openCustomerForm(page, `/customers/${id}`, `${token} Bakkerij`);
+    await expect(page.getByLabel(NUMBER)).toHaveCount(0);
+
+    await page.getByRole("radio", { name: "Onderneming" }).check();
+    await page.getByLabel(NUMBER).fill("BE 0000.000.000");
+    await page.getByRole("button", { name: "Klant bewaren" }).click();
+    await expect(page.getByLabel(NUMBER)).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel(NUMBER)).toHaveAccessibleDescription(
+      /Dit ondernemingsnummer klopt niet\. Vul het in zoals BE 0000\.000\.097\./,
+    );
+    expect(await readCustomersNamed(token)).toMatchObject([
+      { customerKind: null, enterpriseNumber: null },
+    ]);
+
+    await page.getByLabel(NUMBER).fill("be0000000097");
+    await page.getByRole("button", { name: "Klant bewaren" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Klant bewaard." })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Onderneming" })).toBeChecked();
+    await expect(page.getByLabel(NUMBER)).toHaveValue("BE 0000.000.097");
+    expect(await readCustomersNamed(token)).toMatchObject([
+      { customerKind: "business", enterpriseNumber: "0000000097" },
+    ]);
+  });
+
+  test("US-65: a private person with a billing address and a number in the package", async ({
+    page,
+    token,
+  }) => {
+    await signInAsBackoffice(page);
+    await openCustomerForm(page, "/customers/new", "Nieuwe klant");
+    await page.getByLabel(/^Naam/).fill(`${token} Nieuw`);
+    await page.getByRole("radio", { name: "Particulier" }).check();
+    await page.getByRole("checkbox", { name: DIFFERS }).check();
+    const address = page.getByRole("group", { name: "Facturatieadres" });
+    await address.getByLabel("Straat en nummer").fill("Voorbeeldstraat 3");
+    await address.getByLabel("Postcode").fill("2200");
+    await address.getByLabel("Gemeente").fill("Herentals");
+    await page.getByLabel(/^Klantnummer in het boekhoudpakket/).fill("40241");
+    await page.getByRole("button", { name: "Klant bewaren" }).click();
+
+    await expect(page.getByRole("status").filter({ hasText: "Klant bewaard." })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: DIFFERS })).toBeChecked();
+    expect(await readCustomersNamed(token)).toMatchObject([
+      {
+        street: null,
+        customerKind: "private",
+        enterpriseNumber: null,
+        billingStreet: "Voorbeeldstraat 3",
+        billingPostalCode: "2200",
+        billingCity: "Herentals",
+        packageCustomerNumber: "40241",
+      },
+    ]);
+  });
+});
+
 test.describe("two people change the same customer (ADR-0003; issue #73)", () => {
   test("a form that was opened before a colleague saved is refused, keeps what was typed, and works after a reload", async ({
     page,

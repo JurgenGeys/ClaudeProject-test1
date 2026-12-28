@@ -498,6 +498,15 @@ test.describe("backoffice (B1 to B7)", () => {
     await expect(page.locator('form [data-slot="alert"]')).toBeFocused();
     await expect(page.locator('form [data-slot="alert"]')).not.toHaveAttribute("role");
     await scan(page, "B6 new customer, errors");
+    // US-65: the block Facturatie with everything open, and with a message under the number.
+    await page.getByRole("radio", { name: "Onderneming" }).check();
+    await page.getByRole("checkbox", { name: /facturatieadres verschilt/ }).check();
+    await page.getByLabel("Ondernemingsnummer (btw-nummer)").fill("BE 0000.000.000");
+    await page.getByRole("button", { name: "Klant bewaren" }).click();
+    await expect(
+      visible(page.getByText(/Dit ondernemingsnummer klopt niet/)).first(),
+    ).toBeVisible();
+    await scan(page, "B6 new customer, invoicing details with errors");
 
     await scanPage(page, "/technicians", "Techniekers", "B7 technicians");
     const rowOf = (email: string) => visible(page.getByRole("row", { name: new RegExp(email) }));
