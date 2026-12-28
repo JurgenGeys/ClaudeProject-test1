@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
+import { scanAtRest } from "./support/axe";
 import { PROBLEM } from "./support/problem";
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
@@ -17,7 +17,6 @@ import {
 } from "./support/users";
 
 const NOT_FOR_YOU = "Deze pagina is niet voor jou bedoeld";
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 type Fixtures = {
   /** A technician of this test only, with a name that no other test uses. Removed afterwards. */
@@ -173,7 +172,7 @@ test.describe("creating a task", () => {
     await expect(duration.getByRole("option").first()).toHaveText("0u15");
     await expect(duration.getByRole("option", { name: "Niet ingevuld" })).toHaveCount(0);
     await expect(duration).toHaveAccessibleDescription(/^Standaard 0u45\./);
-    const accessibility = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    const accessibility = await scanAtRest(page);
     expect(accessibility.violations).toEqual([]);
 
     const number = await save(page);

@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 
+import { scanAtRest } from "./support/axe";
 import { signInAs } from "./support/sign-in";
 import { TECHNICIAN } from "./support/test-users";
 import { expect, test } from "./support/test";
@@ -18,11 +18,7 @@ function actAsSafariOnIphone(context: BrowserContext) {
 }
 
 async function scan(page: Page): Promise<void> {
-  // Colours are judged at rest (see `accessibility.spec.ts`).
-  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
+  const results = await scanAtRest(page);
   expect(results.violations.map(({ id, nodes }) => ({ id, html: nodes[0]?.html }))).toEqual([]);
 }
 

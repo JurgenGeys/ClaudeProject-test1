@@ -1,9 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
+import { expectNoViolations } from "./support/axe";
 import { lockDepot } from "./support/depot-lock";
 import { PROBLEM } from "./support/problem";
-import { settle } from "./support/settle";
 import { signIn } from "./support/sign-in";
 import { test as base } from "./support/test";
 import { BACKOFFICE, TECHNICIAN, type TestUser } from "./support/test-users";
@@ -18,7 +17,6 @@ import {
 } from "./support/users";
 
 const PATH = "/tasks/calendar/settings";
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const CHANGED = "Deze instellingen zijn intussen gewijzigd. Bekijk ze opnieuw.";
 
 async function openSettings(page: Page): Promise<void> {
@@ -28,15 +26,6 @@ async function openSettings(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Depot en startuur" })).toBeVisible();
   // The buttons do nothing until React has taken over both forms.
   await expect(page.locator('form[data-hydrated="true"]:visible')).toHaveCount(2);
-}
-
-async function expectNoViolations(page: Page, where: string): Promise<void> {
-  await settle(page);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  expect(
-    results.violations.map((violation) => `${violation.id}: ${violation.help}`),
-    where,
-  ).toEqual([]);
 }
 
 /**

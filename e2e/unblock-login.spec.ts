@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { expectNoViolations } from "./support/axe";
 import { test as base } from "./support/test";
 import { signIn } from "./support/sign-in";
 import { BACKOFFICE, TECHNICIAN, type TestUser } from "./support/test-users";
@@ -26,7 +26,6 @@ import { PROBLEM } from "./support/problem";
  */
 
 const TOO_MANY = "Te veel pogingen. Probeer het over enkele minuten opnieuw.";
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const MINUTE = 60_000;
 
 type Maker = (role: "technician" | "backoffice", fullName: string) => Promise<TestUser>;
@@ -84,28 +83,6 @@ async function openDialogFor(page: Page, trigger: Locator, dialogName: string): 
     await expect(dialog).toBeVisible({ timeout: 2_000 });
   }).toPass();
   return dialog;
-}
-
-/** Waits until nothing is moving any more (dialogs zoom in), so colours are measured at rest. */
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    );
-  });
-}
-
-async function expectNoViolations(page: Page, where: string): Promise<void> {
-  await settle(page);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  expect(
-    results.violations.map((violation) => `${violation.id}: ${violation.help}`),
-    where,
-  ).toEqual([]);
 }
 
 /** A person who tries to sign in with the right password: the answer is the message of the form. */

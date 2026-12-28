@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { CUSTOMER_ACTION_MESSAGES } from "../src/lib/customers/messages";
+import { scanAtRest } from "./support/axe";
 import { test as base } from "./support/test";
 import {
   createInvitedTechnician,
@@ -43,8 +43,6 @@ type Accepted = {
 /** Empty on purpose: add an entry only after a violation was judged and accepted. */
 const ACCEPTED: Accepted[] = [];
 
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-
 type Fixtures = { world: World };
 
 const test = base.extend<Fixtures>({
@@ -58,34 +56,9 @@ const test = base.extend<Fixtures>({
   },
 });
 
-/** Waits until nothing is moving any more (dialogs zoom in), so colours are measured at rest. */
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    const finished = Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    );
-    // An animation that never ends must fail the test with a message, not hang until the timeout.
-    const giveUp = new Promise<never>((_, reject) =>
-      setTimeout(
-        () => reject(new Error("settle: the animations did not finish within 10 s")),
-        10_000,
-      ),
-    );
-    await Promise.race([finished, giveUp]);
-  });
-}
-
 /** Scans the page as it is now and records every violation that is not accepted. */
 async function scan(page: Page, screen: string): Promise<void> {
-  // Colours are judged at rest. A submit button fades in when React takes its form over, which can
-  // happen right after `settle`; without transitions it has its final colour at once (#317).
-  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
-  await settle(page);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const results = await scanAtRest(page);
   const unexpected = results.violations.filter(
     (violation) =>
       !ACCEPTED.some((entry) => entry.rule === violation.id && entry.screens.test(screen)),

@@ -1,8 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { expectNoViolations } from "./support/axe";
 import { brusselsDay } from "./support/authorization-support";
-import { settle } from "./support/settle";
 import { signInAs } from "./support/sign-in";
 import { test as base } from "./support/test";
 import { BACKOFFICE, TECHNICIAN, type TestUser } from "./support/test-users";
@@ -20,7 +19,6 @@ import {
 } from "./support/users";
 
 const PATH = "/tasks/calendar";
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 /** A Monday far in the future, so the week is not shared with tasks of other tests. */
 const MONDAY = "2031-03-10";
 /** The Monday two weeks later, with two tasks that overlap. */
@@ -90,15 +88,6 @@ const test = base.extend<{ planning: Planning }>({
     await removeUser(user.email);
   },
 });
-
-async function expectNoViolations(page: Page, where: string): Promise<void> {
-  await settle(page);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  expect(
-    results.violations.map((violation) => `${violation.id}: ${violation.help}`),
-    where,
-  ).toEqual([]);
-}
 
 /** The day of the technician: his column on a laptop, his day list on a phone. */
 function dayOf(page: Page, planning: Planning, day: string, isMobile: boolean): Locator {

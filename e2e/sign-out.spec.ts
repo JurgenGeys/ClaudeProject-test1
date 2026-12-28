@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 
+import { scanAtRest } from "./support/axe";
 import { openWithCopy, phoneContents, EMPTY_PHONE } from "./support/phone";
 import { openLoginPage, signIn, signInAs } from "./support/sign-in";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
@@ -100,9 +100,7 @@ async function expectNothingOf(page: Page, user: TestUser, token: string): Promi
 }
 
 async function scan(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
+  const results = await scanAtRest(page);
   expect(results.violations.map(({ id, nodes }) => ({ id, html: nodes[0]?.html }))).toEqual([]);
 }
 
