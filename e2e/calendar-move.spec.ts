@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { settle } from "./support/settle";
+import { expectNoViolations } from "./support/axe";
 import { signInAs } from "./support/sign-in";
 import { test as base } from "./support/test";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
@@ -22,7 +21,6 @@ import {
   setProfileActive,
 } from "./support/users";
 
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 /** A Monday and Tuesday far in the future, so the days are not shared with other specs. */
 const MONDAY = "2031-06-02";
 const TUESDAY = "2031-06-03";
@@ -84,15 +82,6 @@ const test = base.extend<{ board: Board }>({
 // Tall enough for the morning of the grid without scrolling while dragging.
 test.use({ viewport: { width: 1280, height: 1200 } });
 test.skip(({ isMobile }) => isMobile, "there is no dragging on a phone (design B8)");
-
-async function expectNoViolations(page: Page, where: string): Promise<void> {
-  await settle(page);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  expect(
-    results.violations.map((violation) => `${violation.id}: ${violation.help}`),
-    where,
-  ).toEqual([]);
-}
 
 const column = (page: Page, name: string): Locator => page.getByRole("region", { name });
 
