@@ -24,7 +24,7 @@ import {
 
 type Props = {
   items: PriceListItem[];
-  today: string;
+  defaultValidFrom: string;
   onDone: (message: string) => void;
 };
 
@@ -41,13 +41,17 @@ function CurrentPrice({ item }: { item: PriceListItem }) {
   );
 }
 
-function Actions({ item, today, onDone }: Omit<Props, "items"> & { item: PriceListItem }) {
+function Actions({
+  item,
+  defaultValidFrom,
+  onDone,
+}: Omit<Props, "items"> & { item: PriceListItem }) {
   const history = <HistoryDialog item={item} name={item.description} />;
   return (
     <div className="flex flex-wrap gap-2">
       {item.isActive ? (
         <>
-          <PriceChangeDialog item={item} today={today} onDone={onDone} />
+          <PriceChangeDialog item={item} defaultValidFrom={defaultValidFrom} onDone={onDone} />
           <EditMaterialDialog item={item} onDone={onDone} />
           {history}
           <DeactivateMaterialDialog item={item} onDone={onDone} />

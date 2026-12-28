@@ -46,7 +46,7 @@ const PIPE = item({ description: "Koperleiding", unit: "meter" });
 const OLD = item({ description: "Koelmiddel R410A", unit: "kilogram", isActive: false });
 
 const show = (materials: PriceListItem[], rate = RATE) =>
-  render(<PriceListScreen rate={rate} materials={materials} today="2027-01-14" />);
+  render(<PriceListScreen rate={rate} materials={materials} defaultValidFrom="2027-01-14" />);
 
 describe("F1 price list", () => {
   it("shows the empty states without a rate and without materials", () => {

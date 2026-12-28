@@ -4,6 +4,8 @@
  */
 import { ARTICLE_CODE_MAX_LENGTH } from "@/lib/invoicing/constants";
 import { lineDescriptionSchema, unitPriceSchema } from "@/lib/invoicing/limits";
+import { PRICE_LIST_MESSAGES } from "@/lib/invoicing/messages";
+import { earliestPriceDate } from "@/lib/invoicing/start-date";
 import { z } from "@/lib/zod";
 
 import { isoDate, optionalText } from "./fields";
@@ -15,10 +17,11 @@ export type PriceFieldErrors = Partial<Record<PriceFormField, string>>;
 const VALID_FROM_MESSAGE = "Kies een datum 'geldig vanaf'.";
 
 /** The year is bounded: a typing error such as `0027` must not reach the database. */
-const validFrom = isoDate(VALID_FROM_MESSAGE).refine(
-  (day) => day >= "2000-01-01" && day <= "2100-12-31",
-  { error: VALID_FROM_MESSAGE },
-);
+const validFrom = isoDate(VALID_FROM_MESSAGE)
+  .refine((day) => day >= "2000-01-01" && day <= "2100-12-31", { error: VALID_FROM_MESSAGE })
+  .refine((day) => day >= earliestPriceDate(), {
+    error: () => PRICE_LIST_MESSAGES.validFromTooEarly(earliestPriceDate()),
+  });
 
 const articleCode = optionalText(
   ARTICLE_CODE_MAX_LENGTH,

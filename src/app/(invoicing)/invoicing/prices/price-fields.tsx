@@ -55,14 +55,14 @@ function TextField({
   );
 }
 
-/** "Verkoopprijs" or "Nieuw uurtarief" with "Geldig vanaf", today unless chosen otherwise. */
+/** "Verkoopprijs" or "Nieuw uurtarief" with the prefilled "Geldig vanaf". */
 export function PriceFields({
   label,
-  today,
+  defaultValidFrom,
   errors,
 }: {
   label: string;
-  today: string;
+  defaultValidFrom: string;
   errors: PriceFieldErrors;
 }) {
   return (
@@ -80,7 +80,7 @@ export function PriceFields({
         name="validFrom"
         type="date"
         label="Geldig vanaf"
-        defaultValue={today}
+        defaultValue={defaultValidFrom}
         required
         error={errors.validFrom}
       />

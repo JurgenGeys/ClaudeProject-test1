@@ -127,8 +127,15 @@ test("US-62 AC-9: an hourly rate of € 0,00 is only saved after the warning", a
   await page.getByRole("button", { name: /^Uurtarief (instellen|wijzigen)$/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/Nieuw uurtarief/).fill("0");
-  // Far in the past: it never becomes the rate of today once there is another one.
+  // A day in the past is refused, with or without a start date of the invoicing.
   await dialog.getByLabel(/Geldig vanaf/).fill("2000-01-02");
+  await dialog.getByRole("button", { name: "Bewaren" }).click();
+  await expect(dialog.getByText(/^'Geldig vanaf' mag niet vóór/)).toBeVisible();
+  await expectNoViolations(page, "F1 rate, date too early");
+
+  // Far in the future: it never becomes the rate of today for the other tests.
+  await dialog.getByLabel(/Geldig vanaf/).fill("2099-01-02");
+  await dialog.getByLabel(/Nieuw uurtarief/).fill("0");
   await dialog.getByRole("button", { name: "Bewaren" }).click();
 
   await expect(dialog.getByRole("alert")).toHaveText(

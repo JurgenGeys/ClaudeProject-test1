@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -64,6 +64,8 @@ const writers = Object.values(save);
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T10:00:00Z") });
+  vi.stubEnv("INVOICING_START_DATE", "");
   vi.spyOn(console, "error").mockImplementation(() => {});
   requireRole.mockResolvedValue(sofie);
   save.insertMaterial.mockResolvedValue(ID);
@@ -74,6 +76,11 @@ beforeEach(() => {
   });
   save.setMaterialActive.mockResolvedValue(true);
   save.updateMaterialFields.mockResolvedValue({ kind: "updated", changedFields: ["description"] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 const ALL = [
@@ -223,6 +230,32 @@ describe("createMaterial", () => {
   it("US-62 AC-8: writes nothing for a price above the maximum", async () => {
     await createMaterial(null, form({ ...MATERIAL, price: "10000,01" }));
     expect(save.insertMaterial).not.toHaveBeenCalled();
+  });
+});
+
+describe("'geldig vanaf' in the past (beslist door Jurgen, 28/12/2026)", () => {
+  const PAST = "2026-12-01";
+  const refusal = {
+    ok: false,
+    fieldErrors: { validFrom: "'Geldig vanaf' mag niet vóór ma 28/12/2026 liggen." },
+  };
+
+  it("is refused by the server without a start date, for a price and for a material", async () => {
+    expect(await savePriceVersion(null, form({ ...PRICE, validFrom: PAST }))).toEqual(refusal);
+    expect(await createMaterial(null, form({ ...MATERIAL, validFrom: PAST }))).toEqual(refusal);
+    expect(save.insertPriceVersion).not.toHaveBeenCalled();
+    expect(save.insertMaterial).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("is saved when it is after the start date", async () => {
+    vi.stubEnv("INVOICING_START_DATE", "2026-11-02");
+    expect(await savePriceVersion(null, form({ ...PRICE, validFrom: PAST }))).toMatchObject({
+      ok: true,
+    });
+    expect(await createMaterial(null, form({ ...MATERIAL, validFrom: PAST }))).toMatchObject({
+      ok: true,
+    });
   });
 });
 

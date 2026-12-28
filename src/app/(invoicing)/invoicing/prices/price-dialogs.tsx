@@ -42,7 +42,11 @@ function ItemFields({ item }: { item: PriceListItem }) {
   );
 }
 
-export function RateDialog({ item, today, onDone }: ItemDialogProps & { today: string }) {
+export function RateDialog({
+  item,
+  defaultValidFrom,
+  onDone,
+}: ItemDialogProps & { defaultValidFrom: string }) {
   const hasRate = item.history.length > 0;
   return (
     <ActionDialog
@@ -60,7 +64,11 @@ export function RateDialog({ item, today, onDone }: ItemDialogProps & { today: s
       {(errors) => (
         <>
           <ItemFields item={item} />
-          <PriceFields label="Nieuw uurtarief" today={today} errors={errors} />
+          <PriceFields
+            label="Nieuw uurtarief"
+            defaultValidFrom={defaultValidFrom}
+            errors={errors}
+          />
           <ArticleCodeField value={item.articleCode} error={errors.articleCode} />
         </>
       )}
@@ -69,10 +77,10 @@ export function RateDialog({ item, today, onDone }: ItemDialogProps & { today: s
 }
 
 export function NewMaterialDialog({
-  today,
+  defaultValidFrom,
   onDone,
 }: {
-  today: string;
+  defaultValidFrom: string;
   onDone: (message: string) => void;
 }) {
   return (
@@ -92,7 +100,11 @@ export function NewMaterialDialog({
         <>
           <DescriptionField error={errors.description} />
           <UnitField error={errors.unit} />
-          <PriceFields label="Verkoopprijs per eenheid" today={today} errors={errors} />
+          <PriceFields
+            label="Verkoopprijs per eenheid"
+            defaultValidFrom={defaultValidFrom}
+            errors={errors}
+          />
           <ArticleCodeField error={errors.articleCode} />
         </>
       )}
@@ -100,7 +112,11 @@ export function NewMaterialDialog({
   );
 }
 
-export function PriceChangeDialog({ item, today, onDone }: ItemDialogProps & { today: string }) {
+export function PriceChangeDialog({
+  item,
+  defaultValidFrom,
+  onDone,
+}: ItemDialogProps & { defaultValidFrom: string }) {
   return (
     <ActionDialog
       trigger={
@@ -117,7 +133,7 @@ export function PriceChangeDialog({ item, today, onDone }: ItemDialogProps & { t
       {(errors) => (
         <>
           <ItemFields item={item} />
-          <PriceFields label="Nieuwe prijs" today={today} errors={errors} />
+          <PriceFields label="Nieuwe prijs" defaultValidFrom={defaultValidFrom} errors={errors} />
         </>
       )}
     </ActionDialog>

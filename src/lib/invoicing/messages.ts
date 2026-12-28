@@ -12,6 +12,8 @@ export const PRICE_LIST_MESSAGES = {
     `Uurtarief bewaard: ${priceFrom(cents, validFrom)}.`,
   priceSaved: (cents: number, validFrom: string) =>
     `Prijs bewaard: ${priceFrom(cents, validFrom)}.`,
+  validFromTooEarly: (earliest: string) =>
+    `'Geldig vanaf' mag niet vóór ${formatDate(earliest)} liggen.`,
   materialAdded: "Materiaal toegevoegd.",
   materialSaved: "Materiaal bewaard.",
   materialDeactivated: "Materiaal uitgeschakeld.",

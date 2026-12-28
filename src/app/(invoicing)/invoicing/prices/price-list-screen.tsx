@@ -19,7 +19,7 @@ type Props = {
   rate: PriceListItem | null;
   materials: PriceListItem[];
   /** The Belgian day, `YYYY-MM-DD`. */
-  today: string;
+  defaultValidFrom: string;
 };
 
 function matches(item: PriceListItem, search: string): boolean {
@@ -66,7 +66,7 @@ function RateSummary({ rate }: { rate: PriceListItem }) {
 }
 
 /** F1: the hourly rate, and the materials with search and the tabs Actief and Uitgeschakeld. */
-export function PriceListScreen({ rate, materials, today }: Props) {
+export function PriceListScreen({ rate, materials, defaultValidFrom }: Props) {
   const [notice, setNotice] = useState<{ message: string; count: number } | null>(null);
   const [search, setSearch] = useState("");
   const onDone = (message: string) =>
@@ -103,7 +103,7 @@ export function PriceListScreen({ rate, materials, today }: Props) {
           </div>
           <div className="flex flex-wrap gap-2">
             {rate.history.length > 0 ? <HistoryDialog item={rate} name="Uurtarief" /> : null}
-            <RateDialog item={rate} today={today} onDone={onDone} />
+            <RateDialog item={rate} defaultValidFrom={defaultValidFrom} onDone={onDone} />
           </div>
         </section>
       ) : null}
@@ -118,7 +118,7 @@ export function PriceListScreen({ rate, materials, today }: Props) {
               Techniekers kiezen deze materialen bij het afmelden.
             </p>
           </div>
-          <NewMaterialDialog today={today} onDone={onDone} />
+          <NewMaterialDialog defaultValidFrom={defaultValidFrom} onDone={onDone} />
         </div>
 
         {materials.length === 0 ? (
@@ -154,7 +154,11 @@ export function PriceListScreen({ rate, materials, today }: Props) {
               return (
                 <TabsContent key={tab.value} value={tab.value}>
                   {found.length > 0 ? (
-                    <MaterialList items={found} today={today} onDone={onDone} />
+                    <MaterialList
+                      items={found}
+                      defaultValidFrom={defaultValidFrom}
+                      onDone={onDone}
+                    />
                   ) : (
                     <p className="text-sm text-muted-foreground">
                       {search.trim()
