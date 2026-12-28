@@ -208,6 +208,12 @@ describe("tables", () => {
       created_at: ["timestamp with time zone", "NO"],
       created_by: ["uuid", "NO"],
       updated_at: ["timestamp with time zone", "NO"],
+      customer_kind: ["USER-DEFINED", "YES"],
+      enterprise_number: ["text", "YES"],
+      billing_street: ["text", "YES"],
+      billing_postal_code: ["text", "YES"],
+      billing_city: ["text", "YES"],
+      package_customer_number: ["text", "YES"],
     });
   });
 
