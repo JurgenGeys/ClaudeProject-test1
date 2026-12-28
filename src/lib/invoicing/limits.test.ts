@@ -16,7 +16,8 @@ describe("A85: unit price", () => {
 
   it.each([
     ["", "Vul een prijs in."],
-    ["gratis", "Vul een prijs in."],
+    ["gratis", "Vul een bedrag in, bv. 12,50."],
+    ["1.250,00", "Schrijf duizendtallen zonder punt, bv. 1250,00."],
     [null, "Vul een prijs in."],
     ["-1", "Een prijs kan niet negatief zijn."],
     ["1,005", "Gebruik hoogstens 2 cijfers na de komma."],

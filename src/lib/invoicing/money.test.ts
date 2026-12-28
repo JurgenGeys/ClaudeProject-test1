@@ -4,6 +4,7 @@ import {
   lineAmountCents,
   minutesToHundredths,
   parseDecimalToHundredths,
+  formatEuro,
   parseEuroToCents,
   vatCents,
 } from "./money";
@@ -75,15 +76,38 @@ describe("parseEuroToCents", () => {
     ["12,", "invalid"],
     [",50", "invalid"],
     ["1e3", "invalid"],
-    ["10 000,00", "invalid"],
+    ["12 50", "invalid"],
+    ["1 2500", "invalid"],
     ["12 €", "invalid"],
     ["-1", "negative"],
     ["€ -0,50", "negative"],
     ["12,505", "too_many_decimals"],
-    ["1.250", "too_many_decimals"],
+    ["1,250", "too_many_decimals"],
+    ["0.125", "too_many_decimals"],
+    ["1.250", "thousands_point"],
+    ["1.250,00", "thousands_point"],
+    ["€ 10.000,00", "thousands_point"],
     ["99999999999999999999", "too_large"],
   ])("refuses %j (%s)", (text, reason) => {
     expect(parseEuroToCents(text)).toEqual({ ok: false, reason });
+  });
+
+  it.each([
+    ["10 000,00", 1_000_000],
+    ["€\u00a01\u00a0250,50", 125_050],
+    ["1 250", 125_000],
+  ])("accepts thousands grouped with spaces: %j (#386)", (text, hundredths) => {
+    expect(parseEuroToCents(text)).toEqual({ ok: true, hundredths });
+  });
+
+  it.each([
+    [0, "€\u00a00,00"],
+    [5, "€\u00a00,05"],
+    [123_456, "€\u00a01\u00a0234,56"],
+    [1_000_000, "€\u00a010\u00a0000,00"],
+  ])("formats %i cents as %j, which it reads back", (cents, text) => {
+    expect(formatEuro(cents)).toBe(text);
+    expect(parseEuroToCents(text)).toEqual({ ok: true, hundredths: cents });
   });
 
   it("accepts the euro sign only for amounts", () => {
