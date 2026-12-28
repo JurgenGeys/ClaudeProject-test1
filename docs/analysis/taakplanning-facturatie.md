@@ -26,7 +26,7 @@ Na een afgewerkte taak vult de technieker bij het afmelden ook in welke material
 | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------- | -------------------------------- |
 | [US-60](#us-60-materialen-registreren-bij-het-afmelden-must-nieuw-in-versie-3)                                       | Materialen registreren bij het afmelden                      | Must       | Gepland (issue #251)             |
 | [US-61](#us-61-materialen-nakijken-en-corrigeren-must-nieuw-in-versie-3)                                             | Materialen nakijken en corrigeren                            | Must       | Gepland (issue #251)             |
-| [US-62](#us-62-uurtarieven-en-materiaallijst-beheren-must-nieuw-in-versie-3)                                         | Uurtarieven en materiaallijst beheren                        | Must       | Gepland (issue #251)             |
+| [US-62](#us-62-uurtarieven-en-materiaallijst-beheren-must-nieuw-in-versie-3)                                         | Uurtarieven en materiaallijst beheren                        | Must       | Deels gebouwd (#368)             |
 | [US-63](#us-63-prijs-van-een-afgewerkte-taak-berekenen-must-nieuw-in-versie-3)                                       | Prijs van een afgewerkte taak berekenen                      | Must       | Deels gebouwd (#367)             |
 | [US-64](#us-64-klantspecifieke-tarieven-en-kortingen-could-nieuw-in-versie-3)                                        | Klantspecifieke tarieven en kortingen                        | Could      | Later (niet in de eerste versie) |
 | [US-65](#us-65-facturatiegegevens-van-de-klant-must-nieuw-in-versie-3-gewijzigd-in-31)                               | Facturatiegegevens van de klant                              | Must       | Gepland (issue #251)             |
@@ -48,7 +48,7 @@ De bestaande stories US-05, US-12, US-13 en US-14 staan in de basisanalyse; zie 
 
 ## Wijzigingslog
 
-Dit is het log van wijziging 3 (facturatie 3.0 tot 3.9). Het log van het hele document staat in [taakplanning.md](taakplanning.md). De versies hebben de prefix "facturatie", omdat de kalender- en de offline-epic dezelfde nummers 3, 3.1 enzovoort gebruiken.
+Dit is het log van wijziging 3 (facturatie 3.0 tot 3.10). Het log van het hele document staat in [taakplanning.md](taakplanning.md). De versies hebben de prefix "facturatie", omdat de kalender- en de offline-epic dezelfde nummers 3, 3.1 enzovoort gebruiken.
 
 | Versie | Datum | Bron | Wat is er veranderd |
 | facturatie 3.0 | 21/12/2026 | Wijziging 3 (Jurgen, 21/12/2026: `2026-12-21-wijziging-facturatie.txt`, letterlijk) | **Facturatie**: materialen registreren bij het afmelden, een prijsberekening in de backend, en dagelijks automatisch facturen opmaken op basis van gepresteerde tijd en materialen. Nieuwe user stories **US-60 tot US-75**, aannames **A60 tot A77**, open vragen **V60 tot V86**. Gewijzigd: US-05, US-12, US-13, US-14, hoofdstuk 5, 6, 8, 9, 10. Nieuw: Bijlage A (kwaliteits- en beveiligingseisen) en Bijlage B (aandachtspunten voor ontwerp). |
@@ -62,6 +62,7 @@ Dit is het log van wijziging 3 (facturatie 3.0 tot 3.9). Het log van het hele do
 | facturatie 3.7 | 21/12/2026 | PR #242 | **Afgesplitst van `taakplanning.md`** tot een eigen epic-bestand, zodat alle stories van deze wijziging samen te lezen zijn. Alleen de plaats veranderde: de tekst die enkel over de facturatie gaat, is letterlijk verplaatst; de basisanalyse verwijst ernaar. Nieuw: de leeswijzer en de sectie "Wijzigingen aan bestaande stories". |
 | facturatie 3.8 | 25/12/2026 | #270 (beslissing: #266) | **Materialen offline.** Aandachtspunt 9 bijgewerkt: materialen kunnen ook zonder verbinding ingegeven worden (details en criteria in het offline-epic, versie offline 3.12). Geen criterium van de facturatie gewijzigd. |
 | facturatie 3.9 | 27/12/2026 | #367 (BT-F01) | **Rekenregels gebouwd.** US-63 AC-1, AC-2 en AC-4 tot AC-6 staan niet meer op Gepland; AC-3 blijft Gepland tot het bewijs in de run en F4 (#387): ze zijn bewezen als pure berekening met unit tests; er is nog geen scherm of voorstel dat ze gebruikt. US-63 AC-7 en AC-8 blijven op Gepland (issue #251). |
+| facturatie 3.10 | 27/12/2026 | #368 (BT-F02) | **Prijslijst in de database en de facturatiegroep gebouwd.** US-62 AC-6 staat niet meer op Gepland; de andere criteria van US-62 kregen elk hun eigen markering (#251). US-67 AC-11 (er is nog geen voorstel om te openen) en US-63 AC-8 (de opzoekregel is gebouwd en getest, maar er komt nog geen prijs in een concept) blijven op Gepland. |
 
 ---
 
@@ -375,39 +376,37 @@ Bron: volgt uit wijziging 3 en het patroon van US-12; A64.
 
 ### US-62 Uurtarieven en materiaallijst beheren (Must) _nieuw in versie 3_
 
-**Status:** Gepland (issue #251).
-
 **Als** backoffice-medewerker (of zaakvoerder) **wil ik** de uurtarieven en de materiaallijst met prijzen beheren **zodat** de toepassing de juiste prijzen berekent.
 Bron: wijziging 3 ("prijsberekening"). Welke tarieven er zijn en wie ze beheert: V65 tot V73, V81. Voorlopig: A65.
 
 _Gewijzigd in versie 3.3_: prijzen krijgen een datum **"geldig vanaf"** (ook materiaalprijzen), elke prijsversie wordt
 bewaard (A86), conceptvoorstellen worden automatisch herberekend (A65), en er zijn grenzen op bedragen (A85).
 
-- **US-62 AC-1:** _(gewijzigd in 3.3)_ **Gegeven** ik ben aangemeld als backoffice-medewerker
+- **US-62 AC-1 (Gepland #251):** _(gewijzigd in 3.3)_ **Gegeven** ik ben aangemeld als backoffice-medewerker
   **Wanneer** ik het uurtarief invul (bedrag in euro, exclusief btw) met een datum "geldig vanaf" en bewaar
   **Dan** gebruikt de toepassing dat tarief voor taken die op of na die datum afgemeld zijn (A65).
-- **US-62 AC-2:** _(gewijzigd in 3.3)_ **Gegeven** een materiaallijst
+- **US-62 AC-2 (Gepland #251):** _(gewijzigd in 3.3)_ **Gegeven** een materiaallijst
   **Wanneer** ik een materiaal toevoeg met omschrijving, eenheid en verkoopprijs per eenheid (exclusief btw) met een datum "geldig vanaf"
   **Dan** kan de technieker het kiezen bij het afmelden (US-60).
-- **US-62 AC-3:** **Gegeven** een materiaal dat niet meer gebruikt wordt
+- **US-62 AC-3 (Gepland #251):** **Gegeven** een materiaal dat niet meer gebruikt wordt
   **Wanneer** ik het uitschakel
   **Dan** verschijnt het niet meer in de keuzelijst van de technieker, maar blijft het zichtbaar op oude taken en voorstellen.
-- **US-62 AC-4:** _(gewijzigd in 3.3)_ **Gegeven** ik wijzig een prijs of tarief
+- **US-62 AC-4 (Gepland #251):** _(gewijzigd in 3.3)_ **Gegeven** ik wijzig een prijs of tarief
   **Wanneer** ik bewaar
   **Dan** wordt een **nieuwe prijsversie** bewaard met "geldig vanaf", wie en wanneer; de vorige versie blijft bewaard (A86). Goedgekeurde, aangeleverde, gefactureerde en afgesloten voorstellen veranderen niet.
-- **US-62 AC-5:** _(gewijzigd in 3.3)_ **Gegeven** er staan conceptvoorstellen klaar voor taken die op of na de nieuwe "geldig vanaf"-datum afgemeld zijn
+- **US-62 AC-5 (Gepland #251):** _(gewijzigd in 3.3)_ **Gegeven** er staan conceptvoorstellen klaar voor taken die op of na de nieuwe "geldig vanaf"-datum afgemeld zijn
   **Wanneer** ik de prijs bewaar
   **Dan** worden die conceptvoorstellen automatisch herberekend, en zie ik hoeveel concepten aangepast werden. Een prijs die de backoffice in een concept met de hand aanpaste (US-67 AC-2), blijft staan.
 - **US-62 AC-6:** **Gegeven** ik ben technieker
   **Wanneer** ik de tarieven of de prijzen van de materiaallijst probeer te openen
   **Dan** kan dat niet (zie hoofdstuk 6: gewone 404).
-- **US-62 AC-7:** _(nieuw in 3.1, gewijzigd in 3.2)_ **Gegeven** het boekhoudpakket werkt met eigen artikelcodes (V90)
+- **US-62 AC-7 (Gepland #251):** _(nieuw in 3.1, gewijzigd in 3.2)_ **Gegeven** het boekhoudpakket werkt met eigen artikelcodes (V90)
   **Wanneer** ik een materiaal of het uurtarief beheer
   **Dan** kan ik de bijbehorende code van het pakket invullen, zodat die in het exportbestand komt. (Btw-codes vervallen: er is één tarief, A82.)
-- **US-62 AC-8:** _(nieuw in 3.3)_ **Gegeven** ik vul een uurtarief of materiaalprijs in
+- **US-62 AC-8 (Gepland #251):** _(nieuw in 3.3)_ **Gegeven** ik vul een uurtarief of materiaalprijs in
   **Wanneer** de prijs negatief is, hoger dan € 10 000,00, of meer dan 2 decimalen heeft (A85)
   **Dan** krijg ik een melding en wordt er niets bewaard; de server controleert dezelfde grenzen. Een prijs van **€ 0,00 mag** (bv. een gratis onderdeel bij garantie). _(Gewijzigd in 3.4: € 0,00 was eerst verboden.)_
-- **US-62 AC-9:** _(nieuw in 3.5)_ **Gegeven** ik bewaar een **uurtarief** van € 0,00
+- **US-62 AC-9 (Gepland #251):** _(nieuw in 3.5)_ **Gegeven** ik bewaar een **uurtarief** van € 0,00
   **Wanneer** ik op bewaren klik
   **Dan** krijg ik eerst de waarschuwing "Een uurtarief van € 0,00 betekent dat alle arbeid gratis aangerekend wordt. Toch bewaren?"; pas na bevestigen wordt het tarief bewaard (A91). Een materiaalprijs van € 0,00 geeft geen waarschuwing.
 

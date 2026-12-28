@@ -71,6 +71,8 @@ export async function revokeInvitationProfile(
         where technician_id = ${profile.id} or updated_by = ${profile.id}
       )
       or exists (select 1 from public.depot where updated_by = ${profile.id})
+      or exists (select 1 from public.price_items where created_by = ${profile.id})
+      or exists (select 1 from public.price_versions where created_by = ${profile.id})
     ) as found
   `);
   if (references?.found) {

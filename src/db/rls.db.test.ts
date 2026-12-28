@@ -89,6 +89,8 @@ describe("Row Level Security", () => {
         "audit_events",
         "depot",
         "technician_day_starts",
+        "price_items",
+        "price_versions",
       ]),
     );
   });

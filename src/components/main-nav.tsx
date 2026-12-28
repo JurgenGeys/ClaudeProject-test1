@@ -5,20 +5,31 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-export type NavItem = { href: string; label: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  /** Current only on this address, not on the pages below it (the start page of a sub menu). */
+  exact?: boolean;
+};
 
 /** The page itself or one of its sub pages (`/tasks/1042` belongs to `/tasks`). */
-function isActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+function isActive(pathname: string, { href, exact }: NavItem): boolean {
+  return pathname === href || (!exact && pathname.startsWith(`${href}/`));
 }
 
-/** Main menu: a client component only to mark the current page (`aria-current`). */
-export function MainNav({ items }: { items: readonly NavItem[] }) {
+/** A menu (main or sub menu): a client component only to mark the current page (`aria-current`). */
+export function MainNav({
+  items,
+  label = "Hoofdmenu",
+}: {
+  items: readonly NavItem[];
+  label?: string;
+}) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Hoofdmenu" className="flex w-full gap-1 sm:w-auto">
+    <nav aria-label={label} className="flex w-full flex-wrap gap-1 sm:w-auto">
       {items.map((item) => {
-        const active = isActive(pathname, item.href);
+        const active = isActive(pathname, item);
         return (
           <Link
             key={item.href}

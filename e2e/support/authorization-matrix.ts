@@ -34,6 +34,7 @@ export const MESSAGES = {
   disabled: "Je account is uitgeschakeld. Neem contact op met kantoor.",
   inviteLinkInvalid: "Deze link is niet meer geldig. Vraag kantoor om een nieuwe uitnodiging.",
   notForYou: "Deze pagina is niet voor jou bedoeld",
+  notFound: "Deze pagina bestaat (nog) niet",
   resetExpired: "De link is verlopen. Vraag een nieuwe link aan.",
   /** What a Server Action says for a form that is empty: the task changed, as for a form that is not ours. */
   taskChanged: "Deze taak is intussen gewijzigd. Bekijk de taak opnieuw.",
@@ -61,6 +62,8 @@ export type RouteOutcome =
   | { type: "redirect"; to: string; heading?: Heading }
   /** "Deze pagina is niet voor jou bedoeld", at the address that was asked for. */
   | { type: "not-for-you" }
+  /** The page "niet gevonden", as for an address that does not exist. */
+  | { type: "not-found" }
   /** A route handler that answers itself: status, and optionally the exact text. */
   | { type: "http"; status: number; text?: string }
   /** A route handler that answers with a redirect (not followed): status and `Location`. */
@@ -123,6 +126,11 @@ function roleBound(role: "backoffice" | "technician", heading: Heading): RouteEn
     invited: redirect(SET_PASSWORD_INVITE, INVITED_HEADING),
     ...recoveryRedirects(),
   };
+}
+
+/** A page of the invoicing: for the back office, and it does not exist for a technician. */
+function hiddenFromTechnician(heading: Heading): RouteEntry["outcomes"] {
+  return { ...roleBound("backoffice", heading), technician: { type: "not-found" } };
 }
 
 /** A public page that sends somebody who is signed in to where they belong. */
@@ -283,6 +291,31 @@ export const ROUTES: RouteEntry[] = [
     kind: "page",
     access: "backoffice",
     outcomes: roleBound("backoffice", { text: "Techniekers" }),
+  },
+  // Role-bound pages: invoicing (back office)
+  {
+    pattern: "/invoicing",
+    kind: "page",
+    access: "backoffice",
+    outcomes: hiddenFromTechnician({ text: "Te factureren" }),
+  },
+  {
+    pattern: "/invoicing/proposals",
+    kind: "page",
+    access: "backoffice",
+    outcomes: hiddenFromTechnician({ text: "Voorstellen" }),
+  },
+  {
+    pattern: "/invoicing/exports",
+    kind: "page",
+    access: "backoffice",
+    outcomes: hiddenFromTechnician({ text: "Exportbestanden" }),
+  },
+  {
+    pattern: "/invoicing/prices",
+    kind: "page",
+    access: "backoffice",
+    outcomes: hiddenFromTechnician({ text: "Prijzen" }),
   },
   // Role-bound pages: technician
   {
