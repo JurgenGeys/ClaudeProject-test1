@@ -7,6 +7,7 @@ import {
   formatEuro,
   parseEuroToCents,
   vatCents,
+  formatQuantity,
 } from "./money";
 
 describe("US-63 AC-4: rounding to the cent, half a cent up", () => {
@@ -115,5 +116,17 @@ describe("parseEuroToCents", () => {
 
   it("accepts the euro sign only for amounts", () => {
     expect(parseDecimalToHundredths("€ 2")).toEqual({ ok: false, reason: "invalid" });
+  });
+});
+
+describe("formatQuantity", () => {
+  it.each([
+    [200, "2"],
+    [150, "1,5"],
+    [25, "0,25"],
+    [5, "0,05"],
+    [1000, "10"],
+  ])("US-60 AC-1: writes %i hundredths as %j", (hundredths, text) => {
+    expect(formatQuantity(hundredths)).toBe(text);
   });
 });

@@ -117,7 +117,10 @@ export function formatEuro(cents: number): string {
 export function formatQuantity(hundredths: number): string {
   assertAmount(hundredths, "hundredths");
   const digits = String(hundredths).padStart(3, "0");
-  const decimals = digits.slice(-2).replace(/0+$/, "");
   const whole = digits.slice(0, -2);
-  return decimals ? `${whole},${decimals}` : whole;
+  const decimals = digits.slice(-2);
+  if (decimals === "00") {
+    return whole;
+  }
+  return `${whole},${decimals.endsWith("0") ? decimals[0] : decimals}`;
 }

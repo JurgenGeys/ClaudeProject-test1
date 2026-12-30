@@ -183,5 +183,6 @@ export async function hasSameMaterials(
           }) as MaterialInput,
     ),
   );
-  return savedKeys.sort().join() === materials.map(lineKey).sort().join();
+  const sorted = (keys: string[]) => keys.sort((a, b) => a.localeCompare(b)).join();
+  return sorted(savedKeys) === sorted(materials.map(lineKey));
 }
