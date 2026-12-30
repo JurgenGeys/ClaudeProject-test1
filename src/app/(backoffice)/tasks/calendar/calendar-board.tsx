@@ -3,8 +3,6 @@
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
-  MouseSensor,
   useSensor,
   useSensors,
   type DragMoveEvent,
@@ -23,6 +21,8 @@ import { MOVE_MESSAGES } from "@/lib/planning/labels";
 import { formatTaskNumber } from "@/lib/tasks/labels";
 
 import { arrowKeys, columnAndTime, landingOf, useAnnouncements } from "./dnd-callbacks";
+import { FlushedKeyboardSensor, FlushedMouseSensor } from "./flushed-sensors";
+import { MEASURING } from "./measure-ghost";
 import { MoveNotice } from "./move-notice";
 import { useMoveTask, type PendingMove } from "./use-move-task";
 
@@ -88,9 +88,9 @@ export function CalendarBoard({ children }: { children: ReactNode }) {
 
   const sensors = useSensors(
     // A few pixels first, so that a click still opens the task.
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(FlushedMouseSensor, { activationConstraint: { distance: 5 } }),
     // Enter stays the key that opens the task (US-15 AC-6).
-    useSensor(KeyboardSensor, {
+    useSensor(FlushedKeyboardSensor, {
       coordinateGetter: arrowKeys,
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
       scrollBehavior: "auto",
@@ -173,6 +173,7 @@ export function CalendarBoard({ children }: { children: ReactNode }) {
         id="calendar-instructions"
         sensors={sensors}
         collisionDetection={columnAndTime}
+        measuring={MEASURING}
         accessibility={{
           announcements,
           screenReaderInstructions: { draggable: MOVE_MESSAGES.instructions },
