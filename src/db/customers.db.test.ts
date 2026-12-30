@@ -76,6 +76,12 @@ function customerData(overrides: Partial<CustomerInput> = {}): CustomerInput {
     phone: null,
     email: null,
     notes: null,
+    customerKind: null,
+    enterpriseNumber: null,
+    billingStreet: null,
+    billingPostalCode: null,
+    billingCity: null,
+    packageCustomerNumber: null,
     ...overrides,
   };
 }
@@ -338,6 +344,12 @@ describe("the customer with his tasks (B6)", () => {
         city: "Turnhout",
         email: "info@x.be",
         notes: "Achterdeur",
+        customerKind: null,
+        enterpriseNumber: null,
+        billingStreet: null,
+        billingPostalCode: null,
+        billingCity: null,
+        packageCustomerNumber: null,
       });
       expect(detail?.tasks.map((task) => task.number)).toEqual([afternoon, morning, old]);
       expect(detail?.tasks.map((task) => task.status)).toEqual(["cancelled", "assigned", "open"]);
@@ -478,6 +490,80 @@ describe("saving customers", () => {
           nested.execute(sql`delete from public.customers where id = ${id}`),
         ),
       ).rejects.toMatchObject({ cause: { code: "23503" } });
+    });
+  });
+});
+
+describe("invoicing details of a customer (US-65, design facturatie B6)", () => {
+  const address = {
+    billingStreet: "Voorbeeldstraat 1",
+    billingPostalCode: "2300",
+    billingCity: "Turnhout",
+  };
+
+  it("US-65 AC-1: saves them and names them as changed", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const office = await createProfile(tx, "Sofie Peeters");
+      const id = await insertCustomer(tx, office, customerData());
+      const before = await queryCustomerDetail(asDb(tx), id);
+      const changes = {
+        customerKind: "business" as const,
+        enterpriseNumber: "0000000097",
+        ...address,
+        packageCustomerNumber: "40187",
+      };
+
+      expect(
+        await updateCustomerFields(asDb(tx), id, before!.version, customerData(changes)),
+      ).toEqual({
+        kind: "updated",
+        changedFields: [
+          "customer_kind",
+          "enterprise_number",
+          "billing_street",
+          "billing_postal_code",
+          "billing_city",
+          "package_customer_number",
+        ],
+      });
+      expect(await queryCustomerDetail(asDb(tx), id)).toMatchObject(changes);
+    });
+  });
+
+  it.each([
+    [
+      "a number without a kind",
+      "customers_enterprise_number_valid",
+      { enterpriseNumber: "0000000097" },
+    ],
+    [
+      "a number of a private person",
+      "customers_enterprise_number_valid",
+      { customerKind: "private" as const, enterpriseNumber: "0000000097" },
+    ],
+    [
+      "a number that is not 10 digits",
+      "customers_enterprise_number_valid",
+      { customerKind: "business" as const, enterpriseNumber: "BE 0000.000.097" },
+    ],
+    ["half a billing address", "customers_billing_address_complete", { billingCity: "Turnhout" }],
+    [
+      "a billing postal code of 2 digits",
+      "customers_billing_postal_code_valid",
+      { ...address, billingPostalCode: "23" },
+    ],
+    [
+      "a package number of 51 characters",
+      "customers_package_customer_number_length",
+      { packageCustomerNumber: "x".repeat(51) },
+    ],
+  ])("the database refuses %s", async (_name, constraint, values) => {
+    await inRolledBackTransaction(async (tx) => {
+      const office = await createProfile(tx, "Sofie Peeters");
+      // In a savepoint, so the outer transaction stays usable.
+      await expect(
+        tx.transaction((inner) => insertCustomer(inner, office, customerData(values))),
+      ).rejects.toMatchObject({ cause: { constraint_name: constraint } });
     });
   });
 });

@@ -35,6 +35,12 @@ export const CUSTOMER_MESSAGES = {
   emailInvalid: "Dit e-mailadres is niet geldig. Controleer het of laat het leeg.",
   postalCodeInvalid: "Vul een geldige postcode in (4 cijfers).",
   tooLong: "Deze tekst is te lang. Maak hem korter.",
+  kindInvalid: "Kies Particulier of Onderneming.",
+  enterpriseNumberInvalid: "Dit ondernemingsnummer klopt niet. Vul het in zoals BE 0000.000.097.",
+  billingStreetRequired: "Vul de straat en het nummer van het facturatieadres in.",
+  billingPostalCodeRequired: "Vul de postcode van het facturatieadres in (4 cijfers).",
+  billingCityRequired: "Vul de gemeente van het facturatieadres in.",
+  specialCharacters: "Gebruik geen speciale tekens.",
 } as const;
 
 export const COMPLETION_MESSAGES = {

@@ -129,6 +129,12 @@ describe("createCustomer", () => {
       phone: null,
       email: null,
       notes: null,
+      customerKind: null,
+      enterpriseNumber: null,
+      billingStreet: null,
+      billingPostalCode: null,
+      billingCity: null,
+      packageCustomerNumber: null,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/customers");
   });
@@ -292,6 +298,38 @@ describe("updateCustomer", () => {
     ).toMatchObject({
       ok: false,
       formError: "Dat is niet gelukt. Controleer je internetverbinding en probeer opnieuw.",
+    });
+  });
+});
+
+describe.each([
+  ["createCustomer", createCustomer, {}],
+  ["updateCustomer", updateCustomer, { id: ID, version: VERSION }],
+])("%s: invoicing details", (_name, action, identity) => {
+  const values = { ...identity, name: "Bakkerij Voorbeeld", customerKind: "business" };
+  const written = () => [...insertCustomer.mock.calls, ...updateCustomerFields.mock.calls];
+
+  it("US-65 AC-4: a wrong enterprise number gives a message and nothing is saved", async () => {
+    expect(
+      await action(null, formData({ ...values, enterpriseNumber: "BE 0000.000.000" })),
+    ).toEqual({
+      ok: false,
+      fieldErrors: {
+        enterpriseNumber: "Dit ondernemingsnummer klopt niet. Vul het in zoals BE 0000.000.097.",
+      },
+    });
+    expect(written()).toEqual([]);
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("US-65 AC-1: saves the kind and the number as 10 digits", async () => {
+    await expect(
+      action(null, formData({ ...values, enterpriseNumber: "BE 0000.000.097" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(written()).toHaveLength(1);
+    expect(written()[0].at(-1)).toMatchObject({
+      customerKind: "business",
+      enterpriseNumber: "0000000097",
     });
   });
 });

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createCustomer, updateCustomer } = vi.hoisted(() => ({
@@ -19,6 +19,12 @@ const existing = {
   phone: "014 41 22 87",
   email: "info@bakkerijgoudenkorst.be",
   notes: "Ingang via de achterdeur.",
+  customerKind: null,
+  enterpriseNumber: null,
+  billingStreet: null,
+  billingPostalCode: null,
+  billingCity: null,
+  packageCustomerNumber: null,
   version: "2026-12-17T20:18:36.123456Z",
 };
 
@@ -219,5 +225,69 @@ describe("CustomerForm: refusals", () => {
     expect(field("Opmerkingen")).toHaveAccessibleDescription(
       "De technieker ziet deze opmerking bij elke taak voor deze klant. Deze tekst is te lang. Maak hem korter.",
     );
+  });
+});
+
+describe("US-65 AC-1: the block Facturatie", () => {
+  const kind = (label: string) => screen.getByRole("radio", { name: label });
+  const numberField = () => screen.queryByLabelText("Ondernemingsnummer (btw-nummer)");
+  const differs = () =>
+    screen.getByRole("checkbox", { name: "Het facturatieadres verschilt van het klantadres" });
+
+  it("US-65 AC-1: a new customer has no kind yet and asks a number only of a business", () => {
+    render(<CustomerForm />);
+    expect(kind("Particulier")).not.toBeChecked();
+    expect(kind("Onderneming")).not.toBeChecked();
+    expect(numberField()).not.toBeInTheDocument();
+    fireEvent.click(kind("Onderneming"));
+    expect(numberField()).toBeInTheDocument();
+    fireEvent.click(kind("Particulier"));
+    expect(numberField()).not.toBeInTheDocument();
+  });
+
+  it("US-65 AC-1: shows the saved number of a business in the usual notation", () => {
+    render(
+      <CustomerForm
+        customer={{ ...existing, customerKind: "business", enterpriseNumber: "0000000097" }}
+      />,
+    );
+    expect(kind("Onderneming")).toBeChecked();
+    expect(numberField()).toHaveValue("BE 0000.000.097");
+  });
+
+  it("opens the billing address only when it differs", () => {
+    render(<CustomerForm />);
+    expect(screen.queryByRole("group", { name: "Facturatieadres" })).not.toBeInTheDocument();
+    fireEvent.click(differs());
+    expect(screen.getByRole("group", { name: "Facturatieadres" })).toBeInTheDocument();
+  });
+
+  it("shows a saved billing address and number in the package", () => {
+    render(
+      <CustomerForm
+        customer={{
+          ...existing,
+          billingStreet: "Voorbeeldstraat 1",
+          billingPostalCode: "2300",
+          billingCity: "Turnhout",
+          packageCustomerNumber: "40187",
+        }}
+      />,
+    );
+    expect(differs()).toBeChecked();
+    const address = within(screen.getByRole("group", { name: "Facturatieadres" }));
+    expect(address.getByLabelText("Straat en nummer")).toHaveValue("Voorbeeldstraat 1");
+    expect(screen.getByLabelText(/^Klantnummer in het boekhoudpakket/)).toHaveValue("40187");
+  });
+
+  it("US-65 AC-4: puts the message under the number", async () => {
+    updateCustomer.mockResolvedValue({
+      ok: false,
+      fieldErrors: { enterpriseNumber: "Dit ondernemingsnummer klopt niet." },
+    });
+    render(<CustomerForm customer={{ ...existing, customerKind: "business" }} />);
+    await submit();
+    expect(numberField()).toHaveAttribute("aria-invalid", "true");
+    expect(numberField()).toHaveAccessibleDescription(/Dit ondernemingsnummer klopt niet\./);
   });
 });

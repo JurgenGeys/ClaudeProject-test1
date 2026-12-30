@@ -1,4 +1,4 @@
-import { customerSchema, type CustomerInput } from "./customer";
+import { customerSchema, customerWithBillingAddressSchema, type CustomerInput } from "./customer";
 import { parseCustomerId } from "./customer-list";
 import { versionSchema } from "./update-task";
 
@@ -15,23 +15,34 @@ export const CUSTOMER_FORM_FIELDS = [
   "phone",
   "email",
   "notes",
+  "customerKind",
+  "enterpriseNumber",
+  "billingStreet",
+  "billingPostalCode",
+  "billingCity",
+  "packageCustomerNumber",
 ] as const;
 export type CustomerFormField = (typeof CUSTOMER_FORM_FIELDS)[number];
 
 /**
  * `id` and `version` are not fields of the customer: the edit form carries the id of the customer
  * and the `updated_at` it was opened with (see `updateCustomerFields`); both are empty on a new one.
+ * `billingDiffers` is the checkbox "Het facturatieadres verschilt van het klantadres": `"on"` or empty.
  */
-export type CustomerFormRaw = Record<CustomerFormField, string> & { id: string; version: string };
+export type CustomerFormRaw = Record<CustomerFormField, string> & {
+  id: string;
+  version: string;
+  billingDiffers: string;
+};
 export type CustomerFieldErrors = Partial<Record<CustomerFormField, string>>;
 
 export type CustomerFormParse =
   { ok: true; data: CustomerInput } | { ok: false; fieldErrors: CustomerFieldErrors };
 
-/** Reads the known fields of the form as text (and the id and version, empty when new). */
+/** Reads the known fields of the form as text (empty when the form did not send one). */
 export function readCustomerForm(formData: FormData): CustomerFormRaw {
-  const raw = { id: "", version: "" } as CustomerFormRaw;
-  for (const field of ["id", "version", ...CUSTOMER_FORM_FIELDS] as const) {
+  const raw = { id: "", version: "", billingDiffers: "" } as CustomerFormRaw;
+  for (const field of ["id", "version", "billingDiffers", ...CUSTOMER_FORM_FIELDS] as const) {
     const value = formData.get(field);
     raw[field] = typeof value === "string" ? value : "";
   }
@@ -54,12 +65,19 @@ export function customerVersionOf(raw: Pick<CustomerFormRaw, "version">): string
 }
 
 /**
- * Validates the fields of the customer on the server with `customerSchema` (the same schema as
- * the "Nieuwe klant" block of the task form). Reports every wrong field at once, one message per
- * field.
+ * Validates the fields of the customer on the server with `customerSchema`. Fields that do not
+ * apply are dropped, not checked: the enterprise number of someone who is not a business, and the
+ * billing address when it does not differ (US-65 AC-1, AC-2). Reports every wrong field at once,
+ * one message per field.
  */
 export function parseCustomerForm(raw: CustomerFormRaw): CustomerFormParse {
-  const parsed = customerSchema.safeParse(raw);
+  const differs = raw.billingDiffers !== "";
+  const schema = differs ? customerWithBillingAddressSchema : customerSchema;
+  const parsed = schema.safeParse({
+    ...raw,
+    enterpriseNumber: raw.customerKind === "business" ? raw.enterpriseNumber : "",
+    ...(differs ? {} : { billingStreet: "", billingPostalCode: "", billingCity: "" }),
+  });
   if (parsed.success) {
     return { ok: true, data: parsed.data };
   }

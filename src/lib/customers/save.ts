@@ -29,6 +29,12 @@ const CUSTOMER_FIELDS: [CustomerChangedField, keyof CustomerInput][] = [
   ["phone", "phone"],
   ["email", "email"],
   ["notes", "notes"],
+  ["customer_kind", "customerKind"],
+  ["enterprise_number", "enterpriseNumber"],
+  ["billing_street", "billingStreet"],
+  ["billing_postal_code", "billingPostalCode"],
+  ["billing_city", "billingCity"],
+  ["package_customer_number", "packageCustomerNumber"],
 ];
 
 /** What `updateCustomerFields` did, or why it did not save. */
@@ -69,6 +75,12 @@ export async function updateCustomerFields(
       phone: customers.phone,
       email: customers.email,
       notes: customers.notes,
+      customerKind: customers.customerKind,
+      enterpriseNumber: customers.enterpriseNumber,
+      billingStreet: customers.billingStreet,
+      billingPostalCode: customers.billingPostalCode,
+      billingCity: customers.billingCity,
+      packageCustomerNumber: customers.packageCustomerNumber,
       versionMatches: sql<boolean>`${customers.updatedAt} = ${version}::timestamptz`,
     })
     .from(customers)

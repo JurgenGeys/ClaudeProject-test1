@@ -53,6 +53,9 @@ export function optionalField<T extends z.ZodType>(schema: T) {
     .transform((value) => value ?? null);
 }
 
+/** A character that does not belong in one line of plain text (it would end up in an export). */
+export const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/;
+
 /** Belgian postal code: four digits. */
 export const BELGIAN_POSTAL_CODE = /^\d{4}$/;
 

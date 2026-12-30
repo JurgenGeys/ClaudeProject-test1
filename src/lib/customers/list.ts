@@ -9,6 +9,7 @@ import { requireRole } from "@/lib/auth/session";
 import type { TaskStatus, WorkType } from "@/lib/tasks/types";
 import { parseCustomerListParams, type CustomerListParams } from "@/lib/validation/customer-list";
 
+import type { CustomerKind } from "./kinds";
 import { CUSTOMER_PAGE_SIZE } from "./limits";
 import { customerMatchCondition } from "./search";
 import { customerVersion } from "./version";
@@ -147,6 +148,12 @@ export type CustomerDetail = {
   phone: string | null;
   email: string | null;
   notes: string | null;
+  customerKind: CustomerKind | null;
+  enterpriseNumber: string | null;
+  billingStreet: string | null;
+  billingPostalCode: string | null;
+  billingCity: string | null;
+  packageCustomerNumber: string | null;
   /** `customers.updated_at` (see `customerVersion`): the edit form carries it to detect a lost update. */
   version: string;
   tasks: CustomerTaskRow[];
@@ -169,6 +176,12 @@ export async function queryCustomerDetail(
       phone: customers.phone,
       email: customers.email,
       notes: customers.notes,
+      customerKind: customers.customerKind,
+      enterpriseNumber: customers.enterpriseNumber,
+      billingStreet: customers.billingStreet,
+      billingPostalCode: customers.billingPostalCode,
+      billingCity: customers.billingCity,
+      packageCustomerNumber: customers.packageCustomerNumber,
       version: customerVersion,
     })
     .from(customers)

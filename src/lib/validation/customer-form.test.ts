@@ -31,6 +31,13 @@ describe("readCustomerForm", () => {
       phone: "",
       email: "",
       notes: "",
+      customerKind: "",
+      enterpriseNumber: "",
+      billingDiffers: "",
+      billingStreet: "",
+      billingPostalCode: "",
+      billingCity: "",
+      packageCustomerNumber: "",
     });
   });
 
@@ -83,6 +90,12 @@ describe("parseCustomerForm", () => {
         phone: null,
         email: null,
         notes: null,
+        customerKind: null,
+        enterpriseNumber: null,
+        billingStreet: null,
+        billingPostalCode: null,
+        billingCity: null,
+        packageCustomerNumber: null,
       },
     });
   });
@@ -106,5 +119,111 @@ describe("parseCustomerForm", () => {
       readCustomerForm(formData({ name: "A", notes: "x".repeat(5001) })),
     );
     expect(parsed).toMatchObject({ ok: false, fieldErrors: { notes: CUSTOMER_MESSAGES.tooLong } });
+  });
+});
+
+const business = { name: "Bakkerij Voorbeeld", customerKind: "business" };
+const billingAddress = {
+  billingDiffers: "on",
+  billingStreet: " Voorbeeldstraat 1 ",
+  billingPostalCode: "2300",
+  billingCity: "Turnhout",
+};
+
+const parse = (values: Record<string, string>) =>
+  parseCustomerForm(readCustomerForm(formData(values)));
+
+describe("US-65 AC-1: kind of customer and enterprise number", () => {
+  it("US-65 AC-1: a business keeps its number as 10 digits", () => {
+    expect(parse({ ...business, enterpriseNumber: "BE 0000.000.097" })).toMatchObject({
+      ok: true,
+      data: { customerKind: "business", enterpriseNumber: "0000000097" },
+    });
+  });
+
+  it("US-65 AC-1: a business may be saved without a number", () => {
+    expect(parse(business)).toMatchObject({ ok: true, data: { enterpriseNumber: null } });
+  });
+
+  it.each(["private", ""])(
+    "US-65 AC-1: kind '%s' keeps no number, even a wrong one that was sent along",
+    (customerKind) => {
+      expect(parse({ name: "A", customerKind, enterpriseNumber: "nonsense" })).toMatchObject({
+        ok: true,
+        data: { customerKind: customerKind || null, enterpriseNumber: null },
+      });
+    },
+  );
+
+  it("US-65 AC-1: refuses a kind that the form does not offer", () => {
+    expect(parse({ name: "A", customerKind: "company" })).toEqual({
+      ok: false,
+      fieldErrors: { customerKind: "Kies Particulier of Onderneming." },
+    });
+  });
+
+  it.each(["BE 0000.000.000", "BE 0000.000.098", "12345", "BE 2000.000.097", "abc"])(
+    "US-65 AC-4: refuses '%s' with the message of the design",
+    (enterpriseNumber) => {
+      expect(parse({ ...business, enterpriseNumber })).toEqual({
+        ok: false,
+        fieldErrors: {
+          enterpriseNumber: "Dit ondernemingsnummer klopt niet. Vul het in zoals BE 0000.000.097.",
+        },
+      });
+    },
+  );
+});
+
+// The billing address and the package number are kept here; their use in a proposal and in the
+// export file comes with later build tasks, so the criteria of US-65 for them are not named yet.
+describe("US-65: billing address and number in the package", () => {
+  it("keeps a separate billing address, trimmed", () => {
+    expect(parse({ name: "A", ...billingAddress })).toMatchObject({
+      ok: true,
+      data: {
+        billingStreet: "Voorbeeldstraat 1",
+        billingPostalCode: "2300",
+        billingCity: "Turnhout",
+      },
+    });
+  });
+
+  it("drops the billing address when the box is not ticked", () => {
+    expect(parse({ name: "A", ...billingAddress, billingDiffers: "" })).toMatchObject({
+      ok: true,
+      data: { billingStreet: null, billingPostalCode: null, billingCity: null },
+    });
+  });
+
+  it("needs all three parts once the box is ticked", () => {
+    expect(parse({ name: "A", billingDiffers: "on", billingCity: "Turnhout" })).toEqual({
+      ok: false,
+      fieldErrors: {
+        billingStreet: "Vul de straat en het nummer van het facturatieadres in.",
+        billingPostalCode: "Vul de postcode van het facturatieadres in (4 cijfers).",
+      },
+    });
+  });
+
+  it("checks the billing postal code like the one of the customer", () => {
+    expect(parse({ name: "A", ...billingAddress, billingPostalCode: "23" })).toEqual({
+      ok: false,
+      fieldErrors: { billingPostalCode: "Vul een geldige postcode in (4 cijfers)." },
+    });
+  });
+
+  it("keeps the number in the package, up to 50 characters of plain text", () => {
+    expect(parse({ name: "A", packageCustomerNumber: " 40187 " })).toMatchObject({
+      data: { packageCustomerNumber: "40187" },
+    });
+    expect(parse({ name: "A", packageCustomerNumber: "x".repeat(51) })).toMatchObject({
+      ok: false,
+      fieldErrors: { packageCustomerNumber: "Deze tekst is te lang. Maak hem korter." },
+    });
+    expect(parse({ name: "A", packageCustomerNumber: "4\t1" })).toMatchObject({
+      ok: false,
+      fieldErrors: { packageCustomerNumber: "Gebruik geen speciale tekens." },
+    });
   });
 });
