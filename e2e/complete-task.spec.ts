@@ -1,12 +1,15 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { expectNoViolations } from "./support/axe";
 import { test as base } from "./support/test";
-import { signIn } from "./support/sign-in";
+import { signIn, signInAs } from "./support/sign-in";
 import { visible } from "./support/locators";
 import { BACKOFFICE, type TestUser } from "./support/test-users";
 import {
   createCustomer,
+  createMaterial,
   createTasksWithStatus,
+  deactivateMaterialBehindTheBack,
   ensureUser,
   reassignTask,
   readTaskCompletion,
@@ -131,7 +134,7 @@ async function send(page: Page): Promise<void> {
 }
 
 test.describe("Afmelden (T2 and T3)", () => {
-  test("US-05 AC-1, AC-2, AC-3, AC-4, AC-5: from the card 'Bezig' to a finished task with its hours", async ({
+  test("US-05 AC-1, AC-2, AC-3, AC-4, AC-5, US-60 AC-3: from the card 'Bezig' to a finished task with its hours", async ({
     page,
     token,
     technicians: { kevin },
@@ -414,5 +417,183 @@ test.describe("Afmelden (T2 and T3)", () => {
     await expect(
       visible(page.getByRole("button", { name: "Oppikken", exact: true })),
     ).toBeVisible();
+  });
+});
+
+const addButton = (page: Page) =>
+  visible(page.getByRole("button", { name: "+ Materiaal toevoegen" }));
+const materialDialog = (page: Page) => page.getByRole("dialog");
+
+/** Opens the dialog, searches and chooses; the dialog then asks for the quantity. */
+async function chooseMaterial(page: Page, name: string): Promise<void> {
+  await addButton(page).click();
+  const dialog = materialDialog(page);
+  await dialog.getByLabel("Zoek materiaal").fill(name);
+  await dialog.getByRole("button", { name }).click();
+}
+
+/** No sideways scrolling and no zoom on a tap: inputs of at least 16 px. */
+async function expectFitsPhone(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  for (const input of await materialDialog(page).locator("input:not([type=radio])").all()) {
+    const size = await input.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    expect(size).toBeGreaterThanOrEqual(16);
+  }
+}
+
+test.describe("Materialen bij het afmelden (T3 and T2)", () => {
+  test("US-05 AC-7, US-60 AC-1, AC-6, AC-7, US-62 AC-2: the office adds a material, the technician registers it", async ({
+    page,
+    newContext,
+    baseURL,
+    token,
+    technicians: { kevin },
+  }) => {
+    const material = `${token} Leiding`;
+    const number = await pickedUpTask(token, "Materiaal", kevin);
+
+    await test.step("the office adds the material in F1", async () => {
+      const context = await newContext({ baseURL });
+      try {
+        const office = await context.newPage();
+        await signInAs(office, BACKOFFICE, "/invoicing/prices");
+        await office.locator('[data-hydrated="true"]:visible').first().waitFor();
+        await office.getByRole("button", { name: "Materiaal toevoegen" }).click();
+        const dialog = office.getByRole("dialog", { name: "Materiaal toevoegen" });
+        await dialog.getByLabel(/Omschrijving/).fill(material);
+        await dialog.getByRole("radio", { name: "meter" }).click();
+        await dialog.getByLabel(/Verkoopprijs/).fill("12,50");
+        await dialog.getByRole("button", { name: "Bewaren" }).click();
+        await expect(dialog).toBeHidden();
+      } finally {
+        await context.close();
+      }
+    });
+
+    await signInAndOpenComplete(page, kevin, number);
+    await expectTapTarget(addButton(page));
+
+    await test.step("search with a few letters, big rows, and the quantity with big buttons", async () => {
+      await addButton(page).click();
+      const dialog = materialDialog(page);
+      await dialog.getByLabel("Zoek materiaal").fill(token.slice(-8));
+      const result = dialog.getByRole("button", { name: material });
+      await expectTapTarget(result);
+      await expect(result).toContainText("per meter");
+      await expectFitsPhone(page);
+      await expectNoViolations(page, "T3 material dialog, search");
+      await result.click();
+      for (const name of ["Eén minder", "Eén meer", "Toevoegen", "Sluiten"]) {
+        await expectTapTarget(dialog.getByRole("button", { name, exact: true }));
+      }
+      await dialog.getByLabel("Aantal (meter)").fill("0");
+      await dialog.getByRole("button", { name: "Toevoegen", exact: true }).click();
+      await expect(dialog.getByText("Vul een aantal groter dan 0 in.")).toBeVisible();
+      await expectNoViolations(page, "T3 material dialog, wrong quantity");
+      await dialog.getByLabel("Aantal (meter)").fill("1,5");
+      await expectFitsPhone(page);
+      await dialog.getByRole("button", { name: "Toevoegen", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(visible(page.getByText("1,5 meter", { exact: true }))).toBeVisible();
+    });
+
+    await test.step("another material is typed in", async () => {
+      await addButton(page).click();
+      const dialog = materialDialog(page);
+      await dialog.getByRole("button", { name: /Ander materiaal/ }).click();
+      await dialog.getByRole("button", { name: "Toevoegen", exact: true }).click();
+      await expect(dialog.getByText("Beschrijf het materiaal.")).toBeVisible();
+      await expect(dialog.getByText("Kies een eenheid.")).toBeVisible();
+      await expectNoViolations(page, "T3 other material, with messages");
+      await dialog.getByLabel(/Omschrijving/).fill("Koperen bocht");
+      await dialog.getByRole("radio", { name: "stuk" }).check();
+      await dialog.getByRole("button", { name: "2", exact: true }).click();
+      await dialog.getByRole("button", { name: "Toevoegen", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(visible(page.getByText("2 stuks", { exact: true }))).toBeVisible();
+    });
+
+    await test.step("the list on T3, then finish", async () => {
+      await expectTapTarget(visible(page.getByRole("button", { name: `Eén meer: ${material}` })));
+      await expectNoViolations(page, "T3 with materials");
+      await visible(page.getByRole("button", { name: "1u00", exact: true })).click();
+      await send(page);
+      await expect(page).toHaveURL("/my-tasks?completed=1");
+    });
+
+    await test.step("T2 shows them, read only", async () => {
+      await page.goto(`/my-tasks/${number}`);
+      const block = visible(page.getByRole("region", { name: "Jouw afmelding" }));
+      await expect(block.getByRole("listitem")).toHaveText([
+        `${material}1,5 meter`,
+        "Koperen bocht2 stuks",
+      ]);
+      await expect(block.getByRole("button")).toHaveCount(0);
+      await expectNoViolations(page, "T2 with materials");
+    });
+  });
+
+  test("US-05 AC-7, US-60 AC-5: no price reaches the technician, not in the HTML and not in the data", async ({
+    page,
+    token,
+    technicians: { kevin },
+  }) => {
+    // € 9 876,54: a price that cannot be there by chance.
+    const material = `${token} Duur`;
+    await createMaterial(material, "piece", 987_654, BACKOFFICE.email);
+    const number = await pickedUpTask(token, "Prijzen", kevin);
+
+    // Pages, RSC data and action answers; not the scripts, which hold no data.
+    const answers: Promise<string>[] = [];
+    page.on("response", (response) => {
+      const type = response.headers()["content-type"] ?? "";
+      if (type.includes("text/html") || type.includes("text/x-component")) {
+        answers.push(response.text().catch(() => ""));
+      }
+    });
+    await signInAndOpenComplete(page, kevin, number);
+    await chooseMaterial(page, material);
+    await materialDialog(page).getByRole("button", { name: "Toevoegen", exact: true }).click();
+    const pages = [await page.content()];
+    await visible(page.getByRole("button", { name: "1u00", exact: true })).click();
+    await send(page);
+    await expect(page).toHaveURL("/my-tasks?completed=1");
+    await page.goto(`/my-tasks/${number}`);
+    await expect(visible(page.getByText(material))).toBeVisible();
+    pages.push(await page.content());
+
+    const seen = [...pages, ...(await Promise.all(answers))];
+    // Not vacuous: the material itself is in what was looked at.
+    expect(seen.some((text) => text.includes(material))).toBe(true);
+    for (const text of seen) {
+      expect(text).not.toMatch(/987654|9876[.,]54|9\s876,54|€|unit_?price|unitPrice/i);
+    }
+  });
+
+  test("US-60 AC-1: a material that is switched off meanwhile is refused, and nothing is lost", async ({
+    page,
+    token,
+    technicians: { kevin },
+  }) => {
+    const material = `${token} Weg`;
+    const id = await createMaterial(material, "piece", 100, BACKOFFICE.email);
+    const number = await pickedUpTask(token, "Uitgeschakeld", kevin);
+    await signInAndOpenComplete(page, kevin, number);
+    await chooseMaterial(page, material);
+    await materialDialog(page).getByRole("button", { name: "Toevoegen", exact: true }).click();
+    await visible(page.getByRole("button", { name: "1u00", exact: true })).click();
+    await notes(page).fill("Blijft staan");
+    await deactivateMaterialBehindTheBack(id);
+    await send(page);
+
+    await expect(problem(page, `${material} is intussen uit de lijst gehaald.`)).toBeFocused();
+    await expect(hoursValue(page)).toHaveText("1u00");
+    await expect(notes(page)).toHaveValue("Blijft staan");
+    await expect(visible(page.getByText("1 stuk", { exact: true }))).toBeVisible();
+    expect((await readTaskCompletion(number)).status).toBe("picked_up");
+    await expectNoViolations(page, "T3 with a refused material");
   });
 });

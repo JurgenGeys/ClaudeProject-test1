@@ -514,11 +514,16 @@ function backofficeAction(
   };
 }
 
-function technicianAction(key: string, host: string, onEmptyForm: string): ActionEntry {
+function technicianAction(
+  key: string,
+  host: string,
+  onEmptyForm: string,
+  shape: ActionEntry["shape"] = "state-form",
+): ActionEntry {
   return {
     key,
     access: "technician",
-    shape: "state-form",
+    shape,
     host,
     outcomes: {
       anonymous: proxy,
@@ -728,6 +733,13 @@ export const ACTIONS: ActionEntry[] = [
     "app/(technician)/my-tasks/actions.ts#completeTask",
     "/my-tasks/1/complete",
     MESSAGES.taskChanged,
+  ),
+  // The search text is the token of the test, so the material of the test comes back.
+  technicianAction(
+    "app/(technician)/my-tasks/actions.ts#searchMaterialsForCompletion",
+    "/my-tasks/1/complete",
+    "{token} Filter",
+    "text",
   ),
   // Public by design (see `OTHER_ACTIONS` in `route-authorization.test.ts` for the reasons).
   everyone("app/login/actions.ts#login", "state-form", "/login", {
