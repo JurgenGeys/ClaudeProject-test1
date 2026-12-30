@@ -9,8 +9,9 @@ import { queryTaskDetail } from "@/lib/tasks/detail";
 import { queryMaterialsForCompletion, queryTaskMaterials } from "@/lib/tasks/materials";
 import type { MaterialInput } from "@/lib/validation/materials";
 
-// The materials of "Taak afmelden" (BT-F05) against the real database. Every test runs in a
-// transaction that is rolled back.
+// The materials of "Taak afmelden" (BT-F05) against the real database. Most tests run in a
+// transaction that is rolled back. The races need two connections that see each other's locks, so
+// their data is committed and removed again afterwards.
 vi.mock("server-only", () => ({}));
 
 const url = process.env.DATABASE_URL;
@@ -25,13 +26,20 @@ class Rollback extends Error {}
 type Db = ReturnType<typeof drizzle<typeof schema>>;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-let client: postgres.Sql;
+const clients: postgres.Sql[] = [];
+function connect(): Db {
+  const client = postgres(url!, { max: 1, prepare: false });
+  clients.push(client);
+  return drizzle(client, { schema });
+}
+
 let db: Db;
 beforeAll(() => {
-  client = postgres(url!, { max: 1, prepare: false });
-  db = drizzle(client, { schema });
+  db = connect();
 });
-afterAll(() => client.end());
+afterAll(async () => {
+  await Promise.all(clients.map((client) => client.end()));
+});
 
 async function inRolledBackTransaction(work: (tx: Tx) => Promise<void>): Promise<void> {
   await expect(
@@ -92,7 +100,7 @@ const complete = (tx: Tx, world: World, materials: MaterialInput[], actor = worl
     materials,
   });
 
-const savedRows = (tx: Tx, taskId: string) =>
+const savedRows = (tx: Pick<Db, "select">, taskId: string) =>
   tx.select().from(schema.taskMaterials).where(eq(schema.taskMaterials.taskId, taskId));
 
 const bend: MaterialInput = { description: "Bocht", unit: "piece", quantityHundredths: 200 };
@@ -200,5 +208,106 @@ describe("queryMaterialsForCompletion", () => {
       expect(await queryMaterialsForCompletion(tx, "%%")).toEqual([]);
       expect(await queryMaterialsForCompletion(tx, "q")).toEqual([]);
     });
+  });
+});
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function removeRaceData(): Promise<void> {
+  const people = sql`(select id from public.profiles where email like '%@materials-test.example')`;
+  const theirTasks = sql`(select id from public.tasks where created_by in ${people})`;
+  await db.execute(sql`delete from public.task_materials where task_id in ${theirTasks}`);
+  await db.execute(sql`delete from public.task_completions where task_id in ${theirTasks}`);
+  await db.execute(sql`delete from public.tasks where created_by in ${people}`);
+  await db.execute(sql`delete from public.customers where created_by in ${people}`);
+  // Without a price version an item can still be removed.
+  await db.execute(sql`delete from public.price_items where created_by in ${people}`);
+  await db.execute(sql`delete from public.profiles where email like '%@materials-test.example'`);
+  await db.execute(sql`delete from auth.users where email like '%@materials-test.example'`);
+}
+
+async function setUpRace() {
+  await removeRaceData();
+  return db.transaction(async (tx) => {
+    const world = await setUp(tx);
+    const material = await createItem(tx, world.office, "Racepomp");
+    return { world, material, lines: [{ priceItemId: material, quantityHundredths: 100 }] };
+  });
+}
+
+/** Runs `work` in a transaction on its own connection and stops before the commit until released. */
+function holdOpen<T>(work: (tx: Tx) => Promise<T>) {
+  let release!: () => void;
+  const mayCommit = new Promise<void>((resolve) => (release = resolve));
+  let ready!: () => void;
+  const isReady = new Promise<void>((resolve) => (ready = resolve));
+  const result = connect().transaction(async (tx) => {
+    const value = await work(tx);
+    ready();
+    await mayCommit;
+    return value;
+  });
+  return { result, release, isReady };
+}
+
+/** Runs `work` in a transaction on its own connection and reports whether it is still waiting. */
+function start<T>(work: (tx: Tx) => Promise<T>) {
+  let finished = false;
+  const result = connect()
+    .transaction(work)
+    .finally(() => (finished = true));
+  return { result, isFinished: () => finished };
+}
+
+const switchOff = (id: string) => (tx: Tx) =>
+  tx.update(schema.priceItems).set({ isActive: false }).where(eq(schema.priceItems.id, id));
+
+// Without `FOR SHARE` in `lockActiveMaterials` nobody waits: the foreign key of a new line only
+// takes a key lock, which an update of `is_active` passes.
+describe("completeTaskInTransaction: the office switches a material off at the same moment", () => {
+  it("US-60 AC-1: the switch-off waits for a completion that is under way", async () => {
+    const { world, material, lines } = await setUpRace();
+    const completing = holdOpen((tx) => complete(tx, world, lines));
+    try {
+      await completing.isReady;
+
+      const office = start(switchOff(material));
+      await sleep(400);
+      expect(office.isFinished()).toBe(false);
+
+      completing.release();
+      expect(await completing.result).toMatchObject({ kind: "completed" });
+      await office.result;
+    } finally {
+      // Also after a failed expectation: an open transaction would block the clean-up.
+      completing.release();
+      await completing.result;
+      await removeRaceData();
+    }
+  });
+
+  it("US-60 AC-1: a switch-off that is under way wins: the completion waits and is refused", async () => {
+    const { world, material, lines } = await setUpRace();
+    const office = holdOpen(switchOff(material));
+    try {
+      await office.isReady;
+
+      const completing = start((tx) => complete(tx, world, lines));
+      await sleep(400);
+      expect(completing.isFinished()).toBe(false);
+
+      office.release();
+      await office.result;
+      expect(await completing.result).toEqual({
+        kind: "material-unavailable",
+        description: "Racepomp",
+      });
+      expect(await savedRows(db, world.id)).toEqual([]);
+    } finally {
+      // Also after a failed expectation: an open transaction would block the clean-up.
+      office.release();
+      await office.result;
+      await removeRaceData();
+    }
   });
 });
