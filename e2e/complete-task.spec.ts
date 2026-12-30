@@ -432,6 +432,13 @@ async function chooseMaterial(page: Page, name: string): Promise<void> {
   await dialog.getByRole("button", { name }).click();
 }
 
+/** Back on Mijn taken with the thanks (the notice takes `?completed=1` out of the address). */
+async function expectFinished(page: Page): Promise<void> {
+  await expect(
+    visible(page.getByRole("status")).filter({ hasText: "Taak afgemeld." }),
+  ).toBeVisible();
+}
+
 /** No sideways scrolling and no zoom on a tap: inputs of at least 16 px. */
 async function expectFitsPhone(page: Page): Promise<void> {
   const overflow = await page.evaluate(
@@ -521,7 +528,7 @@ test.describe("Materialen bij het afmelden (T3 and T2)", () => {
       await expectNoViolations(page, "T3 with materials");
       await visible(page.getByRole("button", { name: "1u00", exact: true })).click();
       await send(page);
-      await expect(page).toHaveURL("/my-tasks?completed=1");
+      await expectFinished(page);
     });
 
     await test.step("T2 shows them, read only", async () => {
@@ -551,7 +558,13 @@ test.describe("Materialen bij het afmelden (T3 and T2)", () => {
     page.on("response", (response) => {
       const type = response.headers()["content-type"] ?? "";
       if (type.includes("text/html") || type.includes("text/x-component")) {
-        answers.push(response.text().catch(() => ""));
+        // Read as UTF-8 ourselves: without a charset the browser guesses, and "…" then holds a "€".
+        answers.push(
+          response.body().then(
+            (body) => body.toString("utf8"),
+            () => "",
+          ),
+        );
       }
     });
     await signInAndOpenComplete(page, kevin, number);
@@ -560,7 +573,7 @@ test.describe("Materialen bij het afmelden (T3 and T2)", () => {
     const pages = [await page.content()];
     await visible(page.getByRole("button", { name: "1u00", exact: true })).click();
     await send(page);
-    await expect(page).toHaveURL("/my-tasks?completed=1");
+    await expectFinished(page);
     await page.goto(`/my-tasks/${number}`);
     await expect(visible(page.getByText(material))).toBeVisible();
     pages.push(await page.content());
