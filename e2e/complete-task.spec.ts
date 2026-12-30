@@ -451,6 +451,13 @@ async function expectFitsPhone(page: Page): Promise<void> {
   }
 }
 
+/**
+ * The price of the test (€ 9 876,54, in cents or written out), any amount in euro, or a field that
+ * holds one. An answer without a charset can reach the test decoded twice: a "€" then reads "â‚¬"
+ * (and "…" holds a "€" of its own, so a "€" only counts with a number behind it).
+ */
+const PRICE_TRACE = /987654|9876[.,]54|9Â?\s?876,54|(€|â‚¬)Â?\s?\d|unit_?price|unitPrice/i;
+
 test.describe("Materialen bij het afmelden (T3 and T2)", () => {
   test("US-05 AC-7, US-60 AC-1, AC-6, AC-7, US-62 AC-2: the office adds a material, the technician registers it", async ({
     page,
@@ -558,13 +565,7 @@ test.describe("Materialen bij het afmelden (T3 and T2)", () => {
     page.on("response", (response) => {
       const type = response.headers()["content-type"] ?? "";
       if (type.includes("text/html") || type.includes("text/x-component")) {
-        // Read as UTF-8 ourselves: without a charset the browser guesses, and "…" then holds a "€".
-        answers.push(
-          response.body().then(
-            (body) => body.toString("utf8"),
-            () => "",
-          ),
-        );
+        answers.push(response.text().catch(() => ""));
       }
     });
     await signInAndOpenComplete(page, kevin, number);
@@ -582,7 +583,7 @@ test.describe("Materialen bij het afmelden (T3 and T2)", () => {
     // Not vacuous: the material itself is in what was looked at.
     expect(seen.some((text) => text.includes(material))).toBe(true);
     for (const text of seen) {
-      expect(text).not.toMatch(/987654|9876[.,]54|9\s876,54|€|unit_?price|unitPrice/i);
+      expect(text).not.toMatch(PRICE_TRACE);
     }
   });
 
