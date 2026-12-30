@@ -114,7 +114,7 @@ afterEach(() => {
 });
 
 describe("Slepen: neerzetten waar de muis of de toets losgelaten wordt (#391)", () => {
-  it("US-19 AC-2: the mouse button goes up right after the last move", async () => {
+  it("the mouse button goes up right after the last move", async () => {
     const task = renderBoard();
     await settle();
     const grabbed = BLOCK_TOP + 8;
@@ -132,7 +132,7 @@ describe("Slepen: neerzetten waar de muis of de toets losgelaten wordt (#391)", 
     expect(movedTo()).toBe("12:00");
   });
 
-  it("US-19 AC-2: the mouse moves on before the dragged block is on the screen", async () => {
+  it("the mouse moves on before the dragged block is on the screen", async () => {
     const task = renderBoard();
     await settle();
     const grabbed = BLOCK_TOP + 8;
@@ -150,7 +150,7 @@ describe("Slepen: neerzetten waar de muis of de toets losgelaten wordt (#391)", 
     expect(movedTo()).toBe("12:00");
   });
 
-  it("US-19 AC-2: Space right after the arrow keys", async () => {
+  it("Space right after the arrow keys", async () => {
     const task = renderBoard();
     await settle();
 
