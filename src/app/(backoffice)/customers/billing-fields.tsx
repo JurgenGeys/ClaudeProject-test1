@@ -160,9 +160,6 @@ export function BillingFields({ customer, errors, invalid }: Props) {
               <FieldError id="customer-billingCity-error" message={errors.billingCity} />
             </div>
           </fieldset>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Bv. de eigenaar of het hoofdkantoor. Het werkadres blijft bij de taak.
-          </p>
         </div>
       ) : null}
 
