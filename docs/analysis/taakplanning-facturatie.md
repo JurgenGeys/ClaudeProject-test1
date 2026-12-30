@@ -8,7 +8,7 @@
 | **Klantvragen**  | Issue #241                                                                                                                                                                                                                                                                                                           |
 | **Bouwen**       | Issue #251                                                                                                                                                                                                                                                                                                           |
 | **Basisanalyse** | [taakplanning.md](taakplanning.md): context, huidig proces, versie 1 en 2 en de bestaande stories US-01 tot US-14                                                                                                                                                                                                    |
-| **Datum**        | 28/12/2026 (facturatie 3.12); 28/12/2026 (facturatie 3.11); 25/12/2026 (facturatie 3.8); 21/12/2026                                                                                                                                                                                                                  |
+| **Datum**        | 30/12/2026 (facturatie 3.13); 28/12/2026 (facturatie 3.12); 28/12/2026 (facturatie 3.11); 25/12/2026 (facturatie 3.8); 21/12/2026                                                                                                                                                                                    |
 
 Dit bestand bevat alles wat enkel over de facturatie gaat. De hoofdstuknummers zijn dezelfde als in de basisanalyse,
 zodat verwijzingen als "hoofdstuk 5" kloppen. De bestaande stories die de facturatie wijzigt (US-05, US-12, US-13,
@@ -24,7 +24,7 @@ Na een afgewerkte taak vult de technieker bij het afmelden ook in welke material
 
 | Story                                                                                                                | Titel                                                        | Prioriteit | Status                           |
 | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------- | -------------------------------- |
-| [US-60](#us-60-materialen-registreren-bij-het-afmelden-must-nieuw-in-versie-3)                                       | Materialen registreren bij het afmelden                      | Must       | Gepland (issue #251)             |
+| [US-60](#us-60-materialen-registreren-bij-het-afmelden-must-nieuw-in-versie-3)                                       | Materialen registreren bij het afmelden                      | Must       | Deels gebouwd (#371)             |
 | [US-61](#us-61-materialen-nakijken-en-corrigeren-must-nieuw-in-versie-3)                                             | Materialen nakijken en corrigeren                            | Must       | Gepland (issue #251)             |
 | [US-62](#us-62-uurtarieven-en-materiaallijst-beheren-must-nieuw-in-versie-3)                                         | Uurtarieven en materiaallijst beheren                        | Must       | Deels gebouwd (#368, #369)       |
 | [US-63](#us-63-prijs-van-een-afgewerkte-taak-berekenen-must-nieuw-in-versie-3)                                       | Prijs van een afgewerkte taak berekenen                      | Must       | Deels gebouwd (#367)             |
@@ -65,6 +65,7 @@ Dit is het log van wijziging 3 (facturatie 3.0 tot 3.10). Het log van het hele d
 | facturatie 3.10 | 27/12/2026 | #368 (BT-F02) | **Prijslijst in de database en de facturatiegroep gebouwd.** US-62 AC-6 staat niet meer op Gepland; de andere criteria van US-62 kregen elk hun eigen markering (#251). US-67 AC-11 (er is nog geen voorstel om te openen) en US-63 AC-8 (de opzoekregel is gebouwd en getest, maar er komt nog geen prijs in een concept) blijven op Gepland. |
 | facturatie 3.11 | 28/12/2026 | #369 (BT-F03) | **Scherm Prijzen gebouwd.** US-62 AC-8 en AC-9 en US-74 AC-2 staan niet meer op Gepland; US-74 AC-1, AC-3 en AC-4 kregen elk hun eigen markering (#251). US-62 AC-1 tot AC-5 en AC-7 blijven op Gepland: het beheer van tarief, materialen en artikelcode werkt, maar wat de prijzen doen (voorstellen, keuzelijst bij het afmelden, herberekenen, exportbestand) volgt met BT-F05, BT-F07, BT-F09 en BT-F12. |
 | facturatie 3.12 | 28/12/2026 | #370 (BT-F04) | **Facturatiegegevens van de klant gebouwd.** US-65 AC-1 en AC-4 staan niet meer op Gepland. AC-2, AC-5 en AC-6 blijven op Gepland (issue #251): het facturatieadres en het klantnummer worden bewaard, maar wat ze in een voorstel en het exportbestand doen volgt met BT-F07, BT-F10 en BT-F12. |
+| facturatie 3.13 | 30/12/2026 | #371 (BT-F05) | **Materialen bij het afmelden gebouwd.** US-05 AC-7, US-60 AC-1 en AC-3 tot AC-7 en US-62 AC-2 staan niet meer op Gepland. US-60 AC-2 blijft op Gepland (issue #251): "Ander materiaal" kan ingevuld en bewaard worden, maar wat ermee gebeurt in het voorstel en het exportbestand volgt met BT-F07 en BT-F12. |
 
 ---
 
@@ -326,15 +327,13 @@ Voorwaarden vooraf: **US-62**, **US-65**.
 
 ### US-60 Materialen registreren bij het afmelden (Must) _nieuw in versie 3_
 
-**Status:** Gepland (issue #251).
-
 **Als** technieker **wil ik** bij het afmelden invullen welke materialen ik gebruikt heb, hoeveel en in welke eenheid **zodat** ze correct aangerekend worden en niet vergeten worden.
 Bron: wijziging 3, 21/12/2026 ("eventuele bijkomende materialen (vermeld in de afgewerkte taak)"). Vorm: A63. Vandaag bestaat dit niet (US-05, ontwerp T3).
 
 - **US-60 AC-1:** **Gegeven** ik meld een opgepikte taak af
   **Wanneer** ik "Materiaal toevoegen" kies, een materiaal uit de lijst zoek en kies, en een aantal invul
   **Dan** staat het materiaal met aantal en eenheid (bv. "2 stuks", "1,5 meter") in de afmelding.
-- **US-60 AC-2:** _(gewijzigd in 3.3)_ **Gegeven** het materiaal staat niet in de lijst
+- **US-60 AC-2 (Gepland #251):** _(gewijzigd in 3.3)_ **Gegeven** het materiaal staat niet in de lijst
   **Wanneer** ik "Ander materiaal" kies
   **Dan** kan ik een korte omschrijving (hoogstens 200 tekens, A85), een aantal en een eenheid invullen; de backoffice vult de prijs later in (US-61). De omschrijving is **door de technieker getypte tekst** en komt in het voorstel en het exportbestand; ze wordt daarom behandeld als onbetrouwbare invoer (Bijlage A, "Exportbestand en CSV-injectie").
 - **US-60 AC-3:** **Gegeven** ik heb geen materiaal gebruikt
@@ -387,7 +386,7 @@ bewaard (A86), conceptvoorstellen worden automatisch herberekend (A65), en er zi
 - **US-62 AC-1 (Gepland #251):** _(gewijzigd in 3.3)_ **Gegeven** ik ben aangemeld als backoffice-medewerker
   **Wanneer** ik het uurtarief invul (bedrag in euro, exclusief btw) met een datum "geldig vanaf" en bewaar
   **Dan** gebruikt de toepassing dat tarief voor taken die op of na die datum afgemeld zijn (A65).
-- **US-62 AC-2 (Gepland #251):** _(gewijzigd in 3.3)_ **Gegeven** een materiaallijst
+- **US-62 AC-2:** _(gewijzigd in 3.3)_ **Gegeven** een materiaallijst
   **Wanneer** ik een materiaal toevoeg met omschrijving, eenheid en verkoopprijs per eenheid (exclusief btw) met een datum "geldig vanaf"
   **Dan** kan de technieker het kiezen bij het afmelden (US-60).
 - **US-62 AC-3 (Gepland #251):** **Gegeven** een materiaal dat niet meer gebruikt wordt

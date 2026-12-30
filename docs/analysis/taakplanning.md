@@ -478,7 +478,7 @@ _Gewijzigd in versie 3_ (wijziging 3, 21/12/2026): bij het afmelden vult de tech
 materialen in. Dat staat in **US-60**. De criteria hierboven (AC-1 tot AC-6) blijven gelden. De zin "de uren
 worden gebruikt om te factureren" betekent nu: de uren gaan naar de prijsberekening (US-63).
 
-- **US-05 AC-7 (Gepland #251):** (nieuw) **Gegeven** ik meld een taak af
+- **US-05 AC-7:** (nieuw) **Gegeven** ik meld een taak af
   **Wanneer** het afmeldscherm verschijnt
   **Dan** zie ik naast uren en notities een deel "Materialen" (US-60), en zie ik nergens prijzen of bedragen.
 
