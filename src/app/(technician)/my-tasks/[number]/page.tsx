@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { checkRoleAccess } from "@/lib/auth/role-access";
 import { getCompanyPhone } from "@/lib/company";
 import { getMyTaskDetail } from "@/lib/tasks/detail";
+import { getMyTaskMaterials } from "@/lib/tasks/materials";
 import { parseTaskNumber } from "@/lib/validation/task-number";
 
 import { MyTaskView } from "./my-task-view";
@@ -28,6 +29,15 @@ export default async function MyTaskPage({ params }: PageProps<"/my-tasks/[numbe
   if (!task) {
     notFound();
   }
+  const finished = task.status === "completed" || task.status === "invoiced";
+  const materials = finished ? await getMyTaskMaterials(task.number) : [];
   // After the session and the task were read: "now" must not be taken before the request is known.
-  return <MyTaskView task={task} now={new Date()} officePhone={getCompanyPhone()} />;
+  return (
+    <MyTaskView
+      task={task}
+      materials={materials}
+      now={new Date()}
+      officePhone={getCompanyPhone()}
+    />
+  );
 }

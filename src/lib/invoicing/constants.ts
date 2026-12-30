@@ -15,3 +15,15 @@ export const MAX_UNIT_PRICE_CENTS = 1_000_000;
 export const DESCRIPTION_MAX_LENGTH = 200;
 /** The article code of the accounting package. */
 export const ARTICLE_CODE_MAX_LENGTH = 50;
+
+/** The units of "ander materiaal": `hour` is only the unit of the hourly rate. */
+export const materialUnits = ["piece", "meter", "kilogram"] as const;
+export type MaterialUnit = (typeof materialUnits)[number];
+
+/** Who added a material line to a task. */
+export const materialSources = ["technician", "backoffice"] as const;
+
+/** Most material lines of one completion (design facturatie T3, against abuse of the form). */
+export const MAX_MATERIALS_PER_COMPLETION = 30;
+/** The longest reason of a correction. */
+export const CORRECTION_REASON_MAX_LENGTH = 500;

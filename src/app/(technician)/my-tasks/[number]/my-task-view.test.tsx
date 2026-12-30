@@ -297,3 +297,29 @@ describe("the sentences about calling the office (COMPANY_PHONE)", () => {
     expect(screen.queryByText(/Bel kantoor/)).not.toBeInTheDocument();
   });
 });
+
+describe("T2: the materials of a finished task (BT-F05)", () => {
+  const finished = { ...base, status: "completed" as const, completion };
+
+  it("US-60 AC-5, AC-7: shows what he filled in, read only and without prices", () => {
+    render(
+      <MyTaskView
+        task={finished}
+        now={NOW}
+        materials={[
+          { id: "m1", description: "Filter binnenunit", unit: "piece", quantityHundredths: 200 },
+        ]}
+      />,
+    );
+    const item = screen.getByRole("listitem");
+    expect(item).toHaveTextContent("Filter binnenunit2 stuks");
+    expect(within(item).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(document.body).not.toHaveTextContent("€");
+  });
+
+  it("US-60 AC-7: says when no materials were filled in", () => {
+    render(<MyTaskView task={finished} now={NOW} />);
+    expect(screen.getByText("Geen materialen.")).toBeInTheDocument();
+  });
+});

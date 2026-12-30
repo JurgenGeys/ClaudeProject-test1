@@ -112,3 +112,12 @@ export function formatEuro(cents: number): string {
   const euros = digits.slice(0, -2).replace(/\B(?=(\d{3})+$)/g, NO_BREAK_SPACE);
   return `€${NO_BREAK_SPACE}${euros},${digits.slice(-2)}`;
 }
+
+/** `2`, `1,5`, `0,25`: a quantity without needless zeros (design facturatie chapter 3). */
+export function formatQuantity(hundredths: number): string {
+  assertAmount(hundredths, "hundredths");
+  const digits = String(hundredths).padStart(3, "0");
+  const decimals = digits.slice(-2).replace(/0+$/, "");
+  const whole = digits.slice(0, -2);
+  return decimals ? `${whole},${decimals}` : whole;
+}

@@ -14,14 +14,14 @@ function form(fields: Record<string, string>): FormData {
 const base = { taskNumber: "1042", version: VERSION, workedMinutes: "90", notes: "Klaar" };
 
 describe("parseCompleteTaskForm", () => {
-  it("reads the four known fields and nothing else", () => {
+  it("reads the known fields and nothing else", () => {
     expect(
       parseCompleteTaskForm(
         form({ ...base, assigneeId: "x", status: "invoiced", completedBy: "y" }),
       ),
     ).toEqual({
       ok: true,
-      data: { number: 1042, version: VERSION, workedMinutes: 90, notes: "Klaar" },
+      data: { number: 1042, version: VERSION, workedMinutes: 90, notes: "Klaar", materials: [] },
     });
   });
 

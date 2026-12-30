@@ -313,7 +313,7 @@ describe("the hours in the log follow the limits of the application", () => {
       outcome: "success",
       actorId: actor,
       objectId: object,
-      details: { worked_minutes: worked },
+      details: { worked_minutes: worked, material_count: 0 },
     }) as AuditEvent;
   const corrected = (from: number, to: number) =>
     ({
