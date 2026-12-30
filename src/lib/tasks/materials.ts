@@ -26,18 +26,22 @@ export type TaskMaterialLine = {
   quantityHundredths: number;
 };
 
-const SEARCH_LIMIT = 20;
+/** The most materials a search shows (decided by Jurgen, #409). */
+export const MATERIAL_SEARCH_LIMIT = 20;
+
+/** The first matches, and whether the search has more than those. */
+export type MaterialMatches = { materials: MaterialChoice[]; hasMore: boolean };
 
 /** Active materials whose description contains the text; nothing for fewer than 2 characters. */
 export async function queryMaterialsForCompletion(
   db: Pick<Database, "select">,
   text: string,
-): Promise<MaterialChoice[]> {
+): Promise<MaterialMatches> {
   const term = text.trim();
   if (term.length < MATERIAL_SEARCH_MIN_LENGTH) {
-    return [];
+    return { materials: [], hasMore: false };
   }
-  return db
+  const found = await db
     .select({ id: priceItems.id, description: priceItems.description, unit: priceItems.unit })
     .from(priceItems)
     .where(
@@ -48,7 +52,12 @@ export async function queryMaterialsForCompletion(
       ),
     )
     .orderBy(asc(sql`lower(${priceItems.description})`), asc(priceItems.id))
-    .limit(SEARCH_LIMIT);
+    // One more than is shown, to know whether there is more.
+    .limit(MATERIAL_SEARCH_LIMIT + 1);
+  return {
+    materials: found.slice(0, MATERIAL_SEARCH_LIMIT),
+    hasMore: found.length > MATERIAL_SEARCH_LIMIT,
+  };
 }
 
 const lineDescription = sql<string>`coalesce(${priceItems.description}, ${taskMaterials.freeDescription})`;

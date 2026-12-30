@@ -79,6 +79,7 @@ export const COMPLETE_MESSAGES = {
   noneFound: (text: string) => `Niets gevonden voor '${text}'. Kies "Ander materiaal".`,
   found: (count: number) =>
     count === 1 ? "1 materiaal gevonden." : `${count} materialen gevonden.`,
+  moreResults: "Er zijn meer resultaten. Typ meer letters.",
   other: "Staat het er niet bij? Ander materiaal",
   descriptionLabel: "Omschrijving",
   descriptionHint: "Enkel het materiaal, geen namen. Kantoor vult de prijs in.",

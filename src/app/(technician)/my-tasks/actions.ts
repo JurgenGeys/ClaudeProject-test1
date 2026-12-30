@@ -10,7 +10,7 @@ import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
 import { completeTaskInTransaction, type CompleteOutcome } from "@/lib/tasks/complete";
 import { MATERIAL_SEARCH_MAX_LENGTH } from "@/lib/tasks/limits";
-import { queryMaterialsForCompletion, type MaterialChoice } from "@/lib/tasks/materials";
+import { queryMaterialsForCompletion, type MaterialMatches } from "@/lib/tasks/materials";
 import { COMPLETE_MESSAGES, PICK_UP_MESSAGES, TASK_ACTION_MESSAGES } from "@/lib/tasks/messages";
 import { pickUpTaskInTransaction, type PickUpOutcome } from "@/lib/tasks/pick-up";
 import {
@@ -258,7 +258,7 @@ function refusedCompletion(
 
 /** Result of the material search of T3: never a price (A72). */
 export type SearchMaterialsResult =
-  { ok: true; materials: MaterialChoice[] } | { ok: false; message: string };
+  ({ ok: true } & MaterialMatches) | { ok: false; message: string };
 
 /** A search text from the browser: text, and short enough to be a search. */
 const materialSearchSchema = z.string().max(MATERIAL_SEARCH_MAX_LENGTH);
@@ -283,10 +283,10 @@ export async function searchMaterialsForCompletion(text: string): Promise<Search
 
   const parsed = materialSearchSchema.safeParse(text);
   if (!parsed.success) {
-    return { ok: true, materials: [] };
+    return { ok: true, materials: [], hasMore: false };
   }
   try {
-    return { ok: true, materials: await queryMaterialsForCompletion(getDb(), parsed.data) };
+    return { ok: true, ...(await queryMaterialsForCompletion(getDb(), parsed.data)) };
   } catch (error) {
     console.error("Searching materials failed:", describeError(error));
     return { ok: false, message: LOGIN_MESSAGES.technicalProblem };

@@ -58,6 +58,10 @@ export function MaterialSearchStep({
           </li>
         ))}
       </ul>
+      {/* Always there, so a screen reader hears the sentence when it appears. */}
+      <p role="status" className="mt-2 text-sm text-muted-foreground">
+        {search.hasMore ? COMPLETE_MESSAGES.moreResults : ""}
+      </p>
       <Button
         type="button"
         variant="link"

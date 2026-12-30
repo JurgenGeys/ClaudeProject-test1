@@ -587,6 +587,33 @@ test.describe("Materialen bij het afmelden (T3 and T2)", () => {
     }
   });
 
+  test("US-60 AC-6: more than 20 matches: the first 20 and the sentence to type more (#409)", async ({
+    page,
+    token,
+    technicians: { kevin },
+  }) => {
+    const name = (index: number) => `${token} Reeks ${String(index).padStart(2, "0")}`;
+    for (let index = 1; index <= 21; index += 1) {
+      await createMaterial(name(index), "piece", 100, BACKOFFICE.email);
+    }
+    const number = await pickedUpTask(token, "Veel", kevin);
+    await signInAndOpenComplete(page, kevin, number);
+    await addButton(page).click();
+    const dialog = materialDialog(page);
+    const results = dialog.getByRole("listitem");
+    const more = dialog.getByText("Er zijn meer resultaten. Typ meer letters.");
+
+    await dialog.getByLabel("Zoek materiaal").fill(`${token} Reeks`);
+    await expect(results).toHaveCount(20);
+    await expect(more).toBeVisible();
+    await expect(dialog.getByRole("button", { name: name(21) })).toHaveCount(0);
+    await expectNoViolations(page, "T3 material dialog, more results");
+
+    await dialog.getByLabel("Zoek materiaal").fill(name(21));
+    await expect(results).toHaveCount(1);
+    await expect(more).toHaveCount(0);
+  });
+
   test("US-60 AC-1: a material that is switched off meanwhile is refused, and nothing is lost", async ({
     page,
     token,

@@ -343,8 +343,12 @@ describe("completeTask: materials (BT-F05)", () => {
 describe("searchMaterialsForCompletion", () => {
   it("US-60 AC-6: answers with what the query gives for the typed text", async () => {
     const found = [{ id: FILTER_ID, description: "Filter", unit: "piece" }];
-    queryMaterials.mockResolvedValue(found);
-    expect(await searchMaterialsForCompletion("fil")).toEqual({ ok: true, materials: found });
+    queryMaterials.mockResolvedValue({ materials: found, hasMore: true });
+    expect(await searchMaterialsForCompletion("fil")).toEqual({
+      ok: true,
+      materials: found,
+      hasMore: true,
+    });
     expect(queryMaterials).toHaveBeenCalledWith(expect.anything(), "fil");
     expect(requireRole).toHaveBeenCalledWith("technician");
   });
@@ -361,7 +365,11 @@ describe("searchMaterialsForCompletion", () => {
 
   it("does not search with a text that is too long or no text", async () => {
     for (const text of ["x".repeat(201), 5 as unknown as string]) {
-      expect(await searchMaterialsForCompletion(text)).toEqual({ ok: true, materials: [] });
+      expect(await searchMaterialsForCompletion(text)).toEqual({
+        ok: true,
+        materials: [],
+        hasMore: false,
+      });
     }
     expect(queryMaterials).not.toHaveBeenCalled();
   });

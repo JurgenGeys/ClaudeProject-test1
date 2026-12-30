@@ -55,5 +55,6 @@ export function useMaterialSearch() {
       ? COMPLETE_MESSAGES.found(materials.length)
       : COMPLETE_MESSAGES.noneFound(term.trim());
   }
-  return { term, change, materials, status };
+  const hasMore = answer?.ok === true && answer.hasMore;
+  return { term, change, materials, status, hasMore };
 }

@@ -332,7 +332,8 @@ function otherScenarios(): Scenario[] {
     },
     {
       name: "material search (T3)",
-      work: (db) => queryMaterialsForCompletion(db, "riaal 01").then((r) => ({ rows: r.length })),
+      work: (db) =>
+        queryMaterialsForCompletion(db, "riaal 01").then((r) => ({ rows: r.materials.length })),
     },
     {
       name: "export, one month, all",

@@ -200,13 +200,33 @@ describe("queryMaterialsForCompletion", () => {
       const office = await createProfile(tx, "Sofie", "backoffice");
       const id = await createItem(tx, office, "Qxzfilter 100%");
       await createItem(tx, office, "Qxzfilter oud", false);
-      expect(await queryMaterialsForCompletion(tx, "xzFIL")).toEqual([
-        { id, description: "Qxzfilter 100%", unit: "meter" },
-      ]);
+      expect(await queryMaterialsForCompletion(tx, "xzFIL")).toEqual({
+        materials: [{ id, description: "Qxzfilter 100%", unit: "meter" }],
+        hasMore: false,
+      });
       // `%` is a letter, not a wildcard; one letter does not search.
-      expect(await queryMaterialsForCompletion(tx, "0%")).toHaveLength(1);
-      expect(await queryMaterialsForCompletion(tx, "%%")).toEqual([]);
-      expect(await queryMaterialsForCompletion(tx, "q")).toEqual([]);
+      expect((await queryMaterialsForCompletion(tx, "0%")).materials).toHaveLength(1);
+      for (const text of ["%%", "q"]) {
+        expect((await queryMaterialsForCompletion(tx, text)).materials).toEqual([]);
+      }
+    });
+  });
+
+  it("US-60 AC-6: gives the first 20 and says when there are more (#409)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const office = await createProfile(tx, "Sofie", "backoffice");
+      const name = (index: number) => `Qxzreeks ${String(index).padStart(2, "0")}`;
+      for (let index = 1; index <= 20; index += 1) {
+        await createItem(tx, office, name(index));
+      }
+      expect((await queryMaterialsForCompletion(tx, "Qxzreeks")).hasMore).toBe(false);
+
+      await createItem(tx, office, name(21));
+      const matches = await queryMaterialsForCompletion(tx, "Qxzreeks");
+      expect(matches.hasMore).toBe(true);
+      expect(matches.materials.map((material) => material.description)).toEqual(
+        Array.from({ length: 20 }, (_, index) => name(index + 1)),
+      );
     });
   });
 });

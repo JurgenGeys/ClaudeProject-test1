@@ -37,6 +37,7 @@ beforeEach(() => {
   search.mockResolvedValue({
     ok: true,
     materials: [{ id: "f1", description: "Koperleiding", unit: "meter" }],
+    hasMore: false,
   });
 });
 
@@ -104,8 +105,18 @@ describe("T3: the block Materialen", () => {
     ]);
   });
 
+  it("US-60 AC-6: says under the list that there are more results (#409)", async () => {
+    const more = "Er zijn meer resultaten. Typ meer letters.";
+    await open();
+    await type("ko");
+    expect(screen.queryByText(more)).toBeNull();
+    search.mockResolvedValueOnce({ ok: true, materials: [], hasMore: true });
+    await type("kop");
+    expect(screen.getByText(more)).toHaveAttribute("role", "status");
+  });
+
   it("says when nothing is found or the search fails", async () => {
-    search.mockResolvedValueOnce({ ok: true, materials: [] });
+    search.mockResolvedValueOnce({ ok: true, materials: [], hasMore: false });
     await open();
     await type("zzz");
     expect(screen.getByText(/Niets gevonden voor 'zzz'/)).toBeInTheDocument();
