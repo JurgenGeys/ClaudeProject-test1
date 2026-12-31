@@ -189,20 +189,24 @@ describe("US-65: billing address and number in the package", () => {
     });
   });
 
-  it("drops the billing address when the box is not ticked", () => {
+  it("US-65 AC-7: drops the billing address when the box is not ticked", () => {
     expect(parse({ name: "A", ...billingAddress, billingDiffers: "" })).toMatchObject({
       ok: true,
       data: { billingStreet: null, billingPostalCode: null, billingCity: null },
     });
   });
 
-  it("needs all three parts once the box is ticked", () => {
+  it("US-65 AC-7: needs all three parts once the box is ticked", () => {
     expect(parse({ name: "A", billingDiffers: "on", billingCity: "Turnhout" })).toEqual({
       ok: false,
       fieldErrors: {
         billingStreet: "Vul de straat en het nummer van het facturatieadres in.",
         billingPostalCode: "Vul de postcode van het facturatieadres in (4 cijfers).",
       },
+    });
+    expect(parse({ name: "A", ...billingAddress, billingCity: "  " })).toEqual({
+      ok: false,
+      fieldErrors: { billingCity: "Vul de gemeente van het facturatieadres in." },
     });
   });
 

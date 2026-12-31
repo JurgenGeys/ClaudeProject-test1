@@ -332,4 +332,39 @@ describe.each([
       enterpriseNumber: "0000000097",
     });
   });
+
+  const billing = {
+    billingDiffers: "on",
+    billingStreet: "Voorbeeldstraat 1",
+    billingPostalCode: "2300",
+    billingCity: "Turnhout",
+  };
+
+  it.each([
+    ["billingStreet", "Vul de straat en het nummer van het facturatieadres in."],
+    ["billingPostalCode", "Vul de postcode van het facturatieadres in (4 cijfers)."],
+    ["billingCity", "Vul de gemeente van het facturatieadres in."],
+  ])(
+    "US-65 AC-7: a ticked box without %s gives a message and nothing is saved",
+    async (field, message) => {
+      expect(await action(null, formData({ ...values, ...billing, [field]: "" }))).toEqual({
+        ok: false,
+        fieldErrors: { [field]: message },
+      });
+      expect(written()).toEqual([]);
+      expect(audit.record).not.toHaveBeenCalled();
+    },
+  );
+
+  it("US-65 AC-7: without the tick no billing address is saved, even one that was sent along", async () => {
+    await expect(
+      action(null, formData({ ...values, ...billing, billingDiffers: "" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(written()).toHaveLength(1);
+    expect(written()[0].at(-1)).toMatchObject({
+      billingStreet: null,
+      billingPostalCode: null,
+      billingCity: null,
+    });
+  });
 });
