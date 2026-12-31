@@ -33,6 +33,8 @@ import { cn } from "@/lib/utils";
 import { myTasksHref } from "@/lib/validation/my-tasks";
 
 import { completeTask, type CompleteTaskState } from "../../actions";
+import type { ChosenMaterial } from "./material-lines";
+import { MaterialsBlock } from "./materials-block";
 
 const QUICK_MINUTES = [30, 60, 90, 120] as const;
 
@@ -52,7 +54,7 @@ function plannedMoment(date: string, time: string, now: Date): string {
 }
 
 /**
- * T3 (design chapter 3): the worked hours per quarter of an hour and the notes. The server
+ * T3 (design chapter 3): the worked hours per quarter of an hour, the materials and the notes. The server
  * validates everything (Zod); this form shows what came back: a summary with the focus and a
  * message under the wrong field. The hours are a stepper (not a typed number) with quick
  * choices. The value is read out as "1 uur 30 minuten" (`formatHoursSpoken`) next to the big
@@ -79,6 +81,7 @@ export function CompleteTaskForm({
 }) {
   const router = useRouter();
   const [minutes, setMinutes] = useState(0);
+  const [materials, setMaterials] = useState<ChosenMaterial[]>([]);
   const [reloaded, setReloaded] = useState<CompleteTaskState>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const hydrated = useSyncExternalStore(
@@ -276,6 +279,8 @@ export function CompleteTaskForm({
             </div>
             <FieldError id="hours-error" message={hoursError} />
           </fieldset>
+
+          <MaterialsBlock lines={materials} onChange={setMaterials} error={fieldErrors.materials} />
 
           <div className="rounded-lg border border-border bg-card p-4">
             <Label htmlFor="notes" className="text-base font-semibold">

@@ -25,7 +25,8 @@
         <a href="?state=ingevuld" class="underline">ingevuld</a></span
       >
       <span class="text-amber-800"
-        >Tip: zoek "fil" of "kop", of kies "Ander materiaal". Nergens een prijs.</span
+        >Tip: zoek "fil", "kop" of "schroef" (meer dan 20), of kies "Ander materiaal". Nergens een
+        prijs.</span
       >
     </div>
 
@@ -198,6 +199,7 @@
           />
           <p id="q-hint" class="mt-2 text-sm text-slate-600">Typ minstens 2 letters.</p>
           <ul id="results" class="mt-2 divide-y divide-slate-100"></ul>
+          <p id="q-more" role="status" class="mt-2 text-sm text-slate-600"></p>
           <button
             type="button"
             id="other"
@@ -333,6 +335,11 @@
         ["Condensafvoerslang 16 mm", "meter"],
         ["Reinigingsspray verdamper", "stuk"],
         ["Wandbeugel buitenunit", "stuk"],
+        // Meer dan 20, om de melding onder de lijst te tonen (zoek "schroef").
+        ...Array.from({ length: 22 }, (_, i) => [
+          `Schroef ${String(i + 1).padStart(2, "0")}`,
+          "stuk",
+        ]),
       ];
       const state = new URLSearchParams(location.search).get("state") || "";
       let minutes = state === "ingevuld" ? 90 : 0;
@@ -402,6 +409,7 @@
         const res = v.length >= 2 ? CATALOG.filter(([d]) => d.toLowerCase().includes(v)) : [];
         document.getElementById("results").innerHTML =
           res
+            .slice(0, 20)
             .map(
               ([d, u]) =>
                 `<li><button type="button" data-d="${d.replace(/"/g, "&quot;")}" data-u="${u}" class="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left text-base"><span class="font-medium">${d}</span><span class="text-sm text-slate-600">per ${u}</span></button></li>`,
@@ -410,6 +418,8 @@
           (v.length >= 2 && !res.length
             ? `<li class="py-3 text-sm text-slate-600">Niets gevonden voor '${document.getElementById("q").value}'. Kies "Ander materiaal".</li>`
             : "");
+        document.getElementById("q-more").textContent =
+          res.length > 20 ? "Er zijn meer resultaten. Typ meer letters." : "";
       }
       document.getElementById("q").oninput = renderResults;
       document.getElementById("results").onclick = (e) => {

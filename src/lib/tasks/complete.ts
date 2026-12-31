@@ -5,15 +5,18 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { taskCompletions, tasks } from "@/db/schema";
 
+import type { MaterialInput } from "@/lib/validation/materials";
+
 import { lockAssignee } from "./assignee";
+import { hasSameMaterials, insertTaskMaterials, lockActiveMaterials } from "./materials";
 import { checkTransition, type TaskUser, type TransitionDenial } from "./transitions";
 
 /** What `completeTaskInTransaction` did, or why it refused. */
 export type CompleteOutcome =
   | { kind: "completed"; id: string; number: number; completedAt: Date }
   /**
-   * His own task was completed already with exactly these hours and notes (a double tap, a
-   * second device, a retry after a lost answer): nothing is written.
+   * His own task was completed already with exactly these hours, notes and materials (a double
+   * tap, a second device, a retry after a lost answer): nothing is written.
    */
   | { kind: "already-completed" }
   /**
@@ -28,6 +31,10 @@ export type CompleteOutcome =
    * hours or notes), or it was changed after the page was opened (the version differs).
    */
   | { kind: "changed" }
+  /** A chosen material was switched off by the office in the meantime. */
+  | { kind: "material-unavailable"; description: string }
+  /** A chosen id is no material: not a list that the page made. */
+  | { kind: "unknown-material" }
   /** The technician was switched off in the meantime. */
   | { kind: "inactive" }
   /** The transition rules refused for a reason that has no message of its own. */
@@ -45,6 +52,8 @@ export type CompleteInput = {
   workedMinutes: number;
   /** Already validated and trimmed; `null` for no notes. */
   notes: string | null;
+  /** Already validated (`parseMaterials`); left out for none. */
+  materials?: MaterialInput[];
 };
 
 /**
@@ -57,9 +66,9 @@ export type CompleteInput = {
  *    "not-assigned", whatever the reason; then a cancelled task gives "cancelled";
  * 3. the technician's own profile is read with `FOR SHARE` (the rule of BT-07), so a technician
  *    that is switched off meanwhile is refused;
- * 4. **a task that is completed already** (Afgewerkt or Gefactureerd, by him): the same hours and
- *    notes are a silent success (`already-completed`, nothing is written, so there is never a
- *    second `task_completions` row); other hours or notes are "changed", because a silent
+ * 4. **a task that is completed already** (Afgewerkt or Gefactureerd, by him): the same hours,
+ *    notes and materials are a silent success (`already-completed`, nothing is written, so there is never a
+ *    second `task_completions` row); anything else is "changed", because a silent
  *    "thank you" would hide that what he typed was thrown away. The page then shows what was
  *    saved. The unique `task_id` of the table is the last safety net;
  * 5. `checkTransition` (`completeTask`: Opgepikt to Afgewerkt, own task, active technician,
@@ -67,15 +76,17 @@ export type CompleteInput = {
  * 6. **version**: the page carries the `updated_at` it was opened with. Does it differ, the
  *    office edited the task meanwhile (date, address, instructions): "changed", and the page
  *    keeps what he typed while he looks at the task again;
- * 7. the task becomes Afgewerkt (a conditional update: `status = 'picked_up'`, own `assignee_id`,
+ * 7. the chosen materials are read `FOR SHARE`: each one must still be active;
+ * 8. the task becomes Afgewerkt (a conditional update: `status = 'picked_up'`, own `assignee_id`,
  *    version) with `updated_by`; `updated_at` comes from the trigger (ADR-0003). Then the row
- *    of `task_completions` is inserted with `completed_at` from the clock of the database.
+ *    of `task_completions` is inserted with `completed_at` from the clock of the database, and the
+ *    rows of `task_materials`.
  */
 export async function completeTaskInTransaction(
   tx: CompleteTransaction,
   input: CompleteInput,
 ): Promise<CompleteOutcome> {
-  const { actor, number, version, workedMinutes, notes } = input;
+  const { actor, number, version, workedMinutes, notes, materials = [] } = input;
 
   const [current] = await tx
     .select({
@@ -105,9 +116,11 @@ export async function completeTaskInTransaction(
       .select({ workedMinutes: taskCompletions.workedMinutes, notes: taskCompletions.notes })
       .from(taskCompletions)
       .where(eq(taskCompletions.taskId, current.id));
-    return existing && existing.workedMinutes === workedMinutes && existing.notes === notes
-      ? { kind: "already-completed" }
-      : { kind: "changed" };
+    const same =
+      existing?.workedMinutes === workedMinutes &&
+      existing.notes === notes &&
+      (await hasSameMaterials(tx, current.id, materials));
+    return same ? { kind: "already-completed" } : { kind: "changed" };
   }
 
   const decision = checkTransition({
@@ -134,6 +147,14 @@ export async function completeTaskInTransaction(
   }
   if (!current.versionMatches) {
     return { kind: "changed" };
+  }
+  // Before the first write: a refusal here leaves nothing behind.
+  const chosen = await lockActiveMaterials(tx, materials);
+  if (chosen.kind === "unavailable") {
+    return { kind: "material-unavailable", description: chosen.description };
+  }
+  if (chosen.kind === "unknown") {
+    return { kind: "unknown-material" };
   }
 
   const updated = await tx
@@ -168,6 +189,7 @@ export async function completeTaskInTransaction(
       completedAt: sql`clock_timestamp()`,
     })
     .returning({ completedAt: taskCompletions.completedAt });
+  await insertTaskMaterials(tx, { taskId: row.id, enteredBy: actor.id }, materials, chosen.units);
 
   return { kind: "completed", id: row.id, number: row.number, completedAt: completion.completedAt };
 }

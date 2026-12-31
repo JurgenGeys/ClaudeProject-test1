@@ -74,3 +74,7 @@ export const TEXT_LIMITS = {
   /** Customer remarks and task instructions. */
   longText: 5000,
 } as const;
+
+/** The search for materials on T3 starts at this many characters, and takes at most this many. */
+export const MATERIAL_SEARCH_MIN_LENGTH = 2;
+export const MATERIAL_SEARCH_MAX_LENGTH = 200;

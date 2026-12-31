@@ -576,6 +576,7 @@ async function forgedFields(
     case "unmarkInvoiced":
       return { task: `${tasks.invoiced}@${versions.invoiced}` };
     case "searchCustomers":
+    case "searchMaterialsForCompletion":
       return {};
     case "createCustomer":
       return customerForm;

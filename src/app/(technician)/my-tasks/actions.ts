@@ -9,6 +9,8 @@ import { authFailureMessage } from "@/lib/auth/action-errors";
 import { LOGIN_MESSAGES } from "@/lib/auth/messages";
 import { AuthError, requireRole, type CurrentUser } from "@/lib/auth/session";
 import { completeTaskInTransaction, type CompleteOutcome } from "@/lib/tasks/complete";
+import { MATERIAL_SEARCH_MAX_LENGTH } from "@/lib/tasks/limits";
+import { queryMaterialsForCompletion, type MaterialMatches } from "@/lib/tasks/materials";
 import { COMPLETE_MESSAGES, PICK_UP_MESSAGES, TASK_ACTION_MESSAGES } from "@/lib/tasks/messages";
 import { pickUpTaskInTransaction, type PickUpOutcome } from "@/lib/tasks/pick-up";
 import {
@@ -19,6 +21,7 @@ import { fieldSummary } from "@/lib/validation/field-summary";
 import { COMPLETION_MESSAGES } from "@/lib/validation/messages";
 import { parsePickUpTaskForm } from "@/lib/validation/pick-up-task";
 import { describeError } from "@/lib/describe-error";
+import { z } from "@/lib/zod";
 
 /**
  * Result of `pickUpTask`. `kind` tells the screen what to show:
@@ -124,7 +127,7 @@ export async function pickUpTask(
 
 /**
  * Result of `completeTask` when the task was not completed (a completed task redirects):
- * - `fields`: hours or notes are wrong; `fieldErrors` hold the messages (design T3);
+ * - `fields`: hours, notes or materials are wrong; `fieldErrors` hold the messages (design T3);
  * - `not-assigned`, `changed`, `cancelled`: what happened to the task meanwhile (design T2/T3);
  * - `error`: a technical problem, no access or switched off. What he typed stays on the screen.
  */
@@ -141,10 +144,10 @@ export type CompleteTaskState =
 /**
  * Completes a task (design T3; BT-13). The same order of steps as `pickUpTask`:
  * 1. `requireRole("technician")`; the technician is the user of the session;
- * 2. Zod validation on the server: only the task number, the version, the minutes and the notes
- *    are read from the form;
+ * 2. Zod validation on the server: only the task number, the version, the minutes, the notes and
+ *    the materials are read from the form, never a price;
  * 3. one transaction (`completeTaskInTransaction`): lock the task and his profile, the rules, the
- *    version, the completion row and the new status, with the time of the database;
+ *    version, the completion row, the materials and the new status, with the time of the database;
  * 4. a refusal gives the message of the design; a double completion with the same data is a
  *    silent success (no second row); success goes to Mijn taken with "Taak afgemeld. Bedankt!".
  */
@@ -182,7 +185,7 @@ export async function completeTask(
       fieldErrors: parsed.fieldErrors,
     };
   }
-  const { number, version, workedMinutes, notes } = parsed.data;
+  const { number, version, workedMinutes, notes, materials } = parsed.data;
 
   let outcome: CompleteOutcome;
   try {
@@ -193,6 +196,7 @@ export async function completeTask(
         version,
         workedMinutes,
         notes,
+        materials,
       });
       // Not for `already-completed`: nothing was written, so nothing happened that needs a trace.
       if (result.kind === "completed") {
@@ -201,7 +205,7 @@ export async function completeTask(
           outcome: "success",
           actorId: actor.id,
           objectId: result.id,
-          details: { worked_minutes: workedMinutes },
+          details: { worked_minutes: workedMinutes, material_count: materials.length },
         });
       }
       return result;
@@ -229,6 +233,12 @@ export async function completeTask(
     case "changed":
       // No revalidation, like pickUpTask: the button "Pagina herladen" reads the page again.
       return refusedCompletion("changed", TASK_ACTION_MESSAGES.changed);
+    case "material-unavailable": {
+      const message = COMPLETE_MESSAGES.materialUnavailable(outcome.description);
+      return { ok: false, kind: "fields", message, fieldErrors: { materials: message } };
+    }
+    case "unknown-material":
+      return refusedCompletion("changed", TASK_ACTION_MESSAGES.changed);
     case "inactive":
       return refusedCompletion("error", LOGIN_MESSAGES.accountDisabled);
     case "refused":
@@ -244,4 +254,41 @@ function refusedCompletion(
   message: string,
 ): CompleteTaskState {
   return { ok: false, kind, message };
+}
+
+/** Result of the material search of T3: never a price (A72). */
+export type SearchMaterialsResult =
+  ({ ok: true } & MaterialMatches) | { ok: false; message: string };
+
+/** A search text from the browser: text, and short enough to be a search. */
+const materialSearchSchema = z.string().max(MATERIAL_SEARCH_MAX_LENGTH);
+
+/**
+ * Searches the active materials for the dialog of T3 (design facturatie, "Prijzen nooit bij de
+ * technieker"): id, description and unit, nothing else. It only reads.
+ */
+export async function searchMaterialsForCompletion(text: string): Promise<SearchMaterialsResult> {
+  try {
+    await requireRole("technician");
+  } catch (error) {
+    if (error instanceof AuthError) {
+      await recordAccessDenied(getDb(), error, {
+        operation: "searchMaterialsForCompletion",
+        requiredRole: "technician",
+      });
+      return { ok: false, message: authFailureMessage(error) };
+    }
+    throw error;
+  }
+
+  const parsed = materialSearchSchema.safeParse(text);
+  if (!parsed.success) {
+    return { ok: true, materials: [], hasMore: false };
+  }
+  try {
+    return { ok: true, ...(await queryMaterialsForCompletion(getDb(), parsed.data)) };
+  } catch (error) {
+    console.error("Searching materials failed:", describeError(error));
+    return { ok: false, message: LOGIN_MESSAGES.technicalProblem };
+  }
 }

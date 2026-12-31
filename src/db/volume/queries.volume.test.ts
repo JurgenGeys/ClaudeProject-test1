@@ -16,6 +16,7 @@ import {
 } from "@/lib/planning/calendar";
 import { queryDayStarts } from "@/lib/planning/day-starts";
 import { queryTaskDetail } from "@/lib/tasks/detail";
+import { queryMaterialsForCompletion } from "@/lib/tasks/materials";
 import { queryMyTasks } from "@/lib/tasks/my-tasks";
 import { querySnapshotTasks } from "@/lib/tasks/offline-snapshot";
 import { queryTaskOverview } from "@/lib/tasks/overview";
@@ -328,6 +329,11 @@ function otherScenarios(): Scenario[] {
       name: "price list (F1)",
       work: (db) =>
         queryPriceList(db, brusselsDayKey(new Date())).then((r) => ({ rows: r.materials.length })),
+    },
+    {
+      name: "material search (T3)",
+      work: (db) =>
+        queryMaterialsForCompletion(db, "riaal 01").then((r) => ({ rows: r.materials.length })),
     },
     {
       name: "export, one month, all",

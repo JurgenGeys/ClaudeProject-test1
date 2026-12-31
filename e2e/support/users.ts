@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { and, eq, inArray, isNotNull, isNull, ne, notLike, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, notLike, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { authUsers } from "drizzle-orm/supabase";
@@ -11,6 +11,8 @@ import { customers } from "../../src/db/schema/customers";
 import { profiles } from "../../src/db/schema/profiles";
 import { recoverySessions } from "../../src/db/schema/recovery-sessions";
 import { technicianDayStarts } from "../../src/db/schema/planning";
+import { priceItems, priceVersions } from "../../src/db/schema/prices";
+import { taskMaterials } from "../../src/db/schema/task-materials";
 import { taskCompletions, tasks } from "../../src/db/schema/tasks";
 
 import { TEST_PASSWORD, type TestUser } from "./test-users";
@@ -307,6 +309,13 @@ export async function createAssignedTasks(
   });
 }
 
+/** Removes what the technician reported on these tasks (they refer to the tasks). */
+async function removeReportsOf(db: Parameters<Parameters<typeof withDb>[0]>[0], which: SQL) {
+  const taskIds = db.select({ id: tasks.id }).from(tasks).where(which);
+  await db.delete(taskMaterials).where(inArray(taskMaterials.taskId, taskIds));
+  await db.delete(taskCompletions).where(inArray(taskCompletions.taskId, taskIds));
+}
+
 /** Removes the tasks of a technician and the customers that `createAssignedTasks` made for them. */
 export async function removeTasksOf(technicianEmail: string): Promise<void> {
   assertLocalSupabase(process.env);
@@ -316,15 +325,7 @@ export async function removeTasksOf(technicianEmail: string): Promise<void> {
       .from(profiles)
       .where(eq(profiles.email, technicianEmail.toLowerCase()));
     if (technician) {
-      // The completions first: they refer to the tasks (and to the technician).
-      await db
-        .delete(taskCompletions)
-        .where(
-          inArray(
-            taskCompletions.taskId,
-            db.select({ id: tasks.id }).from(tasks).where(eq(tasks.assigneeId, technician.id)),
-          ),
-        );
+      await removeReportsOf(db, eq(tasks.assigneeId, technician.id));
       await db.delete(tasks).where(eq(tasks.assigneeId, technician.id));
     }
     await db.delete(customers).where(eq(customers.name, `E2E klant van ${technicianEmail}`));
@@ -393,14 +394,7 @@ export async function removeCustomersNamed(prefix: string): Promise<void> {
       .from(customers)
       .where(sql`${customers.name} like ${prefix + "%"}`);
     for (const { id } of found) {
-      await db
-        .delete(taskCompletions)
-        .where(
-          inArray(
-            taskCompletions.taskId,
-            db.select({ id: tasks.id }).from(tasks).where(eq(tasks.customerId, id)),
-          ),
-        );
+      await removeReportsOf(db, eq(tasks.customerId, id));
       await db.delete(tasks).where(eq(tasks.customerId, id));
       await db.delete(customers).where(eq(customers.id, id));
     }
@@ -1207,5 +1201,43 @@ export async function readDefaultStartTime(email: string): Promise<string | null
       .from(profiles)
       .where(eq(profiles.email, email));
     return row.startTime;
+  });
+}
+
+/** A material with a price from 2020 on. A price is never removed again, so use a unique name. */
+export async function createMaterial(
+  description: string,
+  unit: "piece" | "meter" | "kilogram",
+  unitPriceCents: number,
+  createdByEmail: string,
+): Promise<string> {
+  assertLocalSupabase(process.env);
+  return withDb(async (db) => {
+    const [office] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.email, createdByEmail.toLowerCase()));
+    if (!office) {
+      throw new Error("createMaterial: backoffice user not found");
+    }
+    const [item] = await db
+      .insert(priceItems)
+      .values({ kind: "material", description, unit, createdBy: office.id })
+      .returning({ id: priceItems.id });
+    await db.insert(priceVersions).values({
+      priceItemId: item!.id,
+      validFrom: "2020-01-01",
+      unitPriceCents,
+      createdBy: office.id,
+    });
+    return item!.id;
+  });
+}
+
+/** The office switches a material off behind the back of an open page. */
+export async function deactivateMaterialBehindTheBack(id: string): Promise<void> {
+  assertLocalSupabase(process.env);
+  await withDb(async (db) => {
+    await db.update(priceItems).set({ isActive: false }).where(eq(priceItems.id, id));
   });
 }

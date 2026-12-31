@@ -43,6 +43,7 @@ De details staan in het wijzigingslog van het epic-bestand.
 | facturatie 3.11    | 28/12/2026 | #369 (BT-F03)           | **Scherm Prijzen gebouwd:** US-62 AC-8, AC-9 en US-74 AC-2 gebouwd; zie [taakplanning-facturatie.md](taakplanning-facturatie.md).                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | facturatie 3.12    | 28/12/2026 | #370 (BT-F04)           | **Facturatiegegevens van de klant gebouwd:** US-65 AC-1 en AC-4 gebouwd; zie [taakplanning-facturatie.md](taakplanning-facturatie.md).                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | facturatie 3.13    | 30/12/2026 | #404 (#241, #401)       | **Klantantwoorden verwerkt:** US-65 AC-2, AC-5, AC-6, US-60 AC-4, US-63 AC-5 en US-76 AC-6 gewijzigd, US-65 AC-7 nieuw (Gepland #251); aannames bevestigd, V63, V69, V74, V76 tot V78, V80, V81, V84, V87 tot V91 beantwoord; geen basisstory gewijzigd; zie [taakplanning-facturatie.md](taakplanning-facturatie.md).                                                                                                                                                                                                                                         |
+| facturatie 3.14    | 30/12/2026 | #371, #409              | **Materialen bij het afmelden gebouwd:** US-05 AC-7 staat niet meer op Gepland; de rest staat in [taakplanning-facturatie.md](taakplanning-facturatie.md).                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 De details van kalender 3.0 tot en met 3.4 (wat er per versie veranderde en waarom) staan in het wijzigingslog van
 [`taakplanning-kalender.md`](taakplanning-kalender.md), die van offline 3.0 tot en met 3.12 in
@@ -479,7 +480,7 @@ _Gewijzigd in versie 3_ (wijziging 3, 21/12/2026): bij het afmelden vult de tech
 materialen in. Dat staat in **US-60**. De criteria hierboven (AC-1 tot AC-6) blijven gelden. De zin "de uren
 worden gebruikt om te factureren" betekent nu: de uren gaan naar de prijsberekening (US-63).
 
-- **US-05 AC-7 (Gepland #251):** (nieuw) **Gegeven** ik meld een taak af
+- **US-05 AC-7:** (nieuw) **Gegeven** ik meld een taak af
   **Wanneer** het afmeldscherm verschijnt
   **Dan** zie ik naast uren en notities een deel "Materialen" (US-60), en zie ik nergens prijzen of bedragen.
 

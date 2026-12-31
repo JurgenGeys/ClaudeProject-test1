@@ -1,4 +1,5 @@
 import { userRoles } from "@/lib/auth/roles";
+import { MAX_MATERIALS_PER_COMPLETION } from "@/lib/invoicing/constants";
 import { MAX_CORRECTED_MINUTES, MAX_WORKED_MINUTES } from "@/lib/tasks/limits";
 import { taskStatuses } from "@/lib/tasks/types";
 import { z } from "@/lib/zod";
@@ -183,7 +184,10 @@ export const AUDIT_EVENTS = {
   task_completed: {
     outcomes: ["success"],
     objectType: "task",
-    details: z.strictObject({ worked_minutes: workedMinutes }),
+    details: z.strictObject({
+      worked_minutes: workedMinutes,
+      material_count: z.number().int().min(0).max(MAX_MATERIALS_PER_COMPLETION),
+    }),
   },
   hours_corrected: {
     outcomes: ["success"],

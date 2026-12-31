@@ -25,6 +25,13 @@ type Exception = { file: string; name: string; motivation: string };
 
 export const EXCEPTIONS: Exception[] = [
   {
+    file: "src/app/(technician)/my-tasks/actions.ts",
+    name: "searchMaterialsForCompletion",
+    motivation:
+      "Only reads (search while typing in the dialog of T3): it changes nothing and fires on " +
+      "every key press, so a success event would drown the log. A refused caller is still noted.",
+  },
+  {
     file: "src/app/(backoffice)/customers/actions.ts",
     name: "searchCustomers",
     motivation:

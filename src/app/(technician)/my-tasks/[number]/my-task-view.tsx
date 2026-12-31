@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import { quantityLabel } from "@/lib/invoicing/labels";
 import type { TaskDetail } from "@/lib/tasks/detail";
 import { formatTaskNumber } from "@/lib/tasks/labels";
+import type { TaskMaterialLine } from "@/lib/tasks/materials";
 import { COMPLETE_MESSAGES } from "@/lib/tasks/messages";
 import { formatMoment } from "@/lib/tasks/timeline";
 import { formatHours, formatTime } from "@/lib/time/format";
@@ -69,20 +71,46 @@ function CancelledTask({ task }: { task: TaskDetail }) {
   );
 }
 
+/** What the technician reported as used: read only, never a price. */
+function ReportedMaterials({ materials }: { materials: TaskMaterialLine[] }) {
+  return (
+    <>
+      <h3 className="mt-3 text-sm font-semibold">{COMPLETE_MESSAGES.materialsTitle}</h3>
+      {materials.length ? (
+        <ul className="mt-1 divide-y divide-border text-sm">
+          {materials.map((line) => (
+            <li key={line.id} className="flex justify-between gap-3 py-2">
+              <span className="min-w-0 break-words">{line.description}</span>
+              <span className="shrink-0 tabular-nums">
+                {quantityLabel(line.quantityHundredths, line.unit)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm italic">{COMPLETE_MESSAGES.noMaterials}</p>
+      )}
+    </>
+  );
+}
+
 /**
  * T2 (design chapter 3): what the technician needs to do the task. A Toegewezen task has the
  * button Oppikken with its confirmation (BT-12); an Opgepikt task has the button Afmelden, a link to T3 (BT-13).
  * The address is a link to the maps app and the phone number a `tel:` link with the button Bellen (BT-19).
  * A finished task (Afgewerkt or Gefactureerd, both "Afgewerkt" here) shows the technician's
- * own report, with the hours he filled in. A cancelled task shows only that message.
+ * own report, with the hours and materials he filled in. A cancelled task shows only that message.
  */
 export function MyTaskView({
   task,
   now,
   officePhone,
+  materials = [],
 }: {
   task: TaskDetail;
   now: Date;
+  /** The materials of his completion, for a finished task. */
+  materials?: TaskMaterialLine[];
   /** Phone number of the office (`COMPANY_PHONE`); without it the sentences about calling are left out. */
   officePhone?: string;
 }) {
@@ -149,6 +177,7 @@ export function MyTaskView({
             <dt className="text-slate-700">Afgemeld</dt>
             <dd className="text-right">{formatMoment(completion.completedAt, now)}</dd>
           </dl>
+          <ReportedMaterials materials={materials} />
           <h3 className="mt-3 text-sm font-semibold text-green-900">Notities</h3>
           {completion.notes ? (
             <Multiline text={completion.notes} className="text-sm" />

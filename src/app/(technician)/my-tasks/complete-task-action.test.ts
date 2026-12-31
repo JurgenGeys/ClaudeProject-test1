@@ -38,6 +38,10 @@ vi.mock("@/db/client", () => ({
   }),
 }));
 const completeTaskInTransaction = vi.fn();
+const queryMaterials = vi.fn();
+vi.mock("@/lib/tasks/materials", () => ({
+  queryMaterialsForCompletion: (...args: unknown[]) => queryMaterials(...args),
+}));
 vi.mock("@/lib/tasks/complete", () => ({
   completeTaskInTransaction: (...args: unknown[]) => completeTaskInTransaction(...args),
 }));
@@ -52,7 +56,7 @@ vi.mock("next/navigation", () => ({
 
 import { AuthError } from "@/lib/auth/session";
 
-import { completeTask } from "./actions";
+import { completeTask, searchMaterialsForCompletion } from "./actions";
 
 const VERSION = "2026-11-25T18:44:00.123456Z";
 const kevin = { id: "k1", email: "k@x.be", fullName: "Kevin Wouters", role: "technician" };
@@ -165,6 +169,7 @@ describe("completeTask: the transaction", () => {
       version: VERSION,
       workedMinutes: 90,
       notes: "Filter vervangen",
+      materials: [],
     });
     expect(revalidatePath).toHaveBeenCalledWith("/my-tasks");
     expect(revalidatePath).toHaveBeenCalledWith("/tasks/1042");
@@ -244,7 +249,7 @@ describe("completeTask: the audit log (ADR-0007)", () => {
       outcome: "success",
       actorId: "k1",
       objectId: "t1",
-      details: { worked_minutes: 90 },
+      details: { worked_minutes: 90, material_count: 0 },
     });
     expect(JSON.stringify(audit.record.mock.calls)).not.toContain("Filter vervangen");
   });
@@ -271,5 +276,107 @@ describe("completeTask: the audit log (ADR-0007)", () => {
     audit.record.mockRejectedValue(new Error("audit insert failed"));
     expect(await run()).toMatchObject({ ok: false, kind: "error" });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+const FILTER_ID = "7b1f8a52-2f0e-4f0c-9d0a-0d6f4c0a1b11";
+const materials = (lines: unknown[]) => valid({ materials: JSON.stringify(lines) });
+
+describe("completeTask: materials (BT-F05)", () => {
+  it("US-60 AC-1: passes the lines as hundredths and logs only how many there are", async () => {
+    await expect(
+      completeTask(
+        null,
+        materials([
+          { priceItemId: FILTER_ID, quantity: "2", unitPriceCents: 1 },
+          { description: "Koperen bocht", unit: "piece", quantity: "1,5", price: "9,99" },
+        ]),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    // A price that a forged form carries is dropped, not passed on (US-60 AC-5).
+    expect(completeTaskInTransaction.mock.calls[0]![1].materials).toEqual([
+      { priceItemId: FILTER_ID, quantityHundredths: 200 },
+      { description: "Koperen bocht", unit: "piece", quantityHundredths: 150 },
+    ]);
+    expect(audit.record.mock.calls[0]![1].details).toEqual({
+      worked_minutes: 90,
+      material_count: 2,
+    });
+    expect(JSON.stringify(audit.record.mock.calls)).not.toContain("Koperen bocht");
+  });
+
+  it("US-60 AC-4: the server refuses a wrong quantity and saves nothing", async () => {
+    const result = await completeTask(
+      null,
+      materials([{ priceItemId: FILTER_ID, quantity: "1000" }]),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      kind: "fields",
+      fieldErrors: { materials: "Het aantal mag hoogstens 999,99 zijn." },
+    });
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("US-60 AC-1: names a material that was switched off meanwhile", async () => {
+    completeTaskInTransaction.mockResolvedValue({
+      kind: "material-unavailable",
+      description: "Filter binnenunit",
+    });
+    const message =
+      "Filter binnenunit is intussen uit de lijst gehaald. Kies een ander materiaal of gebruik 'Ander materiaal'.";
+    expect(await completeTask(null, valid())).toEqual({
+      ok: false,
+      kind: "fields",
+      message,
+      fieldErrors: { materials: message },
+    });
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("answers an id that is no material like a form that is not from this page", async () => {
+    completeTaskInTransaction.mockResolvedValue({ kind: "unknown-material" });
+    expect(await completeTask(null, valid())).toMatchObject({ ok: false, kind: "changed" });
+  });
+});
+
+describe("searchMaterialsForCompletion", () => {
+  it("US-60 AC-6: answers with what the query gives for the typed text", async () => {
+    const found = [{ id: FILTER_ID, description: "Filter", unit: "piece" }];
+    queryMaterials.mockResolvedValue({ materials: found, hasMore: true });
+    expect(await searchMaterialsForCompletion("fil")).toEqual({
+      ok: true,
+      materials: found,
+      hasMore: true,
+    });
+    expect(queryMaterials).toHaveBeenCalledWith(expect.anything(), "fil");
+    expect(requireRole).toHaveBeenCalledWith("technician");
+  });
+
+  it("refuses somebody who is no technician before anything is read", async () => {
+    requireRole.mockRejectedValue(new AuthError("forbidden", "u1"));
+    expect(await searchMaterialsForCompletion("fil")).toMatchObject({ ok: false });
+    expect(queryMaterials).not.toHaveBeenCalled();
+    expect(audit.denied).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+      operation: "searchMaterialsForCompletion",
+      requiredRole: "technician",
+    });
+  });
+
+  it("does not search with a text that is too long or no text", async () => {
+    for (const text of ["x".repeat(201), 5 as unknown as string]) {
+      expect(await searchMaterialsForCompletion(text)).toEqual({
+        ok: true,
+        materials: [],
+        hasMore: false,
+      });
+    }
+    expect(queryMaterials).not.toHaveBeenCalled();
+  });
+
+  it("logs only the kind of a failure, not the typed text", async () => {
+    queryMaterials.mockRejectedValue(new Error("failed for geheimtekst"));
+    expect(await searchMaterialsForCompletion("geheimtekst")).toMatchObject({ ok: false });
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("geheimtekst");
   });
 });

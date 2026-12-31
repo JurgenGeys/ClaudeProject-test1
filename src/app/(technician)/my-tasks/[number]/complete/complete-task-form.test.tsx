@@ -147,6 +147,7 @@ describe("T3: sending", () => {
       version: VERSION,
       workedMinutes: "90",
       notes: "Filter vervangen",
+      materials: "[]",
     });
   });
 
