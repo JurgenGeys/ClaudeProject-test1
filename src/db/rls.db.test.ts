@@ -91,6 +91,14 @@ describe("Row Level Security", () => {
         "technician_day_starts",
         "price_items",
         "price_versions",
+        "invoice_proposals",
+        "invoice_proposal_tasks",
+        "invoice_proposal_versions",
+        "invoice_lines",
+        "invoice_proposal_events",
+        "invoice_exports",
+        "invoice_export_items",
+        "invoicing_runs",
       ]),
     );
   });
