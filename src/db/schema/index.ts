@@ -10,3 +10,6 @@ export * from "./audit-events";
 export * from "./planning";
 export * from "./prices";
 export * from "./task-materials";
+export * from "./proposals";
+export * from "./invoice-exports";
+export * from "./invoicing-runs";

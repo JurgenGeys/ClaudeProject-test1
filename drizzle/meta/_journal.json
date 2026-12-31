@@ -120,6 +120,13 @@
       "when": 1798639598528,
       "tag": "0016_task_materials",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798720320196,
+      "tag": "0017_invoice_proposals",
+      "breakpoints": true
     }
   ]
 }

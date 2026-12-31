@@ -4,13 +4,10 @@
  * happen elsewhere. There are no other lines than labour and material: no travel, minimum or
  * fixed fee (US-63 AC-6).
  */
-import type { Unit } from "./constants";
+import type { LineKind, PriceSource, Unit } from "./constants";
 import { lineAmountCents, minutesToHundredths, VAT_RATE_BASIS_POINTS, vatCents } from "./money";
 
-export type { Unit };
-export type LineKind = "labour" | "material" | "extra";
-/** `free`: typed price of "ander materiaal"; `manual`: a price the back office changed. */
-export type PriceSource = "list" | "manual" | "free" | "missing";
+export type { LineKind, PriceSource, Unit };
 
 export interface ProposalLine {
   kind: LineKind;
