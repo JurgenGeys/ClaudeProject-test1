@@ -262,6 +262,18 @@ describe("US-65 AC-1: the block Facturatie", () => {
     expect(screen.getByRole("group", { name: "Facturatieadres" })).toBeInTheDocument();
   });
 
+  it("US-65 AC-7: ticking the box adds the three fields of the address and no hint", () => {
+    render(<CustomerForm />);
+    fireEvent.click(differs());
+    // What follows the checkbox holds the legend and the labels, and no other text.
+    const added = differs().closest("label")!.nextElementSibling!;
+    expect(added.textContent).toBe("FacturatieadresStraat en nummerPostcodeGemeente");
+    const address = within(screen.getByRole("group", { name: "Facturatieadres" }));
+    for (const input of [differs(), ...address.getAllByRole("textbox")]) {
+      expect(input).not.toHaveAccessibleDescription();
+    }
+  });
+
   it("shows a saved billing address and number in the package", () => {
     render(
       <CustomerForm
